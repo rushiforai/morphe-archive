@@ -1,9 +1,19 @@
 // patches/src/test/kotlin/io/github/ryuuseiakira/locket/patches/shared/HermesHbc96Test.kt
-// Kotlin / JUnit 5 test suite for HermesHbc96
+// Kotlin / JUnit 5 test suite for the layered Hermes HBC v96 patching engine
 
 package io.github.ryuuseiakira.locket.patches.shared
 
-import java.io.ByteArrayOutputStream
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.assertValidSha1Footer
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.buildBundle
+import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures.i32Le
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcAssembler
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcRelocator
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcValidator
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesPatcher
+import io.github.ryuuseiakira.locket.patches.shared.hermes.MomentSaveShareRewriter
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -17,44 +27,43 @@ class HermesHbc96Test {
     @Test
     fun `patches LoadConstString Call2 for boolean zero null undefined and true`() {
         val cases = listOf(
-            "fnTrue" to ("android_gold_subscription_override" to HermesHbc96.OP_LOAD_CONST_TRUE),
-            "fnFalse" to ("android_history_ads_enabled" to HermesHbc96.OP_LOAD_CONST_FALSE),
-            "fnZero" to ("sentry_sample_rate" to HermesHbc96.OP_LOAD_CONST_ZERO),
+            "fnTrue" to ("android_gold_subscription_override" to HbcOpcodes.OP_LOAD_CONST_TRUE),
+            "fnFalse" to ("android_history_ads_enabled" to HbcOpcodes.OP_LOAD_CONST_FALSE),
+            "fnZero" to ("sentry_sample_rate" to HbcOpcodes.OP_LOAD_CONST_ZERO),
         )
         val prefix = byteArrayOf(0x29, 0x00, 0x00, 0x51, 0x02, 0x01, 0x00)
         val strings = mutableListOf("getBoolean", "getNumber")
         val functions = mutableListOf<SyntheticFunction>()
-        val mutations = mutableListOf<HermesHbc96.Mutation>()
+        val mutations = mutableListOf<HermesMutation>()
 
         for ((fnName, pair) in cases) {
             val (keyName, opcode) = pair
-            val getter = if (opcode == HermesHbc96.OP_LOAD_CONST_ZERO) "getNumber" else "getBoolean"
+            val getter = if (opcode == HbcOpcodes.OP_LOAD_CONST_ZERO) "getNumber" else "getBoolean"
             val getterId = strings.indexOf(getter)
             val fnId = strings.size.also { strings.add(fnName) }
             val keyId = strings.size.also { strings.add(keyName) }
             val seq = byteArrayOf(
-                HermesHbc96.OP_GET_BY_ID, 0x01, 0x02, 0x03, getterId.toByte(), 0x00,
-                HermesHbc96.OP_LOAD_CONST_STRING, 0x00, keyId.toByte(), 0x00,
-                HermesHbc96.OP_CALL2, 0x04, 0x01, 0x02, 0x00,
-                HermesHbc96.OP_RET, 0x04,
+                HbcOpcodes.OP_GET_BY_ID, 0x01, 0x02, 0x03, getterId.toByte(), 0x00,
+                HbcOpcodes.OP_LOAD_CONST_STRING, 0x00, keyId.toByte(), 0x00,
+                HbcOpcodes.OP_CALL2, 0x04, 0x01, 0x02, 0x00,
+                HbcOpcodes.OP_RET, 0x04,
             )
             functions.add(SyntheticFunction(nameId = fnId, code = prefix + seq))
-            mutations.add(HermesHbc96.Mutation.RemoteConfigReturnConst(fnName, getter, keyName, opcode))
+            mutations.add(HermesMutation.RemoteConfigReturnConst(fnName, getter, keyName, opcode))
         }
 
-        val bundle = buildSyntheticBundle(strings = strings, functions = functions)
-        val result = HermesHbc96.patch(bundle, mutations)
+        val bundle = buildBundle(strings = strings, functions = functions)
+        val result = HermesPatcher.patch(bundle, mutations)
 
         assertEquals(3, result.appliedSites.size)
         for ((index, site) in result.appliedSites.withIndex()) {
-            val expectedOp = mutations[index].let { (it as HermesHbc96.Mutation.RemoteConfigReturnConst).returnOpcode }
+            val expectedOp = (mutations[index] as HermesMutation.RemoteConfigReturnConst).returnOpcode
             val actualSlice = result.bytes.copyOfRange(site.patchOffset, site.patchOffset + 5)
             assertTrue(
-                byteArrayOf(expectedOp, 0x04, HermesHbc96.OP_RET, 0x04, HermesHbc96.OP_UNREACHABLE)
+                byteArrayOf(expectedOp, 0x04, HbcOpcodes.OP_RET, 0x04, HbcOpcodes.OP_UNREACHABLE)
                     .contentEquals(actualSlice),
             )
         }
-
         assertValidSha1Footer(result.bytes)
     }
 
@@ -71,31 +80,32 @@ class HermesHbc96Test {
         val getterId = 65538
         val keyId = 65539
         val seq = byteArrayOf(
-            HermesHbc96.OP_GET_BY_ID_LONG, 0x01, 0x02, 0x00,
+            HbcOpcodes.OP_GET_BY_ID_LONG, 0x01, 0x02, 0x00,
             (getterId and 0xff).toByte(),
             ((getterId ushr 8) and 0xff).toByte(),
             ((getterId ushr 16) and 0xff).toByte(),
             ((getterId ushr 24) and 0xff).toByte(),
-            HermesHbc96.OP_LOAD_CONST_STRING_LONG_INDEX, 0x05,
+            HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX, 0x05,
             (keyId and 0xff).toByte(),
             ((keyId ushr 8) and 0xff).toByte(),
             ((keyId ushr 16) and 0xff).toByte(),
             ((keyId ushr 24) and 0xff).toByte(),
-            HermesHbc96.OP_CALL2, 0x00, 0x01, 0x02, 0x05,
-            HermesHbc96.OP_RET, 0x00,
+            HbcOpcodes.OP_CALL2, 0x00, 0x01, 0x02, 0x05,
+            HbcOpcodes.OP_RET, 0x00,
         )
-        val bundle = buildSyntheticBundle(
+        val bundle = buildBundle(
             strings = strings,
             functions = listOf(SyntheticFunction(nameId = 0, code = seq)),
+            includeStringKindTable = false,
         )
 
-        val result = HermesHbc96.patch(
+        val result = HermesPatcher.patch(
             bundle,
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 "androidGoldSubscriptionOverride",
                 "getBoolean",
                 "android_gold_subscription_override",
-                HermesHbc96.OP_LOAD_CONST_TRUE,
+                HbcOpcodes.OP_LOAD_CONST_TRUE,
             ),
         )
         val site = result.appliedSites.single()
@@ -106,33 +116,30 @@ class HermesHbc96Test {
 
     @Test
     fun `matches PutNewOwnById accurately and ignores unaligned operand bytes`() {
-        // String IDs: 0=fn, 1=prop, 2=trapStr (must NOT match inside immediate bytes!)
         val strings = listOf("targetFn", "prop", "trapStr")
-        // LoadConstDouble (10 bytes: opcode + reg + 8-byte IEEE754 double whose payload embeds fake GetById+strId=2!)
         val fakeOperandDouble = byteArrayOf(
             0x70, 0x00,
-            HermesHbc96.OP_GET_BY_ID, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+            HbcOpcodes.OP_GET_BY_ID, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
         )
-        val decoyCode = fakeOperandDouble + byteArrayOf(HermesHbc96.OP_LOAD_CONST_UNDEFINED, 0x00, HermesHbc96.OP_RET, 0x00)
-        // PutNewOwnById (5 bytes: 0x40, rObj, rVal, u16 strId=2) + LoadConstUndefined + Ret
+        val decoyCode = fakeOperandDouble + byteArrayOf(HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0x00, HbcOpcodes.OP_RET, 0x00)
         val realCode = byteArrayOf(
-            HermesHbc96.OP_PUT_NEW_OWN_BY_ID, 0x01, 0x02, 0x02, 0x00,
-            HermesHbc96.OP_LOAD_CONST_UNDEFINED, 0x00,
-            HermesHbc96.OP_RET, 0x00,
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID, 0x01, 0x02, 0x02, 0x00,
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
         )
 
-        val bundle = buildSyntheticBundle(
+        val bundle = buildBundle(
             strings = strings,
             functions = listOf(
                 SyntheticFunction(nameId = 0, code = decoyCode),
                 SyntheticFunction(nameId = 0, code = realCode),
             ),
         )
-        val res = HermesHbc96.patch(
+        val res = HermesPatcher.patch(
             bundle,
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "targetFn",
-                replacement = byteArrayOf(HermesHbc96.OP_LOAD_CONST_FALSE, 0x00, HermesHbc96.OP_RET, 0x00),
+                replacement = byteArrayOf(HbcOpcodes.OP_LOAD_CONST_FALSE, 0x00, HbcOpcodes.OP_RET, 0x00),
                 requiredStrings = listOf("trapStr"),
             ),
         )
@@ -148,18 +155,18 @@ class HermesHbc96Test {
             0x53, 0x07, 0x02, 0x03, 0x04,
             0x5c, 0x07,
         )
-        val bundle = buildSyntheticBundle(
+        val bundle = buildBundle(
             strings = listOf("androidGoldSubscriptionOverride", "getBoolean", "android_gold_subscription_override"),
             functions = listOf(SyntheticFunction(nameId = 0, code = seq, useLargeHeader = true)),
         )
 
-        val result = HermesHbc96.patch(
+        val result = HermesPatcher.patch(
             bundle,
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 "androidGoldSubscriptionOverride",
                 "getBoolean",
                 "android_gold_subscription_override",
-                HermesHbc96.OP_LOAD_CONST_TRUE,
+                HbcOpcodes.OP_LOAD_CONST_TRUE,
             ),
         )
         val site = result.appliedSites.single()
@@ -170,29 +177,27 @@ class HermesHbc96Test {
 
     @Test
     fun `patches synchronous helper early return and async JmpTrue and JmpTrueLong generators`() {
-        // String IDs: 0=?anon_0_, 1=initAppsFlyer, 2=appsFlyer, 3=forceUpgrade, 4=getNumSentLockets
         val strings = listOf("?anon_0_", "initAppsFlyer", "appsFlyer", "forceUpgrade", "getNumSentLockets")
-
         val syncCode = byteArrayOf(
-            0x37, 0x01, 0x02, 0x00, 0x02, 0x00, // GetById r1, r2, "appsFlyer"
+            0x37, 0x01, 0x02, 0x00, 0x02, 0x00,
             0x76, 0x00, 0x5c, 0x00,
         )
         val shortGenCode = byteArrayOf(
-            HermesHbc96.OP_START_GENERATOR,
-            HermesHbc96.OP_RESUME_GENERATOR, 0x00, 0x01,
-            HermesHbc96.OP_JMP_TRUE, 0x10, 0x01,
-            0x73, 0x02, 0x04, 0x00, // LoadConstString r2, "getNumSentLockets"
-            HermesHbc96.OP_COMPLETE_GENERATOR, 0x5c, 0x00,
+            HbcOpcodes.OP_START_GENERATOR,
+            HbcOpcodes.OP_RESUME_GENERATOR, 0x00, 0x01,
+            HbcOpcodes.OP_JMP_TRUE, 0x10, 0x01,
+            0x73, 0x02, 0x04, 0x00,
+            HbcOpcodes.OP_COMPLETE_GENERATOR, 0x5c, 0x00,
         )
         val longGenCode = byteArrayOf(
-            HermesHbc96.OP_START_GENERATOR,
-            HermesHbc96.OP_RESUME_GENERATOR, 0x00, 0x01,
-            HermesHbc96.OP_JMP_TRUE_LONG, 0x15, 0x00, 0x00, 0x00, 0x01,
-            0x73, 0x02, 0x03, 0x00, // LoadConstString r2, "forceUpgrade"
-            HermesHbc96.OP_COMPLETE_GENERATOR, 0x5c, 0x00,
+            HbcOpcodes.OP_START_GENERATOR,
+            HbcOpcodes.OP_RESUME_GENERATOR, 0x00, 0x01,
+            HbcOpcodes.OP_JMP_TRUE_LONG, 0x15, 0x00, 0x00, 0x00, 0x01,
+            0x73, 0x02, 0x03, 0x00,
+            HbcOpcodes.OP_COMPLETE_GENERATOR, 0x5c, 0x00,
         )
 
-        val bundle = buildSyntheticBundle(
+        val bundle = buildBundle(
             strings = strings,
             functions = listOf(
                 SyntheticFunction(nameId = 1, code = syncCode),
@@ -201,84 +206,70 @@ class HermesHbc96Test {
             ),
         )
 
-        val mutations = listOf(
-            HermesHbc96.Mutation.FunctionEarlyReturn(
-                functionName = "initAppsFlyer",
-                replacement = byteArrayOf(HermesHbc96.OP_NEW_OBJECT, 0x00, HermesHbc96.OP_RET, 0x00),
-                requiredStrings = listOf("appsFlyer"),
-            ),
-            HermesHbc96.Mutation.GeneratorEarlyReturn(
-                functionName = "?anon_0_",
-                requiredStrings = listOf("getNumSentLockets"),
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
-            ),
-            HermesHbc96.Mutation.GeneratorEarlyReturn(
-                functionName = "?anon_0_",
-                requiredStrings = listOf("forceUpgrade"),
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_UNDEFINED,
+        val result = HermesPatcher.patch(
+            bundle,
+            listOf(
+                HermesMutation.FunctionEarlyReturn(
+                    functionName = "initAppsFlyer",
+                    replacement = byteArrayOf(HbcOpcodes.OP_NEW_OBJECT, 0x00, HbcOpcodes.OP_RET, 0x00),
+                    requiredStrings = listOf("appsFlyer"),
+                ),
+                HermesMutation.GeneratorEarlyReturn(
+                    functionName = "?anon_0_",
+                    requiredStrings = listOf("getNumSentLockets"),
+                    returnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
+                ),
+                HermesMutation.GeneratorEarlyReturn(
+                    functionName = "?anon_0_",
+                    requiredStrings = listOf("forceUpgrade"),
+                    returnOpcode = HbcOpcodes.OP_LOAD_CONST_UNDEFINED,
+                ),
             ),
         )
 
-        val pass1 = HermesHbc96.patch(bundle, mutations[0])
-        val pass2 = HermesHbc96.patch(pass1.bytes, mutations[1])
-        val pass3 = HermesHbc96.patch(pass2.bytes, mutations[2])
-
-        val s0 = pass3.appliedSites.single()
-        assertEquals(2, s0.functionIndex)
-        assertTrue(
-            byteArrayOf(
-                HermesHbc96.OP_LOAD_CONST_UNDEFINED,
-                0x01,
-                HermesHbc96.OP_COMPLETE_GENERATOR,
-                HermesHbc96.OP_RET,
-                0x01,
-            ).contentEquals(pass3.bytes.copyOfRange(s0.patchOffset, s0.patchOffset + 5)),
-        )
-        val s1 = pass2.appliedSites.single()
+        assertEquals(3, result.appliedSites.size)
+        val s1 = result.appliedSites[1]
         assertEquals(1, s1.functionIndex)
         assertTrue(
-            byteArrayOf(
-                HermesHbc96.OP_LOAD_CONST_FALSE,
-                0x01,
-                HermesHbc96.OP_COMPLETE_GENERATOR,
-                HermesHbc96.OP_RET,
-                0x01,
-            ).contentEquals(pass3.bytes.copyOfRange(s1.patchOffset, s1.patchOffset + 5)),
+            byteArrayOf(HbcOpcodes.OP_LOAD_CONST_FALSE, 0x01, HbcOpcodes.OP_COMPLETE_GENERATOR, HbcOpcodes.OP_RET, 0x01)
+                .contentEquals(result.bytes.copyOfRange(s1.patchOffset, s1.patchOffset + 5)),
         )
-        assertValidSha1Footer(pass3.bytes)
+        val s2 = result.appliedSites[2]
+        assertEquals(2, s2.functionIndex)
+        assertTrue(
+            byteArrayOf(HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0x01, HbcOpcodes.OP_COMPLETE_GENERATOR, HbcOpcodes.OP_RET, 0x01)
+                .contentEquals(result.bytes.copyOfRange(s2.patchOffset, s2.patchOffset + 5)),
+        )
+        assertValidSha1Footer(result.bytes)
     }
 
     @Test
     fun `patches ForceEntryJumpTrue for short JmpTrue and long JmpTrueLong and validates operands`() {
         val strings = listOf("shortInit", "longInit", "badInit", "integrations", "SENTRY_DEFAULT_SAMPLE_RATE")
-
-        // LoadParam r0, 1; JmpTrue +7, r0 (targets +10); NewObject r0; Ret r0; NewObject r0; LoadConstUndefined r0; Ret r0
         val shortFn = byteArrayOf(
-            HermesHbc96.OP_LOAD_PARAM, 0x00, 0x01,
-            HermesHbc96.OP_JMP_TRUE, 0x07, 0x00,
-            HermesHbc96.OP_NEW_OBJECT, 0x00,
-            HermesHbc96.OP_RET, 0x00,
-            HermesHbc96.OP_LOAD_CONST_STRING, 0x01, 0x03, 0x00, // +10: "integrations"
-            HermesHbc96.OP_RET, 0x00,
+            HbcOpcodes.OP_LOAD_PARAM, 0x00, 0x01,
+            HbcOpcodes.OP_JMP_TRUE, 0x07, 0x00,
+            HbcOpcodes.OP_NEW_OBJECT, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x01, 0x03, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
         )
-        // LoadParam r2, 1; JmpTrueLong +10, r2 (targets +13); ...
         val longFn = byteArrayOf(
-            HermesHbc96.OP_LOAD_PARAM, 0x02, 0x01,
-            HermesHbc96.OP_JMP_TRUE_LONG, 0x0a, 0x00, 0x00, 0x00, 0x02,
-            HermesHbc96.OP_NEW_OBJECT, 0x02,
-            HermesHbc96.OP_RET, 0x02,
-            HermesHbc96.OP_LOAD_CONST_STRING, 0x00, 0x04, 0x00, // +13: "SENTRY_DEFAULT_SAMPLE_RATE"
-            HermesHbc96.OP_RET, 0x00,
+            HbcOpcodes.OP_LOAD_PARAM, 0x02, 0x01,
+            HbcOpcodes.OP_JMP_TRUE_LONG, 0x0a, 0x00, 0x00, 0x00, 0x02,
+            HbcOpcodes.OP_NEW_OBJECT, 0x02,
+            HbcOpcodes.OP_RET, 0x02,
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x00, 0x04, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
         )
-        // Missing LoadParam prologue -> must fail closed.
         val badFn = byteArrayOf(
-            HermesHbc96.OP_LOAD_CONST_FALSE, 0x00,
-            HermesHbc96.OP_JMP_TRUE, 0x05, 0x00,
-            HermesHbc96.OP_RET, 0x00,
-            HermesHbc96.OP_RET, 0x00,
+            HbcOpcodes.OP_LOAD_CONST_FALSE, 0x00,
+            HbcOpcodes.OP_JMP_TRUE, 0x05, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
         )
 
-        val bundle = buildSyntheticBundle(
+        val bundle = buildBundle(
             strings = strings,
             functions = listOf(
                 SyntheticFunction(nameId = 0, code = shortFn),
@@ -287,31 +278,26 @@ class HermesHbc96Test {
             ),
         )
 
-        val result = HermesHbc96.patch(
+        val result = HermesPatcher.patch(
             bundle,
             listOf(
-                HermesHbc96.Mutation.ForceEntryJumpTrue("shortInit", listOf("integrations")),
-                HermesHbc96.Mutation.ForceEntryJumpTrue("longInit", listOf("SENTRY_DEFAULT_SAMPLE_RATE")),
+                HermesMutation.ForceEntryJumpTrue("shortInit", listOf("integrations")),
+                HermesMutation.ForceEntryJumpTrue("longInit", listOf("SENTRY_DEFAULT_SAMPLE_RATE")),
             ),
         )
         assertEquals(2, result.appliedSites.size)
-
-        val shortSite = result.appliedSites[0]
         assertTrue(
-            byteArrayOf(HermesHbc96.OP_JMP, 0x07, HermesHbc96.OP_UNREACHABLE)
-                .contentEquals(result.bytes.copyOfRange(shortSite.patchOffset, shortSite.patchOffset + 3)),
+            byteArrayOf(HbcOpcodes.OP_JMP, 0x07, HbcOpcodes.OP_UNREACHABLE)
+                .contentEquals(result.bytes.copyOfRange(result.appliedSites[0].patchOffset, result.appliedSites[0].patchOffset + 3)),
         )
-
-        val longSite = result.appliedSites[1]
-        assertEquals(2, longSite.register)
         assertTrue(
-            byteArrayOf(HermesHbc96.OP_JMP_LONG, 0x0a, 0x00, 0x00, 0x00, HermesHbc96.OP_UNREACHABLE)
-                .contentEquals(result.bytes.copyOfRange(longSite.patchOffset, longSite.patchOffset + 6)),
+            byteArrayOf(HbcOpcodes.OP_JMP_LONG, 0x0a, 0x00, 0x00, 0x00, HbcOpcodes.OP_UNREACHABLE)
+                .contentEquals(result.bytes.copyOfRange(result.appliedSites[1].patchOffset, result.appliedSites[1].patchOffset + 6)),
         )
         assertValidSha1Footer(result.bytes)
 
         assertFailsWith<IllegalArgumentException> {
-            HermesHbc96.patch(bundle, HermesHbc96.Mutation.ForceEntryJumpTrue("badInit"))
+            HermesPatcher.patch(bundle, HermesMutation.ForceEntryJumpTrue("badInit"))
         }
     }
 
@@ -323,31 +309,27 @@ class HermesHbc96Test {
             0x53, 0x00, 0x01, 0x02, 0x00,
             0x5c, 0x00,
         )
-        val target = HermesHbc96.Mutation.RemoteConfigReturnConst(
+        val target = HermesMutation.RemoteConfigReturnConst(
             "androidGoldSubscriptionOverride",
             "getBoolean",
             "android_gold_subscription_override",
-            HermesHbc96.OP_LOAD_CONST_TRUE,
+            HbcOpcodes.OP_LOAD_CONST_TRUE,
         )
 
-        val wrongVersionBundle = buildSyntheticBundle(
+        val wrongVersionBundle = buildBundle(
             version = 95,
             strings = listOf("androidGoldSubscriptionOverride", "getBoolean", "android_gold_subscription_override"),
             functions = listOf(SyntheticFunction(nameId = 0, code = seq)),
         )
-        assertFailsWith<IllegalArgumentException> {
-            HermesHbc96.patch(wrongVersionBundle, target)
-        }
+        assertFailsWith<IllegalArgumentException> { HermesPatcher.patch(wrongVersionBundle, target) }
 
-        val corruptedFooterBundle = buildSyntheticBundle(
+        val corruptedFooterBundle = buildBundle(
             strings = listOf("androidGoldSubscriptionOverride", "getBoolean", "android_gold_subscription_override"),
             functions = listOf(SyntheticFunction(nameId = 0, code = seq)),
         )
         corruptedFooterBundle[corruptedFooterBundle.lastIndex] =
             (corruptedFooterBundle[corruptedFooterBundle.lastIndex].toInt() xor 0xff).toByte()
-        assertFailsWith<IllegalArgumentException> {
-            HermesHbc96.patch(corruptedFooterBundle, target)
-        }
+        assertFailsWith<IllegalArgumentException> { HermesPatcher.patch(corruptedFooterBundle, target) }
     }
 
     @Test
@@ -358,28 +340,308 @@ class HermesHbc96Test {
             0x53, 0x00, 0x01, 0x02, 0x00,
             0x5c, 0x00,
         )
-        val target = HermesHbc96.Mutation.RemoteConfigReturnConst(
+        val target = HermesMutation.RemoteConfigReturnConst(
             "androidGoldSubscriptionOverride",
             "getBoolean",
             "android_gold_subscription_override",
-            HermesHbc96.OP_LOAD_CONST_TRUE,
+            HbcOpcodes.OP_LOAD_CONST_TRUE,
         )
 
-        val missingFnBundle = buildSyntheticBundle(
+        val missingFnBundle = buildBundle(
             strings = listOf("androidGoldSubscriptionOverride", "getBoolean", "android_gold_subscription_override", "other"),
             functions = listOf(SyntheticFunction(nameId = 3, code = seq)),
         )
-        assertFailsWith<IllegalArgumentException> {
-            HermesHbc96.patch(missingFnBundle, target)
-        }
+        assertFailsWith<IllegalArgumentException> { HermesPatcher.patch(missingFnBundle, target) }
 
-        val duplicateCallBundle = buildSyntheticBundle(
+        val duplicateCallBundle = buildBundle(
             strings = listOf("androidGoldSubscriptionOverride", "getBoolean", "android_gold_subscription_override"),
             functions = listOf(SyntheticFunction(nameId = 0, code = seq + seq)),
         )
+        assertFailsWith<IllegalArgumentException> { HermesPatcher.patch(duplicateCallBundle, target) }
+    }
+
+    @Test
+    fun `hermesIdentifierHash matches HBC v96 identifier table hashes`() {
+        assertEquals(0x7ed1937f, HermesPatcher.hermesIdentifierHash("constructor"))
+        assertEquals(0x0001d735, HermesPatcher.hermesIdentifierHash("t"))
+        assertEquals(0x00018a52, HermesPatcher.hermesIdentifierHash("c"))
+        assertEquals(0xcc9ef5af.toInt(), HermesPatcher.hermesIdentifierHash("useAnimatedStyle"))
+    }
+
+    @Test
+    fun `GuardWithRNFBConfig handles non-identifier keys, exception tables, and stack-top frames`() {
+        val strings = listOf(
+            "isApiLevelInRange",
+            "__turboModuleProxy",
+            "nativeModuleProxy",
+            "RNFBConfigModule",
+            "getConstants",
+            "take_photo_api_levels",
+        )
+        val nonIdents = setOf("RNFBConfigModule", "take_photo_api_levels")
+        val origBody = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_FALSE, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
+        )
+        val bundle = buildBundle(
+            strings = strings,
+            nonIdentifierStrings = nonIdents,
+            functions = listOf(
+                SyntheticFunction(
+                    nameId = 0,
+                    code = origBody,
+                    frameSize = 2,
+                    exceptionHandlers = listOf(Triple(0, 2, 2)),
+                ),
+            ),
+        )
+        val res = HermesPatcher.patch(
+            bundle,
+            HermesMutation.GuardWithRNFBConfig(
+                functionName = "isApiLevelInRange",
+                configKey = "take_photo_api_levels",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
+            ),
+        )
+        assertValidSha1Footer(res.bytes)
+        val site = res.appliedSites.single()
+        assertEquals(11, site.register) // bumped 2 -> 11 (r0..r2 + 8 Call2 outgoing slots)
+
+        // Verify exception handler table was relocated and shifted by exact prefixLen.
+        val doc = HbcDocument.parse(res.bytes)
+        val updated = doc.readFunctionMeta(0)
+        assertTrue(updated.infoOffset > bundle.size - HbcDocument.SHA1_SIZE)
+        assertEquals(1, i32Le(res.bytes, updated.infoOffset))
+        val shiftedStart = i32Le(res.bytes, updated.infoOffset + 4)
+        val shiftedEnd = i32Le(res.bytes, updated.infoOffset + 8)
+        assertTrue(shiftedStart > 0)
+        assertEquals(shiftedStart + 2, shiftedEnd)
+
+        // Stack-top Construct preserves exact frameSize when orig.frameSize >= 11.
+        val constructBody = byteArrayOf(
+            HbcOpcodes.OP_CONSTRUCT, 0x00, 0x00, 0x02,
+            HbcOpcodes.OP_RET, 0x00,
+        )
+        val constructBundle = buildBundle(
+            strings = strings,
+            nonIdentifierStrings = nonIdents,
+            functions = listOf(SyntheticFunction(nameId = 0, code = constructBody, frameSize = 11)),
+        )
+        val constructRes = HermesPatcher.patch(
+            constructBundle,
+            HermesMutation.GuardWithRNFBConfig(
+                functionName = "isApiLevelInRange",
+                configKey = "take_photo_api_levels",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
+            ),
+        )
+        assertValidSha1Footer(constructRes.bytes)
+        assertEquals(11, constructRes.appliedSites.single().register)
+    }
+
+    @Test
+    fun `ForceSelfGoldBadge and ForceGoldAvatarRing pass full VM validation with non-identifier keys`() {
+        val strings = listOf(
+            "",
+            "currentUser",
+            "mutateUser",
+            "updateCurrentUser",
+            "__turboModuleProxy",
+            "nativeModuleProxy",
+            "RNFBConfigModule",
+            "getConstants",
+            "gold_badge_enabled",
+            "Object",
+            "assign",
+            "badge",
+            "locket_gold",
+            "getDynamicStyles",
+            "OUTER_CIRCLE_SIZE_VARIANTS",
+            "withBorderInGold",
+            "DEFAULT_BORDER_COLOR",
+            "YELLOW",
+        )
+        val nonIdents = setOf("RNFBConfigModule", "gold_badge_enabled")
+
+        val memoBody = byteArrayOf(
+            HbcOpcodes.OP_NEW_OBJECT, 0x00,
+            HbcOpcodes.OP_LOAD_CONST_NULL, 0x01,
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT, 0x00, 0x01, 0x01,
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT, 0x00, 0x01, 0x02,
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT, 0x00, 0x01, 0x03,
+            HbcOpcodes.OP_RET, 0x00,
+        )
+        // getDynamicStyles with CallBuiltin (frameSize=19) and JmpTrue -> YELLOW branch
+        val stylesBody = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x00, 14, 0, // OUTER_CIRCLE_SIZE_VARIANTS
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x01, 15, 0, // withBorderInGold
+            HbcOpcodes.OP_JMP_TRUE, 9, 1,                 // +8 -> +17 (YELLOW)
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x02, 16, 0, // +11 DEFAULT_BORDER_COLOR
+            HbcOpcodes.OP_JMP, 6,                         // +15 -> +21
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x02, 17, 0, // +17 YELLOW
+            HbcOpcodes.OP_CALL_BUILTIN, 0x00, 0x00, 0x01, // +21 stack-top CallBuiltin
+            HbcOpcodes.OP_RET, 0x02,
+        )
+
+        val bundle = buildBundle(
+            strings = strings,
+            nonIdentifierStrings = nonIdents,
+            functions = listOf(
+                SyntheticFunction(nameId = 0, code = memoBody, frameSize = 3),
+                SyntheticFunction(nameId = 13, code = stylesBody, frameSize = 19),
+            ),
+        )
+        val res = HermesPatcher.patch(
+            bundle,
+            listOf(
+                HermesMutation.ForceSelfGoldBadge(configKey = "gold_badge_enabled"),
+                HermesMutation.ForceGoldAvatarRing(configKey = "withBorderInGold"),
+            ),
+        )
+        assertValidSha1Footer(res.bytes)
+        assertEquals(2, res.appliedSites.size)
+        assertEquals(15, res.appliedSites[0].register) // r0..r5 + 9 Call3 outgoing slots
+        assertEquals(19, res.appliedSites[1].register) // preserved exact frameSize on CallBuiltin fn
+    }
+
+    @Test
+    fun `FixHistoryReactionPayload repurposes exclusive identifier and rewrites payload`() {
+        val strings = listOf(
+            "?anon_0_",
+            "",
+            "owner_uid",
+            "reaction",
+            "intensity",
+            "reactToMoment",
+            "propeller-3",
+        )
+        val genCode = byteArrayOf(
+            HbcOpcodes.OP_START_GENERATOR,
+            HbcOpcodes.OP_RESUME_GENERATOR, 0x00, 0x01,
+            HbcOpcodes.OP_JMP_TRUE, 0x04, 0x01,
+            HbcOpcodes.OP_LOAD_CONST_STRING, 0x04, 0x05, 0x00, // reactToMoment
+            HbcOpcodes.OP_LOAD_PARAM, 0x03, 0x03,              // intensity param
+            HbcOpcodes.OP_NEW_OBJECT, 0x02,
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT, 0x02, 0x00, 0x02, // owner_uid
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT, 0x02, 0x01, 0x03, // reaction
+            HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT, 0x02, 0x03, 0x04, // intensity
+            HbcOpcodes.OP_COMPLETE_GENERATOR,
+            HbcOpcodes.OP_RET, 0x02,
+        )
+        val bundle = buildBundle(
+            strings = strings,
+            functions = listOf(SyntheticFunction(nameId = 0, code = genCode, frameSize = 8)),
+        )
+        val res = HermesPatcher.patch(bundle, HermesMutation.FixHistoryReactionPayload())
+        assertValidSha1Footer(res.bytes)
+        assertTrue(String(res.bytes, StandardCharsets.ISO_8859_1).contains("from_memory"))
+        val site = res.appliedSites.single()
+        assertEquals(HbcOpcodes.OP_LOAD_CONST_TRUE, res.bytes[site.patchOffset])
+    }
+
+    @Test
+    fun `HbcValidator rejects non-identifier GetById, undersized Call3 frames, and unaligned jumps`() {
+        val bundle = buildBundle(
+            strings = listOf("identKey", "stringOnlyKey"),
+            nonIdentifierStrings = setOf("stringOnlyKey"),
+            functions = listOf(SyntheticFunction(nameId = 0, code = byteArrayOf(HbcOpcodes.OP_RET, 0x00))),
+        )
+        val doc = HbcDocument.parse(bundle)
+
+        // 1. Non-identifier GetById must fail closed.
+        val badGetById = byteArrayOf(HbcOpcodes.OP_GET_BY_ID_SHORT, 0, 0, 0, 1, HbcOpcodes.OP_RET, 0)
         assertFailsWith<IllegalArgumentException> {
-            HermesHbc96.patch(duplicateCallBundle, target)
+            HbcValidator.validateFunction(doc, badGetById, frameSize = 4, highestReadCacheIndex = 1)
         }
+
+        // 2. Call3 using r4 in frameSize=12 (safe local limit = 12 - 9 = 3) must fail closed.
+        val badCall3Frame = byteArrayOf(HbcOpcodes.OP_CALL3, 4, 2, 1, 3, 4, HbcOpcodes.OP_RET, 4)
+        assertFailsWith<IllegalArgumentException> {
+            HbcValidator.validateFunction(doc, badCall3Frame, frameSize = 12, highestReadCacheIndex = 0)
+        }
+
+        // 3. Unaligned jump landing in the middle of a multi-byte instruction must fail closed.
+        val badJump = byteArrayOf(HbcOpcodes.OP_JMP, 3, HbcOpcodes.OP_LOAD_CONST_STRING, 0, 0, 0, HbcOpcodes.OP_RET, 0)
+        assertFailsWith<IllegalArgumentException> {
+            HbcValidator.validateFunction(doc, badJump, frameSize = 4, highestReadCacheIndex = 0)
+        }
+
+        // 4. Exception handler targeting a mid-instruction byte must fail closed.
+        val validCode = byteArrayOf(HbcOpcodes.OP_LOAD_CONST_STRING, 0, 0, 0, HbcOpcodes.OP_RET, 0)
+        assertFailsWith<IllegalArgumentException> {
+            HbcValidator.validateFunction(
+                doc = doc,
+                code = validCode,
+                frameSize = 4,
+                highestReadCacheIndex = 0,
+                exceptionHandlers = listOf(Triple(0, 4, 2)), // +2 is mid-instruction!
+            )
+        }
+
+        // 5. HbcAssembler rejects unbound labels on finish() and negative Reg8 indices on emit.
+        assertFailsWith<IllegalArgumentException> {
+            val asm = HbcAssembler(doc)
+            val unbound = asm.createLabel("dangling")
+            asm.jmp(unbound)
+            asm.finish()
+        }
+        assertFailsWith<IllegalArgumentException> {
+            HbcAssembler(doc).ret(-1)
+        }
+    }
+
+    @Test
+    fun `insertAndAdjustJumpsWithMap tracks exact PCs when pre-insert short jumps widen`() {
+        // +0: Jmp +4 (short, crosses insertOff=2 -> widens by +3B to JmpLong!)
+        // +2: LoadConstUndefined r0 (insertOff = 2)
+        // +4: Ret r0
+        val orig = byteArrayOf(
+            HbcOpcodes.OP_JMP, 4,
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0,
+            HbcOpcodes.OP_RET, 0,
+        )
+        val filler = ByteArray(140) { HbcOpcodes.OP_ASYNC_BREAK_CHECK }
+        val outcome = HbcRelocator.insertAndAdjustJumpsWithMap(orig, insertOff = 2, insertedBlock = filler, label = "mapTest")
+
+        // Jmp widened 2B -> 5B, so filler was actually inserted at +5 (not +2),
+        // orig +2 shifted to 5 + 140 = 145, and orig +4 shifted to 147.
+        assertEquals(5, outcome.insertedAtPc)
+        assertEquals(145, outcome.origToNewPc[2])
+        assertEquals(147, outcome.origToNewPc[4])
+    }
+
+    @Test
+    fun `insertAndAdjustJumps automatically widens overflowing short Addr8 jumps to long Addr32`() {
+        // Jmp +4 (short) -> LoadConstUndefined r0 (2B) -> Ret r0 (2B)
+        val orig = byteArrayOf(
+            HbcOpcodes.OP_JMP, 4,
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0,
+            HbcOpcodes.OP_RET, 0,
+        )
+        // Insert 140 bytes between Jmp (+0) and Ret (+4), overflowing signed 8-bit max (+127).
+        val filler = ByteArray(140) { HbcOpcodes.OP_ASYNC_BREAK_CHECK }
+        val patched = HbcRelocator.insertAndAdjustJumps(orig, insertOff = 2, insertedBlock = filler, label = "widenTest")
+
+        assertEquals(HbcOpcodes.OP_JMP_LONG, patched[0])
+        // New target PC for Ret: 5 (widened JmpLong) + 140 (filler) + 2 (LoadConstUndefined) = 147
+        assertEquals(147, i32Le(patched, 1))
+        assertEquals(HbcOpcodes.OP_RET, patched[147])
+    }
+
+    @Test
+    fun `LocketBundleSession queues and drains tagged mutations deterministically`() {
+        LocketBundleSession.reset()
+        assertEquals(0, LocketBundleSession.pendingCount())
+        queueBundleMutations(
+            "TestPatch",
+            HermesMutation.ForceGoldAvatarRing("withBorderInGold"),
+            HermesMutation.ForceSelfGoldBadge("gold_badge_enabled"),
+        )
+        assertEquals(2, LocketBundleSession.pendingCount())
+        val drained = LocketBundleSession.drain()
+        assertEquals(2, drained.size)
+        assertEquals("TestPatch", drained[0].ownerPatch)
+        assertEquals(0, LocketBundleSession.pendingCount())
     }
 
     @Test
@@ -388,13 +650,13 @@ class HermesHbc96Test {
         val expectedSha256 = System.getenv("LOCKET_EXPECTED_SHA256")
         val rawBundle = bundlePath.readBytes()
 
-        val gold = HermesHbc96.patch(
+        val gold = HermesPatcher.patch(
             rawBundle,
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 "androidGoldSubscriptionOverride",
                 "getBoolean",
                 "android_gold_subscription_override",
-                HermesHbc96.OP_LOAD_CONST_TRUE,
+                HbcOpcodes.OP_LOAD_CONST_TRUE,
             ),
         )
         assertValidSha1Footer(gold.bytes)
@@ -406,166 +668,164 @@ class HermesHbc96Test {
             assertEquals(expectedSha256.lowercase(), actualSha256)
         }
 
-        val earlyReturnUndefined = byteArrayOf(HermesHbc96.OP_LOAD_CONST_UNDEFINED, 0x00, HermesHbc96.OP_RET, 0x00)
-        val allRemainingMutations = listOf(
-            // RemoveAdsPatch
-            HermesHbc96.Mutation.RemoteConfigReturnConst("androidHistoryAdsEnabled", "getBoolean", "android_history_ads_enabled", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("androidHistoryAdsReportingEnabled", "getBoolean", "android_history_ads_reporting_enabled", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.FunctionEarlyReturn("isUserEligibleForAds", byteArrayOf(HermesHbc96.OP_LOAD_CONST_FALSE, 0x00, HermesHbc96.OP_RET, 0x00), listOf("historyAdsEarliestLegalNoticeDate")),
-            // BypassForcedUpdatesPatch
-            HermesHbc96.Mutation.GeneratorEarlyReturn("?anon_0_", listOf("forceUpgradeVersionPattern", "recommendUpgradeVersionPattern"), HermesHbc96.OP_LOAD_CONST_UNDEFINED),
-            HermesHbc96.Mutation.GeneratorEarlyReturn("?anon_0_", listOf("currentUser", "getNumSentLockets"), HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.GeneratorEarlyReturn("?anon_0_", listOf("logPromptedForStoreReview", "requestReview"), HermesHbc96.OP_LOAD_CONST_UNDEFINED),
-            // DisableTrackingPatch
-            HermesHbc96.Mutation.RemoteConfigReturnConst("androidReadopsAmplitudeLogging", "getBoolean", "android_readops_amplitude_logging", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("androidSendDebugInfo", "getBoolean", "android_send_debug_info", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("sentryPerformanceTracking", "getBoolean", "sentry_performance_tracking", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("sentrySessionTracking", "getBoolean", "sentry_session_tracking", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("sentryTombstone", "getBoolean", "sentry_tombstone", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("sentrySampleRate", "getNumber", "sentry_sample_rate", HermesHbc96.OP_LOAD_CONST_ZERO),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("sentryTracesSampleRate", "getNumber", "sentry_trace_sample_rate", HermesHbc96.OP_LOAD_CONST_ZERO),
-            HermesHbc96.Mutation.RemoteConfigReturnConst("sentryProfilesSampleRate", "getNumber", "sentry_profiles_sample_rate", HermesHbc96.OP_LOAD_CONST_ZERO),
-            HermesHbc96.Mutation.ForceEntryJumpTrue("getSentryInitConfig", listOf("SENTRY_DEFAULT_SAMPLE_RATE", "integrations")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("identifySentryUser", earlyReturnUndefined, listOf("setUser", "id")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("initAppsFlyer", earlyReturnUndefined, listOf("appsFlyer", "initSdk")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("logAppsFlyerEvent", earlyReturnUndefined, listOf("logEvent")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("logEventToAppsFlyer", earlyReturnUndefined, listOf("logAppsFlyerEvent")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("enableAdServicesAttributionTokenCollection", earlyReturnUndefined),
-            HermesHbc96.Mutation.FunctionEarlyReturn("initAmplitudeFlags", earlyReturnUndefined, listOf("Identify", "identify")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("logEventToAmplitudeIfEnabled", earlyReturnUndefined, listOf("isAmplitudeEventRemotelyEnabled", "logEvent")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("setAnalyticsUserId", earlyReturnUndefined, listOf("setUserId", "user_uid")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("logEventToFirebase", earlyReturnUndefined, listOf("logEvent", "Failed to log event \"")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("trackEvent", earlyReturnUndefined, listOf("Skipping event tracking, the EventsTracker is silent", "eventsQueue")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("setNativeTelemetryEnabled", earlyReturnUndefined, listOf("CameraDebug", "setTelemetryEnabled")),
-            // HideUpgradePromptsPatch
-            HermesHbc96.Mutation.RemoteConfigReturnConst("androidSubscribeGoldButtonEnabled", "getBoolean", "android_subscribe_gold_button_enabled", HermesHbc96.OP_LOAD_CONST_FALSE),
-            HermesHbc96.Mutation.FunctionEarlyReturn("getFeatureDiscoveryPopupConfig", byteArrayOf(HermesHbc96.OP_LOAD_CONST_NULL, 0x00, HermesHbc96.OP_RET, 0x00), listOf("feature_discovery_popup_config")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("settingsUpsellFeatures", byteArrayOf(HermesHbc96.OP_NEW_OBJECT, 0x00, HermesHbc96.OP_RET, 0x00), listOf("android_upsell_features")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("rewardedReferralsConfig", byteArrayOf(HermesHbc96.OP_LOAD_CONST_NULL, 0x00, HermesHbc96.OP_RET, 0x00), listOf("rewarded_referrals_popup_config")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("linkReferralsEnabled", byteArrayOf(HermesHbc96.OP_LOAD_CONST_FALSE, 0x00, HermesHbc96.OP_RET, 0x00), listOf("rewardedReferralsConfig", "gold")),
-            HermesHbc96.Mutation.FunctionEarlyReturn("isEligibleForRewardedReferralsPopup", byteArrayOf(HermesHbc96.OP_LOAD_CONST_FALSE, 0x00, HermesHbc96.OP_RET, 0x00), listOf("linkReferralsEnabled", "isPaidGoldSubscriber")),
+        val earlyReturnUndefined = byteArrayOf(HbcOpcodes.OP_LOAD_CONST_UNDEFINED, 0x00, HbcOpcodes.OP_RET, 0x00)
+        val productionMutations = listOf(
+            // Settings menu
+            HermesMutation.RemoteConfigReturnConst("betaFeaturesEnabled", "getBoolean", "beta_features_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.InjectSettingsRowInAccountManagementSheet(),
+            // Unlock Gold
+            HermesMutation.GuardWithRNFBConfig("androidGoldSubscriptionOverride", "android_gold_subscription_override", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.GuardWithRNFBConfig("GoldSubscriptionWatcher", "android_gold_subscription_override", HbcOpcodes.OP_LOAD_CONST_NULL),
+            HermesMutation.GuardWithRNFBConfig("androidYearOfTheHorseIconEnabled", "android_gold_subscription_override", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            // Gold ring & self-only badge
+            HermesMutation.ForceGoldAvatarRing("withBorderInGold"),
+            HermesMutation.ForceSelfGoldBadge("gold_badge_enabled"),
+            // Privacy / UI / Camera
+            HermesMutation.GuardWithRNFBConfig("androidMarkMomentAsViewed", "android_mark_moment_as_viewed", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GuardWithRNFBConfig("androidBackgroundBlurEnabled", "android_background_blur_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.GuardWithRNFBConfig("androidHapticsEnabled", "android_haptics_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GuardWithRNFBConfig("isApiLevelInRange", "take_photo_api_levels", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            // Ads
+            HermesMutation.GuardWithRNFBConfig("androidHistoryAdsEnabled", "android_history_ads_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GuardWithRNFBConfig("androidHistoryAdsReportingEnabled", "android_history_ads_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GuardWithRNFBConfig("isUserEligibleForAds", "android_history_ads_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE, listOf("historyAdsEarliestLegalNoticeDate")),
+            // Hide upsells
+            HermesMutation.GuardWithRNFBConfig("androidSubscribeGoldButtonEnabled", "android_subscribe_gold_button_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GuardWithRNFBConfig("getFeatureDiscoveryPopupConfig", "android_subscribe_gold_button_enabled", HbcOpcodes.OP_LOAD_CONST_NULL, listOf("feature_discovery_popup_config")),
+            HermesMutation.GuardWithRNFBConfig("settingsUpsellFeatures", "android_subscribe_gold_button_enabled", HbcOpcodes.OP_NEW_OBJECT, listOf("android_upsell_features")),
+            HermesMutation.GuardWithRNFBConfig("rewardedReferralsConfig", "android_subscribe_gold_button_enabled", HbcOpcodes.OP_LOAD_CONST_NULL, listOf("rewarded_referrals_popup_config")),
+            HermesMutation.GuardWithRNFBConfig("linkReferralsEnabled", "android_subscribe_gold_button_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE, listOf("rewardedReferralsConfig", "gold")),
+            HermesMutation.GuardWithRNFBConfig("isEligibleForRewardedReferralsPopup", "android_subscribe_gold_button_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE, listOf("linkReferralsEnabled", "isPaidGoldSubscriber")),
+            // Bypass forced updates
+            HermesMutation.GeneratorEarlyReturn("?anon_0_", listOf("forceUpgradeVersionPattern", "recommendUpgradeVersionPattern"), HbcOpcodes.OP_LOAD_CONST_UNDEFINED),
+            HermesMutation.GeneratorEarlyReturn("?anon_0_", listOf("currentUser", "getNumSentLockets"), HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GeneratorEarlyReturn("?anon_0_", listOf("logPromptedForStoreReview", "requestReview"), HbcOpcodes.OP_LOAD_CONST_UNDEFINED),
+            // Disable tracking
+            HermesMutation.RemoteConfigReturnConst("androidReadopsAmplitudeLogging", "getBoolean", "android_readops_amplitude_logging", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.RemoteConfigReturnConst("androidSendDebugInfo", "getBoolean", "android_send_debug_info", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.RemoteConfigReturnConst("sentryPerformanceTracking", "getBoolean", "sentry_performance_tracking", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.RemoteConfigReturnConst("sentrySessionTracking", "getBoolean", "sentry_session_tracking", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.RemoteConfigReturnConst("sentryTombstone", "getBoolean", "sentry_tombstone", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.RemoteConfigReturnConst("sentrySampleRate", "getNumber", "sentry_sample_rate", HbcOpcodes.OP_LOAD_CONST_ZERO),
+            HermesMutation.RemoteConfigReturnConst("sentryTracesSampleRate", "getNumber", "sentry_trace_sample_rate", HbcOpcodes.OP_LOAD_CONST_ZERO),
+            HermesMutation.RemoteConfigReturnConst("sentryProfilesSampleRate", "getNumber", "sentry_profiles_sample_rate", HbcOpcodes.OP_LOAD_CONST_ZERO),
+            HermesMutation.ForceEntryJumpTrue("getSentryInitConfig", listOf("SENTRY_DEFAULT_SAMPLE_RATE", "integrations")),
+            HermesMutation.FunctionEarlyReturn("identifySentryUser", earlyReturnUndefined, listOf("setUser", "id")),
+            HermesMutation.FunctionEarlyReturn("initAppsFlyer", earlyReturnUndefined, listOf("appsFlyer", "initSdk")),
+            HermesMutation.FunctionEarlyReturn("logAppsFlyerEvent", earlyReturnUndefined, listOf("logEvent")),
+            HermesMutation.FunctionEarlyReturn("logEventToAppsFlyer", earlyReturnUndefined, listOf("logAppsFlyerEvent")),
+            HermesMutation.FunctionEarlyReturn("enableAdServicesAttributionTokenCollection", earlyReturnUndefined),
+            HermesMutation.FunctionEarlyReturn("initAmplitudeFlags", earlyReturnUndefined, listOf("Identify", "identify")),
+            HermesMutation.FunctionEarlyReturn("logEventToAmplitudeIfEnabled", earlyReturnUndefined, listOf("isAmplitudeEventRemotelyEnabled", "logEvent")),
+            HermesMutation.FunctionEarlyReturn("setAnalyticsUserId", earlyReturnUndefined, listOf("setUserId", "user_uid")),
+            HermesMutation.FunctionEarlyReturn("logEventToFirebase", earlyReturnUndefined, listOf("logEvent", "Failed to log event \"")),
+            HermesMutation.FunctionEarlyReturn("trackEvent", earlyReturnUndefined, listOf("Skipping event tracking, the EventsTracker is silent", "eventsQueue")),
+            HermesMutation.FunctionEarlyReturn("setNativeTelemetryEnabled", earlyReturnUndefined, listOf("CameraDebug", "setTelemetryEnabled")),
+            // History reactions + camera roll video upload + default back camera
+            HermesMutation.FixHistoryReactionPayload(),
+            HermesMutation.EnableCameraRollVideoUpload(),
+            HermesMutation.ReplaceCallStringConst("Home", "useState", "front", "back", listOf("useCameraDevice", "cameraPosition", "front", "back")),
+            // 7 next-wave patches (High-quality media, Overlays, Save moments, Chat ghost, Screenshot privacy, Captions, Unmirror)
+            HermesMutation.GuardDoubleWithRNFBConfig("androidUploadThumbnailImageQuality", "android_use_thumbnails_in_timeline", 0.92),
+            HermesMutation.GuardIntWithRNFBConfig("androidUploadThumbnailImageSize", "android_use_thumbnails_in_timeline", 1440),
+            HermesMutation.GuardWithRNFBConfig("androidUseThumbnailsInTimeline", "android_use_thumbnails_in_timeline", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.UpgradeCameraQualityAndVideoConfig("android_use_thumbnails_in_timeline", 1080, 15_000),
+            HermesMutation.GuardWithRNFBConfig("androidMusicCaptionSendEnabled", "android_overlay_items_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.UnlockAllCaptionOverlays("android_overlay_items_enabled"),
+            HermesMutation.UnlockMomentSavingAndSharing("android_history_share_config"),
+            HermesMutation.GuardChatReadReceipts("read_receipts"),
+            HermesMutation.GuardWithRNFBConfig("androidUnsendMessageEnabled", "android_unsend_message_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.UnlockUnsendAndDelete("android_unsend_message_enabled", skipConfirmation = false),
+            HermesMutation.FunctionEarlyReturn("captureScreenshot", byteArrayOf(HbcOpcodes.OP_LOAD_CONST_NULL, 0x00, HbcOpcodes.OP_RET, 0x00)),
+            HermesMutation.UnlockUnlimitedCaptions("MULTILINE_MAX_CHARS", 12, 1000, 240),
+            HermesMutation.UnmirrorFrontCameraSelfie("is_mirrored"),
         )
 
-        val full = HermesHbc96.patch(gold.bytes, allRemainingMutations)
-        assertValidSha1Footer(full.bytes)
-        assertEquals(allRemainingMutations.size, full.appliedSites.size)
-        assertEquals(rawBundle.size, full.bytes.size)
+        // Single-pass patch matching real Morphe finalize execution!
+        val fullResult = HermesPatcher.patch(rawBundle, productionMutations)
+        assertValidSha1Footer(fullResult.bytes)
+        // Multi-site mutations: EnableCameraRollVideoUpload (+3), UpgradeCameraQualityAndVideoConfig (+1),
+        // UnlockMomentSavingAndSharing (+2), GuardChatReadReceipts (+1), UnlockUnsendAndDelete (+4),
+        // UnlockUnlimitedCaptions (+2), UnmirrorFrontCameraSelfie (+3) = +16 extra sites over productionMutations.size.
+        assertEquals(productionMutations.size + 16, fullResult.appliedSites.size)
+
+        // Also verify skipConfirmation = true mode (adds dmSkipConfirm + historySkipConfirm = 7 sites total).
+        val skipConfirmResult = HermesPatcher.patch(
+            rawBundle,
+            listOf(
+                HermesMutation.UnlockMomentSavingAndSharing("android_history_share_config"),
+                HermesMutation.UnlockUnsendAndDelete("android_unsend_message_enabled", skipConfirmation = true),
+            ),
+        )
+        assertValidSha1Footer(skipConfirmResult.bytes)
+        assertEquals(3 + 7, skipConfirmResult.appliedSites.size)
     }
 
-    private fun assertValidSha1Footer(bytes: ByteArray) {
-        val contentEnd = bytes.size - HermesHbc96.SHA1_SIZE
-        val recomputedSha1 = MessageDigest.getInstance("SHA-1").apply {
-            update(bytes, 0, contentEnd)
-        }.digest()
-        val storedSha1 = bytes.copyOfRange(contentEnd, bytes.size)
-        assertTrue(recomputedSha1.contentEquals(storedSha1))
+    @Test
+    fun `GuardIntWithRNFBConfig and GuardDoubleWithRNFBConfig relocate and pass HbcValidator`() {
+        val strings = listOf(
+            "androidUploadThumbnailImageSize",
+            "androidUploadThumbnailImageQuality",
+            "android_use_thumbnails_in_timeline",
+            "__turboModuleProxy",
+            "RNFBConfigModule",
+            "getConstants",
+            "__lp_cfg",
+        )
+        val stockBody = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_UINT8, 0x00, 0x2a,
+            HbcOpcodes.OP_RET, 0x00,
+        )
+        val bundle = buildBundle(
+            strings = strings,
+            functions = listOf(
+                SyntheticFunction(nameId = 0, code = stockBody, frameSize = 4),
+                SyntheticFunction(nameId = 1, code = stockBody, frameSize = 4),
+            ),
+        )
+        val result = HermesPatcher.patch(
+            bundle,
+            listOf(
+                HermesMutation.GuardIntWithRNFBConfig("androidUploadThumbnailImageSize", "android_use_thumbnails_in_timeline", 1440),
+                HermesMutation.GuardDoubleWithRNFBConfig("androidUploadThumbnailImageQuality", "android_use_thumbnails_in_timeline", 0.92),
+            ),
+        )
+        assertEquals(2, result.appliedSites.size)
+        assertValidSha1Footer(result.bytes)
+
+        val doc = HbcDocument.parse(result.bytes)
+        val sizeMeta = doc.readFunctionMeta(0)
+        val qualMeta = doc.readFunctionMeta(1)
+        val sizeCode = doc.copySlice(sizeMeta.codeOffset, sizeMeta.codeSize)
+        val qualCode = doc.copySlice(qualMeta.codeOffset, qualMeta.codeSize)
+        assertTrue(sizeCode.contains(HbcOpcodes.OP_LOAD_CONST_INT), "Expected LoadConstInt for 1440.")
+        assertTrue(qualCode.contains(HbcOpcodes.OP_LOAD_CONST_DOUBLE), "Expected LoadConstDouble for 1.0.")
     }
 
-    private data class SyntheticFunction(
-        val nameId: Int,
-        val code: ByteArray,
-        val useLargeHeader: Boolean = false,
-        val paramCount: Int = 2,
-        val frameSize: Int = 16,
-        val environmentSize: Int = 0,
-        val readCacheCount: Int = 0,
-    )
-
-    private fun buildSyntheticBundle(
-        version: Int = HermesHbc96.HBC_VERSION,
-        strings: List<String>,
-        functions: List<SyntheticFunction>,
-        includeDebugTrailer: Boolean = false,
-    ): ByteArray {
-        val storage = ByteArrayOutputStream()
-        val smallStrings = ByteArray(strings.size * 4)
-        for ((idx, value) in strings.withIndex()) {
-            val encoded = value.toByteArray(StandardCharsets.ISO_8859_1)
-            val off = storage.size()
-            storage.write(encoded)
-            val entry = (off shl 1) or (encoded.size shl 24)
-            writeI32Le(smallStrings, idx * 4, entry)
-        }
-        val storageBytes = storage.toByteArray()
-
-        val funcTableSize = functions.size * 16
-        val smallStrOff = align4(HermesHbc96.HEADER_SIZE + funcTableSize)
-        val storageOff = align4(smallStrOff + smallStrings.size)
-        var cursor = align4(storageOff + storageBytes.size)
-
-        val largeHeaderOffsets = IntArray(functions.size) { -1 }
-        val codeOffsets = IntArray(functions.size)
-        for ((idx, fn) in functions.withIndex()) {
-            if (fn.useLargeHeader) {
-                largeHeaderOffsets[idx] = cursor
-                cursor += 32
-            }
-            codeOffsets[idx] = cursor
-            cursor = align4(cursor + fn.code.size)
-        }
-
-        val dbgOff = if (includeDebugTrailer) align4(cursor) else 0
-        val totalSize = (if (includeDebugTrailer) dbgOff + 28 else cursor) + HermesHbc96.SHA1_SIZE
-        val out = ByteArray(totalSize)
-
-        writeI64Le(out, 0x00, HermesHbc96.HBC_MAGIC)
-        writeI32Le(out, 0x08, version)
-        writeI32Le(out, 0x20, totalSize)
-        writeI32Le(out, 0x28, functions.size)
-        writeI32Le(out, 0x34, strings.size)
-        writeI32Le(out, 0x3c, storageBytes.size)
-        if (includeDebugTrailer) {
-            writeI32Le(out, 0x68, dbgOff)
-        }
-
-        System.arraycopy(smallStrings, 0, out, smallStrOff, smallStrings.size)
-        System.arraycopy(storageBytes, 0, out, storageOff, storageBytes.size)
-
-        for ((idx, fn) in functions.withIndex()) {
-            val hOff = HermesHbc96.HEADER_SIZE + idx * 16
-            if (!fn.useLargeHeader) {
-                val w0 = (codeOffsets[idx] and 0x1ffffff) or ((fn.paramCount and 0x7f) shl 25)
-                val w1 = (fn.code.size and 0x7fff) or ((fn.nameId and 0x1ffff) shl 15)
-                val w2 = (fn.frameSize and 0x7f) shl 25
-                val w3 = (fn.environmentSize and 0xff) or ((fn.readCacheCount and 0xff) shl 8) or (0x04 shl 24)
-                writeI32Le(out, hOff, w0)
-                writeI32Le(out, hOff + 4, w1)
-                writeI32Le(out, hOff + 8, w2)
-                writeI32Le(out, hOff + 12, w3)
-            } else {
-                val lo = largeHeaderOffsets[idx]
-                val w0 = lo and 0xffff
-                val w2 = (lo ushr 16) and 0xffff
-                val w3 = 0x20 shl 24
-                writeI32Le(out, hOff, w0)
-                writeI32Le(out, hOff + 8, w2)
-                writeI32Le(out, hOff + 12, w3)
-
-                writeI32Le(out, lo, codeOffsets[idx])
-                writeI32Le(out, lo + 8, fn.code.size)
-                writeI32Le(out, lo + 12, fn.nameId)
-            }
-            System.arraycopy(fn.code, 0, out, codeOffsets[idx], fn.code.size)
-        }
-
-        val contentEnd = totalSize - HermesHbc96.SHA1_SIZE
-        val digest = MessageDigest.getInstance("SHA-1").apply { update(out, 0, contentEnd) }.digest()
-        System.arraycopy(digest, 0, out, contentEnd, HermesHbc96.SHA1_SIZE)
-        return out
-    }
-
-    private fun align4(v: Int): Int = (v + 3) and -4
-
-    private fun writeI32Le(buf: ByteArray, offset: Int, value: Int) {
-        buf[offset] = (value and 0xff).toByte()
-        buf[offset + 1] = ((value ushr 8) and 0xff).toByte()
-        buf[offset + 2] = ((value ushr 16) and 0xff).toByte()
-        buf[offset + 3] = ((value ushr 24) and 0xff).toByte()
-    }
-
-    private fun writeI64Le(buf: ByteArray, offset: Int, value: Long) {
-        for (i in 0 until 8) {
-            buf[offset + i] = ((value ushr (i * 8)) and 0xffL).toByte()
-        }
+    @Test
+    fun `findDeadLowRegisters treats registers read in Catch handlers as live`() {
+        // +0: LoadConstZero r0 (2B)
+        // +2: Ret r0 (2B)          <-- atPc = 2; inside try [0..4) -> catch at +4
+        // +4: Catch r5 (2B)
+        // +6: Mov r1, r2 (3B)      <-- reads r2 only inside Catch handler!
+        // +9: Ret r1 (2B)
+        val code = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_ZERO, 0,
+            HbcOpcodes.OP_RET, 0,
+            0x5d, 5, // Catch r5
+            HbcOpcodes.OP_MOV, 1, 2,
+            HbcOpcodes.OP_RET, 1,
+        )
+        val dead = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = code,
+            atPc = 2,
+            frameSize = 14, // maxReg = 14 - 8 - 1 = 5
+            exclude = emptySet(),
+            count = 3,
+            exceptionHandlers = listOf(Triple(0, 4, 4)),
+        )
+        assertTrue(0 !in dead, "r0 is read by Ret r0 at +2.")
+        assertTrue(2 !in dead, "r2 is read in Catch handler at +6 and must not be reused as scratch.")
+        assertEquals(3, dead.size)
     }
 }

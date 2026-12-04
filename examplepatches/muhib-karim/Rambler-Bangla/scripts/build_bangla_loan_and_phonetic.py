@@ -133,10 +133,19 @@ def clean_cmu(lo: str, bn: str) -> str:
         s = s[:-1] + "স"
     if lo.startswith("number") and "নামবার" in s:
         s = s.replace("নামবার", "নাম্বার")
-    if lo.endswith("ped") and s.endswith("প্ট"):
+    if (lo.endswith("ped") and s.endswith("প্ট")):
         s = s[:-1] + "ড"
-    elif lo.endswith("ked") and s.endswith("ক্ট"):
+    elif (lo.endswith("ked") and s.endswith("ক্ট")):
         s = s[:-1] + "ড"
+    if "আউআ" in s:
+        s = s.replace("আউআ", "আওয়া")
+    if lo.endswith(("ire", "ires", "ired")):
+        s = s.replace("াইআর", "ায়ার").replace("াইর", "ায়ার")
+    _vchars = "ািীুূৃেৈোৌঅআইঈউঊএঐওঔয়"
+    if lo.endswith(("ore", "oor")) and s.endswith("র") and len(s) >= 2 and s[-2] not in _vchars:
+        s = s[:-1] + "োর"
+    elif lo.endswith(("ores", "oors")) and (s.endswith("র্জ") or s.endswith("র্স")) and len(s) >= 4 and s[-4] not in _vchars:
+        s = s[:-3] + "োরস"
     return s
 
 
@@ -297,6 +306,22 @@ def main():
                 s -= 45
         if not en.endswith(("e", "a", "y", "i")) and nat.endswith("ে"):
             s -= 25
+        pronounced_e_allow = {
+            "cafe", "resume", "recipe", "karate", "finale", "apache", "forte",
+            "adobe", "sesame", "maybe", "nike", "acne", "chile", "hyperbole",
+            "catastrophe", "apostrophe", "epitome", "karaoke", "guacamole", "coyote",
+        }
+        if (nat.endswith("ে")
+                and not en.endswith(("a", "i", "y", "ee", "ie", "ye", "oe", "ue"))
+                and en not in pronounced_e_allow
+                and cmu_cand and not cmu_cand.endswith("ে")):
+            s -= 120
+        if (cmu_cand and "জ" in nat and "জ" not in cmu_cand
+                and "j" not in en and "z" not in en and not en.endswith("s")
+                and not any(g in en for g in ("ge", "gi", "gy"))):
+            s -= 120
+        if en.endswith("s") and cmu_cand and cmu_cand.endswith("স") and nat.endswith("জ"):
+            s -= 120
         if en.endswith("ed") and not nat.endswith(("ড", "ট", "দ", "ত")):
             s -= 60
         if en.endswith("ing") and not nat.endswith(("ং", "ঙ")):
@@ -340,6 +365,7 @@ def main():
                 "mat", "pat", "bat", "kat", "gat", "nat", "tat", "rat", "kom", "dom", "jom",
                 "nom", "rom", "som", "tom", "bor", "cor", "dor", "gor", "hor", "jor", "kor",
                 "mor", "nor", "por", "sor", "tor", "age", "ore", "hobe", "ache",
+                "mas", "doi", "dei", "kara", "nie",
                 "chilo", "koro", "bolo", "cholo", "dekho", "shono", "khao", "jao", "dao", "nao"}
 
     loan_final = {}
@@ -414,6 +440,46 @@ def main():
         "appropriate": "অ্যাপ্রোপ্রিয়েট",
         "excellent": "এক্সিলেন্ট",
         "age": "এজ",
+        "door": "ডোর",
+        "core": "কোর",
+        "gate": "গেট",
+        "fire": "ফায়ার",
+        "ago": "অ্যাগো",
+        "before": "বিফোর",
+        "here": "হিয়ার",
+        "there": "দেয়ার",
+        "where": "হোয়ার",
+        "hour": "আওয়ার",
+        "hours": "আওয়ার্স",
+        "year": "ইয়ার",
+        "years": "ইয়ার্স",
+        "foolproof": "ফুলপ্রুফ",
+        "colab": "কোল্যাব",
+        "openai": "ওপেনএআই",
+        "chatgpt": "চ্যাটজিপিটি",
+        "whatsapp": "হোয়াটসঅ্যাপ",
+        "release": "রিলিজ",
+        "released": "রিলিজড",
+        "touchscreen": "টাচস্ক্রিন",
+        "touchpad": "টাচপ্যাড",
+        "notepad": "নোটপ্যাড",
+        "wordpad": "ওয়ার্ডপ্যাড",
+        "scrollbar": "স্ক্রলবার",
+        "backspace": "ব্যাকস্পেস",
+        "harddisk": "হার্ডডিস্ক",
+        "postpaid": "পোস্টপেইড",
+        "taskbar": "টাস্কবার",
+        "textbox": "টেক্সটবক্স",
+        "unicode": "ইউনিকোড",
+        "resize": "রিসাইজ",
+        "flyover": "ফ্লাইওভার",
+        "photocopy": "ফটোকপি",
+        "letterhead": "লেটারহেড",
+        "frontpage": "ফ্রন্টপেজ",
+        "windscreen": "উইন্ডস্ক্রিন",
+        "heatsink": "হিটসিংক",
+        "firewire": "ফায়ারওয়্যার",
+        "directx": "ডাইরেক্টএক্স",
     }
     loan_final.update(LOAN_OVERRIDES)
 
@@ -560,6 +626,29 @@ def main():
         "cheno": "চেনো",
         "ashepashe": "আশেপাশে",
         "kholo": "খোলো",
+        "mash": "মাস",
+        "poush": "পৌষ",
+        "falgun": "ফাল্গুন",
+        "falgoon": "ফাল্গুন",
+        "choitro": "চৈত্র",
+        "choitra": "চৈত্র",
+        "boisakh": "বৈশাখ",
+        "boishakh": "বৈশাখ",
+        "jyoisth": "জ্যৈষ্ঠ",
+        "joistho": "জ্যৈষ্ঠ",
+        "jyoishtho": "জ্যৈষ্ঠ",
+        "asar": "আষাঢ়",
+        "ashar": "আষাঢ়",
+        "shrabon": "শ্রাবণ",
+        "srabon": "শ্রাবণ",
+        "bhadro": "ভাদ্র",
+        "bhodro": "ভদ্র",
+        "aswin": "আশ্বিন",
+        "ashwin": "আশ্বিন",
+        "kartik": "কার্তিক",
+        "agrohayan": "অগ্রহায়ণ",
+        "ogrohayon": "অগ্রহায়ণ",
+        "magh": "মাঘ",
     }
     banglish_final.update(BANGLISH_OVERRIDES)
     print(f"Banglish table built: total={len(banglish_final)} (from {len(banglish_scored)} valid candidates)", flush=True)

@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.FormFactor
 object Constants {
     val COMPATIBILITY_KLIKKTV =
         Compatibility(
-            name = "Klikk",
             packageName = "com.angel.klikk.tv",
+            name = "Klikk",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xF20519,
             signatures = setOf("4e7922a556c7cfda27cf4309e05c5ecb61bef59c1b9427a870ecad3f65bbf589"),

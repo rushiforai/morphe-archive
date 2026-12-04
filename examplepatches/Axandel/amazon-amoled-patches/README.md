@@ -16,7 +16,7 @@ Ajoute l'URL de ce dépôt comme source dans Morphe Manager : `https://github.co
 ## 🩹 Liste des patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.5](https://github.com/Axandel/axandel-patches/releases/tag/v1.1.5)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.2](https://github.com/Axandel/axandel-patches/releases/tag/v1.2.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -34,6 +34,7 @@ Ajoute l'URL de ce dépôt comme source dans Morphe Manager : `https://github.co
 |---|---|---|
 | **When to use the dark theme** | `Always on` (toujours sombre, même si le téléphone est en mode clair) · `Follow the system theme` (suit le thème d'Android) | Always on |
 | **Black native screens** | Repeint aussi en noir les écrans qui ne sont pas des pages web (menus, barres, réglages) | Activé |
+| **Diagnostic mode** | Pour le dépannage seulement : écrit dans le journal Android (tag `AmazonAmoledDiag`) comment chaque écran est construit, et permet d'inspecter les pages web de l'app depuis un ordinateur (`chrome://inspect`) | Désactivé |
 
 > ⚠️ N'active pas en même temps le patch **Dark mode** d'une autre source (celui de Doom, par exemple) : les deux se marcheraient dessus.
 
@@ -59,6 +60,10 @@ Seuls les **fonds** passent au noir. Le texte et les icônes sombres sont éclai
 - Les photos, vidéos, bannières, boutons jaunes et orange « Ajouter au panier » / « Acheter maintenant » et les badges repassent une seconde fois dans le même filtre. Comme ce filtre redonne exactement l'original quand on l'applique deux fois, **ils s'affichent exactement comme Amazon les envoie** (testé au pixel près). Le fondu des photos dans leur vignette grise (`mix-blend-mode: multiply`) est désactivé, car sur une vignette noire il éclaircirait leurs ombres.
 - Les images sont reconnues aussi quand elles arrivent en différé : une image chargée d'abord en vignette minuscule (chargement paresseux) puis remplacée par la vraie photo est réexaminée à chaque changement. Leur taille est lue dans la mise en page, pas à l'écran, pour qu'une animation d'apparition (carte qui grandit) ne les fasse pas passer pour des icônes. Les bannières dessinées en image de fond CSS sont repérées et gardent leurs couleurs, texte compris ; une carte qui contient beaucoup de texte (titre, prix) reste traitée comme un élément d'interface.
 - Les composants web (*Shadow DOM*, ouverts ou fermés) reçoivent les mêmes règles et leur propre copie du filtre, car un filtre défini dans la page n'est pas visible depuis l'intérieur d'un composant.
+- Pour chaque photo, bannière et bouton conservé, le script compte les inversions réellement appliquées au-dessus de lui (les siennes, celles de la page, à travers les composants) et corrige si le total est impair. Une photo dans un composant dont l'hôte est lui-même une bannière ressortait inversée, par exemple. La correction passe par le style propre de l'élément avec `!important`, qu'aucune règle de la page ne peut écraser, et elle est revérifiée plusieurs fois après le chargement (Amazon charge certains styles tard).
+- Les blocs qu'Amazon marque lui-même pour garder leur apparence d'origine en mode sombre (`aok-sf-theme-mode-reset` : cartes de l'accueil avec vignettes produits) sont affichés tels quels, comme des bannières.
+- Les pages intégrées (*iframes*) sont dessinées à l'intérieur de la page inversée, donc inversées avec elle. Le script y tourne aussi : il demande à la page autour s'il est inversé et, si oui, y remet les photos et boutons d'origine, sans filtre à lui. Une page intégrée déjà sombre est affichée telle quelle.
+- Le script est enregistré dès la création de chaque WebView : Amazon charge certaines pages (l'accueil) avant même que le WebView soit affiché.
 - Les petites icônes restent inversées, ce qui rend les icônes sombres claires. Les pages déjà sombres sont détectées et simplement passées sur fond noir.
 - Le fond de la page est rendu transparent : tout ce que le filtre ne dessine pas laisse voir le fond noir du WebView, jamais du blanc. Le filtre reste exact sur les pixels semi-transparents (bords du texte, ombres).
 - Si le WebView est plus haut que l'écran (page web insérée dans une liste native), un seul filtre sur toute la page dépasserait la taille maximale d'une texture GPU et le bas ne serait plus dessiné. Le filtre est alors appliqué bloc par bloc.
@@ -68,11 +73,14 @@ Seuls les **fonds** passent au noir. Le texte et les icônes sombres sont éclai
 **Écrans natifs**
 
 - Sur Android 12 et plus, l'app (et elle seule) est passée en **mode nuit** avec `UiModeManager.setApplicationNightMode`. Sur Android 10 et 11, chaque activité est marquée en mode nuit.
-- `android:forceDarkAllowed` est activé dans les thèmes, ce qui permet à Android d'assombrir ce que le patch ne repeint pas lui-même (vues dessinées à la main, écrans Jetpack Compose).
-- Après chaque mise en page et chaque défilement, avant l'affichage de l'image suivante, l'arbre des vues est parcouru :
+- Au démarrage, Amazon force le mode clair d'AppCompat (`AppCompatDelegate.setDefaultNightMode`, appelé par `NightModeInitTask` et par son propre mode sombre expérimental quand il est désactivé). Le patch intercepte cet appel et demande le mode nuit à la place (ou « suivre le système » dans ce mode-là).
+- `android:forceDarkAllowed` est activé dans les thèmes, ce qui permet à Android d'assombrir ce que le patch ne repeint pas lui-même (vues dessinées à la main, écrans Jetpack Compose). Le patch ne compte pas dessus : tout ce qu'il sait repeindre, il le repeint lui-même.
+- Les écrans **React Native** d'Amazon (menu, onglet « Moi », bien d'autres) ont des fonds qui ignorent les filtres de couleur : leur couleur est changée directement (`getColor`/`setColor`). Leurs couleurs de fond et de bordure sont traduites au moment même où React Native les pose (`CSSBackgroundDrawable.setColor` et `setBorderColor`), y compris lors d'un appui ou d'une sélection. Leurs couleurs de texte sont posées *dans* le texte (des *spans*) : elles sont éclaircies aussi. Les icônes SVG (`react-native-svg`) sombres sur fond sombre sont éclaircies d'un bloc. Les dégradés plein écran (`react-native-linear-gradient`, fond du menu) et la teinte des icônes (`tintColor`, chevrons) sont traduits de la même façon.
+- Après chaque mise en page et chaque défilement, et au plus toutes les 150 ms quand des images sont dessinées sans mise en page (React Native ajoute des vues et change des couleurs sans en déclencher), l'arbre des vues est parcouru :
   - les fonds clairs deviennent noirs (le jaune et l'orange des boutons Amazon sont conservés) ;
   - le texte sombre posé sur un fond sombre devient clair, en gardant les différences d'état (onglet sélectionné, case cochée…) ;
-  - les icônes sombres et monochromes deviennent claires, les photos ne sont jamais touchées (et sont soustraites au *Force Dark* pour ne pas passer en négatif) ;
+  - les icônes sombres et monochromes deviennent claires, les photos ne sont jamais touchées : aucune image n'est confiée au *Force Dark*, qui les passerait en négatif ;
+  - les surfaces colorées conservées (boutons jaunes) et les fonds-images (bannières) sont soustraits au *Force Dark*, pour ne pas virer au brun ou au négatif ;
   - la barre d'état et la barre de navigation passent au noir avec des icônes claires.
 
 **Accroches dans l'app** (génériques, sans dépendre des noms internes d'une version précise d'Amazon)

@@ -76,7 +76,7 @@ val disableArticleLimitPatch = bytecodePatch(
             )
         }
 
-        // 2. GetMeteringStateImpl, the only (String, continuation) use case that awaits
+        // 2. GetMeteringStateImpl, the (String first, continuation last) use case that awaits
         // GetMeterApiState, returns the offline wall when there is no connection. That return
         // gives None(false) instead; its SignInWall branch is left alone.
         val stateMatches = Fingerprint(
@@ -98,7 +98,7 @@ val disableArticleLimitPatch = bytecodePatch(
         val meteringState = stateMatch.method
         val stateLabel = "${stateMatch.classDef.type}->${meteringState.name}"
         val stateInstructions = meteringState.instructions.toList()
-        if (!meteringState.isSuspendStringToObject() || !meteringState.hasString("sign_in_date_key") ||
+        if (!meteringState.isSuspendStringFirstToObject() || !meteringState.hasString("sign_in_date_key") ||
             stateInstructions.none { it.isSingletonLoad(signInWall) }
         ) {
             throw PatchException("$stateLabel does not hold the sign-in gate checks")
@@ -137,6 +137,16 @@ private fun Method.isSuspendStringToObject(): Boolean {
     val parameters = parameterTypes.map(CharSequence::toString)
     return returnType == OBJECT && parameters.size == 2 && parameters[0] == STRING &&
         parameters[1] in CONTINUATIONS
+}
+
+/**
+ * GetMeteringStateImpl: a suspend method returning Object, with a String first and a continuation
+ * last parameter. 6.243 added a List between them, so any parameter count of two or more fits.
+ */
+private fun Method.isSuspendStringFirstToObject(): Boolean {
+    val parameters = parameterTypes.map(CharSequence::toString)
+    return returnType == OBJECT && parameters.size >= 2 && parameters.first() == STRING &&
+        parameters.last() in CONTINUATIONS
 }
 
 private fun Method.hasString(value: String): Boolean =

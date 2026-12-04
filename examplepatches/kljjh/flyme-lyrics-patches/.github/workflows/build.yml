@@ -46,7 +46,10 @@ jobs:
           chmod +x gradlew
           ./gradlew :patches:test :patches:buildAndroid --no-daemon --stacktrace
       - name: Check instrumented official DEX with Android tools
-        run: '"$ANDROID_HOME/build-tools/36.0.0/dexdump" -f patches/build/test-results/official-lockscreen-patched.dex > /dev/null'
+        run: |
+          for v in 2.1.0 2.5.0; do
+            "$ANDROID_HOME/build-tools/36.0.0/dexdump" -f "patches/build/test-results/official-$v-patched.dex" > /dev/null
+          done
       - name: Verify and package bundle
         env:
           REPOSITORY: ${{ github.repository }}
@@ -73,6 +76,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: flyme-lyrics-patches
@@ -82,11 +86,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat > release-notes.md <<'EOF'
-          YouTube Music 魅族状态栏歌词补丁。请与 Morphe 官方 **Third-party lyrics** 一起修补。状态栏歌词默认开启，默认跟随 MediaSession 时间偏移，取消跟随后可单独调整。
-
-          [添加到 Morphe](https://morphe.software/add-source?github=kljjh/flyme-lyrics-patches&name=Flyme%20Lyrics&app=com.google.android.apps.youtube.music&appName=YouTube%20Music)，或下载下方的 `.mpp` 在 Morphe 中本地导入。
-          EOF
+          git show "$TAG:CHANGELOG.md" | awk -v tag="$TAG" '
+            /^## / { if (found) exit; found = ($2 == tag); next }
+            found { print }
+          ' > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || { echo "Missing changelog for $TAG"; exit 1; }
           gh release create "$TAG" dist/* --title "Flyme Lyrics Patches $TAG" --notes-file release-notes.md --verify-tag
           # Serve the exact release bytes on the same host as the working metadata URL.
           # Publish both in one commit so an updated source never points to a missing file.

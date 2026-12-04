@@ -1,41 +1,43 @@
-# 👋🧩 Morphe Patches template
+<div align="center">
 
-Template repository for Morphe Patches.
+<img src="patches-bundle.png" alt="Morphe Patches" width="120" height="120" />
 
-## ❓ About
+# 🧩 Morphe Patches
 
-Patches for apps I like.
+**Custom bytecode and resource patches built for [Morphe](https://morphe.software).**
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+[![Latest Release](https://img.shields.io/github/v/release/shahfahad19/morphe-patches?style=for-the-badge&logo=github&label=Release&color=6366f1)](https://github.com/shahfahad19/morphe-patches/releases/latest)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/shahfahad19/morphe-patches/release.yml?style=for-the-badge&logo=githubactions&label=Build)](https://github.com/shahfahad19/morphe-patches/actions)
+[![License](https://img.shields.io/github/license/shahfahad19/morphe-patches?style=for-the-badge&color=10b981)](LICENSE)
 
-### How to use these patches
+<br />
 
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch
-
-<a href="https://morphe.software/add-source?github=shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+<a href="https://morphe.software/add-source?github=shahfahad19/morphe-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="52" />
 </a>
 
-## 🩹 Patches list
+</div>
 
-<!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**2 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+---
 
-| # | App | Patches | Version | Package |
-|---|---|---|---|---|
-| 1 | [**Learn Chess with Dr. Wolf**](PATCHES.md#learn-chess-with-dr-wolf-comchesschesscoach) | 1 | — | [`com.chess.chesscoach`](https://play.google.com/store/apps/details?id=com.chess.chesscoach) |
-| 2 | [**XYZ app**](PATCHES.md#xyz-app-comexampleapp) | 1 | `2.0.0`, `1.0.2` | [`com.example.app`](https://play.google.com/store/apps/details?id=com.example.app) |
-<!-- PATCHES_END -->
+## ✨ Features
 
-### 🛠️ Building locally
+- **Fingerprint-Driven Patching:** Uses resilient method fingerprints rather than hardcoded offsets to remain compatible across minor app updates.
+- **Automated CI Releases:** Every `fix:` or `feat:` commit automatically compiles, packages, and publishes updated `.mpp` bundles via GitHub Actions and `semantic-release`.
+- **Clean Integration:** Built directly on the official `app.morphe.patches` Gradle toolchain with zero external bloat.
 
-- Run `./gradlew buildAndroid`
-- The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
-- Patch the mpp file using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop)
-  like any other patch bundle.
+---
 
-See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
+## 🚀 Quick Start
 
-## 📜 License
+### Option 1: One-Tap Import (Recommended)
+1. Install **Morphe Manager** on your Android device.
+2. Tap the **Add to Morphe** button above to import this repository automatically.
+3. Select your target app, choose the available patches, and tap **Patch**.
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+### Option 2: Manual Source Setup
+1. Open **Morphe Manager** and navigate to **Sources** $\rightarrow$ **`+`**.
+2. Paste the repository URL:
+   ```text
+   [https://github.com/shahfahad19/morphe-patches](https://github.com/shahfahad19/morphe-patches)
+   

@@ -247,22 +247,23 @@ val hideBettingContentPatch = flashscoreControls.featurePatch(
 
         // ── 5. League summary: no Winner Odds (outright odds) block ────────────────────────
         //
-        //  The summary params' isAgeVerified (the boolean the toString prints after
-        //  ", isAgeVerified=") only decides whether the outright odds widget is created. The
+        //  The summary params' isGamblingContentEnabled (the boolean the toString prints after
+        //  ", isGamblingContentEnabled=", called isAgeVerified up to 26.11.6) only decides whether
+        //  the outright odds widget is created (true = created, false = Hidden). The
         //  constructor passes the value through a (Z)Z helper right before every store of that field;
         //  the helper answers false while the switch is on and the argument unchanged while it is
         //  off, so the widget stays Hidden only while the switch is on and no free register is
-        //  needed at the stores. Age verification itself is not touched.
+        //  needed at the stores.
         val summaryParams = LeagueSummaryParamsToStringFingerprint.classDef
         val toStringInsns = LeagueSummaryParamsToStringFingerprint.method.implementation!!.instructions.toList()
         val labelIndex = toStringInsns.indexOfFirst {
-            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == ", isAgeVerified="
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GAMBLING_FLAG_LABEL
         }
         val ageVerifiedField = toStringInsns.drop(labelIndex + 1)
             .firstOrNull { it.opcode == Opcode.IGET_BOOLEAN }
             ?.let { (it as ReferenceInstruction).reference as FieldReference }
             ?.takeIf { it.definingClass == summaryParams.type }
-            ?: throw PatchException("${summaryParams.type}.toString() prints no isAgeVerified field")
+            ?: throw PatchException("${summaryParams.type}.toString() prints no isGamblingContentEnabled field")
 
         var forcedStores = 0
         val ageHelper = mutableClassDefBy(summaryParams.type).addHevalValueHelper(

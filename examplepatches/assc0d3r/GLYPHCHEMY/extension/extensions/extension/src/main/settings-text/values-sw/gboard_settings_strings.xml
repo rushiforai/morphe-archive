@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">Futa vifurushi vyote vilivyoingizwa na urejeshe sauti ya kawaida.</string>
+    <string name="gboard_patches_custom_sounds_clear_title">Ondoa vifurushi vya sauti</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">Kumbuka: kuwasha hii huzima sauti ya kawaida ya Gboard kiotomatiki ili kuzuia milio miwili.</string>
+    <string name="gboard_patches_custom_sounds_enable_title">Tumia sauti maalum za vitufe</string>
+    <string name="gboard_patches_custom_sounds_import_done">Vifurushi vya sauti vimeingizwa</string>
+    <string name="gboard_patches_custom_sounds_import_failed">Imeshindwa kuingiza kifurushi</string>
+    <string name="gboard_patches_custom_sounds_import_summary">Chagua KeysCafe-Sounds.zip au faili lolote la .zip lenye sauti za .ogg/.wav.</string>
+    <string name="gboard_patches_custom_sounds_import_title">Ingiza kifurushi cha sauti (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">Bado haijaingizwa</string>
+    <string name="gboard_patches_custom_sounds_pack_title">Kifurushi cha sauti kinachotumika</string>
+    <string name="gboard_patches_custom_sounds_summary">Ingiza vifurushi vya sauti vya .zip vya Keys Cafe au maalum vyenye sauti yake na kunyamazisha sauti ya asili.</string>
+    <string name="gboard_patches_custom_sounds_title">Sauti maalum za vitufe</string>
+    <string name="gboard_patches_custom_sounds_volume_title">Kiwango cha sauti maalum</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">Washa au zima athari zote za picha za kibodi na rangi ya vitufe kwa mguso mmoja.</string>
+    <string name="gboard_patches_key_effects_enable_title">Tumia athari za kubonyeza vitufe</string>
+    <string name="gboard_patches_key_effects_intensity_title">Nguvu ya athari</string>
+    <string name="gboard_patches_key_effects_keycolor_border">Mpaka unaong\'aa</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">Mchanganyiko wa rangi</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">Tone la wino</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">Alama za makucha</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">Jaza rangi kamili</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">Brashi ya rangi</string>
+    <string name="gboard_patches_key_effects_mode_blossom">Petali na mwanga</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">Mapovu</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">Mwangaza mpana</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">Wimbi la rangi</string>
+    <string name="gboard_patches_key_effects_mode_off">Zima</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">Mwangaza laini</string>
+    <string name="gboard_patches_key_effects_mode_splash">Minyunyizio ya rangi</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">Wingu la rangi</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">Wimbi la rangi</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Shrink</string>
+    <string name="gboard_patches_key_effects_motion_slide">Slide</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">Rangi 4 maalum</string>
+    <string name="gboard_patches_key_effects_palette_title">Paleti ya rangi</string>
+    <string name="gboard_patches_key_effects_picker_hue">Rangi</string>
+    <string name="gboard_patches_key_effects_picker_sat">Ukolezi</string>
+    <string name="gboard_patches_key_effects_picker_val">Mwangaza</string>
+    <string name="gboard_patches_key_effects_section_visual">Athari za kuona</string>
+    <string name="gboard_patches_key_effects_summary">Mawingu ya rangi ya maji, mawimbi ya rangi na mwangaza wa vitufe mtindo wa Keys Cafe.</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">Kibodi</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">Rangi ya kitufe</string>
+    <string name="gboard_patches_key_effects_title">Athari za kubonyeza vitufe</string>
+
+    <string name="gboard_patches_whats_new_title">Vipya katika GLYPHCHEMY</string>
+    <string name="gboard_patches_whats_new_ack">Sawa</string>
+    <string name="gboard_patches_whats_new_confirm">Asante, nimeelewa</string>
+    <string name="gboard_patches_whats_new_earlier_releases">Historia ya matoleo</string>
+    <string name="gboard_patches_whats_new_key_effects">Athari za kuona mtindo wa Samsung Keys Cafe: athari 8 za chini ya vitufe + athari 6 za rangi ya kitufe, zikiwa na paleti huru za rangi, kichagua rangi cha HSV na muonekano hai.</string>
+    <string name="gboard_patches_whats_new_custom_sounds">Sauti maalum za vitufe mtindo wa Keys Cafe: ingiza vifurushi vya .zip vyenye sauti tofauti za vitufe, futa na vitendo, kiwango chake cha sauti, kuzima sauti ya asili na kuhifadhi nakala.</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">Studio ya Uhuishaji wa Mapendekezo na uboreshaji wa UI: mitindo 6 ya Keys Cafe yenye muonekano hai, kitufe cha kufuta kinacholingana na upau wa juu, nafasi zaidi chini ya vitelezi na historia ya matoleo.</string>
+</resources>

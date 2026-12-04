@@ -1,8 +1,8 @@
 package app.morphe.patches.all.pairip.strip
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
 
 val stripPairIPPatch =
-    rawResourcePatch {
+    patch {
         dependsOn(restoreDexPatch, restoreFieldPatch, stripLibrariesPatch)
     }

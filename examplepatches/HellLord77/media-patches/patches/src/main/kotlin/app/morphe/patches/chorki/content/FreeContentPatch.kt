@@ -1,7 +1,8 @@
 package app.morphe.patches.chorki.content
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.CpuArchitecture
 import app.morphe.patches.all.library.keepArmNativeLibraryPatch
 import app.morphe.patches.all.misc.hex.hexPatch
@@ -9,11 +10,9 @@ import app.morphe.patches.chorki.shared.Constants.COMPATIBILITY_CHORKI
 import app.morphe.patches.shared.Constants.NATIVE_LIBRARY_DIRECTORY
 import app.morphe.patches.shared.patches.cpuArchitectures
 import app.morphe.patches.shared.patches.extractMetadataPatch
-import app.morphe.patches.shared.patches.packageMetadata
 
-@Suppress("unused")
 val freeContentPatch =
-    rawResourcePatch(
+    patch(
         name = "Free content",
         description = "Marks content as free.",
         default = true,

@@ -47,7 +47,7 @@ internal object OfficialHooks {
     }
 
     fun instrument(cls: MutableClass) {
-        fun fail(detail: String): Nothing = throw PatchException("Unsupported official Third-party lyrics layout: $detail. Tested with official Morphe 2.1.0.")
+        fun fail(detail: String): Nothing = throw PatchException("Unsupported official Third-party lyrics layout: $detail.")
         fun method(name: String, parameters: List<String> = emptyList(), result: String = "V"): MutableMethod =
             cls.methods.singleOrNull { it.name == name && it.parameterTypes.map { t -> t.toString() } == parameters && it.returnType == result && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null }
                 ?: fail("missing static $name")
@@ -97,10 +97,6 @@ internal object OfficialHooks {
                 throw PatchException("Unsupported official lyrics API: $owner->$name")
         }
         requireApi("Lapp/morphe/extension/shared/theme/ThemeUtils;", "getAppForegroundColor", emptyList(), "I", true)
-        val chars = "Ljava/lang/CharSequence;"
-        val action = "Ljava/lang/Runnable;"
-        requireApi("Lapp/morphe/extension/shared/ui/CustomDialog;", "create", listOf("Landroid/content/Context;", chars, chars,
-                "Landroid/widget/EditText;", chars, action, action, chars, action, "Z"), "Landroid/util/Pair;", true)
         requireApi(bool, "get", emptyList(), "Ljava/lang/Boolean;", false)
         requireApi("${base}model/MetadataCleaner;", "parseCleanTitleAndArtist", listOf(string, string), "[$string", true)
         requireApi(mgr, "getInstance", emptyList(), mgr, true)

@@ -52,6 +52,7 @@ public final class SBrowserXPrefs {
     public static final String KEY_SP_WX_CITY = "start_page_wx_city";
     public static final String KEY_SP_WX_UNIT = "start_page_wx_unit";
     public static final String KEY_SP_SHORTCUTS = "start_page_shortcuts_json";
+    public static final String KEY_SP_FOLDER_RECENT_COLORS = "start_page_folder_recent_colors";
     public static final String KEY_SP_GRID_COLS = "start_page_grid_cols";
     public static final String KEY_SP_TILE_FILL = "start_page_tile_fill";
     private static final String KEY_SP_HIDE_LABELS = "sp_hide_labels";
@@ -507,6 +508,45 @@ public final class SBrowserXPrefs {
 
     public static void setStartPageShortcutsJson(Context context, String json) {
         prefs(context).edit().putString(KEY_SP_SHORTCUTS, json != null ? json : "[]").apply();
+    }
+
+    public static int[] getFolderRecentColors(Context context) {
+        String raw = prefs(context).getString(KEY_SP_FOLDER_RECENT_COLORS, "");
+        int[] out = new int[5];
+        if (raw == null || raw.isEmpty()) return out;
+        String[] parts = raw.split(",");
+        int idx = 0;
+        for (String p : parts) {
+            if (idx >= 5) break;
+            try {
+                String t = p.trim();
+                if (!t.isEmpty()) {
+                    out[idx++] = android.graphics.Color.parseColor(t);
+                }
+            } catch (Throwable ignored) {}
+        }
+        return out;
+    }
+
+    public static void addFolderRecentColor(Context context, int argb) {
+        if (argb == 0) return;
+        String hex = String.format(java.util.Locale.US, "#%08X", argb);
+        int[] existing = getFolderRecentColors(context);
+        java.util.List<String> list = new java.util.ArrayList<>();
+        list.add(hex);
+        for (int c : existing) {
+            if (c == 0) continue;
+            String h = String.format(java.util.Locale.US, "#%08X", c);
+            if (!list.contains(h) && list.size() < 5) {
+                list.add(h);
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(list.get(i));
+        }
+        prefs(context).edit().putString(KEY_SP_FOLDER_RECENT_COLORS, sb.toString()).apply();
     }
 
     public static int getStartPageGridColumns(Context context) {

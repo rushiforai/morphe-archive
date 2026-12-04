@@ -2,6 +2,18 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [36.0.0] - 2026-12-04
+
+**Systemic Mixed-mode (`abc → বাংলা`), compound English G2P, loan-table, voicing, and Bengali calendar foolproofing across the entire dictation pipeline.**
+
+### Systemic Mixed-mode (`abc → বাংলা`) & compound English G2P
+- **Iterative context wave, Tier-1/PhoneticDecoder classification & comma propagation (`GboardRamblerSentenceLang`, `GboardRamblerScriptFix`):** Moved `eta` to `BN_GRAM` (guarding all-caps `ETA`), added `mas`, `ken`, and 17 Bengali-English collisions to `CONTEXT`/`COLLISION_BANGLA` (guarding capitalized non-initial `Ken`), exempted all 12 Bengali month romanizations from mid-sentence capitalization demotion, replaced single-pass `T_CTX` lookup with fixed-point wave propagation (`eta na এসে` chain stability), promoted multi-collision (`10 mas 10 din`) and `we == 0` short comma clauses (`10 mas,`) inside strongly-Bangla sentences while preserving all English clauses, and wired `GboardRamblerEnglishG2P.isEnglishCompoundOrDerived`, `GboardRamblerTier1`, and `GboardRamblerPhoneticDecoder` into `classify()`.
+- **Compound & derivational English G2P (`GboardRamblerEnglishG2P`, `GboardRamblerPhoneticDecoder`):** Tightened `PhoneticDecoder` `'c'` (`স` only before `e/i/y`, `ক` elsewhere, removed `'চ'`) and `'w'` (medial plain `ব` only) rules to block short-English false decodes (`colab→চলব`, `saw/show/blow→সব/বলব`), and added compound/derivational splitting, `-ear` vowel rules, and inflected-compound handling (`foolproof→ফুলপ্রুফ`, `foolproofing→ফুলপ্রুফিং`, `darkmode→ডার্কমোড`, `autolearn→অটোলার্ন`) with `Tier1`/`BanglishData` Banglish guards (`0` false hits across `26,247` native Banglish entries).
+
+### Loan-table, lexicon voicing & calendar context repairs
+- **Cleaned loanwords & Banglish calendar overrides (`scripts/build_bangla_loan_and_phonetic.py`, `GboardRamblerLoanSpell`, `GboardRamblerLoanTableData`, `GboardRamblerBanglishData`):** Synced `-ore`/`-oor`/`-ores`/`-oors`, `-ire`, and `আউআ→আওয়া` cleanups (`door/doors`, `core`, `gate`, `fire`, `ago`, `hours`, `release`), strengthened Aksharantar sanity penalties against spurious silent-`e` `ে` and hard-`g`/`-s` `জ`, blocked non-English leaks (`mas`, `doi`, `dei`, `kara`, `nie`), and added Bengali calendar & tech overrides (`bhadro→ভাদ্র`, `bhodro→ভদ্র`, `mash→মাস`, `foolproof`, `colab`, `openai`, `chatgpt`, `touchscreen`, `touchpad`) -> `20,663` loanwords and `25,069` Banglish entries.
+- **Spoken-rank OOV voicing & calendar repairs (`scripts/build_bangla_lexicon.py`, `GboardRamblerBanglaLexicon`, `GboardRamblerBanglaNormalizer`):** Purged `8` zero-frequency OOV voicing traps (`জেটা`, `জেগুলো`, `পসন্দ`, `আজবে`, `আসকে`, `বলেস`, `রিলিস`, `শেজ` -> `144,346` valid words, `89,851` stems, `54,495` inflections, `29,724` spoken), added spoken-rank-gated single-char voicing repair (`মানুজ→মানুষ`, `অফিজ→অফিস`, `পুলিজ→পুলিশ`, `বাতাজ→বাতাস`, `আকাজ→আকাশ`, `শেজ→শেষ`), and added `fixBengaliCalendarContext` (`পৌষ মাজ` → `পৌষ মাস`, `শ্রাবণ, ভদ্র, আশ্বিন` → `ভাদ্র`, `জ্যৈষ্ঠ, আসার, শ্রাবণ` → `আষাঢ়`) while preserving `দাঁত মাজ`, `দাঁত মাজে`, `ভদ্র লোক`, `আমার আসার কথা`, and all `275` gold `bn` eval sentences (`0` alterations).
+
 ## [35.0.0] - 2026-12-04
 
 **Foolproof Bangla & Mixed-mode voice spelling accuracy overhaul: Unicode NFC nukta alignment across all tables & decoders, Bangla Academy & modern `-ো` verb lexicon cleanup, guarded morphological & collision repairs, 3-letter VCe English G2P fix, ~7x faster cold-start preload, and boot/voice-start runtime synchronization.**

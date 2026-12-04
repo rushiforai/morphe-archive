@@ -22,6 +22,27 @@ internal object GmsMeasurementLogEventFingerprint : Fingerprint(
 )
 
 /**
+ * FotMob's remote debug logging (242: aqb). It asks Remote Config for "debug_log_user_ids" and, for a
+ * matching user, uploads FotMob's debug logs through RemoteDebugLogWorker (kept name). The evaluation
+ * method logs "Remote debug log evaluation: match=%s, allowedCount=%d, installationId=%s" (one method,
+ * with a Continuation parameter).
+ */
+internal object RemoteDebugLogEvaluationFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        string("Remote debug log evaluation: match=%s, allowedCount=%d, installationId=%s"),
+    ),
+)
+
+/** The method of the same class that enqueues the upload worker under the unique work name "remote_debug_log_flush". */
+internal object RemoteDebugLogFlushFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(string("remote_debug_log_flush")),
+)
+
+/**
  * FotMob's AppsFlyer start-up coroutine (240: rb5.invokeSuspend): it reads the Remote Config
  * boolean "enable_appsflyer_sdk" (default true) with a static (String, boolean)boolean getter and,
  * when it is false, logs "AppsFlyer SDK is disabled in Remote Config. Not initializing." and

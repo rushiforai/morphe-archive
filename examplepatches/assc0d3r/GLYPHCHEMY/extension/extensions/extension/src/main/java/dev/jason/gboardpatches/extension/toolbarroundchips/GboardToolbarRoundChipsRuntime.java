@@ -112,6 +112,11 @@ public final class GboardToolbarRoundChipsRuntime {
         } catch (Throwable ignored) {
             // Decorative menu grid chip must never disrupt key binding or keyboard stability.
         }
+        try {
+            GboardSmoothSuggestionsRuntime.afterSoftKeyBind(softKeyView);
+        } catch (Throwable ignored) {
+            // Suggestion animation must never disrupt key binding or keyboard stability.
+        }
     }
 
     /** Immediately removes or re-applies chips when the user toggles the setting. */
@@ -456,6 +461,17 @@ public final class GboardToolbarRoundChipsRuntime {
 
     static int resolveAdaptiveChipColor(View softKeyView) {
         return resolveChipAppearance(softKeyView, resolveDensity(softKeyView)).fillColor;
+    }
+
+    public static boolean isToolbarChipsEnabled(Context context) {
+        return context != null && GboardToolbarRoundChipsSettings.isEnabled(context);
+    }
+
+    public static int resolveToolbarChipColor(View anchorView) {
+        if (anchorView == null) {
+            return 0x26FFFFFF;
+        }
+        return resolveChipAppearance(anchorView, resolveDensity(anchorView)).fillColor;
     }
 
     static boolean isDynamicColorThemeSelected(Context context) {

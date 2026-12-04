@@ -1,6 +1,6 @@
 # User guide
 
-Welcome to **Rambler Bangla (`v35.0.0`)** — a Bengali-first voice typing & Gboard power-patch suite built on **Morphe 2.1** for Gboard `18.5.4`.
+Welcome to **Rambler Bangla (`v36.0.0`)** — a Bengali-first voice typing & Gboard power-patch suite built on **Morphe 2.1** for Gboard `18.5.4`.
 
 ## Contents
 
@@ -16,7 +16,7 @@ Welcome to **Rambler Bangla (`v35.0.0`)** — a Bengali-first voice typing & Gbo
 
 Choose either install path — both install **Rambler Bangla** side-by-side (`com.aidev2024.ramblerbangla`) without replacing stock Gboard:
 
-1. **Direct APK (Fastest):** Download `RamblerBangla-v35.0.0-gboard-18.5.4-arm64-v8a.apk` from the [Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest) and install it. Signed consistently by the maintainer certificate so future in-app updates under **Settings → About → App updates** verify `SHA256SUMS.txt` and update in-place.
+1. **Direct APK (Fastest):** Download `RamblerBangla-v36.0.0-gboard-18.5.4-arm64-v8a.apk` from the [Latest Release](https://github.com/muhib-karim/Rambler-Bangla/releases/latest) and install it. Signed consistently by the maintainer certificate so future in-app updates under **Settings → About → App updates** verify `SHA256SUMS.txt` and update in-place.
 2. **Self-Patch via Morphe Manager:** Install [Morphe Manager](https://morphe.software), tap [Add Patch Source to Morphe](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard) (or paste `https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json`), pick an official Gboard `18.5.4.993608717-release-arm64-v8a` APK you obtain yourself, select patches, and tap **Patch**.
 
 ---
@@ -35,7 +35,7 @@ How dictation behaves by active keyboard:
 | Active keyboard | Mode | What happens when you speak |
 | --- | --- | --- |
 | **`English (US)`** | **English / Phonetic Latin** | Always stays in English / phonetic ASCII Latin — even if you speak Bangla (`ami bhalo achi`). |
-| **`বাংলা (বাংলাদেশ)` — `বাংলা`** | **100% Pure Bangla** | Outputs fluent Bengali Unicode (`আমি ভালো আছি।`), converting spoken English loanwords naturally (`company` → `কোম্পানি`), converting standalone digits to Bengali numerals (`100%` → `১০০%`, toggleable in Settings), and resolving context/spellings via the 144,354-word Bengali lexicon and offline Context LM. |
+| **`বাংলা (বাংলাদেশ)` — `বাংলা`** | **100% Pure Bangla** | Outputs fluent Bengali Unicode (`আমি ভালো আছি।`), converting spoken English loanwords naturally (`company` → `কোম্পানি`), converting standalone digits to Bengali numerals (`100%` → `১০০%`, toggleable in Settings), and resolving context/spellings via the 144,346-word Bengali lexicon and offline Context LM. |
 | **`বাংলা (বাংলাদেশ)` — `abc → বাংলা`** | **True Mixed Bangla + English** | Converts spoken Bangla words & clauses into **বাংলা** while leaving English words & clauses in **English** inside the same sentence. |
 
 ---

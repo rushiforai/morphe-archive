@@ -1,8 +1,10 @@
 package app.template.patches.pluralsight.pairip
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.PLURALSIGHT_COMPATIBILITY
 import app.template.patches.shared.killPairIpFull
+
+
 
 /**
  * Bypasses Pluralsight's PairIP (Google Play application-licensing) launch gate.
@@ -41,7 +43,7 @@ import app.template.patches.shared.killPairIpFull
  * is shipped for this app; see `docs/phase2-analysis.md` for the full trace.
  */
 @Suppress("unused")
-val pluralsightBypassPairIpPatch = bytecodePatch(
+val pluralsightBypassPairIpPatch = patch(
     name = "Bypass PairIP license check",
     description = "Disables Pluralsight's PairIP / Play licence verification (including " +
         "its custom-trial re-check) so the app runs after Morphe re-signs it. Launch gate " +
@@ -49,6 +51,7 @@ val pluralsightBypassPairIpPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(PLURALSIGHT_COMPATIBILITY)
+    category("Compatibility")
 
     execute {
         killPairIpFull(

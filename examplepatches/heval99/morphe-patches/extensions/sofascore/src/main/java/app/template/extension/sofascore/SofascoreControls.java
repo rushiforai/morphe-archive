@@ -192,7 +192,7 @@ public final class SofascoreControls {
     static String promoSectionFeature(String key) {
         switch (key) {
             case "should_show_world_cup": return "sofascore.hide_promo_world_cup";
-            case "should_show_sofa_season_2025": return "sofascore.hide_promo_sofa_season";
+            case "should_show_sofa_season_2026": return "sofascore.hide_promo_sofa_season";
             case "show_referral": return "sofascore.hide_promo_referral";
             case "fantasy_is_available": return "sofascore.hide_promo_fantasy";
             case "show_pick_dream_team_banner": return "sofascore.hide_promo_dream_team";
@@ -201,8 +201,48 @@ public final class SofascoreControls {
             case "promotion_utr": return "sofascore.hide_promo_utr";
             case "promotion_sevilla_and_marseille": return "sofascore.hide_promo_sevilla_marseille";
             case "in_app_message": return "sofascore.hide_promo_in_app_messages";
+            // Added 2026-11-29. Off reads as "section off" at every reader (checked in the code).
+            case "featured_tournament_afcon_tab_enabled": return "sofascore.hide_promo_afcon_tab";
+            case "featured_tournament_popular_players_enabled": return "sofascore.hide_promo_popular_players";
+            case "show_world_cup_calendar": return "sofascore.hide_promo_world_cup_calendar";
+            // The chat's translate dialog: false shows it to chat admins only.
+            case "chat_translate_showDialog": return "sofascore.hide_popup_translate";
             default: return null;
         }
+    }
+
+    /** The feature of the remote config text key {@code key}, or null (a switch, see modalFeature). */
+    static String promoStringFeature(String key) {
+        switch (key) {
+            case "air_cash_promotion": return "sofascore.hide_promo_air_cash";
+            // The countries the sign-in prompt is shown in: empty shows it nowhere.
+            case "social_sign_in_prompt_countries": return "sofascore.hide_popup_sign_in";
+            default: return null;
+        }
+    }
+
+    /**
+     * Patched into Remote Config's getString: true makes the text key {@code key} read as empty
+     * (nothing configured) while its switch is on.
+     */
+    public static boolean hidePromoText(String key) {
+        if (key == null) return false;
+        String feature = promoStringFeature(key);
+        return feature != null && HevalSettings.isEnabled(feature);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Skip tips: the one-time tooltips, read from SharedPreferences booleans.
+    // ---------------------------------------------------------------------------------------
+
+    static final String SKIP_TIPS = "sofascore.skip_tips";
+
+    /**
+     * Patched after the read of a "show this tip" preference (leagues, weekly streak and tennis switcher tooltips; the tennis key TENNIS_SWITCHER_TOOLTIP_SHOWN is misnamed: it means "tooltip pending"):
+     * false while the switch is on, so the tip is not shown. The stored value is never changed.
+     */
+    public static boolean tipWanted(boolean stored) {
+        return stored && !HevalSettings.isEnabled(SKIP_TIPS);
     }
 
     /**
@@ -278,6 +318,7 @@ public final class SofascoreControls {
             case "FAVORITES": return "sofascore.hide_main_tab_favorites";
             case "FEED": return "sofascore.hide_main_tab_feed";
             case "FANTASY": return "sofascore.hide_main_tab_fantasy";
+            case "GAMES": return "sofascore.hide_main_tab_games";
             case "FEATURED_TOURNAMENT":
             case "WORLD_CUP": return "sofascore.hide_main_tab_featured";
             default: return null;

@@ -1,11 +1,11 @@
 package app.plyrs1.patches.com_ogestudio_strukpertamini
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_STRUKPERTAMINI
 
 @Suppress("unused")
-val removeAdsPatch = bytecodePatch(
+val removeAdsPatch = patch(
     name = "Remove Ads",
     description = "Removes all banner and interstitial ads by unlocking ad-free premium status and disabling AdMob loaders.",
     default = true

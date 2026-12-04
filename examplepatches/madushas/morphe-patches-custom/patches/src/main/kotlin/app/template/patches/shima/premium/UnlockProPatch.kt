@@ -1,11 +1,12 @@
 package app.template.patches.shima.premium
 
-import app.template.patches.shared.requireProgress
-
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.SHIMA_COMPATIBILITY
+import app.template.patches.shared.requireProgress
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -13,6 +14,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+
+
+
 
 /**
  * Unlocks Shima+ Pro.
@@ -40,13 +44,14 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * signed store — the store itself is left untouched (no forged blob needed).
  */
 @Suppress("unused")
-val shimaUnlockProPatch = bytecodePatch(
+val shimaUnlockProPatch = patch(
     name = "Unlock Pro",
     description = "Forces every \"pro_unlock\" entitlement check to true, unlocking the " +
         "client-side Pro features without touching the signed purchase store.",
     default = true,
 ) {
     compatibleWith(SHIMA_COMPATIBILITY)
+    category("Premium")
 
     val unlockPro by booleanOption(
         key = "shimaUnlockPro",

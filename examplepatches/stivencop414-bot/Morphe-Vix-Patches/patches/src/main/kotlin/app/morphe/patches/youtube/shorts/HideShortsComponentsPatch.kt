@@ -4,7 +4,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.ads.installLithoComponentFilter
-import app.morphe.util.keepViewHidden
+import app.morphe.patches.youtube.settings.patchLabSettingsPatch
+import app.morphe.util.keepViewHiddenIf
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val SUBSCRIBE_BUTTON_SHORTS_DESCRIPTOR =
@@ -25,10 +26,11 @@ val hideShortsComponentsPatch = patch(
 ) {
     category("Shorts")
     compatibleWith(*AppCompatibilities.youtube())
+    dependsOn(patchLabSettingsPatch)
     extendWith(::shortsBlockHelperDex)
 
     execute {
-        SubscribeButtonShortsCtorFingerprint.classDef.keepViewHidden()
+        SubscribeButtonShortsCtorFingerprint.classDef.keepViewHiddenIf("isHideShorts", "visHideShorts")
         installLithoComponentFilter(
             helperMethodName = "patchlab_filterShortsComponent",
             predicateDescriptor = SHORTS_BLOCK_HELPER_DESCRIPTOR,

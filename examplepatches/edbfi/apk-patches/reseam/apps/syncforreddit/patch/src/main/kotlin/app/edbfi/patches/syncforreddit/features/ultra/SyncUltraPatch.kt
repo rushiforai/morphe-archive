@@ -34,7 +34,7 @@ private val configureBackup = methods("Configure backup preferences") {
     flags(AccessFlags.PUBLIC)
 }.single()
 
-private val refreshCloudBackup = methods("Refresh cloud backup availability") {
+internal val refreshCloudBackup = methods("Refresh cloud backup availability") {
     strings("backupExistsCallable", "ultra_backup_restore", "ultra_backup_delete")
     params()
     returns(Type.Void)
@@ -139,10 +139,9 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
             "Unexpected backup preference setup order"
         }
 
+        val unlock = resolveUnlockEdits()
+        val filterSettingsSearch = resolveSettingsSearchEdits()
         val applyWebsitePreviews = resolveWebsitePreviewEdits()
-        val hideCommentRestore = resolveCommentRestoreEdit()
-        val keepUserAnnotationsLocal = resolveUserAnnotationEdits()
-        val addAuthorColors = resolveAuthorColorEdits()
         val removeCloudBackupShortcut = resolveCloudBackupShortcutEdit()
         val removeUltraPreviewVisibility = resolveUltraPreviewVisibilityEdit()
         val enableImageText = resolveImageTextEdits()
@@ -157,14 +156,12 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
                     resources.xml("xml", LINKS_XML).use { links ->
                         val removeCloudBackup = backup.resolveBackupLayoutEdits()
                         val updateUltraSettings = ultra.resolveUltraSettingsLayoutEdits()
-                        val addAuthorColorSettings = ultra.resolveAuthorColorSettingsEdit()
                         val updateUltraEntry = settings.resolveUltraEntryEdit()
                         val moveWebsitePreviewSettings = ultra.resolveWebsitePreviewSettingsEdit(links)
                         val updateTranslationSettings = ultra.resolveTranslationSettingsLayoutEdit()
                         moveWebsitePreviewSettings()
                         removeCloudBackup()
                         updateUltraSettings()
-                        addAuthorColorSettings()
                         updateUltraEntry()
                         updateTranslationSettings()
                     }
@@ -174,13 +171,13 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         // The shortcut uses a saved instruction index. Remove it before the visibility edit shifts that index.
         removeCloudBackupShortcut()
         removeUltraPreviewVisibility()
+        // The cloud rows are gone: the setup would look them up.
         cloudSetup.before { returnVoid() }
         // The backup status event also calls this method after the screen has been created.
         refreshCloudBackup.alwaysReturn()
+        unlock()
+        filterSettingsSearch()
         applyWebsitePreviews()
-        hideCommentRestore()
-        keepUserAnnotationsLocal()
-        addAuthorColors()
         enableImageText()
         enableTranslation()
     }

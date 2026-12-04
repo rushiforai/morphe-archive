@@ -118,6 +118,8 @@ public final class SpoilerFree {
         try {
             return isMarked(eventId);
         } catch (Throwable failure) {
+            // Never drop a push because of an error.
+            SpoilerFailures.report("blocksPush", NOTIFICATIONS, failure);
             return false;
         }
     }
@@ -246,6 +248,20 @@ public final class SpoilerFree {
     /** Whether a long press on a row offers anything: spoiler-free mode or "Hide competitions" is on. */
     private static boolean longPressWanted() {
         return HevalSettings.isEnabled(FEATURE_ID) || HevalSettings.isEnabled(CompetitionFilter.FEATURE_ID);
+    }
+
+    /**
+     * Patched at the start of the app's "new updater" gate (sport id -> Compose match lists): true makes
+     * the gate answer false, so the match lists are the legacy View lists whose rows carry the row hook.
+     * Wanted while spoiler-free mode or "Hide competitions" is on. A failure answers false (stock).
+     */
+    public static boolean legacyListsWanted() {
+        try {
+            return longPressWanted();
+        } catch (Throwable failure) {
+            Log.w(TAG, "legacyListsWanted failed: " + failure.getClass().getName());
+            return false;
+        }
     }
 
     /**

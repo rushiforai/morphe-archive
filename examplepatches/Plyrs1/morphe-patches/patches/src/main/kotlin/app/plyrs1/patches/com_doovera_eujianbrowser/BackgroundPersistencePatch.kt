@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_doovera_eujianbrowser
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
 
 /**
@@ -47,7 +47,7 @@ import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
  * runtime after the DEX merge.
  */
 @Suppress("unused")
-val backgroundPersistencePatch = bytecodePatch(
+val backgroundPersistencePatch = patch(
     name = "Background Persistence (WakeLock + Foreground Service)",
     description = "Keeps the exam process alive in the background using a WakeLock-backed " +
             "foreground Service. Prevents OS from killing the exam when backgrounded or " +

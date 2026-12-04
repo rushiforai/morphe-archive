@@ -3,14 +3,14 @@ package app.plyrs1.patches.com_google_android_projection_gearhead
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_ANDROID_AUTO
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
-val allowSideloadedAppsPatch = bytecodePatch(
+val allowSideloadedAppsPatch = patch(
     name = "Allow sideloaded apps",
     description = "Bypasses Play Store installation checks, allowing sideloaded third-party apps " +
         "to appear and run on the Android Auto car head unit.",

@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
+from verify_runtime_inventory import requires_profile, verify_bundle
 
 def require(ok: bool, message: str) -> None:
     if not ok:
@@ -36,6 +37,8 @@ def validate_mpp(path: Path, version: str) -> dict:
             require("META-INF/MANIFEST.MF" in names, "Missing MPP manifest")
             manifest = bundle.read("META-INF/MANIFEST.MF")
             require(("Version: "+version).encode() in manifest, "Incorrect MPP manifest version")
+            if requires_profile(version):
+                info["runtime_inventory"] = verify_bundle(bundle, version)
             return info
     except BadZipFile as e:
         raise ValueError("Invalid MPP ZIP") from e
@@ -46,6 +49,8 @@ if __name__ == "__main__":
             raise ValueError("Usage: verify_android_mpp.py <mpp> <expected-version>")
         data = validate_mpp(Path(sys.argv[1]),sys.argv[2])
         print(f"PASS: Morphe Manager loadable root classes.dex ({data['bytes']} bytes, {data['class_defs']} classes)")
+        if "runtime_inventory" in data:
+            print("PASS: independent dual-runtime inventory", data["runtime_inventory"])
     except (ValueError,OSError,KeyError) as e:
         print("::error::"+str(e),file=sys.stderr)
         raise SystemExit(1)

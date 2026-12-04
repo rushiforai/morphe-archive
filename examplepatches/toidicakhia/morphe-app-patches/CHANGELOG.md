@@ -1,3 +1,24 @@
+## [1.12.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.11.0...v1.12.0) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **locket:** avoid duplicate camera capture after snapshot errors ([#51](https://github.com/toidicakhia/morphe-app-patches/issues/51)) ([a4995b0](https://github.com/toidicakhia/morphe-app-patches/commit/a4995b0b07efdf05aca9732802f797b83d3eba2a))
+* **locket:** cap default camera photo resolution ([#50](https://github.com/toidicakhia/morphe-app-patches/issues/50)) ([958183c](https://github.com/toidicakhia/morphe-app-patches/commit/958183c541b8bd701f902aebb5b96792f9be5ba3))
+* **locket:** keep the camera shutter switch independent of fetched RC ([#53](https://github.com/toidicakhia/morphe-app-patches/issues/53)) ([e79ea1b](https://github.com/toidicakhia/morphe-app-patches/commit/e79ea1b543a6ba440d8b66325d979a3aa6513547))
+* **locket:** keep the Extra menu open after slider save ([#56](https://github.com/toidicakhia/morphe-app-patches/issues/56)) ([bb49b07](https://github.com/toidicakhia/morphe-app-patches/commit/bb49b07a287e928d9e1484463ccc82831b83ad47))
+* **locket:** make photo fallback speed-first and configurable ([#55](https://github.com/toidicakhia/morphe-app-patches/issues/55)) ([891412e](https://github.com/toidicakhia/morphe-app-patches/commit/891412e310f957985df40af18da76df2505ad732))
+* **locket:** skip redundant video crop re-encode ([#54](https://github.com/toidicakhia/morphe-app-patches/issues/54)) ([e1fc8c9](https://github.com/toidicakhia/morphe-app-patches/commit/e1fc8c9598257a6b6e2a52ee846395af5966f3c4))
+* **locket:** stop blocking the JS thread for camera overrides ([#49](https://github.com/toidicakhia/morphe-app-patches/issues/49)) ([91065a3](https://github.com/toidicakhia/morphe-app-patches/commit/91065a3f49234a78c880cf781fe32ae08367d2ef))
+
+### ✨ New Features
+
+* **locket:** add Faster camera shutter patch with fast/full switch ([#48](https://github.com/toidicakhia/morphe-app-patches/issues/48)) ([969d422](https://github.com/toidicakhia/morphe-app-patches/commit/969d422b7076dada3a97a9880bab75706a763296))
+* **locket:** add restart action to Locket Extra ([#58](https://github.com/toidicakhia/morphe-app-patches/issues/58)) ([f479c55](https://github.com/toidicakhia/morphe-app-patches/commit/f479c5508e41af430028243adf637d06b0eb8c60))
+* **locket:** add toggle for all telemetry patch ([#52](https://github.com/toidicakhia/morphe-app-patches/issues/52)) ([56302ef](https://github.com/toidicakhia/morphe-app-patches/commit/56302ef13323e45f3c67e6e9e5e37e329d9890c1))
+* **locket:** default to back camera on startup ([#60](https://github.com/toidicakhia/morphe-app-patches/issues/60)) ([a73a45c](https://github.com/toidicakhia/morphe-app-patches/commit/a73a45c0f8f641ecc1c782dc8210c0088cc5bc58))
+* **locket:** disable History ads ([#57](https://github.com/toidicakhia/morphe-app-patches/issues/57)) ([f71e45e](https://github.com/toidicakhia/morphe-app-patches/commit/f71e45e028df4fcd1f968ee8cba19cf828ae444a))
+* **locket:** record up to 60 seconds with audio ([#59](https://github.com/toidicakhia/morphe-app-patches/issues/59)) ([69819a1](https://github.com/toidicakhia/morphe-app-patches/commit/69819a1ca33a9794f175aef7c5c6eff0ef1d0608))
+
 ## [1.11.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.10.0...v1.11.0) (2026-12-03)
 
 ### 🐛 Bug Fixes

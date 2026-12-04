@@ -1,9 +1,10 @@
 package app.template.patches.pdb.pairip
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import app.template.patches.shared.killPairIpFull
 import app.template.patches.shared.pairIPManifestPatch
+
 
 /**
  * Bypasses Pdb's PairIP (Google Play application-licensing) protection.
@@ -23,13 +24,14 @@ import app.template.patches.shared.pairIPManifestPatch
  *    and the repeated background checks, covering the provider path too.
  */
 @Suppress("unused")
-val pdbBypassPairIpPatch = bytecodePatch(
+val pdbBypassPairIpPatch = patch(
     name = "Bypass PairIP license check",
     description = "Disables Pdb's PairIP / Play licence verification so the app runs " +
         "after Morphe re-signs it. Restores the real Application class (pdb.app.App).",
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Compatibility")
 
     dependsOn(
         pairIPManifestPatch("pdb.app.App"),

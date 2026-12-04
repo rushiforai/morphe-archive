@@ -14,7 +14,27 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.0](https://github.com/nm-nvan/Neil-Morphe-Patches/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.2.0](https://github.com/nm-nvan/Neil-Morphe-Patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;12 patches total
+<details open>
+<summary>📦 Moonsift&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.34 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clean outgoing links](#clean-outgoing-links) | Opens product links on the real store page, without the Skimlinks redirect (blocked by ad blockers) and without utm and other tracking parameters. |  |
+| [Dark mode](#dark-mode) | Adds a dark theme (dark grey, not pure black) with a Follow system / Light / Dark choice in the Morphe Patches settings. |  |
+| [Re-order collections](#re-order-collections) | Adds a Reorder button on My Collections to move collections earlier or later. The order is saved on this device only. |  |
+| [Remove Feedback button](#remove-feedback-button) | Hides the Feedback tab on the right edge of the screen. |  |
+| [Remove profile info](#remove-profile-info) | Hides the avatar, name and username block at the top of My Collections. |  |
+| [Tile items](#tile-items) | Shows two items per row inside a collection instead of one. |  |
+
+</details>
+
 <details open>
 <summary>📦 theScore&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>

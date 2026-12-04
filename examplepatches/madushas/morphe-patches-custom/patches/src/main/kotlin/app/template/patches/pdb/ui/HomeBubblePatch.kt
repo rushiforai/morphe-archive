@@ -2,8 +2,9 @@ package app.template.patches.pdb.ui
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
+
 
 private const val EXT_PREFIX = "Lapp/template/extension/pdb/"
 
@@ -46,7 +47,7 @@ val BaseActivityOnCreateFingerprint = Fingerprint(
  * the `morphe_bubble` switch is off.
  */
 @Suppress("unused")
-val pdbHomeBubblePatch = bytecodePatch(
+val pdbHomeBubblePatch = patch(
     name = "Floating power button",
     description = "Adds a draggable quick-actions bubble to the main screen " +
         "(profile IDs / receipts / pause toggles, copy your profile id, open " +
@@ -54,6 +55,7 @@ val pdbHomeBubblePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Interface")
 
     execute {
         val onCreate = HomeActivityOnCreateFingerprint.method

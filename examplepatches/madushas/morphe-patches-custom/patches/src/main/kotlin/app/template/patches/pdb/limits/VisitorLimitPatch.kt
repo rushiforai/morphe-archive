@@ -1,15 +1,16 @@
 package app.template.patches.pdb.limits
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.Label
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22t
+
 
 private const val EXT_PREFIX = "Lapp/template/extension/pdb/"
 
@@ -61,7 +62,7 @@ private val VisitorLimitFingerprint = Fingerprint(
  * register reshuffle in a future build does not silently break it.
  */
 @Suppress("unused")
-val pdbVisitorLimitPatch = bytecodePatch(
+val pdbVisitorLimitPatch = patch(
     name = "No profile-visitor limit",
     description = "Lifts Pdb's client-side cap of 3 profile-visitor views per hour " +
         "(the 'slow down' sheet). Toggle: Pdb Extras → Limits → 'No profile-visitor " +
@@ -69,6 +70,7 @@ val pdbVisitorLimitPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Limits")
 
     execute {
         val limitMethod = VisitorLimitFingerprint.method
@@ -120,7 +122,7 @@ val pdbVisitorLimitPatch = bytecodePatch(
         // stays: `:cond_3` is the target of an earlier branch, so removing it would
         // break that jump.
         limitMethod.removeInstructions(limitIndex + 1, 2)
-        limitMethod.addInstructionsWithLabels(
+        limitMethod.addInstructions(
             limitIndex + 1,
             """
                 invoke-static {v$viewCount, v$clickCount}, ${EXT_PREFIX}PdbLimits;->visitorLimitReached(II)Z

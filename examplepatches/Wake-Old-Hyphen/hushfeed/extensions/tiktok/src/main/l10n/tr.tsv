@@ -644,6 +644,8 @@ Hide stories	Hikayeleri gizle
 Hide stories from the feed.	Hikayeleri akıştan gizle.
 Hide stories tray	Hikaye şeridini gizle
 The accounts TikTok suggests you follow no longer take up rows in the Inbox.	TikTok'un takip etmen için önerdiği hesaplar artık Gelen Kutusu'nda satır kaplamaz.
+# context: Summary under Hide suggested accounts in the Inbox settings. Trending creators is the grid of accounts TikTok shows on the Following tab when that feed is empty; TikTok sends that title from its server, so no in-app label was read for this language
+The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.	TikTok'un takip etmen için önerdiği hesaplar artık Gelen Kutusu'nda satır kaplamaz. Boş bir Takip Edilenler sekmesi de artık trend içerik üreticilerini göstermez.
 Hide suggested accounts	Önerilen hesapları gizle
 Hide suggestions on the search page	Arama sayfasındaki önerileri gizle
 Hide surveys	Anketleri gizle
@@ -1638,6 +1640,10 @@ Clearing seen videos	İzlenen videolar temizleniyor
 Couldn't clear seen videos. Try again.	İzlenen videolar temizlenemedi. Tekrar dene.
 Keep playing in the background	Arka planda oynatmaya devam et
 The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.	İzlediğin video, TikTok'tan çıktıktan veya ekranı kapattıktan sonra da sonuna kadar oynamaya devam eder ve TikTok'un kendi medya bildiriminden duraklatılabilir. Bu açıkken TikTok'un arka planda oynatma anahtarı da açık kalır. Bunu uygulamak için TikTok'u yeniden başlat.
+# context: Summary under Keep playing in the background in the Playback settings, shown only in TikTok Lite. The notification is Hushfeed's own media notification with Pause, Play and Close
+The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.	İzlediğin video, TikTok Lite'tan çıktıktan veya ekranı kapattıktan sonra da oynamaya devam eder ve bir bildirimden duraklatılabilir ya da kapatılabilir. Bunu uygulamak için TikTok Lite'ı yeniden başlat.
+# context: Text of Hushfeed's media notification in TikTok Lite while the video plays on after you leave the app; the paused state reuses Paused
+Playing in the background	Arka planda oynatılıyor
 Replay in the background	Arka planda yeniden oynat
 When a video ends while TikTok plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.	TikTok arka planda oynarken bir video bittiğinde, bildirimdeki Oynat'a basmanı beklemek yerine baştan başlar. Bir arama veya başka bir uygulamanın sesi onu yine duraklatır.
 Keep playing in the background is on in Hushfeed's Playback settings, so TikTok gets 2 for this key and an override here has no effect until that switch is off.	Hushfeed'in Oynatma ayarlarında Arka planda oynatmaya devam et açık, bu yüzden TikTok bu anahtar için 2 alır ve buradaki bir geçersiz kılma o anahtar kapanana kadar etkisizdir.
@@ -3774,3 +3780,27 @@ The bookmark on a video you saved to Favorites and its animation. As patched kee
 TikTok yellow	TikTok sarısı
 # context: Settings > Downloads in TikTok Lite, summary of Remove watermark: videos saved with Lite's own download come without TikTok's watermark, and a change reaches the videos Lite loads after it
 Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.	TikTok Lite'ta kaydettiğin videolar filigransız gelir. Bir değişiklik, Lite'ın ondan sonra yüklediği videolara uygulanır.
+# context: Toast after Use TikTok's in Edit on this phone, when the open profile already shows TikTok's own values again
+Reset to TikTok's	Sıfırlandı
+# context: Settings > App, a switch right under Local edits on other profiles: Edit on this phone also shows under the @username, not only in the profile's share sheet
+Edit button on profiles	Profillerde düzenle düğmesi
+# context: Summary of the row above. The share sheet is the one a profile's share or more button opens
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.	Bu telefonda düzenle düğmesini başka birinin profilinde @kullanıcı adının altında da gösterir. Düğme her durumda profilin paylaşım sayfasında durur.
+# context: Summary of Local edits on other profiles in builds where Edit on this phone sits in a profile's share sheet
+Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	Başka birinin profilindeki paylaşım sayfasına Bu telefonda düzenle ekler. Takipçi, takip edilen ve beğeni sayılarını ayarla, o hesap için bir profil fotoğrafı ve kapak seç. Kapak, hiç ayarlamamış olsa bile profilinin üstünde afiş olarak görünür. Hepsi bu telefonda kalır, TikTok'a hiçbir şey gönderilmez ve düzenleyicideki TikTok değerleri profili eski haline döndürür.
+# context: Settings home, a switch right under Animated text: its moving colors also go on the text of comments
+Animated comments	Hareketli yorumlar
+# context: Settings home, a switch right under Animated comments: its moving colors also go on the like, comment, save and share counts under a video's buttons (the Counts under the buttons of the right column) and on the view counts of profile grids
+Animated counts	Hareketli sayılar
+# context: Summary of Animated comments
+Moves Animated text's colors along the text of comments too.	Hareketli metin renklerini yorumların metninde de hareket ettirir.
+# context: Summary of Animated counts in builds with both the video's buttons and profile grid counts
+Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.	Hareketli metin renklerini bir videonun düğmelerinin altındaki sayılarda ve profil ızgaralarındaki görüntülenme sayılarında hareket ettirir.
+# context: Summary of Animated counts in builds with only the video's buttons
+Moves Animated text's colors along the counts under a video's buttons.	Hareketli metin renklerini bir videonun düğmelerinin altındaki sayılarda hareket ettirir.
+# context: Summary of Animated counts in builds with only profile grid counts
+Moves Animated text's colors along the view counts on profile grids.	Hareketli metin renklerini profil ızgaralarındaki görüntülenme sayılarında hareket ettirir.
+# context: Settings, Search group, a switch right under Hide suggestions on the search page: hides TikTok's Popular LIVE section (accounts that are live right now, each with its photo) on the search page before you type
+Hide Popular LIVE on the search page	Arama sayfasında Popüler LIVE'ı gizle
+# context: Summary of Hide Popular LIVE on the search page
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	TikTok'un arama sayfasında sen yazmadan önce çıkan, şu anda yayında olan hesapların Popüler LIVE listesini gizle. Arama geçmişin kalır.

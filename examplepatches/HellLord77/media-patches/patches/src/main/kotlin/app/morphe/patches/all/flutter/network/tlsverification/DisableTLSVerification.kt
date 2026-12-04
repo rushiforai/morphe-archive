@@ -1,12 +1,12 @@
 package app.morphe.patches.all.flutter.network.tlsverification
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.CpuArchitecture
 
 @Suppress("unused")
 val disableTLSVerification =
-    rawResourcePatch(
+    patch(
         name = "Disable Flutter TLS verification",
         description = "Disables Flutter TLS verification, allowing to inspect traffic via a proxy.",
         default = false,

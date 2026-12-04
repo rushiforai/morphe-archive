@@ -20,6 +20,18 @@ internal const val SOFASCORE_SHARE_LINKS = "Lapp/template/extension/sofascore/Sh
 /** The "Keep screen on" and screenshot prompt hooks in extensions/sofascore. */
 internal const val SOFASCORE_SCREEN_CALM = "Lapp/template/extension/sofascore/ScreenCalm;"
 
+/** The "Open links in browser" hook (plain browser view of a link) in extensions/sofascore. */
+internal const val SOFASCORE_EXTERNAL_LINKS = "Lapp/template/extension/sofascore/ExternalLinks;"
+
+/** The "24-hour time" hook (is24HourFormat redirect) in extensions/sofascore. */
+internal const val SOFASCORE_HOUR_FORMAT = "Lapp/template/extension/sofascore/HourFormat;"
+
+/** The "Start sport" hook (the home sport getter's once-per-process answer) in extensions/sofascore. */
+internal const val SOFASCORE_START_SPORT = "Lapp/template/extension/sofascore/StartSport;"
+
+/** The "Date order" hook (the locale of the date skeleton lookup) in extensions/sofascore. */
+internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/DateOrder;"
+
 /**
  * Sections of the Sofascore features on the Patch settings screen (titles only: the saved choices are
  * keyed by feature id, so regrouping never resets them). Listed in registration order, except that

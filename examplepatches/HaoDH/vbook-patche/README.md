@@ -1,3 +1,13 @@
+Bản sửa: [vBook1.3.3 AI12.5 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.3-ai.12.5) — sửa lỗi Scoped native AI preload blocked khi dùng DeepSeek, giữ Premium/TTS/Khám phá. Morphe1.11.1. [Chi tiết](docs/apk-builds/vbook-1.3.3-ai-controls-12.5.md).
+
+Bản mới: [vBook1.3.3 AI12.4 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.3-ai.12.4) — tăng tải trước đoạn TTS và chuẩn bị chương kế sớm hơn, giữ Premium/AI/Khám phá. Morphe1.11.0. [Chi tiết](docs/apk-builds/vbook-1.3.3-ai-controls-12.4.md).
+
+Bản mới: [vBook1.3.3 AI12.3 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.3-ai.12.3) — bổ sung Premium cục bộ, sửa Khám phá, giữ tính năng AI và TTS. Morphe1.10.2. [Chi tiết](docs/apk-builds/vbook-1.3.3-ai-controls-12.3.md).
+
+Bản sửa Khám phá: [vBook1.3.3 AI12.1 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.3-ai.12.1), Morphe1.10.1.
+
+Bản mới: [vBook 1.3.3 AI12 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.3-ai.12) — giữ hàng đợi AI, bản dịch đã lưu và sửa TTS lặp tiêu đề. Morphe thêm hỗ trợ1.3.3 trong1.10.0.
+
 Bản sửa TTS: [vBook 1.3.2 AI11.1 ARM64](https://github.com/HaoDH/vbook-patche/releases/tag/vbook-1.3.2-ai.11.1) — tránh đọc lặp tiêu đề khi mở bản dịch đã lưu.
 
 # HaoDH vBook Patches
@@ -49,9 +59,9 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 ## Available patches
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/HaoDH/vbook-patche/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v1.11.1](https://github.com/HaoDH/vbook-patche/releases/tag/v1.11.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
 <details open>
-<summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **Package name:** `com.vbook.android`
@@ -67,6 +77,7 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 | [Local installer test](#local-installer-test) | Skip the Play installer gate in an authorized local test build. Does not change server integrity checks. |  |
 | [Native reader AI](#native-reader-ai) | Reader AI actions and user-configured providers. Stock vBook 1.3.1 (33), ARM64 only. |  |
 | [Native reader AI (vBook 1.3.2)](#native-reader-ai-vbook-1-3-2) | Reader AI actions and user-configured providers. Stock vBook 1.3.2 (34), ARM64 only. |  |
+| [Native reader AI (vBook 1.3.3)](#native-reader-ai-vbook-1-3-3) | Reader AI, bounded TTS prefetch, local Premium state and compatible source decoder. Stock vBook 1.3.3 (35), ARM64 only. Server entitlements unchanged. |  |
 
 </details>
 

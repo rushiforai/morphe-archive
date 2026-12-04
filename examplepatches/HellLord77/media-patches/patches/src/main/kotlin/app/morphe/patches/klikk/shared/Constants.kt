@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.Compatibility
 object Constants {
     val COMPATIBILITY_KLIKK =
         Compatibility(
-            name = "Klikk",
             packageName = "com.angel.klikk",
+            name = "Klikk",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xF20519,
             signatures = setOf("38a6da45b9097c0286b962a804d3c3d65511685fef6ead76cdcfa1690c3bb592"),

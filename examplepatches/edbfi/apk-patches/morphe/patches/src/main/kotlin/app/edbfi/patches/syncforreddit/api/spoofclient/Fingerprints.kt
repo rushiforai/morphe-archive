@@ -9,6 +9,7 @@ import app.edbfi.patches.shared.string
 import app.edbfi.patches.syncforreddit.declaredIn
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
@@ -30,6 +31,26 @@ internal open class LoginHelperStringFingerprint(string: String) :
 
 /** `OAuthLoginHelper` returns the redirect URI used by the authorize URL, the WebView catch and the token exchange. */
 internal object RedirectUriFingerprint : LoginHelperStringFingerprint("http://redditsync/auth")
+
+/** `OAuthLoginHelper` checks whether a URL the login WebView loads is the redirect URI: whether it starts with it. */
+internal object RedirectCheckFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(methodCall(definingClass = "Ljava/lang/String;", name = "startsWith")),
+    custom = declaredIn("OAuthLoginHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
+)
+
+/**
+ * The login WebView's callback, which takes Reddit's answer to the login: it checks the URL with `OAuthLoginHelper`,
+ * then the state, then reads the code and the error.
+ */
+internal object LoginCallbackFingerprint : Fingerprint(
+    name = "shouldOverrideUrlLoading",
+    returnType = "Z",
+    parameters = listOf("Landroid/webkit/WebView;", "Ljava/lang/String;"),
+    strings = listOf("state", "code", "error"),
+    custom = declaredIn("OAuthLoginFragment.java"),
+)
 
 /** `OAuthLoginHelper` builds the Basic authorization header every token request sends. */
 internal object BasicAuthFingerprint : LoginHelperStringFingerprint("Basic ")

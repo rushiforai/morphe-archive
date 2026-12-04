@@ -3,6 +3,7 @@ package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.shared.disableProvider
+import app.edbfi.patches.shared.preference
 import app.edbfi.patches.shared.provider
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -21,8 +22,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import org.w3c.dom.Document
-import org.w3c.dom.Element
 
 // Not the app's ADS_ENABLED setting: on the free app it also unlocks the "pro" features (galleries, Imgur albums, theme
 // scripts, moderator tools, notifications). Each ad path is turned off where it starts instead.
@@ -73,13 +72,6 @@ val disableAdsPatch =
 private const val SECURITY_PRIVACY = "security_privacy_preferences"
 private const val REVOKE_CONSENT = "REVOKE_ADS_GDPR_CONSENT"
 private val SDK_INIT_PROVIDERS = listOf("com.applovin.sdk.AppLovinInitProvider", "com.google.android.gms.ads.MobileAdsInitProvider")
-
-/** The one preference of [key] on a settings screen, which rif's stock screens key with `android:key`. */
-private fun Document.preference(key: String): Element {
-    val all = getElementsByTagName("*").let { list -> (0 until list.length).map { list.item(it) as Element } }
-    val found = all.filter { it.getAttribute("android:key") == key }
-    return found.singleOrNull() ?: throw PatchException("Expected one preference $key in $SECURITY_PRIVACY, found ${found.size}")
-}
 
 /**
  * The feed ad check's result in [method]: `invoke-virtual {this}, check()Z`, `move-result vR`, then `if-eqz vR` past the

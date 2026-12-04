@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_pertaminiku
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_PERTAMINIKU
 
 /**
@@ -13,7 +13,7 @@ import app.plyrs1.patches.shared.Constants.COMPATIBILITY_PERTAMINIKU
  * Effect: Watermark is removed from all receipts permanently, no ads displayed,
  *        all 7 receipt templates unlocked (same as paying for subscription).
  */
-val lifetimePremiumPatch = bytecodePatch(
+val lifetimePremiumPatch = patch(
     name = "Lifetime Premium",
     description = "Unlocks lifetime premium: removes watermark forever, disables ads, unlocks all templates.",
     default = true

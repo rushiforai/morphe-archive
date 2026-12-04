@@ -21,8 +21,6 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.web_clipboard";
     public static final String FEATURE_LAN_FTP =
             "dev.jason.gboardpatches.feature.lan_ftp_server";
-    public static final String FEATURE_SAMSUNG_SPACEBAR_GESTURES =
-            "dev.jason.gboardpatches.feature.samsung_spacebar_gestures";
     public static final String FEATURE_DEVICE_INTELLIGENCE =
             "dev.jason.gboardpatches.feature.device_intelligence";
     public static final String FEATURE_GRAMMAR_CHECKER =
@@ -99,6 +97,12 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.second_toolbar";
     public static final String FEATURE_HIDE_LONG_PRESS_ACCENTS =
             "dev.jason.gboardpatches.feature.hide_long_press_accents";
+    public static final String FEATURE_KEY_PRESS_EFFECTS =
+            "dev.jason.gboardpatches.feature.key_press_effects";
+    public static final String FEATURE_CUSTOM_KEY_SOUNDS =
+            "dev.jason.gboardpatches.feature.custom_key_sounds";
+    public static final String FEATURE_SMOOTH_SUGGESTIONS =
+            "dev.jason.gboardpatches.feature.smooth_suggestions";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

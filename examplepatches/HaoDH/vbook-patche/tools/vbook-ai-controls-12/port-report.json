@@ -1,0 +1,106 @@
+[
+  {
+    "old": "Laij;->b(Lv7a;Lhgi;Lks2;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Litj;->b(Lfba;Lhqi;Lxs2;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9633802816901409
+  },
+  {
+    "old": "Laij;->g(Ljava/lang/String;)Z",
+    "new": "Litj;->g(Ljava/lang/String;)Z",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9482758620689655
+  },
+  {
+    "old": "Lb1g;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Lh7g;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 3,
+    "stockShapeSimilarity": 0.6825396825396826
+  },
+  {
+    "old": "Lb5i;->emit(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Ltei;->emit(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 4,
+    "stockShapeSimilarity": 0.9714285714285714
+  },
+  {
+    "old": "Liri;->D0(IZZZLbx3;)Ljava/lang/Object;",
+    "new": "Lq1j;->E0(IZZZLwy3;)Ljava/lang/Object;",
+    "edits": 2,
+    "stockShapeSimilarity": 0.9114703618167821
+  },
+  {
+    "old": "Liri;->N1(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLbx3;)Ljava/lang/Object;",
+    "new": "Lq1j;->P1(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLwy3;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9602649006622517
+  },
+  {
+    "old": "Liri;->T0(ILgr7;Lbx3;)Ljava/lang/Object;",
+    "new": "Lq1j;->V0(ILqt7;Lwy3;)Ljava/lang/Object;",
+    "edits": 2,
+    "stockShapeSimilarity": 0.9664429530201343
+  },
+  {
+    "old": "Liri;->d()V",
+    "new": "Lq1j;->d()V",
+    "edits": 1,
+    "stockShapeSimilarity": 0.9876543209876543
+  },
+  {
+    "old": "Liri;->n1(Lugi;Lbx3;)Ljava/lang/Object;",
+    "new": "Lq1j;->p1(Luqi;Lwy3;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.8018720748829953
+  },
+  {
+    "old": "Liri;->o1(II)V",
+    "new": "Lq1j;->q1(II)V",
+    "edits": 2,
+    "stockShapeSimilarity": 0.88
+  },
+  {
+    "old": "Liri;->p1(IF)V",
+    "new": "Lq1j;->r1(IF)V",
+    "edits": 2,
+    "stockShapeSimilarity": 0.88
+  },
+  {
+    "old": "Ljdj;->C(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Lqoj;->C(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.8681318681318682
+  },
+  {
+    "old": "Lsf4;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "new": "Lmh4;->a(Ljava/lang/String;[Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+    "edits": 1,
+    "stockShapeSimilarity": 0.7913279132791328
+  },
+  {
+    "old": "Lth4;->z0(Lfp4;)V",
+    "new": "Lax1;->r0(Lxq4;)V",
+    "edits": 1,
+    "stockShapeSimilarity": 0.6153846153846154
+  },
+  {
+    "new": "Lq1j;->N1",
+    "port": "manual semantic boundary transfer; stock body preserved",
+    "reason": "inline comment parsing and coroutine registers changed; stage continuation and commit result explicitly checked"
+  },
+  {
+    "new": "Lr0j;->invokeSuspend",
+    "port": "manual semantic boundary transfer; stock body preserved",
+    "reason": "cold startup registers and point DTO getters changed"
+  },
+  {
+    "new": "Lq6g;->d",
+    "port": "manual semantic boundary transfer; stock body preserved",
+    "reason": "new Compose column state and closing-row registers"
+  },
+  {
+    "new": "Lt97;->invokeSuspend",
+    "port": "manual semantic boundary transfer; stock body preserved",
+    "reason": "keep updated native key registers when deleting variants"
+  }
+]

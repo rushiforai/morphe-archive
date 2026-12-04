@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.2** (`main`) · **11 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.3** (`main`) · **11 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -35,7 +35,7 @@
 
 <img src="https://publicmetadata.co.uk/com.github.android" width="48" height="48" alt="">
 
-**Supported versions:** `1.285.0`
+**Supported versions:** `1.286.0`
 
 | Patch | Details |
 |---|---|

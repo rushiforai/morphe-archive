@@ -54,6 +54,14 @@ and adapted from **nl-morphe-patches**:
 - Repository: https://gitlab.com/johninnld/nl-morphe-patches
 - License: GNU General Public License v3.0
 
+## vortexnode/GboardSamsung
+
+The Keys Cafe-inspired key effects, custom key sounds, suggestion animation previews, and
+What's New presentation were adapted from **GboardSamsung**:
+
+- Repository: https://github.com/vortexnode/GboardSamsung
+- License: GNU General Public License v3.0
+
 ## Morphe
 
 Built with the **Morphe Patcher** toolchain and designed for **Morphe Manager**:

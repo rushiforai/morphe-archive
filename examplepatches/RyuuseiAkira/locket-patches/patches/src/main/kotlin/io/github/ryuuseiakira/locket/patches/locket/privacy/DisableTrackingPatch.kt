@@ -10,15 +10,21 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIVACY
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
-import io.github.ryuuseiakira.locket.patches.shared.HermesHbc96
-import io.github.ryuuseiakira.locket.patches.shared.patchLocketBundle
+import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
+import io.github.ryuuseiakira.locket.patches.shared.guardBooleanReturnEarly
+import io.github.ryuuseiakira.locket.patches.shared.guardPromiseBooleanEarly
+import io.github.ryuuseiakira.locket.patches.shared.guardVoidEarly
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 import io.github.ryuuseiakira.locket.patches.shared.setOrAppendMetaData
 
 private const val FIREBASE_ANALYTICS_CLASS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
@@ -162,172 +168,126 @@ internal val MANIFEST_TRACKING_META_DATA: List<Pair<String, String>> = listOf(
     "firebase_performance_collection_deactivated" to "true",
 )
 
-private fun MutableMethod.resolveBooleanPromiseEarly(
-    parameters: List<String>,
-    value: Boolean,
-) {
-    val impl = implementation
-        ?: throw PatchException("Method $definingClass->$name has no implementation.")
-    val totalRegs = impl.registerCount
-    val inWords = 1 + parameters.sumOf { if (it == "J" || it == "D") 2 else 1 }
-    val localRegs = totalRegs - inWords
-    val promiseParamIdx = inWords - 1
-    val promiseRawReg = totalRegs - 1
-    val booleanField = if (value) "TRUE" else "FALSE"
-
-    // Resolve the trailing Promise parameter immediately so JS callers never hang or reject.
-    val smali = when {
-        localRegs >= 2 -> """
-            move-object/from16 v0, p$promiseParamIdx
-            sget-object v1, Ljava/lang/Boolean;->$booleanField:Ljava/lang/Boolean;
-            invoke-interface {v0, v1}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
-            return-void
-        """.trimIndent()
-        promiseRawReg <= 15 -> """
-            sget-object p0, Ljava/lang/Boolean;->$booleanField:Ljava/lang/Boolean;
-            invoke-interface {p$promiseParamIdx, p0}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
-            return-void
-        """.trimIndent()
-        else -> throw PatchException(
-            "Method $definingClass->$name needs >= 2 locals or promiseReg <= 15 " +
-                "(totalRegs=$totalRegs, inWords=$inWords).",
-        )
-    }
-    addInstructions(0, smali)
-}
-
-/**
- * Disables client-side attribution, telemetry, Sentry cold-start/runtime capture, Amplitude event
- * logging, AppsFlyer reporting, native camera/widget telemetry, and Firebase Analytics/Performance
- * startup flags.
- *
- * Attachment: `assets/index.android.bundle` Remote Config getters and telemetry dispatchers,
- * `CameraDebugModule`, `FirebaseAnalytics`, `RNAppsFlyerModule`, `AmplitudeReactNativeModule`,
- * `AnalyticsModule` (and its native widget/notification helper), `RNSentryModule` in DEX, and
- * `AndroidManifest.xml`.
- * Mechanism: Zeroes Sentry sample rates and forces `getSentryInitConfig` onto its `{ integrations }`
- * disabled path, neuters JS/RevenueCat analytics dispatchers, stubs native Amplitude/Sentry/AppsFlyer/
- * Firebase/widget telemetry entry points with resolved Promises or `return-void`, and flips
- * Firebase Analytics/ADID/Performance manifest `<meta-data>` flags before JS boots.
- * Constraint: Preserves `FirebaseAnalytics` ID/consent task stubs, constructor `Object.<init>()`
- * invariants, and core Firebase Auth/Messaging/App Check and Play billing functionality.
- */
 @Suppress("unused")
 val disableTrackingPatch = patch(
     name = "Disable tracking and analytics",
-    description = "Disables AppsFlyer, Amplitude, Sentry crash/tracing, Firebase Analytics/Performance, and native telemetry.",
+    description = "Disables AppsFlyer, Amplitude, Sentry crash/tracing, Firebase Analytics/Performance, and native telemetry. [Toggle in Settings: Live (native dispatchers & Promise hooks; manifest flags stay disabled)]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_PRIVACY)
 
-    dependsOn(spoofSignaturePatch)
+    dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
     execute {
+        markFeatureAppliedInMainApplication(PatchFeatureId.DISABLE_TRACKING)
+
         val earlyReturnUndefined = byteArrayOf(
-            HermesHbc96.OP_LOAD_CONST_UNDEFINED,
+            HbcOpcodes.OP_LOAD_CONST_UNDEFINED,
             0x00,
-            HermesHbc96.OP_RET,
+            HbcOpcodes.OP_RET,
             0x00,
         )
 
-        patchLocketBundle(
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+        queueBundleMutations(
+            "Disable tracking and analytics",
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "androidReadopsAmplitudeLogging",
                 getterMethodName = "getBoolean",
                 configKey = "android_readops_amplitude_logging",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "androidSendDebugInfo",
                 getterMethodName = "getBoolean",
                 configKey = "android_send_debug_info",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "sentryPerformanceTracking",
                 getterMethodName = "getBoolean",
                 configKey = "sentry_performance_tracking",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "sentrySessionTracking",
                 getterMethodName = "getBoolean",
                 configKey = "sentry_session_tracking",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "sentryTombstone",
                 getterMethodName = "getBoolean",
                 configKey = "sentry_tombstone",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "sentrySampleRate",
                 getterMethodName = "getNumber",
                 configKey = "sentry_sample_rate",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_ZERO,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_ZERO,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "sentryTracesSampleRate",
                 getterMethodName = "getNumber",
                 configKey = "sentry_trace_sample_rate",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_ZERO,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_ZERO,
             ),
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+            HermesMutation.RemoteConfigReturnConst(
                 functionName = "sentryProfilesSampleRate",
                 getterMethodName = "getNumber",
                 configKey = "sentry_profiles_sample_rate",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_ZERO,
+                returnOpcode = HbcOpcodes.OP_LOAD_CONST_ZERO,
             ),
-            HermesHbc96.Mutation.ForceEntryJumpTrue(
+            HermesMutation.ForceEntryJumpTrue(
                 functionName = "getSentryInitConfig",
                 requiredStrings = listOf("SENTRY_DEFAULT_SAMPLE_RATE", "integrations"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "identifySentryUser",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("setUser", "id"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "initAppsFlyer",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("appsFlyer", "initSdk"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "logAppsFlyerEvent",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("logEvent"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "logEventToAppsFlyer",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("logAppsFlyerEvent"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "enableAdServicesAttributionTokenCollection",
                 replacement = earlyReturnUndefined,
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "initAmplitudeFlags",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("Identify", "identify"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "logEventToAmplitudeIfEnabled",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("isAmplitudeEventRemotelyEnabled", "logEvent"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "setAnalyticsUserId",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("setUserId", "user_uid"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "logEventToFirebase",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("logEvent", "Failed to log event \""),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "trackEvent",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf(
@@ -335,16 +295,18 @@ val disableTrackingPatch = patch(
                     "eventsQueue",
                 ),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.FunctionEarlyReturn(
                 functionName = "setNativeTelemetryEnabled",
                 replacement = earlyReturnUndefined,
                 requiredStrings = listOf("CameraDebug", "setTelemetryEnabled"),
             ),
         )
 
-        cameraDebugSetTelemetryFingerprint.method.returnEarly(false)
+        cameraDebugSetTelemetryFingerprint.method.guardBooleanReturnEarly(
+            PatchFeatureId.DISABLE_TRACKING,
+            returnValue = false,
+        )
 
-        // Parameter p1 register is (registerCount - 1) for non-static (Z)V.
         val analyticsEnableMethod = firebaseSetAnalyticsCollectionEnabledFingerprint.method
         val p1Reg = analyticsEnableMethod.implementation!!.registerCount - 1
         analyticsEnableMethod.addInstructions(
@@ -365,7 +327,7 @@ val disableTrackingPatch = patch(
                 isStatic = false,
                 parameters = params,
                 returnType = "V",
-            ).method.returnEarly()
+            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         for ((methodName, params) in appsFlyerVoidHooks) {
@@ -374,7 +336,7 @@ val disableTrackingPatch = patch(
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.returnEarly()
+            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         for ((methodName, params) in amplitudePromiseHooks) {
@@ -383,7 +345,7 @@ val disableTrackingPatch = patch(
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.resolveBooleanPromiseEarly(params, value = true)
+            ).method.guardPromiseBooleanEarly(PatchFeatureId.DISABLE_TRACKING, resolvedValue = true)
         }
 
         val setUserIdCalls = analyticsSetUserIdFingerprint.originalMethod.instructions
@@ -397,7 +359,7 @@ val disableTrackingPatch = patch(
             .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toCallSite() }
         val helperClassType = resolveNativeAnalyticsHelperClass(setUserIdCalls, analyticsModuleInitCalls)
 
-        analyticsSetUserIdFingerprint.method.returnEarly()
+        analyticsSetUserIdFingerprint.method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
 
         if (helperClassType != null) {
             val helperClassDef = mutableClassDefBy(helperClassType)
@@ -413,14 +375,13 @@ val disableTrackingPatch = patch(
                         ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == "<init>"
                 }
                 if (superInitIndex >= 0) {
-                    // Keep super.<init>() to satisfy Dalvik verification, then skip Firebase/Amplitude SDK setup.
                     helperInitMethod.addInstructions(superInitIndex + 1, "return-void")
                 }
             }
 
             for (virtualMethod in helperClassDef.virtualMethods) {
                 if (virtualMethod.returnType == "V" && virtualMethod.implementation != null) {
-                    virtualMethod.returnEarly()
+                    virtualMethod.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
                 }
             }
         }
@@ -431,7 +392,7 @@ val disableTrackingPatch = patch(
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.resolveBooleanPromiseEarly(params, value = resolvedValue)
+            ).method.guardPromiseBooleanEarly(PatchFeatureId.DISABLE_TRACKING, resolvedValue = resolvedValue)
         }
 
         for ((methodName, params) in sentryVoidHooks) {
@@ -440,7 +401,7 @@ val disableTrackingPatch = patch(
                 name = methodName,
                 parameters = params,
                 returnType = "V",
-            ).method.returnEarly()
+            ).method.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
         }
 
         resourceXml("AndroidManifest.xml").use { manifest ->

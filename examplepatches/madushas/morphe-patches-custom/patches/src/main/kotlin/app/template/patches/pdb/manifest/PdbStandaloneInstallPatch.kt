@@ -1,9 +1,12 @@
 package app.template.patches.pdb.manifest
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import org.w3c.dom.Attr
 import org.w3c.dom.Element
+
 
 /**
  * Makes the patched APK installable on its own.
@@ -23,7 +26,7 @@ import org.w3c.dom.Element
  * local name.
  */
 @Suppress("unused")
-val pdbStandaloneInstallPatch = resourcePatch(
+val pdbStandaloneInstallPatch = patch(
     name = "Allow standalone install (split-less APK)",
     description = "Removes Pdb's base-APK split requirement " +
         "(requiredSplitTypes=base__abi,base__density) so the single patched APK " +
@@ -31,6 +34,7 @@ val pdbStandaloneInstallPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Compatibility")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

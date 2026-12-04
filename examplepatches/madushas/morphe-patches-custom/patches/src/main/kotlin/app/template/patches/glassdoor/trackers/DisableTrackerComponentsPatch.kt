@@ -1,8 +1,11 @@
 package app.template.patches.glassdoor.trackers
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.GLASSDOOR_COMPATIBILITY
 import org.w3c.dom.Element
+
+
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -48,7 +51,7 @@ private val OPT_OUTS = mapOf(
  * kept working.
  */
 @Suppress("unused")
-val glassdoorDisableTrackerComponentsPatch = resourcePatch(
+val glassdoorDisableTrackerComponentsPatch = patch(
     name = "Disable tracker components",
     description = "Disables the AppsFlyer install-referrer receiver/provider and any Google " +
         "measurement component, turns Crashlytics and Firebase/Google-Analytics collection " +
@@ -56,6 +59,7 @@ val glassdoorDisableTrackerComponentsPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(GLASSDOOR_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         document(MANIFEST).use { doc ->

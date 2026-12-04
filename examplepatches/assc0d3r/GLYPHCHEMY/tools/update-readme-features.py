@@ -63,7 +63,8 @@ GROUPS = [
         "Hide Long-Press Accents",
     ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
-        "Change package name", "Custom branding", "Access Points menu style", "Developer options",
+        "Change package name", "Custom branding", "Access Points menu style", "Crash reporter (debug)",
+        "Developer options",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
         "Hidden Flags Override", "Crash reporter (debug)",

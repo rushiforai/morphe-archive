@@ -31,12 +31,12 @@ public final class GboardTopRowSwipeSettingsTest {
     }
 
     @Test
-    public void defaultsDisableFeatureButEnableBothSupportedLayouts() {
+    public void defaultsEnableFeatureAndBothSupportedLayouts() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
 
         GboardTopRowSwipeSettings.ensureDefaults(preferences);
 
-        assertFalse(GboardTopRowSwipeSettings.readEnabled(preferences));
+        assertTrue(GboardTopRowSwipeSettings.readEnabled(preferences));
         assertTrue(GboardTopRowSwipeSettings.readZhuyinEnabled(preferences));
         assertTrue(GboardTopRowSwipeSettings.readEnglishQwertyEnabled(preferences));
     }
@@ -141,8 +141,8 @@ public final class GboardTopRowSwipeSettingsTest {
                 GboardTopRowSwipeSettings.parseExportedSlots(exported);
 
         assertTrue(exported.trim().startsWith("{"));
-        assertTrue(exported.contains("\"format\": \"gboardpatches.top-row-swipe.slots\""));
-        assertTrue(exported.contains("\"slots\""));
+        assertTrue(exported.contains("\"format\": \"gboardpatches.snippets-scripts\""));
+        assertTrue(exported.contains("\"actions\""));
         assertEquals(10, parsed.size());
         assertEquals("哈", parsed.get(0).displayText);
         assertEquals("輸入一句話", parsed.get(0).commitText);
@@ -154,32 +154,17 @@ public final class GboardTopRowSwipeSettingsTest {
 
     @Test
     public void importAcceptsLegacyMorpheFormat() {
-        String exported = "{\n"
-                + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
-                + "  \"version\": 1,\n"
-                + "  \"slots\": [\n"
-                + "    {\"display\": \"一\", \"commit\": \"一\"},\n"
-                + "    {\"display\": \"二\"},\n"
-                + "    {\"display\": \"三\"},\n"
-                + "    {\"display\": \"四\"},\n"
-                + "    {\"display\": \"五\"},\n"
-                + "    {\"display\": \"六\"},\n"
-                + "    {\"display\": \"七\"},\n"
-                + "    {\"display\": \"八\"},\n"
-                + "    {\"display\": \"九\"},\n"
-                + "    {\"display\": \"十\"}\n"
-                + "  ]\n"
-                + "}";
+        for (int version : new int[] {1, 3}) {
+            List<GboardTopRowSwipeSettings.SlotText> parsed =
+                    GboardTopRowSwipeSettings.parseExportedSlots(legacyMorpheExport(version));
 
-        List<GboardTopRowSwipeSettings.SlotText> parsed =
-                GboardTopRowSwipeSettings.parseExportedSlots(exported);
-
-        assertEquals("一", parsed.get(0).displayText);
-        assertEquals("十", parsed.get(9).displayText);
+            assertEquals("一", parsed.get(0).displayText);
+            assertEquals("十", parsed.get(9).displayText);
+        }
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void importRejectsBlankDisplayText() {
+    @Test
+    public void importSanitizesBlankDisplayText() {
         String exported = "{\n"
                 + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
                 + "  \"version\": 1,\n"
@@ -197,7 +182,11 @@ public final class GboardTopRowSwipeSettingsTest {
                 + "  ]\n"
                 + "}";
 
-        GboardTopRowSwipeSettings.parseExportedSlots(exported);
+        List<GboardTopRowSwipeSettings.SlotText> parsed =
+                GboardTopRowSwipeSettings.parseExportedSlots(exported);
+
+        assertEquals(GboardTopRowSwipeSettings.defaultSlots().get(0).displayText,
+                parsed.get(0).displayText);
     }
 
     @Test
@@ -211,7 +200,7 @@ public final class GboardTopRowSwipeSettingsTest {
     }
 
     @Test
-    public void writeJavaScriptRuntimeLimitsPreservesLargeCustomValues() {
+    public void writeJavaScriptRuntimeLimitsClampsOutOfRangeValues() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
 
         GboardTopRowSwipeSettings.writeJavaScriptRuntimeLimits(
@@ -225,10 +214,30 @@ public final class GboardTopRowSwipeSettingsTest {
         GboardTopRowSwipeSettings.JavaScriptRuntimeLimits limits =
                 GboardTopRowSwipeSettings.readJavaScriptRuntimeLimits(preferences);
 
-        assertEquals(64 * 1024 * 1024, limits.responseBodyLimitBytes);
-        assertEquals(120_000, limits.timeoutMaxMs);
-        assertEquals(128 * 1024 * 1024, limits.memoryLimitBytes);
-        assertEquals(8 * 1024 * 1024, limits.maxStackBytes);
+        assertEquals(GboardTopRowSwipeSettings.MAX_RESPONSE_BODY_LIMIT_BYTES,
+                limits.responseBodyLimitBytes);
+        assertEquals(GboardTopRowSwipeSettings.MAX_TIMEOUT_MS, limits.timeoutMaxMs);
+        assertEquals(GboardTopRowSwipeSettings.MAX_MEMORY_LIMIT_BYTES, limits.memoryLimitBytes);
+        assertEquals(GboardTopRowSwipeSettings.MAX_MAX_STACK_BYTES, limits.maxStackBytes);
+    }
+
+    private static String legacyMorpheExport(int version) {
+        return "{\n"
+                + "  \"format\": \"gboardpatches.top-row-swipe.slots\",\n"
+                + "  \"version\": " + version + ",\n"
+                + "  \"slots\": [\n"
+                + "    {\"display\": \"一\", \"commit\": \"一\"},\n"
+                + "    {\"display\": \"二\"},\n"
+                + "    {\"display\": \"三\"},\n"
+                + "    {\"display\": \"四\"},\n"
+                + "    {\"display\": \"五\"},\n"
+                + "    {\"display\": \"六\"},\n"
+                + "    {\"display\": \"七\"},\n"
+                + "    {\"display\": \"八\"},\n"
+                + "    {\"display\": \"九\"},\n"
+                + "    {\"display\": \"十\"}\n"
+                + "  ]\n"
+                + "}";
     }
 
     private static Map<String, Object> validPersistedRuntimeValues() {

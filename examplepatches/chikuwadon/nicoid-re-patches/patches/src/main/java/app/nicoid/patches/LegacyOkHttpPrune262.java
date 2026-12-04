@@ -47,7 +47,8 @@ public final class LegacyOkHttpPrune262 {
   "Le/e/a/VideoTags224$Editor$4;",
   "Le/e/a/VideoTags224$Editor;",
   "Le/e/a/VideoTags224$Flow;",
-  "Le/e/a/VideoTags224;")));
+  "Le/e/a/VideoTags224;",
+  "Le/e/a/TabMotion241;")));
  private static final Set<String> RETIRED223=Collections.unmodifiableSet(new TreeSet<>(Arrays.asList(
   "Le/e/a/BikeRun$$ExternalSyntheticLambda0;",
   "Le/e/a/BikeRun$$ExternalSyntheticLambda1;",
@@ -203,9 +204,54 @@ public final class LegacyOkHttpPrune262 {
   m.update(dex.getBuffer().readByteRange(0,length));return m.digest();
  }
  private static final String OWNER="Le/d/b/b/e/n/r/b;";
- // Explicitly reviewed modern compiler versions; never accept unknown versions.
  private static boolean supportedModernPatcher(String version){
-  return "2.7.0".equals(version)||"2.8.1".equals(version);
+  // Version is diagnostic only; probe the actual compiler ABI before mutation.
+  try{
+   ClassLoader loader=LegacyOkHttpPrune262.class.getClassLoader();
+   Class<?> ctx=Class.forName("app.morphe.patcher.patch.BytecodePatchContext",false,loader);
+   Class<?> cfg=Class.forName("app.morphe.patcher.PatcherConfig",false,loader);
+   Class<?> pc=Class.forName("app.morphe.patcher.util.PatchClasses",false,loader);
+   Class<?> wrapper=Class.forName("app.morphe.patcher.util.PatchClasses$ClassDefWrapper",false,loader);
+   Class<?> read=Class.forName("app.morphe.patcher.dex.MultidexReadResult",false,loader);
+   Class<?> memory=Class.forName("app.morphe.patcher.dex.MemoryDexFile",false,loader);
+   Class<?> def=Class.forName("com.android.tools.smali.dexlib2.iface.ClassDef",false,loader);
+   Class<?> dex=Class.forName("com.android.tools.smali.dexlib2.iface.DexFile",false,loader);
+   Class<?> op=Class.forName("com.android.tools.smali.dexlib2.Opcodes",false,loader);
+   Class<?> backed=Class.forName("com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile",false,loader);
+   if(ctx.getDeclaredField("config").getType()!=cfg||
+      !Map.class.isAssignableFrom(ctx.getDeclaredField("originalDexMappings").getType())||
+      ctx.getDeclaredField("readResult").getType()!=read||
+      ctx.getDeclaredField("originalClassCount").getType()!=int.class||
+      !List.class.isAssignableFrom(ctx.getDeclaredField("extensionDexFiles").getType())||
+      ctx.getDeclaredField("dexWorkingDir").getType()!=File.class||
+      ctx.getDeclaredField("dexOutputDir").getType()!=File.class) return false;
+   for(String n:new String[]{"originalDexMappings","readResult","originalClassCount"}){
+    int modifiers=ctx.getDeclaredField(n).getModifiers();
+    if(java.lang.reflect.Modifier.isFinal(modifiers)||java.lang.reflect.Modifier.isStatic(modifiers))return false;
+   }
+   if(ctx.getMethod("getPatchClasses$morphe_patcher").getReturnType()!=pc||
+      ctx.getMethod("getDexFilesComplete$morphe_patcher").getReturnType()!=boolean.class||
+      ctx.getMethod("setDexFilesComplete$morphe_patcher",boolean.class).getReturnType()!=void.class||
+      cfg.getMethod("getApkFile$morphe_patcher").getReturnType()!=File.class||
+      cfg.getMethod("getBytecodeEnabled$morphe_patcher").getReturnType()!=boolean.class||
+      !Map.class.isAssignableFrom(pc.getMethod("getClassMap$morphe_patcher").getReturnType())||
+      wrapper.getMethod("getOrdinal$morphe_patcher").getReturnType()!=int.class||
+      !def.isAssignableFrom(wrapper.getMethod("getClassDef").getReturnType())||
+      wrapper.getMethod("setClassDef",def).getReturnType()!=void.class||
+      !List.class.isAssignableFrom(read.getMethod("getMappedFiles").getReturnType())||
+      !Map.class.isAssignableFrom(read.getMethod("getEntryClassCounts").getReturnType())||
+      memory.getMethod("getOriginalFile").getReturnType()!=File.class||
+      memory.getMethod("getBytes").getReturnType()!=byte[].class)return false;
+   ctx.getMethod("getProfileEntries$morphe_patcher");
+   pc.getMethod("cancelBuildingIndexes$morphe_patcher");
+   pc.getMethod("addClass$morphe_patcher",def);
+   read.getConstructor(dex,Map.class,List.class);
+   read.getMethod("releaseClasses");
+   backed.getConstructor(op,java.nio.ByteBuffer.class);
+   // Existing prepare270/commit270 checks live ownership, DEX, compiler state and rollback.
+   try{cfg.getMethod("getBytecodeMode$morphe_patcher");return false;}catch(NoSuchMethodException expected){}
+   return true;
+  }catch(Exception|LinkageError incompatible){return false;}
  }
  // Keep the Kotlin call site on its original source line; do not shift unrelated debug tables.
  public static void runAudited(Object context)throws Exception{
@@ -222,9 +268,9 @@ public final class LegacyOkHttpPrune262 {
    String name=(String)key;names.add(name);
    if(name.startsWith("Le/d/b/b/")||name.startsWith("Lcom/google/android/gms/"))sdk++;
   }
-  if(names.size()!=11424||sdk!=527||baseCount(names)!=11414||
+  if(names.size()!=11425||sdk!=527||baseCount(names)!=11414||
       !"c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9".equals(baseHash(names)))
-   throw new IllegalStateException("Cast migration requires audited pruning before SDK migration: classes="+names.size()+", expected=11424, sdk="+sdk+", expectedSdk=527; inspect LegacyOkHttpPrune262 log for skip or rollback");
+   throw new IllegalStateException("Cast migration requires audited pruning before SDK migration: classes="+names.size()+", expected=11425, sdk="+sdk+", expectedSdk=527; inspect LegacyOkHttpPrune262 log for skip or rollback");
   Object config=access270(context,"config").get(context);
   java.lang.reflect.Method modeGetter=null;
   try{modeGetter=config.getClass().getMethod("getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
@@ -252,7 +298,7 @@ public final class LegacyOkHttpPrune262 {
    String modernVersion=null;
    if(modern){
     Properties props=new Properties();
-    try(InputStream in=config.getClass().getResourceAsStream("/app/morphe/patcher/version.properties")){if(in==null){log("skip: unverified modern patcher version");return;}props.load(in);}
+    try(InputStream in=config.getClass().getResourceAsStream("/app/morphe/patcher/version.properties")){if(in!=null)props.load(in);}
     modernVersion=props.getProperty("version");
     if(!supportedModernPatcher(modernVersion)){log("skip: unsupported modern patcher version "+modernVersion);return;}
    }
@@ -335,7 +381,7 @@ public final class LegacyOkHttpPrune262 {
   }catch(Exception|LinkageError e){log("skip: unsupported context or audit error ("+e.getClass().getSimpleName()+": "+e.getMessage()+")");}
  }
 
- // Patcher 2.7.0 and 2.8.1: the reviewed FAST compiler can emit a complete replacement when
+ // Compatible modern Patcher ABI: the reviewed FAST compiler can emit a complete replacement when
  // all live definitions are classified as new, no original/extension DEX is copied,
  // and dexFilesComplete is set. Only the certified single, in-memory stock DEX
  // without a baseline profile is eligible. The live ClassDefs retain their buffers.

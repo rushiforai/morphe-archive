@@ -10,9 +10,15 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import kotlinx.coroutines.flow.toList
@@ -56,7 +62,69 @@ fun ClassDef.method(name: String, parameters: List<String>? = null): Method =
                 method.parameterTypes.map(CharSequence::toString) == parameters)
     } ?: error("$type.$name(${parameters?.joinToString()}) not found")
 
-fun assertForcedBoolean(method: Method, expected: Boolean, label: String, diagnostics: String = "") {
+/**
+ * The unpatched classes of the APK the last [applyPatches] call patched, so the assertion helpers can
+ * prove a method was CHANGED rather than just look like a forced one (a method that already starts
+ * with `const/4 v0, 0x1; return v0` or `return-void` in the stock app would otherwise pass without
+ * the patch). Each test class runs in its own JVM (forkEvery = 1), so one global is enough.
+ */
+object StockMethods {
+    private var byType: Map<String, ClassDef>? = null
+
+    fun register(stock: Collection<ClassDef>) {
+        byType = stock.associateBy { it.type }
+    }
+
+    fun clear() {
+        byType = null
+    }
+
+    /** True once a stock snapshot is registered (always the case after [applyPatches]). */
+    val available: Boolean get() = byType != null
+
+    /** The stock method with the same class, name, parameters and return type, or null. */
+    fun find(method: Method): Method? =
+        byType?.get(method.definingClass)?.methods?.firstOrNull {
+            it.name == method.name && it.returnType == method.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+        }
+}
+
+/** Opcode, registers, literal and reference of every instruction: equal lists mean identical code. */
+private fun Method.instructionSignature(): List<String> = instructions().map { insn ->
+    buildString {
+        append(insn.opcode)
+        if (insn is OneRegisterInstruction) append(" a=").append(insn.registerA)
+        if (insn is TwoRegisterInstruction) append(" b=").append(insn.registerB)
+        if (insn is ThreeRegisterInstruction) append(" c=").append(insn.registerC)
+        if (insn is NarrowLiteralInstruction) append(" n=").append(insn.narrowLiteral)
+        if (insn is WideLiteralInstruction) append(" w=").append(insn.wideLiteral)
+        if (insn is ReferenceInstruction) append(" r=").append(ReferenceUtil.getReferenceString(insn.reference))
+    }
+}
+
+/**
+ * Negative control (audit 2026-11): fails when [method] has exactly the instructions it had in the
+ * stock APK, i.e. the patch did not change it. A method the patch created (absent from the stock
+ * snapshot) counts as changed. Skipped when no stock snapshot was registered (helper unit tests).
+ */
+fun assertChangedFromStock(method: Method, label: String) {
+    if (!StockMethods.available) return
+    val stock = StockMethods.find(method) ?: return
+    assertTrue(
+        stock.instructionSignature() != method.instructionSignature(),
+        "$label is identical to the stock method; the patch did not change it (vacuous pass)"
+    )
+}
+
+fun assertForcedBoolean(
+    method: Method,
+    expected: Boolean,
+    label: String,
+    diagnostics: String = "",
+    requireChanged: Boolean = true,
+) {
+    if (requireChanged) assertChangedFromStock(method, label)
     val insns = method.instructions()
     val first = insns.getOrNull(0)
     val second = insns.getOrNull(1)
@@ -77,7 +145,14 @@ fun assertForcedBoolean(method: Method, expected: Boolean, label: String, diagno
     )
 }
 
-fun assertReturnsInt(method: Method, expected: Int, label: String, diagnostics: String = "") {
+fun assertReturnsInt(
+    method: Method,
+    expected: Int,
+    label: String,
+    diagnostics: String = "",
+    requireChanged: Boolean = true,
+) {
+    if (requireChanged) assertChangedFromStock(method, label)
     val insns = method.instructions()
     val first = insns.getOrNull(0)
     assertTrue(
@@ -102,10 +177,12 @@ fun assertReturnsMethodCall(
     targetName: String,
     label: String,
     diagnostics: String = "",
+    requireChanged: Boolean = true,
 ) {
+    if (requireChanged) assertChangedFromStock(method, label)
     val insns = method.instructions()
     val first = insns.getOrNull(0) as? ReferenceInstruction
-    val ref = first?.reference as? MethodReference
+    val ref =first?.reference as? MethodReference
     assertTrue(
         first?.opcode in setOf(
             Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE,
@@ -132,7 +209,13 @@ fun assertReturnsMethodCall(
 }
 
 /** Asserts the method was replaced by an immediate `return-void`. */
-fun assertReturnsEarlyVoid(method: Method, label: String, diagnostics: String = "") {
+fun assertReturnsEarlyVoid(
+    method: Method,
+    label: String,
+    diagnostics: String = "",
+    requireChanged: Boolean = true,
+) {
+    if (requireChanged) assertChangedFromStock(method, label)
     assertTrue(
         method.instructions().firstOrNull()?.opcode == Opcode.RETURN_VOID,
         "$label does not return immediately; first instruction is ${method.instructions().firstOrNull()?.opcode}\n$diagnostics"
@@ -177,23 +260,71 @@ fun assertAllReturnEarly(classes: List<ClassDef>, type: String, vararg names: St
     }
 }
 
+private const val MAX_AD_VIEW_TYPE = "Lcom/applovin/mediation/ads/MaxAdView;"
+
+/** The registers an invoke-* passes, in order, or null when [insn] is not an invoke. */
+private fun invokeArguments(insn: Instruction): List<Int>? = when (insn) {
+    is FiveRegisterInstruction ->
+        listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount)
+    is RegisterRangeInstruction -> (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+    else -> null
+}
+
+/** True for `const/4 reg, 0x8` and `const/16 reg, 0x8` (View.GONE) writing [register]. */
+private fun isConstGoneInto(insn: Instruction?, register: Int): Boolean =
+    insn != null && (insn.opcode == Opcode.CONST_4 || insn.opcode == Opcode.CONST_16) &&
+        (insn as NarrowLiteralInstruction).narrowLiteral == 8 &&
+        (insn as OneRegisterInstruction).registerA == register
+
+private fun isSetVisibilityCall(insn: Instruction?, owner: String? = null): Boolean {
+    if (insn == null || invokeArguments(insn) == null) return false
+    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return ref.name == "setVisibility" && ref.returnType == "V" &&
+        ref.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+        (owner == null || ref.definingClass == owner)
+}
+
+/** Register of `this` in an instance [method] (its first parameter register). */
+private fun thisRegister(method: Method): Int {
+    val paramRegisters = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    return method.implementation!!.registerCount - paramRegisters - 1
+}
+
 /**
  * AppLovin MAX banner views stay GONE (shared/misc/ads/MaxGmaAdHooks.kt hideMaxAdView):
- * setVisibility(I) first loads GONE into its argument, and every constructor return-void is
- * preceded by `const 0x8` + `invoke-virtual setVisibility(I)V`.
+ * setVisibility(I) first loads GONE (const/4 or const/16 of 0x8) into its argument p1, which is not
+ * overwritten before the setVisibility(I)V call that receives (this, p1); and every constructor
+ * return-void is preceded by a const/4|const/16 0x8 into the register that the
+ * `invoke-virtual {this, reg}, MaxAdView->setVisibility(I)V` right before it passes.
  */
 fun assertMaxAdViewHidden(classes: List<ClassDef>) {
-    val type = "Lcom/applovin/mediation/ads/MaxAdView;"
-    val view = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
+    val view = classes.firstOrNull { it.type == MAX_AD_VIEW_TYPE } ?: error("$MAX_AD_VIEW_TYPE not found in emitted dexes")
+    assertMaxAdViewHidden(view)
+}
 
+internal fun assertMaxAdViewHidden(view: ClassDef) {
+    val type = view.type
     val setVisibility = view.method("setVisibility", listOf("I"))
-    val first = setVisibility.instructions().firstOrNull()
-    val p1 = setVisibility.implementation!!.registerCount - 1
+    val body = setVisibility.instructions()
+    val self = thisRegister(setVisibility)
+    val p1 = self + 1
+    val first = body.firstOrNull()
     assertTrue(
-        first is NarrowLiteralInstruction && first.narrowLiteral == 8 &&
-            (first as OneRegisterInstruction).registerA == p1,
-        "MaxAdView.setVisibility does not force GONE; first instruction is ${first?.opcode}"
+        isConstGoneInto(first, p1),
+        "MaxAdView.setVisibility does not load GONE (const/4 or const/16 0x8) into its argument p1 first; first instruction is ${first?.opcode}"
     )
+    val callIndex = body.indexOfFirst { isSetVisibilityCall(it) }
+    assertTrue(callIndex > 0, "MaxAdView.setVisibility never calls setVisibility(I)V")
+    assertTrue(
+        invokeArguments(body[callIndex]) == listOf(self, p1),
+        "MaxAdView.setVisibility passes ${invokeArguments(body[callIndex])}, not (this p$self, GONE register p$p1)"
+    )
+    for (i in 1 until callIndex) {
+        assertTrue(
+            !(body[i].opcode.setsRegister() && (body[i] as? OneRegisterInstruction)?.registerA == p1),
+            "MaxAdView.setVisibility overwrites the GONE register p$p1 at $i (${body[i].opcode}) before the call"
+        )
+    }
 
     val constructors = view.methods.filter { it.name == "<init>" && it.implementation != null }
     assertTrue(constructors.isNotEmpty(), "MaxAdView has no constructor")
@@ -201,20 +332,27 @@ fun assertMaxAdViewHidden(classes: List<ClassDef>) {
         val insns = constructor.instructions()
         val returns = insns.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
         assertTrue(returns.isNotEmpty(), "MaxAdView constructor has no return-void")
+        val ctorThis = thisRegister(constructor)
         for (index in returns) {
-            val call = (insns.getOrNull(index - 1) as? ReferenceInstruction)?.reference as? MethodReference
-            val gone = insns.getOrNull(index - 2)
+            val call = insns.getOrNull(index - 1)
+            val args = call?.let(::invokeArguments)
+            val gone = args?.getOrNull(1)
             assertTrue(
-                call?.definingClass == type && call.name == "setVisibility" &&
-                    gone is NarrowLiteralInstruction && gone.narrowLiteral == 8,
-                "MaxAdView.<init>(${constructor.parameterTypes.joinToString()}) returns at $index without hiding the view"
+                call != null && args != null &&
+                    (call.opcode == Opcode.INVOKE_VIRTUAL || call.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    isSetVisibilityCall(call, type) &&
+                    args.size == 2 && args[0] == ctorThis && gone != null &&
+                    isConstGoneInto(insns.getOrNull(index - 2), gone),
+                "MaxAdView.<init>(${constructor.parameterTypes.joinToString()}) returns at $index without " +
+                    "invoke-virtual {this, reg}, setVisibility(I)V right after const/4|const/16 reg, 0x8 into that same register"
             )
         }
     }
 }
 
 /** Asserts the method was replaced by `return FlowKt.flowOf(Boolean.TRUE)`. */
-fun assertReturnsTrueFlow(method: Method, label: String, diagnostics: String = "") {
+fun assertReturnsTrueFlow(method: Method, label: String, diagnostics: String = "", requireChanged: Boolean = true) {
+    if (requireChanged) assertChangedFromStock(method, label)
     val insns = method.instructions()
     val first = insns.getOrNull(0) as? ReferenceInstruction
     val field = first?.reference as? FieldReference
@@ -270,6 +408,7 @@ private fun assertFixtureMatches(
         "$where has versionName '$actual' (versionCode ${metadata.versionCode}), but the test expects '$version'"
     )
     if (versionCode != null) {
+        // Explicit override from the caller.
         assertTrue(
             metadata.versionCode == versionCode.toString(),
             "$where has versionCode ${metadata.versionCode}, but the test expects $versionCode"
@@ -283,6 +422,21 @@ private fun assertFixtureMatches(
             normaliseVersionName(actual) in declared,
             "$where has versionName '$actual', but patch '${patch.name}' declares compatibility targets $declared for $pkg"
         )
+        // Same versionName is not enough: a different build can share it. Compare the manifest's
+        // versionCode with the code(s) declared by the target(s) of that versionName (per-ABI
+        // targets list several codes: any one is accepted). A target with no declared code cannot
+        // be checked and is skipped.
+        if (versionCode == null) {
+            val sameName = targets.filter { it.version != null && normaliseVersionName(it.version!!) == normaliseVersionName(actual) }
+            val codes = sameName.flatMap { it.versionCodes?.values.orEmpty() }.map { it.toString() }
+            if (codes.isNotEmpty() && sameName.none { it.versionCodes.isNullOrEmpty() }) {
+                assertTrue(
+                    metadata.versionCode in codes,
+                    "$where has versionCode ${metadata.versionCode} (versionName '$actual'), but patch '${patch.name}' " +
+                        "declares versionCode(s) $codes for $pkg: an alternate build with the same versionName?"
+                )
+            }
+        }
     }
 }
 
@@ -300,11 +454,17 @@ fun applyPatches(
     allPatches: Set<Patch>,
     filterByCompatibility: Boolean = true,
     versionCode: Int? = null,
+    onPatchedApk: (File) -> Unit = {},
+    // Patch name to (option key to value), set before the patches run (every other option keeps its default).
+    options: Map<String, Map<String, Any?>> = emptyMap(),
 ): List<ClassDef> {
     val target = allPatches.filter { patch ->
         patch.name in patchNames &&
             (!filterByCompatibility || patch.compatibility.orEmpty().any { it.packageName == pkg })
     }.toList()
+    for (patch in target) {
+        options[patch.name]?.forEach { (key, value) -> patch.options.set(key, value) }
+    }
 
     assertTrue(
         target.map { it.name }.toSet() == patchNames,
@@ -339,8 +499,13 @@ fun applyPatches(
             ours.size == patchNames.size,
             "every patch must execute exactly once; got ${results.map { it.patch.name }}"
         )
+        // Unnamed dependency patches report their own exception (the named dependants only say "depends on").
+        for (r in results.filter { it.patch.name == null && it.exception != null }) {
+            assertNull(r.exception, "dependency patch ${r.patch} failed: ${r.exception?.message}")
+        }
         for (r in ours) {
-            assertNull(r.exception, "patch '${r.patch.name}' failed: ${r.exception}")
+            val causes = generateSequence<Throwable>(r.exception) { it.cause }.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" }
+            assertNull(r.exception, "patch '${r.patch.name}' failed: $causes")
         }
         val result = patcher.get()
         assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
@@ -352,11 +517,14 @@ fun applyPatches(
         output
     }
 
+    onPatchedApk(patchedApk)
     val classes = patchedApkClasses(patchedApk)
     // No patch here removes a class, so every stock class must still be there; this fails if the
     // harness ever reads a partial dex set again.
     val types = classes.mapTo(HashSet()) { it.type }
-    val missing = patchedApkClasses(apk).map { it.type }.filter { it !in types }
+    val stock = patchedApkClasses(apk)
+    StockMethods.register(stock)
+    val missing = stock.map { it.type }.filter { it !in types }
     assertTrue(
         missing.isEmpty(),
         "${missing.size} stock classes are missing from the patched APK, e.g. ${missing.take(5)}"

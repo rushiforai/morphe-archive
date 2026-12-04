@@ -1,5 +1,3 @@
-rootProject.name = "morphe-patches-template"
-
 pluginManagement {
     repositories {
         gradlePluginPortal()
@@ -19,6 +17,8 @@ pluginManagement {
 plugins {
     id("app.morphe.patches") version "2.1.2"
 }
+
+rootProject.name = "morphe-patches"
 
 configure<app.morphe.patches.gradle.SettingsExtension> {
     extensions {

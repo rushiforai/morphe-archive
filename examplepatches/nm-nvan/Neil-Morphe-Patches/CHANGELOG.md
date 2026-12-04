@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.1.0...v1.2.0) (2026-12-04)
+
+### ✨ New Features
+
+* add Moonsift patches (v1.34) ([dbe6b77](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/dbe6b777fb6fcc382b9c13c61d32c652053bfc7a))
+
 ## [1.1.0](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.0.0...v1.1.0) (2026-11-16)
 
 ### ✨ New Features

@@ -1,18 +1,28 @@
 package app.morphe.patches.klikktv.content
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.returnBoxedBooleanEarly
 import app.morphe.patches.klikktv.shared.Constants.COMPATIBILITY_KLIKKTV
-import app.morphe.patches.klikktv.shared.patches.model.videos.isPaidPatch
-import app.morphe.patches.klikktv.shared.patches.model.videos.isSubscribedPatch
+import app.morphe.patches.klikktv.shared.morphe.com.angel.klikk.tv.model.Videos
 
-@Suppress("unused")
 val freeContentPatch =
-    bytecodePatch(
+    patch(
         name = "Free content",
         description = "Marks content as free.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_KLIKKTV)
 
-        dependsOn(isPaidPatch, isSubscribedPatch)
+        execute {
+            Videos.IsPaidFingerprint
+                .matchSingle()
+                .method
+                .returnBoxedBooleanEarly(false)
+
+            Videos.IsSubscribedFingerprint
+                .matchSingle()
+                .method
+                .returnBoxedBooleanEarly(true)
+        }
     }

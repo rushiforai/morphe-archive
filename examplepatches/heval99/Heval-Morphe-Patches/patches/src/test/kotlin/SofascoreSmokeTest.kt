@@ -3,23 +3,48 @@ import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS_ENTRY
+import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
+import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
+import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
 import app.template.patches.sofascore.misc.screenshot.DISABLE_SCREENSHOT_PROMPT
 import app.template.patches.sofascore.misc.sharing.CLEAN_SHARE_LINKS
+import app.morphe.patcher.patch.Patch
+import app.template.patches.sofascore.misc.theme.ACCENT_TOKENS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
+import app.template.patches.sofascore.misc.theme.BACKGROUNDS_AMOLED_CONFLICT
+import app.template.patches.sofascore.misc.theme.DAY_SURFACES
+import app.template.patches.sofascore.misc.theme.NIGHT_SURFACES
+import app.template.patches.sofascore.misc.theme.SCHEME_MATERIAL_YOU
+import app.template.patches.shared.misc.theme.CLUB_COLOURS
+import app.template.patches.shared.misc.theme.accent
+import app.template.patches.shared.misc.theme.argb
+import app.template.patches.sofascore.misc.time.TIME_24_HOUR
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
 import app.template.patches.sofascore.layout.MATCH_TAB_FEATURES
+import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
+import app.template.patches.sofascore.sports.START_SPORT_FEATURES
 import app.template.patches.sofascore.sports.SPORT_FEATURES
 import app.template.patches.sofascore.misc.popups.PROMO_POPUP_FEATURES
 import app.template.patches.sofascore.misc.rating.DISABLE_RATING_PROMPTS
 import app.template.patches.sofascore.misc.notifications.BLOCK_MARKETING_NOTIFICATIONS
+import app.template.patches.sofascore.misc.notifications.BLOCK_PROMO_ALERTS
+import app.template.patches.sofascore.misc.promo.PROMO_TEXT_FEATURES
+import app.template.patches.sofascore.misc.tips.SKIP_TIPS
+import app.template.patches.sofascore.details.DETAIL_MODULES
+import app.template.patches.sofascore.details.DETAIL_MODULE_HIDDEN_NAMES
+import app.template.patches.sofascore.details.DETAIL_MODULE_SPOILER_NAMES
+import app.template.patches.sofascore.details.HIDE_PREDICTIONS
+import app.template.patches.sofascore.details.HIDE_TV_CHANNELS
+import app.template.patches.sofascore.details.QUICK_LINK_NAMES
 import app.template.patches.sofascore.betting.HIDE_BETTING_CONTENT
+import app.template.patches.sofascore.betting.HIDE_GAMBLING_WARNING
 import app.template.patches.sofascore.misc.promo.PROMO_SECTION_FEATURES
 import app.template.patches.sofascore.misc.animations.ANIMATION_FEATURES
 import app.template.patches.sofascore.misc.widget.SLOWER_WIDGET_REFRESH
@@ -29,6 +54,10 @@ import app.template.patches.sofascore.countries.COMPETITION_FILTER
 import app.template.patches.sofascore.countries.COUNTRY_FILTER
 import app.template.patches.sofascore.countries.HIDDEN_COUNTRIES
 import app.template.patches.sofascore.countries.NETWORK_COROUTINE_API
+import app.template.patches.sofascore.countries.COLLAPSIBLE_CATEGORY_PREFIX
+import app.template.patches.sofascore.countries.QUICK_HIDE
+import app.template.patches.sofascore.countries.QUICK_HIDE_CLASS
+import app.template.patches.sofascore.countries.VIEW_HOLDER
 import app.template.patches.sofascore.spoiler.EVENT_ACTIVITY
 import app.template.patches.sofascore.spoiler.LEAGUE_ACTIVITY
 import app.template.patches.sofascore.spoiler.SCORE_TEXT_VIEW
@@ -39,6 +68,7 @@ import app.template.patches.sofascore.spoiler.SPOILER_KEEP_FINAL_HIDDEN
 import app.template.patches.sofascore.spoiler.SPOILER_LISTS
 import app.template.patches.sofascore.spoiler.SPOILER_MATCH_PAGE
 import app.template.patches.sofascore.spoiler.SPOILER_NOTIFICATIONS
+import app.template.patches.sofascore.spoiler.SPOILER_TAB_NAMES
 import app.template.patches.sofascore.spoiler.SPOILER_WIDGET
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -84,6 +114,7 @@ private val PROMO_BANNERS = listOf(
     "Lcom/sofascore/results/featuredtournament/view/PromotionalOffersBannerView;",
 )
 
+private const val PROMO_ALERTS = "Lapp/template/extension/sofascore/PromoAlerts;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val SHARED_PREFERENCES = "Landroid/content/SharedPreferences;"
 private const val EVENT_HEAD_FLAGS = "Lcom/sofascore/model/mvvm/model/EventHeadFlags;"
@@ -99,12 +130,15 @@ private const val SIGNATURE_SHA1 = "e235776bc0ad3837b01359177c438658b1424d23"
 
 private val SOFASCORE_PATCHES = setOf(
     "AMOLED black",
+    "Accent colours",
     "Animation speed",
     "Block marketing notifications",
     "Clean shared links",
     "Compact match lists",
     "Disable screenshot prompt",
     "Keep screen on",
+    "Open links in browser",
+    "24-hour time",
     "Disable Facebook SDK",
     "Disable ads",
     "Disable rating prompts",
@@ -117,12 +151,18 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide betting content",
     "Hide competitions",
     "Hide countries",
+    "Hide gambling warning pop-up",
     "Hide main tabs",
     "Hide match chat",
     "Hide match tabs",
     "Hide promo pop-ups",
     "Hide promo sections",
+    "Hide TV channels",
+    "Hide predictions and challenges",
+    "Skip tips",
     "Hide sports",
+    "Start sport",
+    "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
     "Spoof signature",
@@ -153,13 +193,22 @@ private const val HEVAL_EXTENSION = "Lapp/template/extension/hevalcontrols/"
 private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     MATCH_TAB_FEATURES.map { it.second } +
     SPORT_FEATURES.map { it.second } +
+    START_SPORT_FEATURES.map { it.second } +
+    DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
+    BLOCK_PROMO_ALERTS +
+    HIDE_TV_CHANNELS +
+    HIDE_PREDICTIONS +
+    SKIP_TIPS +
+    PROMO_TEXT_FEATURES.map { it.second } +
     HIDE_BETTING_CONTENT +
+    HIDE_GAMBLING_WARNING +
     PROMO_POPUP_FEATURES.map { it.second } +
     PROMO_SECTION_FEATURES.map { it.second } +
     ANIMATION_FEATURES +
     SLOWER_WIDGET_REFRESH +
+    QUICK_HIDE +
     HIDDEN_COUNTRIES +
     HIDDEN_COMPETITIONS +
     HIDE_MATCH_CHAT +
@@ -170,6 +219,8 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     COMPACT_MATCH_LISTS +
     KEEP_SCREEN_ON +
     CLEAN_SHARE_LINKS +
+    OPEN_LINKS_IN_BROWSER +
+    TIME_24_HOUR +
     DISABLE_SCREENSHOT_PROMPT
 
 class SofascoreSmokeTest {
@@ -388,13 +439,17 @@ class SofascoreSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        var patchedApkFile: File? = null
+        val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.09",
+            version = "26.11.23",
             patchNames = SOFASCORE_PATCHES,
-            allPatches = loadAllPatches(newestPatchBundle(root)),
+            allPatches = allPatches,
+            onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = mapOf("Accent colours" to mapOf("scheme" to "Chelsea")),
         )
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
@@ -512,20 +567,31 @@ class SofascoreSmokeTest {
                 label = "Crashlytics ${getter.definingClass}.${getter.name}() getter", diagnostics
             )
         }
-        val crashlyticsReports = crashlyticsClasses.flatMap { cls ->
-            cls.methods.filter {
-                it.implementation != null && it.returnType == "V" &&
-                    it.parameterTypes.size == 1 &&
-                    it.parameterTypes.first().toString() == "Ljava/lang/Throwable;"
+        // The kept FirebaseCrashlytics API (26.11.23): recordException (both overloads), log and every
+        // setCustomKey overload return at once; the NDK entry points that install the native handler too.
+        val crashlyticsApi = classes.single { it.type == "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;" }
+        for (name in listOf("recordException", "log", "setCustomKey")) {
+            val concrete = crashlyticsApi.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
+            assertTrue(concrete.isNotEmpty(), "FirebaseCrashlytics has no concrete $name, $diagnostics")
+            for (m in concrete) {
+                assertReturnsEarlyVoid(m, label = "FirebaseCrashlytics.$name(${m.parameterTypes.joinToString()})", diagnostics)
             }
         }
-        assertTrue(crashlyticsReports.isNotEmpty(), "Crashlytics recordException not found\n$diagnostics")
-        for (report in crashlyticsReports) {
-            assertReturnsEarlyVoid(
-                report,
-                label = "Crashlytics ${report.definingClass}.${report.name}(Throwable)", diagnostics
-            )
+        assertTrue(
+            crashlyticsApi.methods.count { it.name == "recordException" && it.implementation != null } >= 2,
+            "expected both recordException overloads, $diagnostics"
+        )
+        val crashlyticsNdk = classes.single { it.type == "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;" }
+        for (name in listOf("prepareNativeSession", "installSignalHandler")) {
+            val m = crashlyticsNdk.methods.single { it.name == name && it.implementation != null }
+            assertReturnsEarlyVoid(m, label = "FirebaseCrashlyticsNdk.$name", diagnostics)
         }
+        // The session id check still reads the (now never set) field, so it stays stock and false.
+        assertTrue(
+            crashlyticsNdk.methods.single { it.name == "hasCrashDataForCurrentSession" }.instructions().first().opcode ==
+                Opcode.IGET_OBJECT,
+            "hasCrashDataForCurrentSession must stay stock, $diagnostics"
+        )
 
         // Sofascore's own analytics sender, found like the fingerprint: the (String,
         // FirebaseBundle)V method holding "event_date" and "event_timestamp". It returns at once.
@@ -630,39 +696,43 @@ class SofascoreSmokeTest {
         ) { ref, _ -> ref.definingClass == USER_ACCOUNT && ref.name == "getHasServerAds" }
 
         // Disable ads: ReleaseApp's consent method (no-arg void holding the consent-type strings)
-        // no longer starts the ad SDK start-up thread, and keeps its Firebase consent code. Since
-        // 26.10.26 it is declared by ReleaseApp's R8-renamed superclass, so search the whole chain.
+        // keeps its Firebase consent code. Since 26.10.26 it is declared by ReleaseApp's R8-renamed
+        // superclass, so search the whole chain.
         val appChain = generateSequence(RELEASE_APP) { byType[it]?.superclass }.mapNotNull { byType[it] }.toList()
         val consentMethod = appChain.flatMap { it.methods }.filter { m ->
             m.returnType == "V" && m.parameterTypes.isEmpty() &&
                 m.strings().containsAll(listOf("ad_personalization", "analytics_storage"))
         }.singleOrNull() ?: error("no single ReleaseApp consent method\n$diagnostics")
-        val consentInsns = consentMethod.instructions()
         fun Method.calls(owner: String, name: String) = instructions().count { insn ->
             val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
             ref != null && ref.definingClass == owner && ref.name == name
         }
-        assertTrue(
-            consentMethod.calls("Ljava/lang/Thread;", "start") == 0,
-            "ReleaseApp.${consentMethod.name}() still calls Thread.start()\n$diagnostics"
-        )
         assertTrue(
             consentMethod.strings().containsAll(CONSENT_TYPES) &&
                 consentMethod.calls("Landroid/os/BaseBundle;", "putString") >= CONSENT_TYPES.size &&
                 consentMethod.calls("Lcom/google/firebase/analytics/FirebaseAnalytics;", "getInstance") == 1,
             "ReleaseApp.${consentMethod.name}() lost its Firebase consent code\n$diagnostics"
         )
-        // The thread is still built but never started: its constructor is followed by return-void.
-        val threadInit = consentInsns.indexOfLast { insn ->
+        // The ad SDK start-up (since 26.11.16 the invokeSuspend of the coroutine the consent method
+        // launches; found by its Vungle setGDPRStatus call, as the patch does) builds the thread
+        // but never starts it: its constructor is followed by the Unit load and return-object.
+        val startup = classes.flatMap { it.methods }.filter { m ->
+            m.implementation != null && m.calls("Lcom/vungle/ads/VunglePrivacySettings;", "setGDPRStatus") > 0
+        }.singleOrNull() ?: error("no single ad SDK start-up method\n$diagnostics")
+        val startupInsns = startup.instructions()
+        assertTrue(
+            startup.calls("Ljava/lang/Thread;", "start") == 0,
+            "${startup.definingClass}->${startup.name} still calls Thread.start()\n$diagnostics"
+        )
+        val threadInit = startupInsns.indexOfLast { insn ->
             val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
             ref?.definingClass == "Ljava/lang/Thread;" && ref.name == "<init>"
         }
         assertTrue(
-            threadInit >= 0 && consentInsns.getOrNull(threadInit + 1)?.opcode == Opcode.RETURN_VOID,
-            "ReleaseApp.${consentMethod.name}(): Thread.<init> is not followed by return-void; got " +
-                "${consentInsns.getOrNull(threadInit + 1)?.opcode}\n$diagnostics"
+            threadInit >= 0 && startupInsns.drop(threadInit + 1).take(2).any { it.opcode == Opcode.RETURN_OBJECT },
+            "${startup.definingClass}->${startup.name}: Thread.<init> is not followed by return-object; got " +
+                "${startupInsns.drop(threadInit + 1).take(2).map { it.opcode }}\n$diagnostics"
         )
-
         // Disable ads, rule 9: with init skipped, every MobileAds static void returns at once
         // (openDebugMenu is reachable from the hidden developer options).
         val mobileAds = require("Lcom/google/android/gms/ads/MobileAds;")
@@ -844,10 +914,15 @@ class SofascoreSmokeTest {
         // sits alone in another, loaded once above a switch and prepared by two of its cases.
         val rowsAndSelected = "SELECT * FROM sport_order ORDER BY sportOrder ASC, SELECT sportName FROM sport_order WHERE isSelected = 1"
         val namesOnly = "SELECT sportName FROM sport_order ORDER BY sportOrder ASC"
-        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1))
-        assertReturnFilter("filterSportNames", mapOf(namesOnly to 2))
-        // Two selected-sport cases (the former rows+selected and names+selected lambdas, one class
-        // since 26.11.09), and the three returns of the PREF_HOME_SPORT_V2 getter.
+        // 26.11.16: the rows query is also held alone by a second lambda class (rowsOnly); 26.11.23 merged that
+        // class with the names lambdas (rows + names, y2m: the names SQL loaded at the top, a column-name load
+        // into the same register in another case).
+        val rowsAndNames = "SELECT * FROM sport_order ORDER BY sportOrder ASC, $namesOnly"
+        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsAndNames to 1))
+        assertReturnFilter("filterSportNames", mapOf(rowsAndNames to 2))
+        // One selected-sport case in 26.11.16 (two before: rows+selected and names+selected); two again in 26.11.23
+        // (two cases of the one lambda class prepare the selected SQL, kept in v0), and the three returns of the
+        // PREF_HOME_SPORT_V2 getter.
         assertReturnFilter("visibleSport", mapOf(rowsAndSelected to 2, "PREF_HOME_SPORT_V2" to 3))
 
         // Hide promo sections: Remote Config getBoolean (the instance (String)Z reading the value
@@ -900,7 +975,41 @@ class SofascoreSmokeTest {
         assertUpdateChatAndTabs(classes, byType)
 
         // Spoiler-free mode (2026-11-08): push gate, menu items, list rows and widget.
-        assertSpoilerFree(byType, originalClasses(apk))
+        val stockClasses = originalClasses(apk)
+        assertSpoilerFree(byType, stockClasses)
+
+        // Idea batch (2026-11-29): promo alerts, TV and prediction hiding, tips, more Remote Config keys.
+        assertIdeaBatch(classes, byType)
+
+        // Start sport and Date order (2026-12-01).
+        assertStartSportAndDateOrder(classes, stockClasses)
+
+        // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
+        assertQuickHideRow(classes, stockClasses)
+
+        // Hide gambling warning pop-up (2026-11-26, issue #189): the Spanish responsible-gambling
+        // dialog's show method is found like the fingerprint (static void(Context) holding both strings),
+        // starts with the gate and returns void while the switch is on; the stock code is untouched after it.
+        fun gamblingShow(from: List<ClassDef>) = from.flatMap { it.methods }.filter { m ->
+            m.isStatic() && m.returnType == "V" && m.params() == listOf(CONTEXT) &&
+                "SpainGamblingMessageDialog" in m.strings() && "SPAIN_GAMBLING_MESSAGE_INDEX" in m.strings()
+        }
+        val gamblingShows = gamblingShow(classes)
+        assertTrue(gamblingShows.size == 1, "expected one Spain gambling dialog show method, found ${gamblingShows.size}")
+        val gamblingShow = gamblingShows.single()
+        assertGatedPath(gamblingShow, HIDE_GAMBLING_WARNING.id, "Spain gambling dialog show method", listOf(Opcode.RETURN_VOID))
+        val stockGamblingShow = gamblingShow(stockClasses).single {
+            it.definingClass == gamblingShow.definingClass && it.name == gamblingShow.name
+        }
+        assertTrue(
+            stockGamblingShow.instructions().none { it.stringOrNull() == HIDE_GAMBLING_WARNING.id },
+            "the stock show method already has the gate",
+        )
+        assertTrue(
+            gamblingShow.instructions().drop(5).map { it.opcode }.filter { it != Opcode.NOP } ==
+                stockGamblingShow.instructions().map { it.opcode }.filter { it != Opcode.NOP },
+            "the Spain gambling dialog show method changed after the gate",
+        )
 
         // AMOLED black (2026-11-09): the night cards and elevated surfaces are near black.
         assertAmoledBlack()
@@ -909,8 +1018,330 @@ class SofascoreSmokeTest {
         assertCompactMatchLists()
         assertComfortHooks(classes, byType, diagnostics)
 
+        // Spoiler-free phase 5, Open links in browser and 24-hour time (2026-12-01).
+        assertLinksAndTime(classes, byType, stockClasses, diagnostics)
+
         // Heval Controls: extension, registry, manifest components and the Settings row.
         assertHevalControls(byType)
+
+        // Accent colours (2026-12-01): the club scheme above, then a Material You run of its own (last, because
+        // it decodes into a second work directory).
+        assertAccentColours(apk, patchedApkFile ?: error("onPatchedApk was not called"), allPatches)
+
+        // Material You backgrounds (2026-12-02): runs of its own, because it cannot be combined with AMOLED black.
+        assertMaterialYouBackgrounds(apk, allPatches)
+    }
+
+    /** Patches [names] into a work directory of its own and returns the patched APK and that directory. */
+    private fun patchInto(
+        stockApk: File, allPatches: Set<Patch>, dirName: String, names: Set<String>,
+        options: Map<String, Map<String, Any?>> = emptyMap(),
+    ): Pair<File, File> {
+        val dir = File(workDir, dirName).also { it.mkdirs() }
+        var kept: File? = null
+        applyPatches(
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.23",
+            // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
+            patchNames = names + "Disable ads", allPatches = allPatches,
+            onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = options,
+        )
+        return (kept ?: error("onPatchedApk was not called")) to dir
+    }
+
+    private fun assertMaterialYouBackgrounds(stockApk: File, allPatches: Set<Patch>) {
+        fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
+        val stock = resourceEntries(stockApk)
+        val name = "Material You backgrounds"
+        val surfaceNames = (DAY_SURFACES + NIGHT_SURFACES).map { it.name }.toSet()
+        val accentNames = ACCENT_TOKENS.map { it.name }.toSet()
+
+        // 1. Alone: exactly the surface tokens change; every stock configuration keeps its stock value and the
+        // new v31 / night-v31 entries are added. The string table is identical (rule 12).
+        val (aloneApk, aloneDir) = patchInto(stockApk, allPatches, "backgrounds", setOf(name))
+        val alone = resourceEntries(aloneApk)
+        eq(surfaceNames, stock.filter { (id, e) -> alone[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (Material You backgrounds)")
+        check(stock.filter { (id, e) -> e.type == "string" && alone[id]?.values != e.values }.isEmpty()) { "string values changed (Material You backgrounds)" }
+        check(alone.keys == stock.keys) { "resource ids differ: ${(alone.keys - stock.keys).take(5)} / ${(stock.keys - alone.keys).take(5)}" }
+        fun colour(entries: Map<String, ResEntry>, token: String) = entries.values.single { it.type == "color" && it.name == token }.values
+        for (token in DAY_SURFACES) {
+            for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
+            val v31 = colour(alone, token.name)["v31"] ?: error("${token.name} has no v31 entry: ${colour(alone, token.name)}")
+            if (token.needsStateList) check("res/color-v31/${token.name}.xml" in v31) { "${token.name} v31 is not its colour state list: $v31" }
+            else check(v31.startsWith("@0x0106")) { "${token.name} v31 is not a framework reference: $v31" }
+        }
+        for (token in NIGHT_SURFACES) {
+            for ((config, value) in colour(stock, token.name)) eq(value, colour(alone, token.name)[config], "${token.name} $config stays stock")
+            val v31 = colour(alone, token.name)["night-v31"] ?: error("${token.name} has no night-v31 entry: ${colour(alone, token.name)}")
+            if (token.needsStateList) check("res/color-night-v31/${token.name}.xml" in v31) { "${token.name} night-v31 is not its colour state list: $v31" }
+            else check(v31.startsWith("@0x0106")) { "${token.name} night-v31 is not a framework reference: $v31" }
+        }
+        // The kept night values (page background, scrim) and every day config of the night-only token are untouched.
+        eq(null, colour(alone, "surface_0")["night-v31"], "surface_0 has no night-v31 entry")
+        eq(null, colour(alone, "surface_2")["night-v31"], "surface_2 has no night-v31 entry")
+        eq(null, colour(alone, "primary_variant")["v31"], "primary_variant has no day v31 entry (Accent colours owns it)")
+        // The generated colour state lists carry the L* (decoded copies under the work directory).
+        fun decoded(relative: String) = aloneDir.walkTopDown().singleOrNull { it.invariantSeparatorsPath.endsWith("/res/$relative") }?.readText()
+            ?: error("res/$relative was not written under $aloneDir")
+        for (token in (DAY_SURFACES + NIGHT_SURFACES).filter { it.needsStateList }) {
+            val text = decoded("color${if (token.night) "-night" else ""}-v31/${token.name}.xml")
+            check("android:lStar=\"%.1f\"".format(java.util.Locale.ROOT, token.lStar) in text) { "${token.name}: no lStar in $text" }
+            check("@android:color/system_neutral1_${token.step}" in text) { "${token.name}: wrong colour in $text" }
+        }
+        check("android:alpha=\"0.502\"" in decoded("color-v31/surface_2.xml")) { "surface_2 lost its alpha" }
+
+        // 2. With "Accent colours" (Material You): both apply, the token sets are disjoint except primary_variant,
+        // which Accent owns by day (v31) and this patch by night (night-v31), and every entry of both is there.
+        val (bothApk, _) = patchInto(stockApk, allPatches, "backgrounds-accent", setOf(name, "Accent colours"),
+            mapOf("Accent colours" to mapOf("scheme" to SCHEME_MATERIAL_YOU)))
+        val both = resourceEntries(bothApk)
+        eq(surfaceNames + accentNames, stock.filter { (id, e) -> both[id]?.values != e.values }.values.filter { it.type == "color" }.map { it.name }.toSet(), "colors that changed (backgrounds + Accent colours)")
+        check(stock.filter { (id, e) -> e.type == "string" && both[id]?.values != e.values }.isEmpty()) { "string values changed (backgrounds + Accent colours)" }
+        for (token in DAY_SURFACES) eq(colour(alone, token.name)["v31"], colour(both, token.name)["v31"], "${token.name} v31 with Accent colours")
+        for (token in NIGHT_SURFACES) eq(colour(alone, token.name)["night-v31"], colour(both, token.name)["night-v31"], "${token.name} night-v31 with Accent colours")
+        check(colour(both, "primary_variant")["v31"] != null && colour(both, "primary_variant")["night-v31"] != null) {
+            "primary_variant lost an entry: ${colour(both, "primary_variant")}"
+        }
+        check(colour(both, "primary_default")["v31"] != null && colour(both, "primary_default")["night-v31"] != null) { "primary_default lost an entry" }
+
+        // 3. With AMOLED black: refused with the clear message (whichever of the two runs first; the other side's
+        // check is covered by MaterialYouBackgroundsTest and the marker file).
+        val failure = org.junit.jupiter.api.Assertions.assertThrows(Throwable::class.java) {
+            patchInto(stockApk, allPatches, "backgrounds-amoled", setOf(name, "AMOLED black", "Patch settings"))
+        }
+        val causes = generateSequence<Throwable>(failure) { it.cause }.joinToString(" <- ") { it.message.orEmpty() }
+        check(BACKGROUNDS_AMOLED_CONFLICT in causes) { "AMOLED black + $name did not fail with the conflict message: $causes" }
+    }
+
+    private class ResEntry(val type: String, val name: String, val values: Map<String, String>)
+
+    private fun aapt2(): File {
+        val sdk = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT")).map(::File)
+        val exe = if (System.getProperty("os.name").startsWith("Windows")) "aapt2.exe" else "aapt2"
+        return sdk.flatMap { it.resolve("build-tools").listFiles().orEmpty().sortedByDescending { d -> d.name } }
+            .map { it.resolve(exe) }.firstOrNull { it.exists() } ?: error("aapt2 not found under ANDROID_HOME/build-tools")
+    }
+
+    /** `aapt2 dump resources`: the color and string entries by resource id, each with its value per configuration. */
+    private fun resourceEntries(apk: File): Map<String, ResEntry> {
+        val proc = ProcessBuilder(aapt2().path, "dump", "resources", apk.path).redirectErrorStream(true).start()
+        val lines = proc.inputStream.bufferedReader().readLines()
+        proc.waitFor()
+        val result = HashMap<String, ResEntry>()
+        var id: String? = null
+        var type = ""
+        var name = ""
+        var values = LinkedHashMap<String, String>()
+        fun flush() { if (id != null && (type == "color" || type == "string")) result[id!!] = ResEntry(type, name, values) }
+        val header = Regex("""^\s*resource (0x[0-9a-f]+) (\w+)/(\S+)""")
+        val value = Regex("""^\s+\(([^)]*)\) (.*)$""")
+        for (line in lines) {
+            val h = header.find(line)
+            if (h != null) {
+                flush()
+                id = h.groupValues[1]; type = h.groupValues[2]; name = h.groupValues[3]; values = LinkedHashMap()
+            } else if (id != null) {
+                value.find(line)?.let { values[it.groupValues[1]] = it.groupValues[2].trim() }
+            }
+        }
+        flush()
+        return result
+    }
+
+    private fun assertAccentColours(stockApk: File, chelseaApk: File, allPatches: Set<Patch>) {
+        fun eq(expected: Any?, actual: Any?, message: String) = org.junit.jupiter.api.Assertions.assertEquals(expected, actual, message)
+        val stock = resourceEntries(stockApk)
+        val chelsea = resourceEntries(chelseaApk)
+        check(stock.size > 1000) { "only ${stock.size} color/string entries read from the stock APK" }
+        val accentNames = app.template.patches.sofascore.misc.theme.ACCENT_TOKENS.map { it.name }.toSet()
+
+        // Club scheme (Chelsea): only the accent tokens (and the two AMOLED black surfaces) differ; every string is identical.
+        // Entries are compared by resource id, so a name a resource patch changed on Windows (case duplicates become
+        // id_0x...) does not count as a difference.
+        val changed = stock.filter { (id, entry) -> chelsea[id]?.values != entry.values }.values.filter { it.type == "color" }
+        eq(accentNames + setOf("surface_1", "surface_P"), changed.map { it.name }.toSet(), "colors that changed (Chelsea + AMOLED black)")
+        val stringDiffs = stock.filter { (id, e) -> e.type == "string" && chelsea[id]?.values != e.values }
+        check(stringDiffs.isEmpty()) { "string values changed: ${stringDiffs.values.map { it.name }.take(10)}" }
+        check(chelsea.keys == stock.keys) { "resource ids differ: ${(chelsea.keys - stock.keys).take(5)} / ${(stock.keys - chelsea.keys).take(5)}" }
+
+        val chelseaAccent = CLUB_COLOURS.single { it.name == "Chelsea" }.accent()
+        for (token in ACCENT_TOKENS) {
+            val entry = chelsea.values.single { it.type == "color" && it.name == token.name }
+            eq(argb(token.dayAlpha, if (token.variant) chelseaAccent.dayVariant else chelseaAccent.day), entry.values[""], "${token.name} day")
+            // aapt2 prints every colour as #aarrggbb.
+            // primary_variant keeps its stock night value (a grey surface colour, not an accent).
+            val stockNight = stock.values.single { it.type == "color" && it.name == token.name }.values["night"]
+            eq(if (token.variant) stockNight else token.nightAlpha?.let { argb(it, chelseaAccent.night) }, entry.values["night"], "${token.name} night")
+        }
+        // Literal expectations (computed outside this code base), not taken from accent(): Chelsea.
+        fun chelseaColor(name: String) = chelsea.values.single { it.type == "color" && it.name == name }.values
+        eq("#ff034694", chelseaColor("primary_default")[""], "Chelsea primary_default day")
+        eq("#ff3a93fb", chelseaColor("primary_default")["night"], "Chelsea primary_default night")
+        eq("#26034694", chelseaColor("primary_highlight")[""], "Chelsea primary_highlight day")
+        eq("#403a93fb", chelseaColor("primary_highlight")["night"], "Chelsea primary_highlight night")
+        eq("#ff023876", chelseaColor("primary_variant")[""], "Chelsea primary_variant day")
+        // Meaning colours and surfaces are untouched (AMOLED owns surface_1 and surface_P).
+        for (name in listOf("home_primary", "away_primary", "away_primary_10", "surface_0", "surface_T", "secondary_default")) {
+            val id = stock.entries.single { it.value.type == "color" && it.value.name == name }.key
+            eq(stock.getValue(id).values, chelsea.getValue(id).values, name)
+        }
+
+        // Material You: a second run with only this patch.
+        val myDir = File(workDir, "material-you").also { it.mkdirs() }
+        var myApk: File? = null
+        applyPatches(
+            apk = stockApk,
+            workDir = myDir,
+            pkg = PKG,
+            version = "26.11.23",
+            // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
+            patchNames = setOf("Accent colours", "Disable ads"),
+            allPatches = allPatches,
+            onPatchedApk = { myApk = File(myDir, "kept-my.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = mapOf("Accent colours" to mapOf("scheme" to "Material You (Android 12+)")),
+        )
+        val my = resourceEntries(myApk ?: error("onPatchedApk was not called"))
+        val myChanged = stock.filter { (id, e) -> my[id]?.values != e.values }.values.filter { it.type == "color" }
+        eq(accentNames, myChanged.map { it.name }.toSet(), "colors that changed (Material You)")
+        check(stock.filter { (id, e) -> e.type == "string" && my[id]?.values != e.values }.isEmpty()) { "string values changed (Material You)" }
+        for (token in app.template.patches.sofascore.misc.theme.ACCENT_TOKENS) {
+            val before = stock.values.single { it.type == "color" && it.name == token.name }
+            val after = my.values.single { it.type == "color" && it.name == token.name }
+            // Every stock configuration keeps its stock value; Android 12 and newer get their own entries.
+            for ((config, value) in before.values) eq(value, after.values[config], "${token.name} $config stays stock")
+            check(after.values.keys.any { it.contains("v31") }) { "${token.name} has no v31 entry: ${after.values}" }
+            if (token.nightStock != null) check("night-v31" in after.values) { "${token.name} has no night-v31 entry: ${after.values}" }
+        }
+        // The opaque tokens point at the system accent; the alpha tokens are colour state lists.
+        // aapt2 prints the framework ids: android.R.color.system_accent1_400 = 0x0106003d, _600 = 0x0106003f, _700 = 0x01060040.
+        fun color(name: String) = my.values.single { it.type == "color" && it.name == name }.values
+        eq("@0x0106003f", color("primary_default")["v31"], "primary_default v31")
+        eq("@0x0106003d", color("primary_default")["night-v31"], "primary_default night-v31 (tone 400, not 200: label contrast)")
+        eq("@0x01060040", color("primary_variant")["v31"], "primary_variant v31")
+        eq(null, color("primary_variant")["night-v31"], "primary_variant has no night-v31 entry (its night value is a grey surface)")
+        check(my.values.single { it.name == "primary_default_10" }.values["v31"]!!.contains("res/color-v31/primary_default_10.xml"))
+        // Surfaces and meaning colours: identical to stock.
+        for (name in listOf("home_primary", "away_primary", "surface_0", "surface_1", "surface_P", "surface_T")) {
+            val id = stock.entries.single { it.value.type == "color" && it.value.name == name }.key
+            eq(stock.getValue(id).values, my.getValue(id).values, "$name (Material You)")
+        }
+    }
+
+    /** The Sofascore idea batch (2026-11-29), found the way the patches find their sites. */
+    private fun assertIdeaBatch(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        fun cls(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
+
+        // Block promo alerts: the local Pro offer reminder returns at once (the push gate is in assertSpoilerFree).
+        assertGatedPath(
+            cls("Lcom/sofascore/results/event/aiInsights/EventAiInsightsAlarmReceiver;").methodsNamed("onReceive").single(),
+            BLOCK_PROMO_ALERTS.id, "EventAiInsightsAlarmReceiver.onReceive", listOf(Opcode.RETURN_VOID),
+        )
+
+        // Hide predictions and challenges: the weekly reminder returns, the worker's check answers false.
+        assertGatedPath(
+            cls("Lcom/sofascore/results/weeklyChallenge/WeeklyAlarmReceiver;").methodsNamed("onReceive").single(),
+            HIDE_PREDICTIONS.id, "WeeklyAlarmReceiver.onReceive", listOf(Opcode.RETURN_VOID),
+        )
+        val worker = cls("Lcom/sofascore/results/service/WeeklyChallengeWorker;").methods.single {
+            it.returnType == "Z" && it.parameterTypes.isEmpty() && "weekly_challenge" in it.strings()
+        }
+        assertGatedPath(worker, HIDE_PREDICTIONS.id, "WeeklyChallengeWorker check", listOf(Opcode.CONST_4, Opcode.RETURN), literal = 0)
+
+        // The module enums hold every name the extension drops, and the extension carries the same names.
+        fun enumOf(anchor: String): ClassDef = classes.filter { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && anchor in it.strings() }
+        }.single()
+        val moduleEnum = enumOf("TV_CHANNELS")
+        val moduleStrings = moduleEnum.methods.single { it.name == "<clinit>" }.strings().toSet()
+        val moduleNames = DETAIL_MODULE_HIDDEN_NAMES + DETAIL_MODULE_SPOILER_NAMES
+        check(moduleStrings.containsAll(moduleNames)) { "the Details module enum lacks ${moduleNames - moduleStrings}" }
+        val extensionStrings = cls(DETAIL_MODULES).methods.flatMap { it.strings() }.toSet()
+        check(extensionStrings.containsAll(moduleNames)) { "DetailModules lacks ${moduleNames - extensionStrings}" }
+        val quickEnum = enumOf("PICKEM")
+        check(quickEnum.methods.single { it.name == "<clinit>" }.strings().containsAll(QUICK_LINK_NAMES)) { "the quick link enum lacks $QUICK_LINK_NAMES" }
+        check(extensionStrings.containsAll(listOf("TV_SCHEDULE", "PICKEM"))) { "DetailModules lacks the quick link names" }
+
+        // The module adder (the fragment's (List, Z)V): the module list goes through filterModules first.
+        val adder = cls("Lcom/sofascore/results/event/details/EventDetailsFragment;").methods.single {
+            it.name != "<init>" && !it.isStatic() && it.returnType == "V" && it.params() == listOf("Ljava/util/List;", "Z")
+        }
+        val adderInsns = adder.instructions()
+        val adderP0 = adder.implementation!!.registerCount - 3
+        check(
+            adderInsns[0].opcode == Opcode.INVOKE_STATIC_RANGE && adderInsns[0].call()?.definingClass == DETAIL_MODULES &&
+                adderInsns[0].call()?.name == "filterModules" && (adderInsns[0] as RegisterRangeInstruction).let { it.startRegister == adderP0 && it.registerCount == 2 } &&
+                adderInsns[1].opcode == Opcode.MOVE_RESULT_OBJECT && (adderInsns[1] as OneRegisterInstruction).registerA == adderP0 + 1 &&
+                adderInsns[2].opcode == Opcode.CHECK_CAST
+        ) { "the Details module adder does not start with filterModules(this, list): ${adderInsns.take(3).map { it.opcode }}" }
+        check(adderInsns.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == moduleEnum.type }) {
+            "the Details module adder never casts to the module enum"
+        }
+
+        // The quick link builder: filterQuickLinks right after the entries list is read.
+        val builders = classes.flatMap { c -> c.methods.map { c to it } }.filter { (_, m) ->
+            val insns = m.instructions()
+            m.returnType == "Ljava/util/ArrayList;" && !m.isStatic() && m.params() == listOf("Z") && insns.size > 4 &&
+                insns[0].opcode == Opcode.INVOKE_STATIC && insns[0].call()?.definingClass == quickEnum.type &&
+                insns[1].opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+        check(builders.size == 1) { "expected one quick link builder, found ${builders.size}" }
+        val builder = builders.single().second.instructions()
+        val entries = (builder[1] as OneRegisterInstruction).registerA
+        check(
+            builder[2].opcode == Opcode.INVOKE_STATIC_RANGE && builder[2].call()?.definingClass == DETAIL_MODULES &&
+                builder[2].call()?.name == "filterQuickLinks" && (builder[2] as RegisterRangeInstruction).startRegister == entries &&
+                builder[3].opcode == Opcode.MOVE_RESULT_OBJECT && (builder[3] as OneRegisterInstruction).registerA == entries
+        ) { "the quick link builder does not filter its entries: ${builder.take(4).map { it.opcode }}" }
+
+        // Skip tips: every read of each tip preference is followed by its helper.
+        val tipReads = mapOf(
+            "PREF_SHOW_LEAGUES_TOOLTIP" to "tipWanted",
+            "PREF_SHOW_WEEKLY_STREAK_TOOLTIP" to "tipWanted",
+            "TENNIS_SWITCHER_TOOLTIP_SHOWN" to "tipWanted",
+        )
+        for ((key, helper) in tipReads) {
+            val reads = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { c -> c.methods.toList() }.flatMap { m ->
+                val insns = m.instructions()
+                insns.indices.filter { insns[it].stringOrNull() == key }.mapNotNull { i ->
+                    val get = (i + 1..minOf(i + 3, insns.lastIndex)).firstOrNull { insns[it].call()?.name == "getBoolean" } ?: return@mapNotNull null
+                    insns to get
+                }
+            }
+            check(reads.size == 1) { "$key is read ${reads.size} times, expected once" }
+            val (insns, get) = reads.single()
+            val register = (insns[get + 1] as OneRegisterInstruction).registerA
+            check(
+                insns[get + 1].opcode == Opcode.MOVE_RESULT &&
+                    insns[get + 2].opcode == Opcode.INVOKE_STATIC_RANGE && insns[get + 2].call()?.definingClass == SOFASCORE_CONTROLS &&
+                    insns[get + 2].call()?.name == helper && (insns[get + 2] as RegisterRangeInstruction).startRegister == register &&
+                    insns[get + 3].opcode == Opcode.MOVE_RESULT && (insns[get + 3] as OneRegisterInstruction).registerA == register
+            ) { "the $key read is not passed through $helper: ${insns.subList(get, get + 4).map { it.opcode }}" }
+        }
+
+        // Hide promo sections: the new keys are read by the app, and Remote Config getString answers ""
+        // for a hidden text key (first, before the stock code), like getBoolean answers false.
+        val newKeys = listOf(
+            "featured_tournament_afcon_tab_enabled", "featured_tournament_popular_players_enabled", "show_world_cup_calendar",
+            "chat_translate_showDialog", "air_cash_promotion", "social_sign_in_prompt_countries",
+        )
+        for (key in newKeys) {
+            check(classes.any { c -> !c.type.startsWith("Lapp/template/extension/") && c.referencesString(key) }) { "the app no longer reads $key" }
+        }
+        val configHandler = classes.single { c -> c.methods.any { it.name == "<clinit>" && "^(1|true|t|yes|y|on)$" in it.strings() } }
+        val configOwner = classes.flatMap { c -> c.methods.map { c to it } }.single { (_, m) ->
+            !m.isStatic() && m.returnType == "Z" && m.params() == listOf("Ljava/lang/String;") &&
+                m.instructions().any { (it as? ReferenceInstruction)?.reference.let { r -> r is FieldReference && r.definingClass == configHandler.type } }
+        }.first
+        val getStrings = configOwner.methods.filter { !it.isStatic() && it.returnType == "Ljava/lang/String;" && it.params() == listOf("Ljava/lang/String;") }
+        check(getStrings.size == 1) { "expected one Remote Config getString, found ${getStrings.size}" }
+        val text = getStrings.single().instructions()
+        val p1 = getStrings.single().implementation!!.registerCount - 1
+        check(
+            text[0].opcode == Opcode.INVOKE_STATIC_RANGE && text[0].call()?.name == "hidePromoText" &&
+                text[0].call()?.definingClass == SOFASCORE_CONTROLS && (text[0] as RegisterRangeInstruction).startRegister == p1 &&
+                text.subList(1, 5).map { it.opcode } == listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_STRING, Opcode.RETURN_OBJECT) &&
+                text[3].stringOrNull() == "" && text.branchTarget(2) == 5
+        ) { "Remote Config getString is not gated: ${text.take(6).map { it.opcode }}" }
     }
 
     /** The unpatched classes, read straight from the APK's dex files. */
@@ -974,6 +1405,94 @@ class SofascoreSmokeTest {
 
     /** The registers of an instance method's parameters: this is p0, the first parameter p1. */
     private fun Method.parameterRegister(index: Int) = implementation!!.registerCount - (parameterTypes.size + 1) + index
+
+    /**
+     * Phase 5 modules, Open links in browser and 24-hour time, found the way the patches find their sites.
+     * Stock must lack every hook; the emitted code must carry exactly the expected ones.
+     */
+    private fun assertLinksAndTime(classes: List<ClassDef>, byType: Map<String, ClassDef>, stock: List<ClassDef>, diagnostics: String) {
+        fun require(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes\n$diagnostics")
+        require(SOFASCORE_EXTERNAL_LINKS)
+        require(SOFASCORE_HOUR_FORMAT)
+
+        // Phase 5: the nine module names sit in the module enum (the fingerprint's own check) and in the extension's drop list.
+        val phase5 = listOf(
+            "LIVE_ACTION_WIDGET", "HIGHLIGHTED_MEDIA_ITEM", "STREAM_VIDEO", "FEATURED_PLAYERS", "FEATURED_ODDS", "ODDS_BUTTON",
+            "MMA_POSTMATCH_VOTING", "MMA_STRIKE_ZONES", "PREMATCH_STANDINGS",
+        )
+        check(DETAIL_MODULE_SPOILER_NAMES.containsAll(phase5)) { "the patch's spoiler module names lack ${phase5 - DETAIL_MODULE_SPOILER_NAMES.toSet()}" }
+        val dropList = require(DETAIL_MODULES).methods.single { it.name == "<clinit>" }.strings().toSet()
+        check(dropList.containsAll(phase5)) { "DetailModules.SPOILER_MODULES lacks ${phase5 - dropList}" }
+        val stockModuleStrings = stock.filter { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && "TV_CHANNELS" in it.strings() }
+        }.single().methods.single { it.name == "<clinit>" }.strings().toSet()
+        check(stockModuleStrings.containsAll(phase5)) { "the stock module enum lacks ${phase5 - stockModuleStrings}" }
+
+        // Open links in browser: the one static (Context, String)V Custom Tabs opener starts with its gate, the
+        // ExternalLinks.open call on (p0, p1), and returns void when it answers true; the stock code follows.
+        fun openers(from: List<ClassDef>) = from.flatMap { it.methods }.filter { m ->
+            m.isStatic() && m.returnType == "V" && m.params() == listOf(CONTEXT, "Ljava/lang/String;") &&
+                "org.chromium.chrome.browser.customtabs.EXTRA_DISABLE_DOWNLOAD_BUTTON" in m.strings()
+        }
+        val stockOpener = openers(stock).single()
+        check(stockOpener.instructions().none { it.call()?.definingClass == SOFASCORE_EXTERNAL_LINKS }) { "the stock opener already calls ExternalLinks" }
+        val opener = openers(classes).single()
+        check(opener.definingClass == stockOpener.definingClass && opener.name == stockOpener.name) { "the emitted opener is not the stock one" }
+        // The gate sits after the stock opt-out early return (getDataSharingOptOut, if-eqz, return-void), the Custom Tab's
+        // new-instance and its constructor call: g = index of the stock if-eqz + 4.
+        val stockInsns = stockOpener.instructions()
+        val optOutRead = stockInsns.indexOfFirst { it.call()?.let { c -> c.definingClass == USER_ACCOUNT && c.name == "getDataSharingOptOut" } == true }
+        check(optOutRead >= 0) { "the stock opener does not read getDataSharingOptOut" }
+        val optOutBranch = (optOutRead + 1 until stockInsns.size).first { stockInsns[it].opcode == Opcode.IF_EQZ }
+        check(stockInsns[optOutBranch + 1].opcode == Opcode.RETURN_VOID && stockInsns.branchTarget(optOutBranch) == optOutBranch + 2 &&
+            stockInsns[optOutBranch + 2].opcode == Opcode.NEW_INSTANCE && stockInsns[optOutBranch + 3].opcode == Opcode.INVOKE_DIRECT
+        ) { "the stock opt-out early return has an unexpected shape" }
+        val g = optOutBranch + 4
+        val insns = opener.instructions()
+        // Everything before the gate is the stock code, so an opted-out user still gets nothing.
+        check(insns.take(g).map { it.opcode } == stockInsns.take(g).map { it.opcode }) { "the opener changed before the gate" }
+        val stockTarget = assertGate(opener, OPEN_LINKS_IN_BROWSER.id, "Custom Tabs opener", at = g)
+        val p0 = opener.implementation!!.registerCount - 2
+        val open = insns[g + 4]
+        val moved = insns[g + 5] as? OneRegisterInstruction
+        val test = insns[g + 6] as? OneRegisterInstruction
+        check(open.opcode == Opcode.INVOKE_STATIC_RANGE && open.call()?.let { it.definingClass == SOFASCORE_EXTERNAL_LINKS && it.name == "open" && it.returnType == "Z" } == true &&
+            (open as RegisterRangeInstruction).let { it.startRegister == p0 && it.registerCount == 2 } &&
+            insns[g + 5].opcode == Opcode.MOVE_RESULT && insns[g + 6].opcode == Opcode.IF_EQZ && moved != null && test != null && moved.registerA == test.registerA &&
+            insns.branchTarget(g + 6) == g + 8 && insns[g + 7].opcode == Opcode.RETURN_VOID && stockTarget == g + 8
+        ) { "the opener's gated path is not open(p0, p1), if-eqz over a return-void; got ${insns.drop(g).take(9).map { it.opcode }}" }
+        check(insns.drop(g + 8).map { it.opcode } == stockInsns.drop(g).map { it.opcode }) { "the Custom Tabs opener changed after the gate" }
+        // The same string in the ad SDK's builder (another return type) is untouched.
+        val otherHolders = classes.filter { !it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.filter { m ->
+            m.definingClass != opener.definingClass || m.name != opener.name
+        }.filter { "org.chromium.chrome.browser.customtabs.EXTRA_DISABLE_DOWNLOAD_BUTTON" in it.strings() }
+        check(otherHolders.all { m -> m.instructions().none { it.call()?.definingClass == SOFASCORE_EXTERNAL_LINKS } }) { "another EXTRA_DISABLE_DOWNLOAD_BUTTON holder was hooked" }
+
+        // 24-hour time: every app call to DateFormat.is24HourFormat(Context) is now HourFormat.is24HourFormat, method by
+        // method with the same call count, the same range/non-range form and the same registers; no framework call is left
+        // outside the extension.
+        fun isFramework(c: MethodReference) = c.definingClass == "Landroid/text/format/DateFormat;" && c.name == "is24HourFormat" &&
+            c.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) && c.returnType == "Z"
+        fun isExtension(c: MethodReference) = c.definingClass == SOFASCORE_HOUR_FORMAT && c.name == "is24HourFormat" &&
+            c.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) && c.returnType == "Z"
+        fun key(m: Method) = "${m.definingClass}->${m.name}(${m.params().joinToString("")})${m.returnType}"
+        val stockCalls = stock.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }.associate { m ->
+            key(m) to m.instructions().filter { it.call()?.let(::isFramework) == true }.map { it.opcode to (it as? FiveRegisterInstruction)?.registerC }
+        }.filterValues { it.isNotEmpty() }
+        check(stockCalls.size in 20..80) { "expected the app's ~35 methods to call is24HourFormat, found ${stockCalls.size}" }
+        val emitted = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }
+        check(emitted.none { m -> m.instructions().any { it.call()?.let(::isFramework) == true } }) {
+            "a framework is24HourFormat call is left in ${emitted.filter { m -> m.instructions().any { it.call()?.let(::isFramework) == true } }.map(::key)}"
+        }
+        val patchedCalls = emitted.associate { m ->
+            key(m) to m.instructions().filter { it.call()?.let(::isExtension) == true }.map { it.opcode to (it as? FiveRegisterInstruction)?.registerC }
+        }.filterValues { it.isNotEmpty() }
+        check(patchedCalls == stockCalls) { "the redirected calls differ from the stock calls: ${(patchedCalls.keys + stockCalls.keys).filter { patchedCalls[it] != stockCalls[it] }}" }
+        // The extension's own call is the framework one (it must answer stock while the switch is off).
+        check(require(SOFASCORE_HOUR_FORMAT).methods.single { it.name == "is24HourFormat" }.instructions().any { it.call()?.let(::isFramework) == true }) {
+            "HourFormat no longer calls the framework is24HourFormat"
+        }
+    }
 
     /** Keep screen on, Clean shared links and Disable screenshot prompt: the hooks in the emitted bytecode. */
     private fun assertComfortHooks(classes: List<ClassDef>, byType: Map<String, ClassDef>, diagnostics: String) {
@@ -1098,30 +1617,51 @@ class SofascoreSmokeTest {
             return patched.single() to original.single()
         }
 
-        // 1. Notifications: the message Bundle goes to blocksPush; a blocked push returns.
+        // 1. Notifications: the message Bundle goes to blocksPush; a blocked push returns. Two gates sit
+        // at the start in either order (Spoiler-free's and Block promo alerts', 2026-11-29), each falling
+        // through into the next, then the stock code.
         val (push, stockPush) = pair("Lcom/sofascore/results/firebase/push/FCMListenerService;") { it.name == "onMessageReceived" }
-        val pushTarget = assertHook(
-            push, stockPush, SPOILER_NOTIFICATIONS.id,
-            listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
-            "blocksPush",
-        )
+        val pushBody = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID)
+        val pushHelpers = mapOf(SPOILER_NOTIFICATIONS.id to SPOILER_FREE, BLOCK_PROMO_ALERTS.id to PROMO_ALERTS)
         val pushInsns = push.instructions()
-        check(pushInsns[5].field()?.let { it.definingClass == "Lcom/google/firebase/messaging/RemoteMessage;" && it.type == "Landroid/os/Bundle;" } == true) {
-            "onMessageReceived does not read the RemoteMessage Bundle"
+        val pushIds = listOf(0, 10).map { pushInsns.getOrNull(it)?.stringOrNull() }
+        check(pushIds.toSet() == pushHelpers.keys) { "onMessageReceived gates are $pushIds, expected both ${pushHelpers.keys}" }
+        for ((n, at) in listOf(0, 10).withIndex()) {
+            val id = pushIds[n]!!
+            val target = assertGate(push, id, "onMessageReceived", at)
+            check(target == at + 10) { "the push gate $id does not fall through into the next code" }
+            check(pushInsns.subList(at + 4, at + 10).map { it.opcode } == pushBody) { "the push gate $id has the wrong shape" }
+            val call = pushInsns[at + 6].call()
+            check(call?.definingClass == pushHelpers.getValue(id) && call.name == "blocksPush") { "the push gate $id does not call blocksPush" }
+            check(pushInsns[at + 5].field()?.let { it.definingClass == "Lcom/google/firebase/messaging/RemoteMessage;" && it.type == "Landroid/os/Bundle;" } == true) {
+                "the push gate $id does not read the RemoteMessage Bundle"
+            }
         }
-        check(pushInsns.branchTarget(8) == pushTarget) { "a push that is not blocked does not reach the stock code" }
+        // Each gate's inner if-eqz (at + 8) lands on the next gate (the one at 10) or on the original first instruction (20).
+        check(pushInsns.branchTarget(8) == 10 && pushInsns.branchTarget(18) == 20) { "a push that is not blocked does not reach the next gate or the stock code" }
+        check(pushInsns.drop(20).opcodesWithoutNops() == stockPush.instructions().opcodesWithoutNops()) { "the stock code after the push gates changed" }
 
-        // 2. and 3. The menu items and the page subjects (master switch).
+        // 2. and 3. The menu items and the page subjects (master switch). LeagueActivity's two methods
+        // also carry the "Hide from pages" gates (2026-11-23), chained with Spoiler-free's in either order.
         val menu = listOf("Landroid/view/Menu;")
-        for ((type, subject, helpers) in listOf(
-            Triple(EVENT_ACTIVITY, "Lcom/sofascore/model/mvvm/model/Event;", "addMatchItem" to "onMatch"),
-            Triple(LEAGUE_ACTIVITY, "Lcom/sofascore/model/mvvm/model/UniqueTournament;", "addCompetitionItem" to "onCompetition"),
-        )) {
-            val (onMenu, stockMenu) = pair(type) { it.name == "onCreateOptionsMenu" && it.params() == menu }
-            assertHook(onMenu, stockMenu, SPOILER_FREE_MODE.id, listOf(Opcode.INVOKE_STATIC_RANGE), helpers.first)
-            val (setter, stockSetter) = pair(type) { it.returnType == "V" && it.params() == listOf(subject) && !it.isStatic() }
-            assertHook(setter, stockSetter, SPOILER_FREE_MODE.id, listOf(Opcode.INVOKE_STATIC_RANGE), helpers.second)
+        val (matchMenu, stockMatchMenu) = pair(EVENT_ACTIVITY) { it.name == "onCreateOptionsMenu" && it.params() == menu }
+        assertHook(matchMenu, stockMatchMenu, SPOILER_FREE_MODE.id, listOf(Opcode.INVOKE_STATIC_RANGE), "addMatchItem")
+        val (matchSetter, stockMatchSetter) = pair(EVENT_ACTIVITY) {
+            it.returnType == "V" && it.params() == listOf("Lcom/sofascore/model/mvvm/model/Event;") && !it.isStatic()
         }
+        assertHook(matchSetter, stockMatchSetter, SPOILER_FREE_MODE.id, listOf(Opcode.INVOKE_STATIC_RANGE), "onMatch")
+        val (leagueMenu, stockLeagueMenu) = pair(LEAGUE_ACTIVITY) { it.name == "onCreateOptionsMenu" && it.params() == menu }
+        assertChainedPageGates(leagueMenu, stockLeagueMenu, mapOf(
+            SPOILER_FREE_MODE.id to (SPOILER_FREE to "addCompetitionItem"),
+            QUICK_HIDE.id to (QUICK_HIDE_CLASS to "addLeagueItems"),
+        ))
+        val (leagueSetter, stockLeagueSetter) = pair(LEAGUE_ACTIVITY) {
+            it.returnType == "V" && it.params() == listOf("Lcom/sofascore/model/mvvm/model/UniqueTournament;") && !it.isStatic()
+        }
+        assertChainedPageGates(leagueSetter, stockLeagueSetter, mapOf(
+            SPOILER_FREE_MODE.id to (SPOILER_FREE to "onCompetition"),
+            QUICK_HIDE.id to (QUICK_HIDE_CLASS to "onLeague"),
+        ))
 
         // 4. List rows: setText filters its text through scoreText into p1, and the row binder marks
         // every score cell the stock binder reads for the row's Event.
@@ -1240,13 +1780,52 @@ class SofascoreSmokeTest {
             insn.call()?.let { it.definingClass == SPOILER_FREE && it.name == target.name && it.returnType == target.returnType &&
                 it.parameterTypes.map(CharSequence::toString) == target.params() } == true
         }
-        check(decision.callsMethod(pure) && decision.callsMethod(statusType)) { "hidesScore(Object) does not use the pure decision and the status" }
-        check(decision.strings().contains(SPOILER_KEEP_FINAL_HIDDEN.id)) { "hidesScore(Object) does not read ${SPOILER_KEEP_FINAL_HIDDEN.id}" }
+        // Fail-closed change (2026-11-24): the decision for a marked match lives in markedHides (which also
+        // reads the keep-final option through a Flag), so the checks follow calls, SpoilerFree field reads
+        // and SpoilerFree inner classes transitively instead of looking at one method body.
+        val helperPrefix = SPOILER_FREE.removeSuffix(";")
+        fun Method.reachable(): List<Method> {
+            val seen = LinkedHashSet<Method>()
+            fun visit(m: Method) {
+                if (!seen.add(m)) return
+                m.instructions().forEach { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference
+                    val owner = when (ref) {
+                        is MethodReference -> ref.definingClass
+                        is FieldReference -> ref.definingClass
+                        is TypeReference -> ref.type
+                        else -> null
+                    }
+                    if (owner == null || !(owner == SPOILER_FREE || owner.startsWith("$helperPrefix\$"))) return@forEach
+                    val cls = byType[owner] ?: return@forEach
+                    when (ref) {
+                        is MethodReference -> cls.methods.filter { it.name == ref.name && it.params() == ref.parameterTypes.map(CharSequence::toString) && it.returnType == ref.returnType }
+                            .forEach(::visit)
+                        is FieldReference -> cls.methods.filter { it.name == "<clinit>" }.forEach(::visit)
+                        else -> cls.methods.forEach(::visit)
+                    }
+                }
+            }
+            visit(this)
+            return seen.toList()
+        }
+        fun Method.reaches(target: Method) = reachable().any { it.callsMethod(target) }
+        fun Method.reachedStrings() = reachable().flatMap { it.strings() }
+        val markedHides = helper.methods.filter { it.name == "markedHides" && it.returnType == "Z" }
+        check(markedHides.isNotEmpty()) { "SpoilerFree.markedHides is missing" }
+        // The marked-match decision itself: pure rule, status type and keep-final option, all on its path.
+        check(markedHides.any { it.callsMethod(pure) && it.callsMethod(statusType) }) { "markedHides does not use the pure decision and the status" }
+        check(markedHides.any { SPOILER_KEEP_FINAL_HIDDEN.id in it.reachedStrings() }) { "markedHides does not read ${SPOILER_KEEP_FINAL_HIDDEN.id}" }
+        // Every score hook reaches that decision.
+        check(decision.reaches(pure) && decision.reaches(statusType)) { "hidesScore(Object) does not reach the pure decision and the status" }
+        check(SPOILER_KEEP_FINAL_HIDDEN.id in decision.reachedStrings()) { "hidesScore(Object) does not reach ${SPOILER_KEEP_FINAL_HIDDEN.id}" }
+        check(decision.callsMethod(markedHides.first { it.params().size == 3 })) { "hidesScore(Object) does not decide through markedHides" }
         check("getStatusType" in statusType.strings()) { "statusType does not call Event.getStatusType" }
         val noteEvent = helperMethod("noteEvent", listOf("Ljava/lang/Object;"), "V")
-        check(noteEvent.callsMethod(pure) && noteEvent.callsMethod(statusType) && SPOILER_KEEP_FINAL_HIDDEN.id in noteEvent.strings()) {
+        check(noteEvent.reaches(pure) && noteEvent.reaches(statusType) && SPOILER_KEEP_FINAL_HIDDEN.id in noteEvent.reachedStrings()) {
             "noteEvent does not decide with the status and the keep-final-hidden option"
         }
+        check(noteEvent.callsMethod(markedHides.first { it.params().size == 3 })) { "noteEvent does not decide through markedHides" }
         check(helperMethod("markRow", listOf("Landroid/view/View;", "Ljava/lang/Object;"), "V").callsMethod(decision)) { "markRow does not use hidesScore(Object)" }
         check(helperMethod("maskWidgetRow", listOf(CONTEXT, "Landroid/widget/RemoteViews;", "Ljava/lang/Object;"), "V").callsMethod(decision)) {
             "maskWidgetRow does not use hidesScore(Object)"
@@ -1337,6 +1916,224 @@ class SofascoreSmokeTest {
         }
         assertRangeHook(shares.single(), "maskShareHeader", 3)
         check(helperMethod("maskShareHeader", List(3) { "Ljava/lang/Object;" }, "V").callsMethod(maskModule)) { "maskShareHeader does not use maskModule" }
+
+        assertSpoilerFreePhase3(byType, stockByType)
+    }
+
+    /**
+     * Spoiler-free phase 3 (2026-11-23): match page tabs, the navigateToTab check, incidents, the share
+     * card's incidents and search results. Every site is found like the patch finds it; each hook's
+     * registers are checked and the rest of every method must equal the stock method.
+     */
+    private fun assertSpoilerFreePhase3(byType: Map<String, ClassDef>, stockByType: Map<String, ClassDef>) {
+        val event = "Lcom/sofascore/model/mvvm/model/Event;"
+        val obj = "Ljava/lang/Object;"
+        fun Instruction.callsHelper(name: String) = call()?.let { it.definingClass == SPOILER_FREE && it.name == name } == true
+        fun List<Instruction>.opcodesWithoutNops() = map { it.opcode }.filter { it != Opcode.NOP }
+        fun stockOf(method: Method) = stockByType.getValue(method.definingClass).methods
+            .single { it.name == method.name && it.params() == method.params() && it.returnType == method.returnType }
+        /** The method without the instructions at [added] equals the stock method. */
+        fun assertOnlyAdded(method: Method, added: Collection<Int>, label: String) {
+            val kept = method.instructions().filterIndexed { i, _ -> i !in added }
+            check(kept.opcodesWithoutNops() == stockOf(method).instructions().opcodesWithoutNops()) { "$label changed outside the Spoiler-free hook" }
+        }
+        val appMethods = byType.values.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }
+        fun callers(name: String) = appMethods.filter { m -> m.instructions().any { it.callsHelper(name) } }
+        val switches = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
+        fun List<Instruction>.jumpsTo(target: Int) = indices.filter { this[it] is OffsetInstruction && this[it].opcode !in switches && branchTarget(it) == target }
+
+        // 9. The tab builder: found by the AI tab's preference keys and the EventHeadData component calls.
+        val builders = appMethods.filter { m ->
+            m.strings().containsAll(listOf("DEV_MODE_SHORTEN_AI_RELEVANCE", "PREF_AI_TAB_OPEN_COUNT")) &&
+                m.instructions().any { it.call()?.let { c -> c.definingClass == "Lcom/sofascore/model/mvvm/model/EventHeadData;" && c.name == "component1" } == true }
+        }
+        check(builders.size == 1) { "${builders.size} match tab builders, expected one" }
+        val builder = builders.single()
+        val b = builder.instructions()
+        val activityCast = b.single { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == EVENT_ACTIVITY }
+        val activity = (activityCast as OneRegisterInstruction).registerA
+        val component1 = b.indexOfFirst { it.call()?.name == "component1" && it.call()?.definingClass == "Lcom/sofascore/model/mvvm/model/EventHeadData;" }
+        val note = b[component1 + 2] as FiveRegisterInstruction
+        check(b[component1 + 2].callsHelper("onHeadData") && note.registerCount == 2 && note.registerC == activity &&
+            note.registerD == (b[component1 + 1] as OneRegisterInstruction).registerA
+        ) { "the tab builder does not hand the activity and component1()'s Event to onHeadData right after it" }
+        val filter = b.indexOfFirst { it.callsHelper("filterTabs") }
+        val setTabs = b[filter + 1]
+        check(filter > component1 && b.count { it.callsHelper("filterTabs") } == 1 && setTabs.opcode == Opcode.INVOKE_VIRTUAL &&
+            setTabs.call()!!.let { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;") } &&
+            (b[filter] as FiveRegisterInstruction).let { it.registerC == activity && it.registerD == (setTabs as FiveRegisterInstruction).registerD }
+        ) { "filterTabs(activity, tabs) is not right before the tab list call" }
+        check(b.jumpsTo(filter + 1).isEmpty()) { "branches into the tab list call skip filterTabs" }
+        assertOnlyAdded(builder, listOf(component1 + 2, filter), "the tab builder")
+
+        // navigateToTab: the method with the shared guard asks blocksTab(tab, activity) right after the activity cast.
+        val navs = callers("blocksTab")
+        check(navs.size == 1 && navs.single().instructions().any { it.call()?.name == "isEventTabHidden" }) {
+            "blocksTab is called by ${navs.map { it.definingClass }}, expected the navigateToTab lambda with the shared guard"
+        }
+        val n = navs.single().instructions()
+        val ask = n.indexOfFirst { it.callsHelper("blocksTab") }
+        val navActivity = n[ask - 1]
+        check(navActivity.opcode == Opcode.CHECK_CAST && ((navActivity as ReferenceInstruction).reference as TypeReference).type == EVENT_ACTIVITY &&
+            (n[ask] as FiveRegisterInstruction).registerD == (navActivity as OneRegisterInstruction).registerA &&
+            n[ask + 1].opcode == Opcode.MOVE_RESULT && n[ask + 2].opcode == Opcode.IF_EQZ &&
+            n[ask + 3].field()?.name == "FALSE" && n[ask + 4].opcode == Opcode.RETURN_OBJECT
+        ) { "the navigateToTab blocksTab check is malformed: ${n.subList(ask - 1, ask + 5).map { it.opcode }}" }
+        val tabRegister = n.indices.filter { i -> i < ask && n[i].opcode == Opcode.CHECK_CAST && n[i + 1].call()?.name == "isEventTabHidden" }
+            .single().let { (n[it] as OneRegisterInstruction).registerA }
+        check((n[ask] as FiveRegisterInstruction).registerC == tabRegister) { "blocksTab does not get the tab the guard checks" }
+        check(n.branchTarget(ask + 2) == ask + 5) { "the blocksTab check does not fall through to the stock code right after its return" }
+        val guardAt = n.indexOfFirst { it.call()?.name == "isEventTabHidden" }
+        assertOnlyAdded(navs.single(), (guardAt until guardAt + 5) + (ask until ask + 5), "navigateToTab")
+
+        // 10. Incidents: the fill method starts with iget Context (p0), incidents(Context, p1), move-result p1.
+        val fills = appMethods.filter { m -> m.instructions().getOrNull(1)?.callsHelper("incidents") == true }
+        check(fills.size == 1 && callers("incidents").size == 1) { "expected one incidents fill hook, found ${fills.map { it.definingClass }}" }
+        val fill = fills.single()
+        val f = fill.instructions()
+        check(fill.params().let { it.size == 5 && it[0] == "Ljava/util/List;" && it[3] == "Z" && it[4] == "Ljava/lang/Long;" }) { "the incidents fill has the parameters ${fill.params()}" }
+        check(f[0].opcode == Opcode.IGET_OBJECT && f[0].field()?.type == CONTEXT && (f[0] as TwoRegisterInstruction).registerB == fill.parameterRegister(0) &&
+            (f[1] as FiveRegisterInstruction).let { it.registerCount == 2 && it.registerC == (f[0] as OneRegisterInstruction).registerA && it.registerD == fill.parameterRegister(1) } &&
+            f[2].opcode == Opcode.MOVE_RESULT_OBJECT && (f[2] as OneRegisterInstruction).registerA == fill.parameterRegister(1)
+        ) { "the incidents fill does not start with incidents(adapter Context, p1) into p1" }
+        assertOnlyAdded(fill, listOf(0, 1, 2), "the incidents fill")
+        // The period groupings: every (ArrayList, Event)LinkedHashMap override starts with clearIfHidden(p1 .. p2).
+        val groupings = appMethods.filter { m -> m.instructions().firstOrNull()?.callsHelper("clearIfHidden") == true }
+        check(groupings.size == 2 && groupings.all { it.params() == listOf("Ljava/util/ArrayList;", event) && it.returnType == "Ljava/util/LinkedHashMap;" }) {
+            "expected the two period incident groupings (26.11.09: uv7.K, uzo.K), found ${groupings.map { "${it.definingClass}->${it.name}" }}"
+        }
+        groupings.forEach { m ->
+            val first = m.instructions().first()
+            check(first.opcode == Opcode.INVOKE_STATIC_RANGE && (first as RegisterRangeInstruction).startRegister == m.parameterRegister(1) && first.registerCount == 2) {
+                "${m.definingClass}->${m.name} does not start with clearIfHidden(p1 .. p2)"
+            }
+            assertOnlyAdded(m, listOf(0), "${m.definingClass}->${m.name}")
+        }
+
+        // 11. The share modal: every read of its incidents getter is passed through shareIncidents(modal, list).
+        val modalType = "Lcom/sofascore/results/sharemodal/match/ShareMatchDetailsModal;"
+        val modal = byType.getValue(modalType)
+        val getter = modal.methods.single { it.returnType == "Ljava/util/ArrayList;" && it.parameterTypes.isEmpty() && !it.isStatic() }
+        check(modal.methods.count { it.returnType == event && it.parameterTypes.isEmpty() && !it.isStatic() } == 1) { "the share modal does not have one ()Event method" }
+        var reads = 0
+        modal.methods.forEach { m ->
+            val insns = m.instructions()
+            val added = mutableListOf<Int>()
+            insns.indices.filter { insns[it].call()?.let { c -> c.definingClass == modalType && c.name == getter.name } == true }.forEach { i ->
+                reads++
+                val list = (insns[i + 1] as OneRegisterInstruction).registerA
+                val pass = insns[i + 2] as? FiveRegisterInstruction
+                check(insns[i + 2].callsHelper("shareIncidents") && pass!!.registerC == (insns[i] as FiveRegisterInstruction).registerC && pass.registerD == list &&
+                    insns[i + 3].opcode == Opcode.MOVE_RESULT_OBJECT && (insns[i + 3] as OneRegisterInstruction).registerA == list
+                ) { "$modalType->${m.name}@$i: the incidents read is not passed through shareIncidents(modal, list)" }
+                added += listOf(i + 2, i + 3)
+            }
+            if (added.isNotEmpty()) assertOnlyAdded(m, added, "$modalType->${m.name}")
+        }
+        val stockReads = stockByType.getValue(modalType).methods.sumOf { m -> m.instructions().count { it.call()?.let { c -> c.definingClass == modalType && c.name == getter.name } == true } }
+        check(reads == stockReads && reads > 0 && callers("shareIncidents").sumOf { m -> m.instructions().count { it.callsHelper("shareIncidents") } } == reads) {
+            "$reads of the $stockReads share incident reads are passed through shareIncidents"
+        }
+
+        // 12. Search results: the (binding, I, Event)V row binder masks the binding's score view before its return.
+        val searches = callers("maskSearchScore")
+        check(searches.size == 1) { "${searches.size} methods call maskSearchScore, expected one (the search row)" }
+        val search = searches.single()
+        val s = search.instructions()
+        check(search.params().let { it.size == 3 && it[1] == "I" && it[2] == event } && search.returnType == "V") { "the search row has the shape ${search.params()}" }
+        val ret = s.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+        check(s.count { it.opcode == Opcode.RETURN_VOID } == 1 && s[ret - 1].callsHelper("maskSearchScore")) { "maskSearchScore is not right before the single return" }
+        val viewField = s[ret - 3].field()
+        check(s[ret - 4].opcode == Opcode.MOVE_OBJECT_FROM16 && (s[ret - 4] as TwoRegisterInstruction).registerB == search.parameterRegister(1) &&
+            s[ret - 3].opcode == Opcode.IGET_OBJECT && viewField?.definingClass == search.params()[0] &&
+            s[ret - 2].opcode == Opcode.MOVE_OBJECT_FROM16 && (s[ret - 2] as TwoRegisterInstruction).registerB == search.parameterRegister(3) &&
+            (s[ret - 1] as FiveRegisterInstruction).let { it.registerC == (s[ret - 3] as OneRegisterInstruction).registerA && it.registerD == (s[ret - 2] as OneRegisterInstruction).registerA }
+        ) { "maskSearchScore does not get the binding's score view and p3 (the Event)" }
+        // The masked view is the one the row casts to TextView and fills with the formatted result.
+        val stockSearch = stockOf(search).instructions()
+        val format = stockSearch.indexOfFirst { it.call()?.let { c -> c.definingClass == "Ljava/lang/String;" && c.name == "format" } == true }
+        val scoreText = (format until stockSearch.size).first { stockSearch[it].call()?.name == "setText" }
+        val scoreView = (stockSearch[scoreText] as FiveRegisterInstruction).registerC
+        val scoreRead = (scoreText - 1 downTo 0).first { stockSearch[it].opcode == Opcode.IGET_OBJECT && (stockSearch[it] as OneRegisterInstruction).registerA == scoreView }
+        check(stockSearch[scoreRead].field() == viewField) { "maskSearchScore gets ${viewField}, the score text is set on ${stockSearch[scoreRead].field()}" }
+        check(s.jumpsTo(ret).isEmpty()) { "branches skip the search row hook" }
+        assertOnlyAdded(search, (ret - 4 until ret).toList(), "the search row")
+
+        // The helpers: one page decision for the page surfaces, the shared decision for the rest.
+        val spoiler = byType.getValue(SPOILER_FREE)
+        fun helper(name: String, params: List<String>, returnType: String) =
+            spoiler.methods.singleOrNull { it.name == name && it.params() == params && it.returnType == returnType } ?: error("SpoilerFree.$name$params$returnType is missing")
+        fun Method.calls(name: String) = instructions().any { it.callsHelper(name) }
+        val matchPageHides = helper("matchPageHides", listOf(obj), "Z")
+        check(matchPageHides.calls("hidesScore") && SPOILER_MATCH_PAGE.id in matchPageHides.strings() && matchPageHides.calls("statusType")) {
+            "matchPageHides does not use the match page switch, hidesScore and the status"
+        }
+        check(helper("pageHides", listOf(obj), "Z").calls("matchPageHides")) { "pageHides does not use matchPageHides" }
+        check(helper("filterTabs", listOf(obj, "Ljava/util/List;"), "V").calls("pageHides")) { "filterTabs does not use pageHides" }
+        check(helper("blocksTab", listOf("Ljava/lang/Enum;", obj), "Z").calls("pageHides")) { "blocksTab does not use pageHides" }
+        check(helper("incidents", listOf(CONTEXT, "Ljava/util/List;"), "Ljava/util/List;").calls("pageHides")) { "incidents does not use pageHides" }
+        check(helper("clearIfHidden", listOf("Ljava/util/ArrayList;", obj), "V").calls("matchPageHides")) { "clearIfHidden does not use matchPageHides" }
+        check(helper("shareIncidents", listOf(obj, "Ljava/util/ArrayList;"), "Ljava/util/ArrayList;").calls("matchPageHides")) { "shareIncidents does not use matchPageHides" }
+        val maskSearch = helper("maskSearchScore", listOf(obj, obj), "V")
+        check(maskSearch.calls("hidesScore") && SPOILER_LISTS.id in maskSearch.strings()) { "maskSearchScore does not use hidesScore and the list switch" }
+        check(SPOILER_FREE_MODE.id in helper("onHeadData", listOf(obj, obj), "V").strings()) { "onHeadData does not read the master switch" }
+        val tabNames = spoiler.methods.flatMap { it.strings() }.toSet()
+        check(tabNames.containsAll(SPOILER_TAB_NAMES)) { "SpoilerFree does not drop the tabs ${SPOILER_TAB_NAMES - tabNames}" }
+    }
+
+    /**
+     * Start sport: the home sport getter (static (Context)String holding PREF_HOME_SPORT_V2) starts with
+     * `invoke-static {} StartSport.take; move-result-object vL; if-eqz vL :stock; sput-object vL cache`
+     * where cache is the one static String field it reads, and the stock code follows unchanged (its first
+     * instruction, a const-string into the same register, is the branch target). Date order: the date
+     * skeleton lookup (static (String, Locale)String with Locale.Builder.setScript and computeIfAbsent)
+     * starts with DateOrder.locale(p1) written back to p1, stock after.
+     */
+    private fun assertStartSportAndDateOrder(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        fun List<ClassDef>.homeGetter() = flatMap { it.methods }.single { m ->
+            m.isStatic() && m.returnType == "Ljava/lang/String;" && m.params() == listOf("Landroid/content/Context;") &&
+                "PREF_HOME_SPORT_V2" in m.strings()
+        }
+        val home = classes.homeGetter()
+        val stockHome = stockClasses.homeGetter()
+        val h = home.instructions()
+        val stock = stockHome.instructions()
+        val cacheFields = stock.filter { it.opcode == Opcode.SGET_OBJECT }.map { (it as ReferenceInstruction).reference as FieldReference }
+            .filter { it.type == "Ljava/lang/String;" }.map { "${it.definingClass}->${it.name}" }.distinct()
+        check(cacheFields.size == 1) { "expected one home sport cache, found $cacheFields" }
+        fun fieldName(i: Int) = ((h[i] as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}" }
+        check(
+            h[0].opcode == Opcode.SGET_OBJECT && (h[0] as OneRegisterInstruction).registerA == 0 && fieldName(0) == cacheFields.single() &&
+                h[1].opcode == Opcode.IF_NEZ && (h[1] as OneRegisterInstruction).registerA == 0 && h.branchTarget(1) == 6 &&
+                h[2].opcode == Opcode.INVOKE_STATIC && h[2].call()?.definingClass == "Lapp/template/extension/sofascore/StartSport;" &&
+                h[2].call()?.name == "take" && (h[2] as FiveRegisterInstruction).registerCount == 0 &&
+                h[3].opcode == Opcode.MOVE_RESULT_OBJECT && (h[3] as OneRegisterInstruction).registerA == 0 &&
+                h[4].opcode == Opcode.IF_EQZ && (h[4] as OneRegisterInstruction).registerA == 0 && h.branchTarget(4) == 6 &&
+                h[5].opcode == Opcode.SPUT_OBJECT && (h[5] as OneRegisterInstruction).registerA == 0 && fieldName(5) == cacheFields.single()
+        ) { "the home sport getter is not seeded only while its cache is null: ${h.take(7).map { it.opcode }}" }
+        // The stock code is unchanged behind the hook (index 6 on), starting with its const-string.
+        // (Hide sports rewrites the returns, so only the code before the first return is compared.)
+        val untilReturn = stock.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+        check(untilReturn > 0 && h.drop(6).take(untilReturn).map { it.opcode } == stock.take(untilReturn).map { it.opcode }) {
+            "the stock home sport code changed"
+        }
+        check(stock[0].opcode == Opcode.CONST_STRING && h[6].opcode == Opcode.CONST_STRING &&
+            (stock[0] as OneRegisterInstruction).registerA == (h[6] as OneRegisterInstruction).registerA) { "stock first instruction moved" }
+
+        fun List<ClassDef>.lookup() = flatMap { it.methods }.single { m ->
+            m.isStatic() && m.returnType == "Ljava/lang/String;" && m.params() == listOf("Ljava/lang/String;", "Ljava/util/Locale;") &&
+                m.instructions().any { it.call()?.name == "setScript" } && m.instructions().any { it.call()?.name == "computeIfAbsent" }
+        }
+        val date = classes.lookup().instructions()
+        val stockDate = stockClasses.lookup().instructions()
+        val localeRegister = classes.lookup().implementation!!.registerCount - 1
+        check(
+            date[0].opcode == Opcode.INVOKE_STATIC_RANGE && date[0].call()?.definingClass == "Lapp/template/extension/sofascore/DateOrder;" &&
+                date[0].call()?.name == "locale" && (date[0] as RegisterRangeInstruction).startRegister == localeRegister &&
+                (date[0] as RegisterRangeInstruction).registerCount == 1 &&
+                date[1].opcode == Opcode.MOVE_RESULT_OBJECT && (date[1] as OneRegisterInstruction).registerA == localeRegister &&
+                date.drop(2).map { it.opcode } == stockDate.map { it.opcode }
+        ) { "the date skeleton lookup is not wrapped by DateOrder.locale: ${date.take(3).map { it.opcode }}" }
     }
 
     private fun assertUpdateChatAndTabs(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
@@ -1344,7 +2141,7 @@ class SofascoreSmokeTest {
 
         // Disable update prompts: the in-app update helper's check and flow return at once.
         val helpers = classes.filter { c ->
-            c.methods.any { it.name == "<init>" && it.params() == listOf("Landroidx/activity/ComponentActivity;", "I") } &&
+            c.methods.any { it.name == "<init>" && it.params().firstOrNull() == "Landroidx/activity/ComponentActivity;" } &&
                 c.methods.any { it.returnType == "V" && it.params().size == 2 && it.calls("Landroid/app/PendingIntent;", "getIntentSender") }
         }
         check(helpers.size == 1) { "expected one in-app update helper, found ${helpers.map { it.type }}" }
@@ -1396,6 +2193,20 @@ class SofascoreSmokeTest {
         }
         check(builders.size == 1) { "expected one main tab list builder, found ${builders.size}" }
         val insns = builders.single().instructions()
+        // Hide Games tab: the main-tab enum (found by its <clinit> names, like the patch) holds GAMES and the
+        // builder reads that very constant (the tab it adds), so the switch has something to hide.
+        val mainTabEnum = classes.single { cls ->
+            cls.superclass == "Ljava/lang/Enum;" && cls.methods.any { m ->
+                m.name == "<clinit>" && m.strings().containsAll(listOf("MATCHES", "FAVORITES", "FEATURED_TOURNAMENT", "FEED", "FANTASY", "GAMES"))
+            }
+        }
+        val clinit = mainTabEnum.methods.single { it.name == "<clinit>" }.instructions()
+        val gamesLoad = clinit.indexOfFirst { it.stringOrNull() == "GAMES" }
+        val gamesField = clinit.drop(gamesLoad).first { it.opcode == Opcode.SPUT_OBJECT }.let { (it as ReferenceInstruction).reference as FieldReference }
+        check(gamesField.definingClass == mainTabEnum.type) { "GAMES is not stored in the main tab enum: $gamesField" }
+        check(insns.any { it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { f -> f.definingClass == gamesField.definingClass && f.name == gamesField.name } }) {
+            "the main tab list builder does not add the GAMES constant ${gamesField.name}"
+        }
         val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
         check(returns.isNotEmpty()) { "the main tab list builder has no return-object" }
         for (ret in returns) {
@@ -1409,6 +2220,90 @@ class SofascoreSmokeTest {
         // No jump may skip the filter: nothing branches straight to a return.
         val targets = insns.indices.filter { insns[it] is OffsetInstruction }.map { insns.branchTarget(it) }.toSet()
         check(returns.none { it in targets }) { "a branch skips the main tab filter" }
+    }
+
+    /**
+     * [method] starts with one page gate per [gates] entry (feature id -> helper class and name), in
+     * any order: the gate, then `invoke-static/range { p0 .. p1 }` of the helper; each gate's stock
+     * branch lands on the next gate and the last one on the stock code, which is unchanged.
+     */
+    private fun assertChainedPageGates(method: Method, stockMethod: Method, gates: Map<String, Pair<String, String>>) {
+        val label = "${method.definingClass}->${method.name}"
+        val insns = method.instructions()
+        val p0 = method.implementation!!.registerCount - 1 - method.parameterTypes.size
+        val seen = mutableListOf<String>()
+        var at = 0
+        repeat(gates.size) {
+            val id = insns.getOrNull(at)?.stringOrNull() ?: error("$label: no gate at $at")
+            val (owner, helper) = gates[id] ?: error("$label: unexpected gate \"$id\" at $at")
+            val target = assertGate(method, id, label, at)
+            val call = insns[at + 4]
+            check(call.opcode == Opcode.INVOKE_STATIC_RANGE && call.call()?.definingClass == owner && call.call()?.name == helper &&
+                (call as RegisterRangeInstruction).startRegister == p0 && call.registerCount == 2
+            ) { "$label: the \"$id\" gate does not call $owner->$helper(p0, p1); got ${call.opcode} ${call.call()}" }
+            check(target == at + 5) { "$label: the \"$id\" gate does not fall through to the next code" }
+            seen += id
+            at += 5
+        }
+        check(seen.toSet() == gates.keys) { "$label: gates $seen, expected ${gates.keys}" }
+        check(insns.drop(at).map { it.opcode }.filter { it != Opcode.NOP } == stockMethod.instructions().map { it.opcode }.filter { it != Opcode.NOP }) {
+            "$label: the stock code after the gates changed"
+        }
+        println("$label: page gates in order $seen")
+    }
+
+    /**
+     * Hide from pages (2026-11-23), the Leagues tab's country row: the binder of the holder that keeps
+     * the category_header_cell binding (found like the patch: the (I, I, Object)V method that casts to
+     * the CollapsibleCategory model and reads its Category) starts with the QuickHide row hook, and its
+     * stock code follows unchanged. The page gates are checked in assertSpoilerFree.
+     */
+    private fun assertQuickHideRow(classes: List<ClassDef>, stock: List<ClassDef>) {
+        check(QUICK_HIDE_CLASS in classes.map { it.type }) { "QuickHide is not in the patched dex" }
+        check(QUICK_HIDE.id == "sofascore.quick_hide" && !QUICK_HIDE.default) { "the Hide from pages switch changed its id or default" }
+        val callers = classes.flatMap { it.methods }.filter { m ->
+            m.instructions().any { it.call()?.let { c -> c.definingClass == QUICK_HIDE_CLASS && c.name == "onCountryRow" } == true }
+        }
+        check(callers.size == 1) { "${callers.size} methods call QuickHide.onCountryRow, expected one" }
+        val row = callers.single()
+        val label = "${row.definingClass}->${row.name}"
+        check(row.returnType == "V" && row.params() == listOf("I", "I", "Ljava/lang/Object;") && !row.isStatic()) { "$label has the wrong shape" }
+        val stockRow = stock.single { it.type == row.definingClass }.methods.single { it.name == row.name && it.params() == row.params() }
+        check(row.implementation!!.registerCount == stockRow.implementation!!.registerCount) { "$label: the register count changed" }
+
+        // The model it reads: the class the stock binder casts to whose toString starts with the prefix.
+        val byType = stock.associateBy { it.type }
+        val model = stockRow.instructions().filter { it.opcode == Opcode.CHECK_CAST }
+            .mapNotNull { ((it as ReferenceInstruction).reference as? TypeReference)?.type }
+            .filter { type ->
+                byType[type]?.methods?.singleOrNull { it.name == "toString" && it.parameterTypes.isEmpty() }
+                    ?.strings()?.firstOrNull()?.startsWith(COLLAPSIBLE_CATEGORY_PREFIX) == true
+            }.distinct().single()
+        val categoryField = byType.getValue(model).fields.single { it.type == "Lcom/sofascore/model/mvvm/model/Category;" && !AccessFlags.STATIC.isSet(it.accessFlags) }
+
+        val insns = row.instructions()
+        val registers = row.implementation!!.registerCount
+        val p0 = registers - 4
+        val expected = listOf(
+            Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.INSTANCE_OF, Opcode.IF_EQZ,
+            Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.GOTO, Opcode.CONST_4, Opcode.INVOKE_STATIC,
+        )
+        check(insns.take(expected.size).map { it.opcode } == expected) { "$label: the row hook is ${insns.take(expected.size).map { it.opcode }}" }
+        check((insns[0] as TwoRegisterInstruction).let { it.registerA == 0 && it.registerB == p0 }) { "$label: the hook does not read p0" }
+        check(insns[1].field()?.let { it.definingClass == VIEW_HOLDER && it.name == "itemView" } == true) { "$label: the hook does not read itemView" }
+        check((insns[2] as TwoRegisterInstruction).let { it.registerA == 1 && it.registerB == p0 + 3 }) { "$label: the hook does not read p3 (the item)" }
+        check(((insns[3] as ReferenceInstruction).reference as TypeReference).type == model) { "$label: the hook does not test for $model" }
+        check(insns.branchTarget(4) == 8) { "$label: a row that is not a country does not pass null" }
+        check(((insns[5] as ReferenceInstruction).reference as TypeReference).type == model) { "$label: the hook does not cast to $model" }
+        check(insns[6].field()?.let { it.definingClass == model && it.name == categoryField.name } == true) { "$label: the hook does not read the row's Category" }
+        check(insns.branchTarget(7) == 9) { "$label: the country path does not reach the call" }
+        val call = insns[9] as FiveRegisterInstruction
+        check(call.registerCount == 2 && call.registerC == 0 && call.registerD == 1 &&
+            insns[9].call()?.let { it.definingClass == QUICK_HIDE_CLASS && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", "Ljava/lang/Object;") } == true
+        ) { "$label: the hook does not call QuickHide.onCountryRow(itemView, category)" }
+        check(insns.drop(expected.size).map { it.opcode }.filter { it != Opcode.NOP } == stockRow.instructions().map { it.opcode }.filter { it != Opcode.NOP }) {
+            "$label: the stock binder changed after the hook"
+        }
     }
 
     private fun assertHideCountries(classes: List<ClassDef>, byType: Map<String, ClassDef>, diagnostics: String) {

@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.template.patches.mydialog.isRebuiltNative
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
 import app.template.patches.shared.clearBody
 import app.morphe.patcher.patch.stringOption
@@ -35,12 +36,24 @@ val myDialogInspectTrafficPatch = bytecodePatch(
         "a trusted CA.",
     default = false,
 ) {
+    category("Utility")
     compatibleWith(MYDIALOG_COMPATIBILITY)
 
     val proxyHost by stringOption(key = "Proxy host", default = "127.0.0.1")
     val proxyPort by stringOption(key = "Proxy port", default = "8080")
 
     execute {
+        // 18.7.0 rebuilt the client construction: OkHttpUtils and
+        // CustomCertificatePinner are gone and RNSslPinningModule.fetch inlines
+        // its builders. The Builder.f() wrapper below would still compile, but
+        // the ajaxCall clients no longer funnel through a patchable factory, so
+        // the coverage would be silent-partial. This patch is an expert opt-in;
+        // on 18.7.0 use the mydmitm rig (DNAT + system CA) instead.
+        if (isRebuiltNative()) {
+            println("[InspectTraffic] skipped: 18.7.0 rebuilt layout not supported — use tools/mydmitm (DNAT + CA overlay)")
+            return@execute
+        }
+
         // FINAL CHOKEPOINT: the app bundles obfuscated OkHttp; EVERY client
         // (RN networking, createSecureClient, uploaders, anything else) funnels
         // through OkHttpClient$Builder.f() (the obfuscated build()). Rename the

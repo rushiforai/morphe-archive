@@ -2,7 +2,7 @@ package app.plyrs1.patches.com_habitrpg_android_habitica
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_HABITICA
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 @Suppress("unused")
-val selfHostedServerPatch = bytecodePatch(
+val selfHostedServerPatch = patch(
     name = "Self-Hosted Server Support",
     description = "Always shows the custom server settings button on the login screen, " +
             "enabling connection to self-hosted Habitica backends without a secret gesture.",

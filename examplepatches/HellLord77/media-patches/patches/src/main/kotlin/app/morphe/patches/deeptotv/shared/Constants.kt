@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.FormFactor
 object Constants {
     val COMPATIBILITY_DEEPTOTV =
         Compatibility(
-            name = "DeeptoTV",
             packageName = "com.gotipath.deeptotvapp",
+            name = "DeeptoTV",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0x235FD9,
             signatures = setOf("760266fd701ea7e4b5b7997c857bef48a395c34deb7211d3d2149465e90fd534"),

@@ -21,6 +21,19 @@ public final class GboardToolbarRoundChipsSettings {
             "pref_toolbar_round_chips_menu_grid_enabled";
     public static final boolean DEFAULT_MENU_GRID_CHIP_ENABLED = false;
 
+    public static final String PREF_KEY_SMOOTH_SUGGESTIONS_ENABLED =
+            "pref_toolbar_round_chips_smooth_suggestions";
+    public static final boolean DEFAULT_SMOOTH_SUGGESTIONS_ENABLED = true;
+    public static final String PREF_KEY_SMOOTH_SUGGESTIONS_STYLE =
+            "pref_toolbar_round_chips_smooth_suggestions_style";
+    public static final int SUGGESTION_STYLE_SOFT_WAVE = 0;
+    public static final int SUGGESTION_STYLE_BOUNCE = 1;
+    public static final int SUGGESTION_STYLE_SHRINK = 2;
+    public static final int SUGGESTION_STYLE_GROW = 3;
+    public static final int SUGGESTION_STYLE_TILT = 4;
+    public static final int SUGGESTION_STYLE_SLIDE = 5;
+    public static final int DEFAULT_SMOOTH_SUGGESTIONS_STYLE = SUGGESTION_STYLE_SOFT_WAVE;
+
     private static final long CACHE_TTL_MS = 1000L;
 
     private static volatile boolean cachedEnabled = DEFAULT_TOOLBAR_ROUND_CHIPS_ENABLED;
@@ -28,6 +41,12 @@ public final class GboardToolbarRoundChipsSettings {
 
     private static volatile boolean cachedMenuGridEnabled = DEFAULT_MENU_GRID_CHIP_ENABLED;
     private static volatile long cachedMenuGridTimestampMs = -1L;
+    private static volatile boolean cachedSmoothSuggestionsEnabled =
+            DEFAULT_SMOOTH_SUGGESTIONS_ENABLED;
+    private static volatile long cachedSmoothSuggestionsTimestampMs = -1L;
+    private static volatile int cachedSmoothSuggestionsStyle =
+            DEFAULT_SMOOTH_SUGGESTIONS_STYLE;
+    private static volatile long cachedSmoothSuggestionsStyleTimestampMs = -1L;
 
     private GboardToolbarRoundChipsSettings() {}
 
@@ -121,11 +140,111 @@ public final class GboardToolbarRoundChipsSettings {
         }
     }
 
+    public static boolean isSmoothSuggestionsEnabled(Context context) {
+        long now = currentTimeMs();
+        long cachedAt = cachedSmoothSuggestionsTimestampMs;
+        if (cachedAt >= 0L && (now - cachedAt) < CACHE_TTL_MS) {
+            return cachedSmoothSuggestionsEnabled;
+        }
+        boolean value = readSmoothSuggestionsEnabled(context);
+        cachedSmoothSuggestionsEnabled = value;
+        cachedSmoothSuggestionsTimestampMs = now;
+        return value;
+    }
+
+    public static boolean readSmoothSuggestionsEnabled(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardToolbarRoundChipsSettings::readSmoothSuggestionsEnabled,
+                DEFAULT_SMOOTH_SUGGESTIONS_ENABLED);
+    }
+
+    public static boolean readSmoothSuggestionsEnabled(SharedPreferences preferences) {
+        return readBoolean(
+                preferences,
+                PREF_KEY_SMOOTH_SUGGESTIONS_ENABLED,
+                DEFAULT_SMOOTH_SUGGESTIONS_ENABLED);
+    }
+
+    public static boolean writeSmoothSuggestionsEnabled(Context context, boolean enabled) {
+        if (context == null) return false;
+        SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+        if (preferences == null) return false;
+        try {
+            boolean saved = preferences.edit()
+                    .putBoolean(PREF_KEY_SMOOTH_SUGGESTIONS_ENABLED, enabled)
+                    .commit();
+            if (saved) {
+                cachedSmoothSuggestionsEnabled = enabled;
+                cachedSmoothSuggestionsTimestampMs = currentTimeMs();
+            }
+            return saved;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    public static int getSmoothSuggestionsStyle(Context context) {
+        long now = currentTimeMs();
+        long cachedAt = cachedSmoothSuggestionsStyleTimestampMs;
+        if (cachedAt >= 0L && (now - cachedAt) < CACHE_TTL_MS) {
+            return cachedSmoothSuggestionsStyle;
+        }
+        int value = readSmoothSuggestionsStyle(context);
+        cachedSmoothSuggestionsStyle = value;
+        cachedSmoothSuggestionsStyleTimestampMs = now;
+        return value;
+    }
+
+    public static int readSmoothSuggestionsStyle(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardToolbarRoundChipsSettings::readSmoothSuggestionsStyle,
+                DEFAULT_SMOOTH_SUGGESTIONS_STYLE);
+    }
+
+    public static int readSmoothSuggestionsStyle(SharedPreferences preferences) {
+        if (preferences == null) return DEFAULT_SMOOTH_SUGGESTIONS_STYLE;
+        Object raw = preferences.getAll().get(PREF_KEY_SMOOTH_SUGGESTIONS_STYLE);
+        if (raw instanceof Integer value) return clampSmoothSuggestionsStyle(value);
+        if (raw instanceof String value) {
+            try {
+                return clampSmoothSuggestionsStyle(Integer.parseInt(value));
+            } catch (NumberFormatException ignored) {
+                return DEFAULT_SMOOTH_SUGGESTIONS_STYLE;
+            }
+        }
+        return DEFAULT_SMOOTH_SUGGESTIONS_STYLE;
+    }
+
+    public static boolean writeSmoothSuggestionsStyle(Context context, int style) {
+        if (context == null) return false;
+        SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+        if (preferences == null) return false;
+        int safeStyle = clampSmoothSuggestionsStyle(style);
+        try {
+            boolean saved = preferences.edit()
+                    .putInt(PREF_KEY_SMOOTH_SUGGESTIONS_STYLE, safeStyle)
+                    .commit();
+            if (saved) {
+                cachedSmoothSuggestionsStyle = safeStyle;
+                cachedSmoothSuggestionsStyleTimestampMs = currentTimeMs();
+            }
+            return saved;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     public static void invalidateCache() {
         cachedTimestampMs = -1L;
         cachedEnabled = DEFAULT_TOOLBAR_ROUND_CHIPS_ENABLED;
         cachedMenuGridTimestampMs = -1L;
         cachedMenuGridEnabled = DEFAULT_MENU_GRID_CHIP_ENABLED;
+        cachedSmoothSuggestionsTimestampMs = -1L;
+        cachedSmoothSuggestionsEnabled = DEFAULT_SMOOTH_SUGGESTIONS_ENABLED;
+        cachedSmoothSuggestionsStyleTimestampMs = -1L;
+        cachedSmoothSuggestionsStyle = DEFAULT_SMOOTH_SUGGESTIONS_STYLE;
     }
 
     private static boolean readBoolean(
@@ -145,6 +264,11 @@ public final class GboardToolbarRoundChipsSettings {
             if ("false".equalsIgnoreCase(value)) return false;
         }
         return defaultValue;
+    }
+
+    private static int clampSmoothSuggestionsStyle(int style) {
+        return Math.max(SUGGESTION_STYLE_SOFT_WAVE,
+                Math.min(SUGGESTION_STYLE_SLIDE, style));
     }
 
     private static long currentTimeMs() {

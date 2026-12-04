@@ -46,16 +46,19 @@ private fun Method.hasStringContaining(value: String) = implementation?.instruct
     ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string?.contains(value) == true
 } == true
 
-// The league summary screen's parameters (R8-renamed, r8b in 26.10.2). The summary only creates
-// the outright ("Winner Odds") widget when isAgeVerified is true; otherwise the widget is in its
-// Hidden state, which renders nothing. That flag is read nowhere else. The class-name prefix is
-// matched by prefix (patcher 2.0 compares raw `strings` with the whole constant). The
-// ", isAgeVerified=" label stays an exact string: HideBettingContentPatch finds the field through
-// that exact constant, so a looser match would only move the failure there.
+// The league summary screen's parameters (R8-renamed, r8b in 26.10.2, sec in 26.12.1). The summary
+// only creates the outright ("Winner Odds") widget when the flag is true; otherwise the widget is in
+// its Hidden state, which renders nothing. That flag is read nowhere else. It was printed as
+// ", isAgeVerified=" up to 26.11.6 and is ", isGamblingContentEnabled=" in 26.12.1 (same field, same
+// consumer). The class-name prefix is matched by prefix (patcher 2.0 compares raw `strings` with
+// the whole constant). The label stays an exact string: HideBettingContentPatch finds the field
+// through that exact constant (GAMBLING_FLAG_LABEL), so a looser match would only move the failure there.
+internal const val GAMBLING_FLAG_LABEL = ", isGamblingContentEnabled="
+
 internal object LeagueSummaryParamsToStringFingerprint : Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
-    strings = listOf(string(", isAgeVerified=", StringComparisonType.CONTAINS)),
+    strings = listOf(string(GAMBLING_FLAG_LABEL, StringComparisonType.CONTAINS)),
     filters = listOf(string("LeagueDetailSummaryScreenParams(tournamentId=", StringComparisonType.STARTS_WITH)),
 )

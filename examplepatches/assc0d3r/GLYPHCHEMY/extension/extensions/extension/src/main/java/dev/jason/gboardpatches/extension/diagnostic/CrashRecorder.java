@@ -8,6 +8,8 @@ import android.content.SharedPreferences;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+
 public final class CrashRecorder {
 
     private static final String PREFS = "glyphchemy_crash";
@@ -85,14 +87,18 @@ public final class CrashRecorder {
     }
 
     public static void record(Context context, String report) {
-        SharedPreferences.Editor editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-        editor.putString(KEY, report);
-        editor.commit();
+        SharedPreferences preferences = GboardPatchesSettings.openPreferences(context, PREFS);
+        if (preferences != null) {
+            preferences.edit().putString(KEY, report).commit();
+        }
     }
 
     public static boolean deliver(Context context) {
         try {
-            SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            SharedPreferences prefs = GboardPatchesSettings.openPreferences(context, PREFS);
+            if (prefs == null) {
+                return false;
+            }
             String report = prefs.getString(KEY, null);
             if (report == null) {
                 return false;

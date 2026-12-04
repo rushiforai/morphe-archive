@@ -2,6 +2,7 @@ rootProject.name = "vn-patches"
 
 pluginManagement {
     repositories {
+        mavenLocal()
         gradlePluginPortal()
         google()
         maven {

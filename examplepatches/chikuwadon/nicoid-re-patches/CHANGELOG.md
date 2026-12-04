@@ -1,3 +1,63 @@
+## 2.4.0 (2026-12-04)
+
+## ✨ New Features
+
+* **nicoid:** Add an optional playback timestamp display above the seek bar while seeking
+* **nicoid:** Add an explicit Auto video quality option to normal playback, popup playback, and mobile network settings
+* **nicoid:** Add seamless video quality switching without restarting playback when supported
+* **nicoid:** Add Predictive Back support to compatible screens on Android 13 and later while preserving existing Back button behavior
+* **nicoid:** Add smooth sliding animations to selected tab indicators
+* **nicoid:** Add entrance and exit animations to dialogs and popup menus
+* **nicoid:** Add subtle entrance animations to settings screens and various video lists
+* **nicoid:** Add fade-in animations for newly loaded video thumbnails
+
+## 🐛 Bug Fixes
+
+* **nicoid:** Fix incorrect fixed video quality selection during normal, popup, and Cast playback
+* **nicoid:** Fix excessively low initial video quality and delayed recovery on fast network connections
+* **nicoid:** Fix intermittent loss of video list scroll positions after restarting the app
+* **nicoid:** Fix scroll restoration failing when the previous position is beyond the initially loaded page
+* **nicoid:** Fix video lists unexpectedly jumping to the top or shifting position after refreshing
+* **nicoid:** Fix scroll restoration being unintentionally interrupted by horizontal tab gestures
+* **nicoid:** Fix thumbnail flickering and interrupted fade-in animations when refreshing video lists
+* **nicoid:** Fix uneven scrolling comment motion on 120Hz displays when the comment frame rate is set to 60fps
+* **nicoid:** Fix inconsistent background colors and visible bands in dropdown menus
+* **nicoid:** Fix incorrect or missing settings dialog titles
+* **nicoid:** Fix inconsistent button padding, icon alignment, and touch feedback
+* **nicoid:** Fix potential drawable rendering and touch feedback issues when ambient lighting is enabled
+* **nicoid:** Improve the positioning and visibility of playback controls when starting queued playback
+* **nicoid:** Fix potential cache consistency issues during simultaneous page refresh and cache operations
+* **nicoid:** Fix patching failures with newer versions of Morphe Patcher
+
+## 🔧 Improvements
+
+* **nicoid:** Modernize the overall UI and UX with consistent rounded surfaces, animations, and touch feedback
+* **nicoid:** Redesign popup menus with rounded corners, borderless surfaces, and improved dark mode colors
+* **nicoid:** Improve primary and secondary dialog button ripple effects with theme-aware contrast
+* **nicoid:** Refine tab designs with rounded selection indicators and capsule-shaped touch feedback
+* **nicoid:** Unify translucent touch feedback for play, pause, previous, and next playback controls
+* **nicoid:** Improve transitions between playback control icons
+* **nicoid:** Unify touch feedback for like, follow, and NicoLive controls
+* **nicoid:** Improve consistency of icons, colors, padding, and spacing throughout the app
+* **nicoid:** Respect system animation settings across newly introduced UI transitions
+* **nicoid:** Improve adaptive bitrate estimation using recent measured network performance
+* **nicoid:** Accelerate initial video quality recovery without unnecessary playback restarts or forced seeking
+* **nicoid:** Improve video list refresh processing while preserving visible video positions
+* **nicoid:** Improve deep scroll restoration through automatic loading of previously viewed pages
+* **nicoid:** Improve scroll position persistence and restoration responsiveness
+* **nicoid:** Add short-lived disk caching for public search and tag results to accelerate tab restoration
+* **nicoid:** Optimize page cache invalidation and background cleanup to reduce UI blocking
+* **nicoid:** Optimize video thumbnail rendering and avoid redundant image updates
+* **nicoid:** Optimize video list processing, row lookup, and layout updates
+* **nicoid:** Optimize playback control rendering and reduce unnecessary object allocations
+* **nicoid:** Optimize scrolling comment rendering and frame pacing for smoother playback
+* **nicoid:** Optimize comment graph rendering and list divider updates
+* **nicoid:** Improve network response processing and reduce unnecessary memory allocations
+* **nicoid:** Improve NicoLive navigation, rendering efficiency, and background task management
+* **nicoid:** Improve compatibility with newer versions of Morphe Manager, Patcher, and Desktop
+* **nicoid:** Reduce dependence on specific Morphe Patcher versions to improve long-term compatibility
+* **nicoid:** Improve overall application stability, responsiveness, and resource efficiency
+
 ## 2.3.2 (2026-12-03)
 
 ## 🐛 Bug Fixes

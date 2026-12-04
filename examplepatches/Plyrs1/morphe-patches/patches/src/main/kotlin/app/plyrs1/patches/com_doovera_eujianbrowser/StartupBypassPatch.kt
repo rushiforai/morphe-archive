@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_doovera_eujianbrowser
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
 
 /**
@@ -17,7 +17,7 @@ import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
  *   - All subsequent instructions reference v1 (<= 15) instead of p0
  */
 @Suppress("unused")
-val bypassStartupSecurityPatch = bytecodePatch(
+val bypassStartupSecurityPatch = patch(
     name = "Bypass Startup Security Checks",
     description = "Skips environment, VM, emulator, hook, and cloner detection in SplashActivity. " +
             "Allows the app to run on emulators, rooted devices, and virtual environments.",

@@ -44,8 +44,8 @@ class MangoSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.70",
-            patchNames = setOf("Enable Premium", "Disable license check"),
+            version = "1.74",
+            patchNames = setOf("Enable Premium", "Disable license check", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -129,5 +129,9 @@ class MangoSmokeTest {
                 it.returnType == "V" && it.implementation != null
         } ?: error("LicenseClient.checkLicense(Context) not found")
         assertReturnsEarlyVoid(checkLicense, "LicenseClient.checkLicense(Context)", diagnostics)
+
+        // Disable telemetry: Analytics (deactivated TRUE, ad id FALSE, register-matched), Crashlytics getter and
+        // Sessions override are forced off; Performance is not bundled.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
     }
 }

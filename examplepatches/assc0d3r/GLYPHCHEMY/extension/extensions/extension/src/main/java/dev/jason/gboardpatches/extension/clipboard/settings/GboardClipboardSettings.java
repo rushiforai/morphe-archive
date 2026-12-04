@@ -3,6 +3,8 @@ package dev.jason.gboardpatches.extension.clipboard;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+
 public final class GboardClipboardSettings {
     public static final long MINUTE_MS = 60_000L;
     public static final long TTL_ONE_MINUTE_MS = MINUTE_MS;
@@ -84,7 +86,12 @@ public final class GboardClipboardSettings {
 
     public static SharedPreferences preferences(Context context) {
         migrateLegacyPreferences(context);
-        return context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+        SharedPreferences preferences =
+                GboardPatchesSettings.openCredentialProtectedPreferences(context, PREF_FILE);
+        if (preferences == null) {
+            throw new IllegalStateException("Clipboard settings are unavailable.");
+        }
+        return preferences;
     }
 
     public static void ensureDefaults(Context context) {
@@ -167,8 +174,7 @@ public final class GboardClipboardSettings {
     }
 
     public static boolean readClipboardClearAllButton(Context context) {
-        SharedPreferences preferences = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
-        return readClipboardClearAllButton(preferences);
+        return readClipboardClearAllButton(preferences(context));
     }
 
     public static boolean readClipboardClearAllButton(SharedPreferences preferences) {
@@ -716,10 +722,11 @@ public final class GboardClipboardSettings {
             return;
         }
         SharedPreferences currentPreferences =
-                context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+                GboardPatchesSettings.openCredentialProtectedPreferences(context, PREF_FILE);
         SharedPreferences legacyPreferences =
-                context.getSharedPreferences(LEGACY_PREF_FILE, Context.MODE_PRIVATE);
-        if (legacyPreferences.getAll().isEmpty()) {
+                GboardPatchesSettings.openCredentialProtectedPreferences(context, LEGACY_PREF_FILE);
+        if (currentPreferences == null || legacyPreferences == null
+                || legacyPreferences.getAll().isEmpty()) {
             return;
         }
 

@@ -1,8 +1,8 @@
 package app.plyrs1.patches.com_gajihub_app
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_GAJIHUB
 import org.w3c.dom.Element
 
@@ -11,7 +11,7 @@ import org.w3c.dom.Element
  * - Rewrites CodePushServerUrl in res/values/strings.xml to loopback
  * - Clears CodePushDeploymentKey in res/values/strings.xml
  */
-private val disableRemoteUpdatesResourcePatch = resourcePatch(
+private val disableRemoteUpdatesResourcePatch = patch(
     name = null,
     description = "Internal: Neutralize CodePush and Revopush URLs in strings.xml",
     default = true
@@ -33,7 +33,7 @@ private val disableRemoteUpdatesResourcePatch = resourcePatch(
 }
 
 @Suppress("unused")
-val disableRemoteUpdatesPatch = bytecodePatch(
+val disableRemoteUpdatesPatch = patch(
     name = "Disable Remote Updates",
     description = "Disables OTA JavaScript bundle updates, version queries, Revopush differential patching, " +
             "update dialogs, and hard-locks runtime bundle loading to the APK's local assets in GajiHub.",

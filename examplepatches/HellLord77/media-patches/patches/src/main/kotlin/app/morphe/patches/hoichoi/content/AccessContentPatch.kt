@@ -1,16 +1,16 @@
 package app.morphe.patches.hoichoi.content
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.p0Register
 import app.morphe.patches.shared.Type
 import app.morphe.patches.shared.morphe.okhttp3.MediaType
 import app.morphe.patches.shared.morphe.okhttp3.OkHttpClient
 import app.morphe.patches.shared.morphe.okhttp3.ResponseBody
 import app.morphe.patches.shared.patches.dex.obfuscateExtensionFieldReferencePatch
-import app.morphe.util.matchSingle
-import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
@@ -21,11 +21,10 @@ private const val EXTENSION_CLASS =
     "Lapp/morphe/extension/hoichoi/interceptors/EntitlementInterceptor;"
 
 fun accessContentPatch(
-    name: String,
     compatibility: Compatibility,
-    sharedExtensionPatch: BytecodePatch,
-) = bytecodePatch(
-    name = name,
+    sharedExtensionPatch: Patch,
+) = patch(
+    name = "Access content",
     description = "Enables access to content.",
     default = true,
 ) {

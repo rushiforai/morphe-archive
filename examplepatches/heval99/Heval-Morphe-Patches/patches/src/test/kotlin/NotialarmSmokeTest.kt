@@ -1,3 +1,5 @@
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,6 +12,7 @@ private const val PKG = "com.soosu.notialarm"
 private const val LICENSE_CLIENT = "Lcom/pairip/licensecheck/LicenseClient;"
 private const val APP_PREFERENCE = "Lcom/soosu/notialarm/data/local/AppPreference;"
 private const val PREMIUM_KEY = "is_premium_user"
+private const val CONSENT_MANAGER = "Lcom/soosu/nextgen/admobnative/AdmobConsentManager;"
 
 class NotialarmSmokeTest {
 
@@ -21,7 +24,7 @@ class NotialarmSmokeTest {
     }
 
     @Test
-    fun `license check is skipped and premium is unlocked`() {
+    fun `license check is skipped, premium unlocked, telemetry and ads disabled`() {
         val root = repoRoot()
         val apk = File(root, "apks/notialarm/base.apk")
 
@@ -33,8 +36,8 @@ class NotialarmSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.3.31",
-            patchNames = setOf("Disable license check", "Enable Premium"),
+            version = "1.3.44",
+            patchNames = setOf("Disable license check", "Enable Premium", "Disable telemetry", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
@@ -59,6 +62,47 @@ class NotialarmSmokeTest {
         assertTrue(
             stock.hasString(PREMIUM_KEY),
             "the stock AppPreference.isPremiumUser() does not read \"$PREMIUM_KEY\"",
+        )
+
+        // 3. Disable telemetry: Analytics (deactivated TRUE, ad id FALSE, register-matched), the
+        // Crashlytics arbiter getter, Sessions and Performance are forced off.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
+
+        // 4. Disable ads: the consent answer reads false (ad gate fails closed, SDK never initialized) and
+        // the suspend gatherConsent hands back a boxed Boolean.FALSE at once, ahead of the stock body
+        // (the instance-of continuation check), so the UMP form is not shown.
+        val consent = byType[CONSENT_MANAGER] ?: error("$CONSENT_MANAGER not found in emitted dexes")
+        assertForcedBoolean(
+            consent.method("getCanRequestAds", emptyList()),
+            false,
+            "AdmobConsentManager.getCanRequestAds()",
+            diagnostics,
+        )
+        val gather = consent.method(
+            "gatherConsent",
+            listOf("Landroid/app/Activity;", "Z", "J", "Lkotlin/coroutines/Continuation;"),
+        )
+        val gatherInsns = gather.instructions()
+        val sget = gatherInsns[0] as? ReferenceInstruction
+        val ret = gatherInsns[1] as? OneRegisterInstruction
+        assertTrue(
+            gatherInsns[0].opcode == Opcode.SGET_OBJECT &&
+                sget?.reference.toString() == "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;" &&
+                gatherInsns[1].opcode == Opcode.RETURN_OBJECT &&
+                (gatherInsns[0] as OneRegisterInstruction).registerA == ret?.registerA,
+            "gatherConsent does not start with sget-object Boolean.FALSE; return-object (same register): " +
+                gatherInsns.take(2).map { it.opcode },
+        )
+        assertTrue(
+            gatherInsns[2].opcode == Opcode.INSTANCE_OF,
+            "the stock gatherConsent body (instance-of continuation check) should follow the hook: " +
+                gatherInsns.take(4).map { it.opcode },
+        )
+        val stockGather = patchedApkClasses(apk).first { it.type == CONSENT_MANAGER }
+            .method("gatherConsent", listOf("Landroid/app/Activity;", "Z", "J", "Lkotlin/coroutines/Continuation;"))
+        assertTrue(
+            stockGather.instructions()[0].opcode == Opcode.INSTANCE_OF,
+            "the stock gatherConsent no longer starts with the instance-of continuation check",
         )
     }
 }

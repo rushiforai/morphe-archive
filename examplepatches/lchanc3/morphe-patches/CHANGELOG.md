@@ -1,3 +1,10 @@
+# [1.9.1](https://github.com/lchanc3/morphe-patches/compare/v1.9.0...v1.9.1) (2026-12-04)
+
+### 修正
+
+* **JPTT:** Support JPTT 3.9.9
+
+
 # [1.9.0](https://github.com/lchanc3/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-01)
 
 ### 新功能

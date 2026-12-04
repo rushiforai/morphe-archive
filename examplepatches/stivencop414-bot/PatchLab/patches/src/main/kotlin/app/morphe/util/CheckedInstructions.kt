@@ -26,6 +26,30 @@ fun MutableMethod.addInstructionsWithLabels(
     vararg externalLabels: ExternalLabel,
 ) = keepsEvery(smali) { patcherAddInstructionsWithLabels(index, smali, *externalLabels) }
 
+/**
+ * Registers a catch-all try block over `[startIndex, endExclusive)` targeting the first `move-exception`.
+ */
+fun MutableMethod.addCatchAllToMoveException(startIndex: Int = 0) {
+    val impl = implementation
+        ?: throw PatchException("$definingClass->$name has no method implementation")
+    val insns = impl.instructions
+    val handlerIdx = insns.indexOfFirst { it.opcode == Opcode.MOVE_EXCEPTION }
+    if (handlerIdx <= startIndex) {
+        throw PatchException("$definingClass->$name missing move-exception after try start $startIndex")
+    }
+    val prevOp = insns[handlerIdx - 1].opcode
+    val endExclusive = if (prevOp == Opcode.GOTO || prevOp == Opcode.GOTO_16 || prevOp == Opcode.GOTO_32) {
+        handlerIdx - 1
+    } else {
+        handlerIdx
+    }
+    impl.addCatch(
+        impl.newLabelForIndex(startIndex),
+        impl.newLabelForIndex(endExclusive),
+        impl.newLabelForIndex(handlerIdx),
+    )
+}
+
 private inline fun MutableMethod.keepsEvery(smali: String, add: () -> Unit) {
     val written = smaliInstructionCount(smali)
     val before = countedInstructions()

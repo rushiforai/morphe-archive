@@ -1,8 +1,10 @@
 package app.template.patches.welovedeals.pairip
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.WE_LOVE_DEALS_COMPATIBILITY
 import app.template.patches.shared.killPairIpFull
+
+
 
 /**
  * Bypasses We Love Deals' PairIP (Google Play application-licensing) launch gate.
@@ -38,7 +40,7 @@ import app.template.patches.shared.killPairIpFull
  * data the backend enforces is unaffected, and it is unreachable from the dex.
  */
 @Suppress("unused")
-val welovedealsBypassPairIpPatch = bytecodePatch(
+val welovedealsBypassPairIpPatch = patch(
     name = "Bypass PairIP license check",
     description = "Disables We Love Deals' PairIP / Play licence verification (including " +
         "its custom-trial re-check) so the app runs after Morphe re-signs it. Launch gate " +
@@ -46,6 +48,7 @@ val welovedealsBypassPairIpPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(WE_LOVE_DEALS_COMPATIBILITY)
+    category("Compatibility")
 
     execute {
         // killPairIpFull covers the LicenseClient block (force LOCAL_CHECK_OK, no-op

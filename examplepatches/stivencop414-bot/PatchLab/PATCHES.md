@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.11.1** (`main`) · **32 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.13.0** (`main`) · **37 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -68,15 +68,20 @@
 | **Allow screenshots and screen recording** | Disables the secure flag on the player's `SurfaceView` so screenshots and screen recording work. DRM-protected streams may still be blanked by Android codecs. |
 | **Background playback and PiP** | Enables background audio playback when the screen is turned off or switching apps, enables floating Picture-in-Picture (PiP) mini-window playback over other apps by default, and unlocks YouTube's built-in Background play settings. |
 | **Change package name** | Installs the patched YouTube under a different package name, next to the original app (the original cannot be replaced by an app with another signature). Renames the app's own permissions, content providers and launcher shortcuts so both apps can be installed together. Signing in with a Google account needs the "GmsCore support" patch and microG RE.<br><sub>Options: Package name</sub> |
-| **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, and removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from copied and shared links. |
+| **Customize navigation bar** | Adds PatchLab settings toggles to hide the Shorts tab or the Create (+) button in the bottom navigation bar. |
+| **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings. |
 | **GmsCore support** | Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services, so you can sign in with a Google account. Required for non-root installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot be reached on launch, the app says so and opens that page. Works with or without "Change package name"; without it, the app keeps the original package name. |
 | **Hide Cast buttons** | Hides the Cast device picker button (`MdxMediaRouteButton`) and the player overlay Cast entry point (`MdxEntryPointButton`). |
 | **Hide Shorts components** | Hides the Subscribe button overlay inside Shorts and removes Shorts shelves and cards from feeds. |
 | **Hide cinematic ambient backdrop** | Hides the blurred `CinematicImageView` backdrop behind watch pages to reduce GPU/battery usage. |
 | **Hide live chat components** | Hides the live chat message list (`LiveChatRecyclerView`), banners, and swipeable container. Choosing this removes the in-chat UI for live streams. |
 | **Hide promos and popups** | Hides bottom promo banners (`Mealbar`), first-run tutorial coach marks (`ClingTutorialView`, `ClingView`), and HATS survey prompts. |
+| **PatchLab settings** | Adds an in-app PatchLab settings menu inside YouTube Settings to toggle SponsorBlock, Shorts hiding, ad blocking, and player/privacy enhancements. |
+| **Player enhancements** | Adds PatchLab settings toggles to hide creator endscreen cards, hide channel watermarks, and disable autoplay countdowns. |
+| **Premium header logo** | Replaces the top YouTube header wordmark with the YouTube Premium logo (toggleable in PatchLab settings). |
 | **Remove ads** | Blocks video ads, Shorts/feed sponsored cards, shopping panels, fullscreen ad dialogs, ad WebViews, brand/CTA overlays, and in-player app install promos while keeping all normal player and miniplayer controls intact. |
-| **Spoof video streams** | Spoofs player streaming requests via ANDROID_VR / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens. |
+| **SponsorBlock** | Automatically skips sponsored segments, self-promotions, and optional intro/outro sections using SponsorBlock, configurable in PatchLab settings. |
+| **Spoof video streams** | Spoofs player streaming requests via ANDROID_VR / IOS / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens. |
 | **Stability and startup fixes** | Fixes ContentProvider null-map startup crashes, prevents Litho layout-loop crashes (2026 Recap and animated Shorts), skips the launch splash animation, and bypasses forced app updates. |
 
 ---

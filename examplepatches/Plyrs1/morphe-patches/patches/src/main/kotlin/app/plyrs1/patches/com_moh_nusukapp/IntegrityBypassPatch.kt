@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_moh_nusukapp
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.com_moh_nusukapp.AppProtectionGuardBlockFingerprint
 import app.plyrs1.patches.com_moh_nusukapp.COMPATIBILITY_NUSUKAPP
 import app.plyrs1.patches.com_moh_nusukapp.ContentBlankerFingerprint
@@ -35,7 +35,7 @@ import app.plyrs1.patches.com_moh_nusukapp.EnvironmentScanFingerprint
  * affected.
  */
 @Suppress("unused")
-val bypassIntegrityCheckPatch = bytecodePatch(
+val bypassIntegrityCheckPatch = patch(
     name = "Bypass Integrity Check",
     description = """
         Removes the device integrity block that shows "For security reasons,

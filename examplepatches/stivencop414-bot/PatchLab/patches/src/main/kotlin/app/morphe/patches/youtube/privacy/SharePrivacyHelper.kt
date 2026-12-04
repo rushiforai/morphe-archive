@@ -61,6 +61,15 @@ private val SHARE_PRIVACY_HELPER_SMALI = """
 .method public static sanitizeShareText(Ljava/lang/String;)Ljava/lang/String;
     .locals 14
 
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isCleanShareLinks()Z
+
+    move-result v0
+
+    if-nez v0, :cond_clean_enabled
+
+    return-object p0
+
+    :cond_clean_enabled
     .line 14
     if-eqz p0, :cond_d1
 
@@ -357,5 +366,161 @@ private val SHARE_PRIVACY_HELPER_SMALI = """
 .end method
 """.trimIndent()
 
+
+internal const val REDIRECT_UNWRAP_HELPER_DESCRIPTOR = "Lapp/patchlab/privacy/RedirectUnwrapHelper;"
+
+private val REDIRECT_UNWRAP_HELPER_SMALI = """
+.class public final Lapp/patchlab/privacy/RedirectUnwrapHelper;
+.super Ljava/lang/Object;
+.source "RedirectUnwrapHelper.java"
+
+
+# direct methods
+.method private constructor <init>()V
+    .locals 0
+
+    .line 9
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+.method public static unwrapRedirectUri(Landroid/net/Uri;)Landroid/net/Uri;
+    .locals 3
+
+    .line 12
+    if-eqz p0, :cond_63
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBypassRedirect()Z
+
+    move-result v0
+
+    if-nez v0, :cond_9
+
+    goto :goto_63
+
+    .line 14
+    :cond_9
+    :try_start_9
+    invoke-virtual {p0}, Landroid/net/Uri;->getHost()Ljava/lang/String;
+
+    move-result-object v0
+
+    .line 15
+    invoke-virtual {p0}, Landroid/net/Uri;->getPath()Ljava/lang/String;
+
+    move-result-object v1
+
+    .line 16
+    if-eqz v0, :cond_61
+
+    if-eqz v1, :cond_61
+
+    const-string v2, "/redirect"
+
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_61
+
+    .line 17
+    sget-object v1, Ljava/util/Locale;->US:Ljava/util/Locale;
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->toLowerCase(Ljava/util/Locale;)Ljava/lang/String;
+
+    move-result-object v0
+
+    .line 18
+    const-string v1, "youtube.com"
+
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_43
+
+    const-string v1, ".youtube.com"
+
+    .line 19
+    invoke-virtual {v0, v1}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_43
+
+    const-string v1, "youtu.be"
+
+    .line 20
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_43
+
+    const-string v1, ".youtu.be"
+
+    .line 21
+    invoke-virtual {v0, v1}, Ljava/lang/String;->endsWith(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_61
+
+    .line 22
+    :cond_43
+    const-string v0, "q"
+
+    invoke-virtual {p0, v0}, Landroid/net/Uri;->getQueryParameter(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    .line 23
+    if-eqz v0, :cond_61
+
+    const-string v1, "http://"
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-nez v1, :cond_5b
+
+    const-string v1, "https://"
+
+    invoke-virtual {v0, v1}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_61
+
+    .line 24
+    :cond_5b
+    invoke-static {v0}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+
+    move-result-object p0
+
+    :try_end_9
+    .catchall {:try_start_9 .. :try_end_9} :catchall_60
+
+    return-object p0
+
+    .line 28
+    :catchall_60
+    move-exception v0
+
+    :cond_61
+    nop
+
+    .line 29
+    return-object p0
+
+    .line 12
+    :cond_63
+    :goto_63
+    return-object p0
+.end method
+""".trimIndent()
+
 internal fun sharePrivacyHelperDex(): InputStream =
-    assembleSmaliClassesToDex(SHARE_PRIVACY_HELPER_SMALI)
+    assembleSmaliClassesToDex(SHARE_PRIVACY_HELPER_SMALI, REDIRECT_UNWRAP_HELPER_SMALI)

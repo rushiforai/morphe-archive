@@ -1,10 +1,12 @@
 package app.template.patches.skillshare.premium
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.SKILLSHARE_COMPATIBILITY
 import app.template.patches.shared.returnEarly
 import app.template.patches.skillshare.isLockedBoolean
 import app.template.patches.skillshare.isMemberBoolean
+
+
 
 /**
  * Removes Skillshare's client-side paywall gates.
@@ -39,7 +41,7 @@ import app.template.patches.skillshare.isMemberBoolean
  * account is a server decision no client patch can make.
  */
 @Suppress("unused")
-val skillshareUnlockPremiumPatch = bytecodePatch(
+val skillshareUnlockPremiumPatch = patch(
     name = "Unlock premium (client-side)",
     description = "Forces the app's client-side entitlement flags (isMember → true, " +
         "isLocked → false) so premium badges, paywall CTAs and locked-lesson " +
@@ -49,6 +51,7 @@ val skillshareUnlockPremiumPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(SKILLSHARE_COMPATIBILITY)
+    category("Premium")
 
     execute {
         // AppUser.isMember() → always true.

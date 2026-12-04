@@ -2,6 +2,7 @@ package app.template.patches.shared.misc.theme
 
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
@@ -27,6 +28,8 @@ internal fun amoledBlackResourcePatch(
     // Night colors that do not exist in [colorsPath] yet (a color that follows a recolored one through
     // its default value gets a night entry of its own); name to opaque value.
     added: Map<String, String> = emptyMap(),
+    // Runs first; throws when another patch's resources cannot be combined with this one.
+    guard: ResourcePatchContext.() -> Unit = {},
 ) = resourcePatch(
     name = if (named) "AMOLED black" else null,
     description = "Makes the dark theme pure black on OLED screens.",
@@ -35,6 +38,7 @@ internal fun amoledBlackResourcePatch(
     compatibleWith(compatibility)
 
     execute {
+        guard()
         decode(colorsPath)
         val remaining = colors.keys.toMutableSet()
         document(colorsPath).use { doc ->

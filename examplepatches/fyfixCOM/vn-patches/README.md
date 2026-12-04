@@ -12,10 +12,16 @@ advertising and tracking. Everything happens locally on your device when you pat
 
 - **Unlock VN Premium** — premium filters, effects, transitions, templates, fonts and
   stickers, custom LUT (`.cube`) import, chroma key and mask tools, project folders,
-  project and sharing limits, export presets, and a clean UI without the Pro tab or
-  upgrade prompts.
+  project and sharing limits, and export presets.
+- **Hide Pro tab & upgrade prompts** — removes the Pro/crown entry point from the
+  bottom navigation. Works standalone, without unlocking anything.
+- **Hide export nags** — the post-export "rate VN" review dialog and the
+  inspiring-tips guidance banner no longer interrupt your flow.
+- **Hide projects ads** — in-app ad banners (Projects list, Create and Export
+  screens) are hidden at their shared layout entry point.
 - **Disable ad & analytics SDKs** — Google Mobile Ads, Meta Audience Network, Pangle,
-  Unity Ads, Vungle, AppLovin and common attribution/analytics SDKs are kept dormant.
+  Unity Ads, Vungle, AppLovin, ironSource/LevelPlay, Chartboost, InMobi, Tapjoy,
+  Yandex AppMetrica and common attribution/analytics SDKs are kept dormant.
 - **Reduce tracking (manifest opt-outs)** — first-party analytics opt-outs plus tracking
   broadcast receivers disabled, crash-safe by design.
 
@@ -36,11 +42,11 @@ You need the original VN `.apkm` (e.g. from APKMirror) — Morphe Manager walks 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/fyfixCOM/vn-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/fyfixCOM/vn-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**VN**](PATCHES.md#vn-comfrontrowvlog) | 3 | `2.12.0` | [`com.frontrow.vlog`](https://play.google.com/store/apps/details?id=com.frontrow.vlog) |
+| 1 | [**VN**](PATCHES.md#vn-comfrontrowvlog) | 6 | `2.12.0`, `2.20.0`, `2.22.1`, `2.26.2` | [`com.frontrow.vlog`](https://play.google.com/store/apps/details?id=com.frontrow.vlog) |
 <!-- PATCHES_END -->
 
 ## 🗺️ Roadmap
@@ -55,17 +61,49 @@ releases before they can ship as patches — tracked in
 | Premium assets & tools (filters, LUT import, chroma key, masks, fonts) | ✅ shipped (Unlock VN Premium) |
 | Ad-free editing | ✅ shipped (Disable ad & analytics SDKs) |
 | Tracking & telemetry reduction | ✅ shipped (Reduce tracking) |
-| Hide export review/rating nags | 🔜 planned |
+| Hide Pro tab & upgrade prompts | ✅ shipped (Hide Pro tab & upgrade prompts) |
+| Hide export review/rating nags | ✅ shipped (Hide export nags) |
 | Remove "Made with VN" ending card generator | 🔜 planned |
 | Disable in-app update prompts | 🔜 planned |
-| Unlocked custom export bitrate/fps presets beyond the entitlement gate | 🔜 planned |
-| Remove project-list ad banners inside the editor UI | 🔜 planned |
+| Unlocked custom export bitrate/fps presets beyond the entitlement gate | ✅ shipped (Unlock VN Premium) |
+| Remove project-list ad banners inside the editor UI | ✅ shipped (Hide projects ads) |
+
+## 📌 Supported VN versions & upgrading
+
+| VN version | Status |
+|---|---|
+| `2.12.0` | development target (paresh-patches) |
+| `2.20.0`, `2.22.1` | community-verified (riky-dev confirmation matrix) |
+| `2.26.2` | declared — structural fingerprints, awaiting on-device confirmation |
+| anything else | experimental (version-unpinned target) |
+
+New VN releases usually keep working without code changes: the Pro gates are
+matched **structurally** — through the stable `PremiumServiceImpl` facade and the
+persistent `FORCE_PRO` preferences key — not by obfuscated class names, so R8
+renames don't break them. If VN ever ships a breaking rename, the patches
+**fail closed**: you get a patch-time error report, never a silently broken APK.
+
+To confirm a brand-new VN build before declaring it supported:
+
+1. Trigger the **Verify APK fingerprints** workflow (*Actions → Verify APK
+   fingerprints → Run workflow*) with a link to the VN APK/APKM, or run
+   `java -jar morphe-desktop.jar patch -p patches-*.mpp vn.apkm` locally.
+2. Check that every patch reports `succeeded` in the job summary.
+3. Add the version to `targets` in
+   [`patches/src/main/kotlin/app/fyfix/patches/vneditor/shared/Constants.kt`](patches/src/main/kotlin/app/fyfix/patches/vneditor/shared/Constants.kt)
+   and open a PR with a `bump:` commit type so users get an
+   "Updated App Support" release.
 
 ## 🙏 Credits
 
 - VN Premium unlock logic adapted from
-  [Paresh-Maheshwari/paresh-patches](https://github.com/Jonas8274/paresh-patches) (GPLv3),
+  [Paresh-Maheshwari/paresh-patches](https://gitlab.com/Paresh-Maheshwari/paresh-patches)
+  ([mirror](https://github.com/Jonas8274/paresh-patches)) (GPLv3),
   which stopped being maintained upstream.
+- Obfuscation-resilient premium fingerprints (the `PremiumServiceImpl` facade and
+  the `FORCE_PRO` key match) and the "Hide export nags" / "Hide projects ads"
+  patches are ported from `riky-dev/morphe-patches` (GPLv3), preserved in the
+  [morphe-archive examplepatches](https://github.com/rushiforai/morphe-archive/tree/main/examplepatches/riky-dev/morphe-patches).
 - Built on the [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template)
   and the Morphe Patcher framework.
 

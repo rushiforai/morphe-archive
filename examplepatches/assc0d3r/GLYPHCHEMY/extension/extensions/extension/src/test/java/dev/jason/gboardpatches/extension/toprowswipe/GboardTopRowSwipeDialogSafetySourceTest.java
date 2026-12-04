@@ -9,18 +9,17 @@ import java.nio.file.Path;
 
 public final class GboardTopRowSwipeDialogSafetySourceTest {
     @Test
-    public void settingsFeatureWrapsDialogAndClipboardCallbacks() throws Exception {
+    public void slotActionsWrapDialogAndClipboardCallbacks() throws Exception {
         String source = readSource(
                 "src/main/java/dev/jason/gboardpatches/extension/toprowswipe/"
-                        + "GboardTopRowSwipeSettingsFeature.java");
+                        + "GboardTopRowSwipeSlotActions.java");
+        String safety = readSource(
+                "src/main/java/dev/jason/gboardpatches/extension/toprowswipe/"
+                        + "GboardTopRowSwipeUiSafety.java");
 
-        Assert.assertTrue(source.contains("private static void runUiActionSafely("));
-        Assert.assertTrue(source.contains("runUiActionSafely(activity, \"show global JavaScript dialog\"")
-                || source.contains("\"show global JavaScript dialog\""));
-        Assert.assertTrue(source.contains("\"save global JavaScript\""));
-        Assert.assertTrue(source.contains("\"show JavaScript runtime limits dialog\""));
-        Assert.assertTrue(source.contains("\"save JavaScript runtime limits\""));
-        Assert.assertTrue(source.contains("\"copy JavaScript example\""));
+        Assert.assertTrue(safety.contains("public static View.OnClickListener click("));
+        Assert.assertTrue(safety.contains("public static void run(String operation, Runnable action)"));
+        Assert.assertTrue(source.contains("GboardTopRowSwipeUiSafety.click("));
     }
 
     @Test
@@ -29,12 +28,12 @@ public final class GboardTopRowSwipeDialogSafetySourceTest {
                 "src/main/java/dev/jason/gboardpatches/extension/toprowswipe/"
                         + "GboardTopRowSwipeSlotEditorDialog.java");
 
-        Assert.assertTrue(source.contains("private static void runUiActionSafely("));
-        Assert.assertTrue(source.contains("\"show slot editor dialog\""));
-        Assert.assertTrue(source.contains("scriptLockButton.setOnClickListener(view -> runUiActionSafely(")
-                || source.contains("scriptLockButton.setOnClickListener(view -> runUiActionSafely("));
-        Assert.assertTrue(source.contains("testButton.setOnClickListener(view -> runUiActionSafely(")
-                || source.contains("testButton.setOnClickListener(view -> runUiActionSafely("));
+        Assert.assertTrue(source.contains("GboardTopRowSwipeUiSafety.show("));
+        Assert.assertTrue(source.contains("GboardTopRowSwipeUiSafety.click("));
+        Assert.assertTrue(source.contains("scriptLockButton.setOnClickListener("
+                + "GboardTopRowSwipeUiSafety.click("));
+        Assert.assertTrue(source.contains("testButton.setOnClickListener("
+                + "GboardTopRowSwipeUiSafety.click("));
     }
 
     private static String readSource(String path) throws Exception {

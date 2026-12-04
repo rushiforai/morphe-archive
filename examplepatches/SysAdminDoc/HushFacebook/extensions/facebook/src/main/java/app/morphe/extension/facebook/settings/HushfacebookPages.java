@@ -290,6 +290,12 @@ final class HushfacebookPages {
             // Asked as each frame draws too, so a new number shows when these settings close (#425).
             appearance.addPreference(HushfacebookPreferenceFragment.opacityRow(context));
             appearance.addPreference(HushfacebookPreferenceFragment.blurRow(context));
+            // Asked as each frame of the main screen draws, with See-through bars on or off (#671).
+            ValueRows.TopBarColorRow topBarColor = page.topBarColorRow(context, false);
+            ValueRows.TopBarColorRow topBarSecondColor = page.topBarColorRow(context, true);
+            HushfacebookPreferenceFragment.pairTopBarColorRows(topBarColor, topBarSecondColor);
+            appearance.addPreference(topBarColor);
+            appearance.addPreference(topBarSecondColor);
             // Asked as each frame of the main screen draws, so a change shows right away (#344).
             appearance.addPreference(toggle(context, Settings.ROUNDED_TAB_BAR,
                     L10n.t("With the tab bar at the bottom, it gets round ends and sits a little smaller, just above "
@@ -361,6 +367,14 @@ final class HushfacebookPages {
             }
             appearance.addPreference(picture.wayBack);
             picture.show();
+        }
+        if (build.contains(PatchFamily.BOTTOM_TAB_BAR)) {
+            // The main screen's frame asks for it, so a new picture shows when these settings close (#672).
+            PictureRow feedPicture = new PictureRow(page, context, HeaderPicturePreference.FEED);
+            feedPicture.wayBack = new PictureRow(page, context, HeaderPicturePreference.FEED_REMOVE);
+            appearance.addPreference(feedPicture);
+            appearance.addPreference(feedPicture.wayBack);
+            feedPicture.show();
         }
     }
 

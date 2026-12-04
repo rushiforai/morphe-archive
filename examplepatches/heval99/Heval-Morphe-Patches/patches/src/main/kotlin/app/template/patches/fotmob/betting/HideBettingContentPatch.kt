@@ -3,6 +3,7 @@ package app.template.patches.fotmob.betting
 import app.morphe.patcher.patch.PatchException
 import app.template.patches.fotmob.controls.FotMobControlsCategory
 import app.template.patches.fotmob.controls.fotMobControls
+import app.template.patches.fotmob.remoteconfig.remoteConfigOverridesPatch
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalGate
 import app.template.patches.shared.hevalcontrols.featurePatch
@@ -11,7 +12,7 @@ internal val HIDE_BETTING_CONTENT = HevalFeature(
     id = "fotmob.hide_betting_content",
     calm = true,
     name = "Hide betting content",
-    description = "Hides odds the same way as turning odds off in FotMob's settings.",
+    description = "Hides odds the same way as turning odds off in FotMob's settings, and hides the betting insight on match pages.",
     category = FotMobControlsCategory.BETTING,
 )
 
@@ -25,7 +26,12 @@ internal val HIDE_BETTING_CONTENT = HevalFeature(
 val hideBettingContentPatch = fotMobControls.featurePatch(
     HIDE_BETTING_CONTENT,
     default = false,
+    dependencies = setOf(remoteConfigOverridesPatch),
 ) {
+    // 2026-11-29: the match page betting insight reads the Remote Config boolean
+    // "betting_insight_enabled" (242: i48.invokeSuspend answers BettingInsightState.NotApplicable when
+    // it is false, e48 only shows insights while one of its flags is true). While this switch is on the
+    // shared Remote Config hook (RemoteConfigRules) answers false for that key.
     // The odds gate answers Boolean.FALSE straight away, the result it gives when the user turned
     // odds off. A plain value is a finished suspend result, so callers go on without suspending.
     // The odds format setting is left alone: it also feeds the account settings sync, and forcing

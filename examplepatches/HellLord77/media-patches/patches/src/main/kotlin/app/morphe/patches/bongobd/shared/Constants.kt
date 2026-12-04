@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.Compatibility
 object Constants {
     val COMPATIBILITY_BONGO =
         Compatibility(
-            name = "Bongo",
             packageName = "com.bongo.bongobd",
+            name = "Bongo",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xD92534,
             signatures = setOf("29ccbd820d40b90e7ab5206b20bcafa538508f842d21890aca39df9ee5aec9c6"),

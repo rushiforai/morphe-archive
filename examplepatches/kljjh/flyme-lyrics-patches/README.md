@@ -2,7 +2,7 @@
 
 在 Flyme 状态栏显示 YouTube Music 的同步歌词，歌词来自 Morphe 官方的 **Third-party lyrics**。
 
-[添加到 Morphe](https://morphe.software/add-source?github=kljjh/flyme-lyrics-patches&name=Flyme%20Lyrics&app=com.google.android.apps.youtube.music&appName=YouTube%20Music) · [下载补丁包](https://github.com/kljjh/flyme-lyrics-patches/releases/latest)
+[添加到 Morphe](https://morphe.software/add-source?github=kljjh/flyme-lyrics-patches&name=Flyme%20Lyrics&app=com.google.android.apps.youtube.music&appName=YouTube%20Music) · [下载补丁包](https://github.com/kljjh/flyme-lyrics-patches/releases/latest) · [更新日志](CHANGELOG.md)
 
 ## 安装
 

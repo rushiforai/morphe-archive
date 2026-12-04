@@ -9,7 +9,6 @@ import app.edbfi.behaviour.reddit.api.AppToken;
 import app.edbfi.behaviour.reddit.api.MoreComments;
 import app.edbfi.behaviour.reddit.api.MoreComments.Page;
 import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
-import app.edbfi.extension.shared.oauth.RedditUserAgent;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -71,15 +70,14 @@ public final class MoreCommentsLoader {
     /**
      * The endpoint's answer, from the first page, {@code body}, and the others fetched on {@code uri}'s host with
      * {@code token}, the URI and token rif's engine sent the first page's request with. Returns {@code body} for a
-     * loader whose form didn't read. {@code stockUserAgent} is rif's own User-Agent; Spoof client's replaces it.
+     * loader whose form didn't read. {@code userAgent} is the one rif sends Reddit, Spoof client's when applied.
      */
     @Export
     public static InputStream answer(InputStream body, Object loader, Object wanted, String token, Uri uri,
-            String stockUserAgent) throws IOException {
+            String userAgent) throws IOException {
         if (!(wanted instanceof Wanted)) return body;
         if (uri == null || uri.getHost() == null) throw new IOException("No request URI for more comments");
         final String host = uri.getHost();
-        final String userAgent = RedditUserAgent.orElse(stockUserAgent);
         final Thread caller = Thread.currentThread();
         try {
             JSONArray firstPage = new JSONArray(new String(readAll(body), StandardCharsets.UTF_8));

@@ -1,14 +1,13 @@
 package app.template.patches.mydialog.trackers
 
 import app.morphe.patcher.patch.bytecodePatch
-import app.template.patches.mydialog.FbAppEventQueue
-import app.template.patches.mydialog.FbFetchedAppSettingsManager
+import app.template.patches.mydialog.isRebuiltNative
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
 import app.template.patches.shared.returnEarly
 
 /**
  * Residual beacon traffic the init-level tracker patches cannot reach (proven
- * by decrypted MITM flows on the patched build):
+ * by decrypted MITM flows on the patched 18.6.5 build):
  *
  *  - Facebook `POST /v16.0/<app-id>/activities` and `POST /v16.0/app` — the FB
  *    SDK's AppEvents flush path. `FacebookInitProvider` must stay alive (RN's
@@ -20,8 +19,13 @@ import app.template.patches.shared.returnEarly
  *    (`FetchedAppSettingsManager.i(..)`); a pure phone-home with no feature
  *    value, no-op'd.
  *
- * CleverTap's residual `POST /a1` is handled in DisableCleverTapPatch (domain
- * resolver -> dead loopback).
+ * 18.7.0 (rebuilt): the entire Facebook app-event uploader was stripped
+ * upstream — `com.facebook.appevents` no longer exists in any dex and the
+ * Hermes bundle carries no `/activities` or `mobile_sdk_gk` strings. Both
+ * targets are verified absent before the patch skips, so a future build that
+ * re-adds the classes is still caught.
+ *
+ * CleverTap's residual beacons are handled in DisableCleverTapPatch.
  */
 @Suppress("unused")
 val myDialogHardenBeaconsPatch = bytecodePatch(
@@ -31,11 +35,21 @@ val myDialogHardenBeaconsPatch = bytecodePatch(
         "The SDK class init stays alive (required by RN); only transmission dies.",
     default = true,
 ) {
+    category("Privacy")
     compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {
-        // void static -> plain early return, no nullability concerns.
-        FbAppEventQueue.method.returnEarly()
-        FbFetchedAppSettingsManager.method.returnEarly()
+        if (isRebuiltNative()) {
+            // 18.7.0: verify the uploader is really gone, then nothing to do.
+            val present = FB_EVENT_CLASSES.filter { mutableClassDefByOrNull(it) != null }
+            check(present.isEmpty()) {
+                "MyDialog 18.7.0 re-added Facebook event classes: $present — extend this patch"
+            }
+            println("[HardenBeacons] 18.7.0: Facebook app-event uploader absent upstream — nothing to neuter")
+        } else {
+            // 18.6.5.
+            FbAppEventQueue.method.returnEarly()
+            FbFetchedAppSettingsManager.method.returnEarly()
+        }
     }
 }

@@ -7,9 +7,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.webkit.WebView;
 
 /**
@@ -24,6 +26,7 @@ public final class AmoledTheme {
     private static final String KEY_FORCED_NIGHT = "forced_app_night_mode";
 
     private static volatile boolean started;
+    private static volatile Context appContext;
 
     private AmoledTheme() {
     }
@@ -38,6 +41,90 @@ public final class AmoledTheme {
     /** Repaint the native (non-web) screens in pure black. */
     public static boolean configuredNativeScreens() {
         return true;
+    }
+
+    /** Diagnostic mode (patch option, off by default). */
+    public static boolean configuredDiagnostics() {
+        return false;
+    }
+
+    static boolean nativeDarkActive() {
+        return configuredNativeScreens() && isDarkActive(appContext);
+    }
+
+    /**
+     * Injected at the start of React Native's CSSBackgroundDrawable.setColor(int): every React
+     * Native background gets its dark color the moment it is set, including on taps and
+     * selections that change it without a new layout.
+     */
+    public static int reactBackgroundColor(int color) {
+        try {
+            if (Color.alpha(color) == 0 || !nativeDarkActive()) return color;
+            return Colors.darkSurface(color);
+        } catch (Throwable t) {
+            return color;
+        }
+    }
+
+    /**
+     * Injected at the start of react-native-linear-gradient's LinearGradientView.drawGradient():
+     * full-screen gradients paint the background of some React Native screens (the menu).
+     * The colors are translated in place, like surfaces: light ones go dark, saturated ones
+     * stay. Running it again on translated colors changes nothing.
+     */
+    public static void reactGradientColors(int[] colors) {
+        try {
+            if (colors == null || !nativeDarkActive()) return;
+            for (int i = 0; i < colors.length; i++) {
+                if (Color.alpha(colors[i]) != 0) colors[i] = Colors.darkSurface(colors[i]);
+            }
+        } catch (Throwable ignored) {
+            // Leave the gradient as it is.
+        }
+    }
+
+    /**
+     * Injected at the start of ReactImageManager.setTintColor(view, Integer): React Native
+     * icons (chevrons, arrows) are often a template image tinted dark; the tint is translated
+     * like text, so dark icons become light.
+     */
+    public static Integer reactTintColor(View view, Integer tint) {
+        try {
+            if (tint == null || !nativeDarkActive()) return tint;
+            int mapped = NativeDarkener.foreground(tint);
+            return mapped == tint ? tint : Integer.valueOf(mapped);
+        } catch (Throwable t) {
+            return tint;
+        }
+    }
+
+    /**
+     * Injected at the start of CSSBackgroundDrawable.setBorderColor(int, float, float): the
+     * border color comes as its RGB part stored in a float (NaN when undefined).
+     */
+    public static float reactBorderRgb(float rgb) {
+        try {
+            if (Float.isNaN(rgb) || !nativeDarkActive()) return rgb;
+            int color = 0xFF000000 | ((int) rgb & 0xFFFFFF);
+            return (float) (Colors.darkSurface(color) & 0xFFFFFF);
+        } catch (Throwable t) {
+            return rgb;
+        }
+    }
+
+    /**
+     * Injected at the start of AppCompatDelegate.setDefaultNightMode(int). At startup Amazon
+     * forces AppCompat's light mode (unless its own dark mode experiment is on), which would
+     * cancel the app night mode: no Android darkening, React Native screens told the theme is
+     * light. While the theme is active, the requested mode is replaced.
+     */
+    public static int overrideNightMode(int requested) {
+        try {
+            if (!configuredNativeScreens()) return requested;
+            return alwaysOn() ? 2 /* MODE_NIGHT_YES */ : -1 /* MODE_NIGHT_FOLLOW_SYSTEM */;
+        } catch (Throwable t) {
+            return requested;
+        }
     }
 
     // endregion
@@ -65,9 +152,20 @@ public final class AmoledTheme {
     // region Hooks.
 
     /** Injected at the start of the app's Application.onCreate(). */
+    /** Injected right after the parent constructor of every WebView subclass of the app. */
+    public static void onWebViewCreated(WebView webView) {
+        try {
+            WebDarkener.prepareIfDark(webView);
+        } catch (Throwable t) {
+            Log.e(TAG, "onWebViewCreated", t);
+        }
+    }
+
     public static void onApplicationCreate(Application app) {
         if (started || app == null) return;
         started = true;
+        appContext = app.getApplicationContext();
+        if (configuredDiagnostics()) Diagnostics.start();
         try {
             applyAppNightMode(app);
         } catch (Throwable t) {

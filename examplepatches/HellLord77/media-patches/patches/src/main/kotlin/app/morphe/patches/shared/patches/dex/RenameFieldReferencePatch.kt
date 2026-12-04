@@ -1,15 +1,16 @@
 package app.morphe.patches.shared.patches.dex
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableAnnotation.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.extension.com.android.tools.smali.dexlib2.iface.isExtension
 import app.morphe.patches.shared.extension.kotlin.collections.replaceAll
-import app.morphe.util.getReference
-import app.morphe.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
@@ -21,7 +22,7 @@ import com.android.tools.smali.dexlib2.rewriter.Rewriters
 fun renameFieldReferencePatch(
     fieldReferenceMap: Map<String, Map<String, String>>,
     custom: ((classDef: ClassDef) -> Boolean)? = null,
-) = bytecodePatch {
+) = patch {
     val rewriter =
         DexRewriter(
             object : RewriterModule() {
@@ -50,8 +51,8 @@ fun renameFieldReferencePatch(
     }
 }
 
-fun obfuscateExtensionFieldReferencePatch(fieldReferenceMap: Map<String, Map<String, BytecodePatchContext.() -> String>>) =
-    bytecodePatch {
+fun obfuscateExtensionFieldReferencePatch(fieldReferenceMap: Map<String, Map<String, () -> String>>) =
+    patch {
         val lazyFieldReferenceMap = mutableMapOf<String, Map<String, String>>()
 
         dependsOn(renameFieldReferencePatch(lazyFieldReferenceMap, ClassDef::isExtension))
@@ -60,7 +61,7 @@ fun obfuscateExtensionFieldReferencePatch(fieldReferenceMap: Map<String, Map<Str
             fieldReferenceMap.forEach { (classDescriptor, fieldMap) ->
                 lazyFieldReferenceMap[classDescriptor] =
                     fieldMap.mapValues { (_, executeBlock) ->
-                        executeBlock(this)
+                        executeBlock()
                     }
             }
         }

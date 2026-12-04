@@ -46,8 +46,8 @@ class StructuredSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.9.6",
-            patchNames = setOf("Enable Premium", "Disable license check"),
+            version = "4.1.0",
+            patchNames = setOf("Enable Premium", "Disable license check", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -85,5 +85,33 @@ class StructuredSmokeTest {
                 it.returnType == "V" && it.implementation != null
         } ?: error("LicenseClient.checkLicense(Context) not found")
         assertReturnsEarlyVoid(checkLicense, "LicenseClient.checkLicense(Context)", diagnostics)
+
+        // Disable telemetry. 1: Firebase Analytics only (no Crashlytics, Sessions or Performance).
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = false, sessions = false, performance = false)
+
+        // 2: PostHog. Every void(ArrayList) method of the class holding "/batch" (the events and the
+        // replay snapshots) returns first; the flags / remote-config reads in that class are untouched.
+        val postHog = classes.single { classDef ->
+            classDef.methods.any { it.returnType == "V" && "/batch" in it.strings() }
+        }
+        val uploads = postHog.methods.filter {
+            it.returnType == "V" && it.implementation != null &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/ArrayList;")
+        }
+        assertEquals(2, uploads.size, "PostHog upload methods in ${postHog.type}: ${uploads.map { it.name }}")
+        assertTrue(uploads.any { "/batch" in it.strings() }, "the /batch upload is not among the neutered methods")
+        uploads.forEach { assertReturnsEarlyVoid(it, "PostHog ${it.label()}", diagnostics) }
+        val flags = postHog.methods.single { "/flags" in it.strings() || it.returnType.contains("PostHogFlagsResponse") }
+        assertTrue(
+            flags.instructions().size > 4 && flags.instructions().first().opcode != Opcode.RETURN_VOID,
+            "PostHog flags read must stay: ${flags.label()}",
+        )
+
+        // 3: Sentry. SentryAndroid.init (the 3-argument static found by its SDK log string) returns first.
+        val sentryInit = classes.flatMap { it.methods }.single { method ->
+            method.returnType == "V" && method.implementation != null && method.parameterTypes.size == 3 &&
+                method.strings().any { it.startsWith("Fatal error during SentryAndroid.init") }
+        }
+        assertReturnsEarlyVoid(sentryInit, "SentryAndroid.init ${sentryInit.label()}", diagnostics)
     }
 }

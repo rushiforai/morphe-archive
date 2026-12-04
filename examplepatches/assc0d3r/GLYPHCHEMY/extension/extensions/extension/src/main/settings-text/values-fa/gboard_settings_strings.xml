@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">همه بسته‌های واردشده را حذف کرده و صدای پیش‌فرض را برمی‌گرداند.</string>
+    <string name="gboard_patches_custom_sounds_clear_title">حذف بسته‌های صدای واردشده</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">توجه: با فعال‌سازی، صدای پیش‌فرض کلیدهای Gboard به صورت خودکار خاموش می‌شود.</string>
+    <string name="gboard_patches_custom_sounds_enable_title">استفاده از صداهای سفارشی</string>
+    <string name="gboard_patches_custom_sounds_import_done">بسته‌های صدا وارد شدند</string>
+    <string name="gboard_patches_custom_sounds_import_failed">وارد کردن بسته ناموفق بود</string>
+    <string name="gboard_patches_custom_sounds_import_summary">فایل KeysCafe-Sounds.zip یا هر فایل .zip با صداهای .ogg/.wav را انتخاب کنید.</string>
+    <string name="gboard_patches_custom_sounds_import_title">وارد کردن بسته صدا (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">هنوز وارد نشده</string>
+    <string name="gboard_patches_custom_sounds_pack_title">بسته صدای فعال</string>
+    <string name="gboard_patches_custom_sounds_summary">بسته‌های صدای .zip از Keys Cafe یا دلخواه را با ولوم جداگانه و بی‌صدا کردن خودکار صدای پیش‌فرض وارد کنید.</string>
+    <string name="gboard_patches_custom_sounds_title">صداهای سفارشی کلید</string>
+    <string name="gboard_patches_custom_sounds_volume_title">میزان صدای کلیدها</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">همه جلوه‌های بصری صفحه‌کلید و رنگ کلیدها را با یک لمس روشن یا خاموش کنید.</string>
+    <string name="gboard_patches_key_effects_enable_title">استفاده از جلوه‌های کلید</string>
+    <string name="gboard_patches_key_effects_intensity_title">شدت جلوه</string>
+    <string name="gboard_patches_key_effects_keycolor_border">حاشیه درخشان</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">گرادیان رنگی</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">قطره جوهر</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">رد پنجه</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">پرکردن یکدست</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">قلم‌مو آبرنگی</string>
+    <string name="gboard_patches_key_effects_mode_blossom">گلبرگ و درخشش</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">حباب‌ها</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">پرتو رنگی</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">موج رنگ</string>
+    <string name="gboard_patches_key_effects_mode_off">خاموش</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">هاله نرم</string>
+    <string name="gboard_patches_key_effects_mode_splash">پاشش رنگ</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">ابر آبرنگی</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">موج آبرنگی</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Shrink</string>
+    <string name="gboard_patches_key_effects_motion_slide">Slide</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">۴ رنگ دلخواه</string>
+    <string name="gboard_patches_key_effects_palette_title">پالت رنگ</string>
+    <string name="gboard_patches_key_effects_picker_hue">فام</string>
+    <string name="gboard_patches_key_effects_picker_sat">اشباع</string>
+    <string name="gboard_patches_key_effects_picker_val">روشنایی</string>
+    <string name="gboard_patches_key_effects_section_visual">جلوه‌های بصری</string>
+    <string name="gboard_patches_key_effects_summary">ابرهای آبرنگی، موج‌های رنگی و درخشش کلیدها به سبک Keys Cafe.</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">صفحه‌کلید</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">رنگ کلید</string>
+    <string name="gboard_patches_key_effects_title">جلوه‌های فشار کلید</string>
+
+    <string name="gboard_patches_whats_new_title">تازه‌های GLYPHCHEMY</string>
+    <string name="gboard_patches_whats_new_ack">باشه</string>
+    <string name="gboard_patches_whats_new_confirm">ممنون، متوجه شدم</string>
+    <string name="gboard_patches_whats_new_earlier_releases">تاریخچه نسخه‌ها</string>
+    <string name="gboard_patches_whats_new_key_effects">جلوه‌های بصری به سبک Samsung Keys Cafe: ۸ جلوه زیر شبکه کلیدها و نوار پیشنهادها + ۶ جلوه رنگ کلید، با پالت‌های مجزا، انتخابگر بصری HSV و پیش‌نمایش زنده.</string>
+    <string name="gboard_patches_whats_new_custom_sounds">صداهای سفارشی کلید به سبک Keys Cafe: وارد کردن بسته‌های .zip با صدای مجزا برای کلیدها، بک‌اسپیس و کلیدهای عملکردی، ولوم جداگانه، قطع خودکار صدای پیش‌فرض و پشتیبانی کامل از پشتیبان‌گیری.</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">استودیو انیمیشن پیشنهادها و بهبود رابط کاربری: ۶ سبک به سبک Keys Cafe با پیش‌نمایش زنده، هماهنگی دکمه سطل زباله با نوار بالا، فضای بیشتر زیر اسلایدرها و تاریخچه نسخه‌های بازشو.</string>
+</resources>

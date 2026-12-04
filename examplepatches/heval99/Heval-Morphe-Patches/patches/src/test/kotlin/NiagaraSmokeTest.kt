@@ -60,7 +60,7 @@ class NiagaraSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.16.37",
+            version = "1.16.40",
             patchNames = setOf("Disable telemetry", "Enable Premium", "Fix home screen numbers tile", "Raise widget stack limit"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -168,20 +168,23 @@ class NiagaraSmokeTest {
             "$readLabel: the read is not overwritten with Boolean.TRUE; got ${readInsns.drop(keyIndex).take(4).map { it.opcode }}"
         )
 
-        // 5. The account-state (Z,Z,Z) constructor (the class the account record's 4th parameter
-        // is a field of) starts by setting its first two flags true; the stock body follows.
-        val recordCtors = classes.flatMap { it.methods }.filter { method ->
-            val params = method.parameterTypes.map(CharSequence::toString)
-            val owner = classes.firstOrNull { it.type == method.definingClass }
-            method.name == "<init>" && params.size == 5 &&
-                params[0] == "Ljava/util/UUID;" &&
-                params[1] == "Ljava/lang/String;" && params[2] == "Ljava/lang/String;" &&
-                params[4].startsWith("Lcom/auth0/android/jwt/") &&
-                !method.definingClass.startsWith("Lcom/auth0/android/jwt/") &&
-                owner?.fields?.any { it.type == params[3] } == true
+        // 5. The account-state (Z,Z,Z) constructor (the flags class of the account record)
+        // starts by setting its first two flags true; the stock body follows.
+        // Found like the patch: the static JWT parse method (claims "pro", "flg", "eml", "sid"),
+        // whose invoke-direct <init>(Z,Z,Z)V names the flags class.
+        val parsers = classes.flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 2 &&
+                method.parameterTypes[0] == "Ljava/lang/String;" && method.implementation != null &&
+                listOf("pro", "flg", "eml", "sid").all { it in method.strings() }
         }
-        assertEquals(1, recordCtors.size, "account record constructors: ${recordCtors.map { it.definingClass }}")
-        val flagsType = recordCtors.single().parameterTypes[3].toString()
+        assertEquals(1, parsers.size, "JWT parse methods: ${parsers.map { "${it.definingClass}->${it.name}" }}")
+        val flagsTypes = parsers.single().instructions().mapNotNull {
+            (it as? ReferenceInstruction)?.reference as? MethodReference
+        }.filter {
+            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z", "Z")
+        }.map { it.definingClass }.distinct()
+        assertEquals(1, flagsTypes.size, "flags classes built by the JWT parse: $flagsTypes")
+        val flagsType = flagsTypes.single()
         val flags = byType.getValue(flagsType)
         val flagFields = flags.fields.toList()
         assertEquals(3, flagFields.size, "$flagsType fields: ${flagFields.map { it.name }}")

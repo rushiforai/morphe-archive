@@ -120,6 +120,24 @@ public final class SettingsRows {
         return row;
     }
 
+    /** Updates the description line of an existing row after its value changes. */
+    public void setDescription(LinearLayout row, String description) {
+        if (row == null) {
+            return;
+        }
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (!(child instanceof LinearLayout)) {
+                continue;
+            }
+            LinearLayout labels = (LinearLayout) child;
+            if (labels.getChildCount() > 1 && labels.getChildAt(1) instanceof TextView) {
+                ((TextView) labels.getChildAt(1)).setText(description);
+                return;
+            }
+        }
+    }
+
     private LinearLayout baseRow(LinearLayout card, int iconRes) {
         if (card.getChildCount() > 0) {
             addDivider(card);

@@ -27,12 +27,12 @@ configure<ApplicationExtension> {
 tasks.withType<JavaCompile>().configureEach {
     doLast {
         // Keep only standalone add-on extension classes in extensions/m3navigation.mpe
-        destinationDirectory.get().asFile.walkTopDown()
+        val destDir = destinationDirectory.get().asFile
+        destDir.walkTopDown()
             .filter { it.isFile && it.extension == "class" }
             .filter {
-                !it.name.startsWith("M3NavigationFilter") &&
-                    !it.name.startsWith("M3NavigationPreference") &&
-                    !it.name.startsWith("TransparentStatusBarFilter")
+                !it.relativeTo(destDir).invariantSeparatorsPath
+                    .startsWith("app/morphe/extension/music/patches/miniplayer/")
             }
             .forEach { it.delete() }
     }

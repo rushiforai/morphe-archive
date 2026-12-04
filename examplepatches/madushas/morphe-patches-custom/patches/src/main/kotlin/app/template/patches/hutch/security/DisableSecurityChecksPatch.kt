@@ -1,19 +1,21 @@
 package app.template.patches.hutch.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.hutch.DeviceInfoIsEmulatorSync
 import app.template.patches.hutch.JailMonkeyAdbEnabled
 import app.template.patches.hutch.JailMonkeyCanMockLocation
 import app.template.patches.hutch.JailMonkeyHookDetected
-import app.template.patches.hutch.JailMonkeyIsDevelopmentSettingsMode
 import app.template.patches.hutch.JailMonkeyIsDebuggedMode
+import app.template.patches.hutch.JailMonkeyIsDevelopmentSettingsMode
 import app.template.patches.hutch.JailMonkeyIsJailBroken
 import app.template.patches.hutch.JailMonkeyOnExternalStorage
 import app.template.patches.hutch.JailMonkeyRootedDetectionMethods
 import app.template.patches.shared.Constants.HUTCH_COMPATIBILITY
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.returnEarly
+
+
 
 /**
  * Hutch refuses to run on a device it considers unsafe. The gate is entirely
@@ -40,7 +42,7 @@ import app.template.patches.shared.returnEarly
  * here — the whole decision lives in these probes.
  */
 @Suppress("unused")
-val hutchDisableSecurityChecksPatch = bytecodePatch(
+val hutchDisableSecurityChecksPatch = patch(
     name = "Disable security checks",
     description = "Stops Hutch from refusing to run on rooted, adb-enabled, " +
         "developer-options or emulator devices. The device-integrity probes " +
@@ -48,6 +50,7 @@ val hutchDisableSecurityChecksPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(HUTCH_COMPATIBILITY)
+    category("Security")
 
     execute {
         // Synchronous probes folded into JailMonkey's constant map.

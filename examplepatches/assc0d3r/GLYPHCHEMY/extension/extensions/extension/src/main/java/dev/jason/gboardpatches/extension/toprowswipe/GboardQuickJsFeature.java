@@ -365,21 +365,20 @@ public final class GboardQuickJsFeature {
         }
     }
 
-    public static void commitScriptOutput(
+    public static boolean commitScriptOutput(
             InputConnection inputConnection,
             String output,
             AutoInputCapture inputCapture,
             boolean hostMutatedEditor) {
         if (inputConnection == null || output == null) {
-            return;
+            return false;
         }
         if (inputCapture == null
                 || hostMutatedEditor
                 || inputCapture.mode == AutoInputMode.EMPTY
                 || inputCapture.mode == AutoInputMode.SELECTION
                 || inputCapture.text.isEmpty()) {
-            inputConnection.commitText(output, 1);
-            return;
+            return inputConnection.commitText(output, 1);
         }
         inputConnection.beginBatchEdit();
         try {
@@ -396,11 +395,9 @@ public final class GboardQuickJsFeature {
                         && current.partialStartOffset < 0
                         && current.text.toString().equals(inputCapture.text)
                         && inputConnection.setSelection(0, current.text.length())) {
-                    inputConnection.commitText(output, 1);
-                    return;
+                    return inputConnection.commitText(output, 1);
                 }
-                inputConnection.commitText(output, 1);
-                return;
+                return inputConnection.commitText(output, 1);
             }
             if (inputCapture.mode == AutoInputMode.SURROUNDING) {
                 CharSequence curBefore = inputCapture.beforeLength > 0
@@ -412,13 +409,11 @@ public final class GboardQuickJsFeature {
                 if (curCombined.equals(inputCapture.text)) {
                     inputConnection.deleteSurroundingText(
                             inputCapture.beforeLength, inputCapture.afterLength);
-                    inputConnection.commitText(output, 1);
-                    return;
+                    return inputConnection.commitText(output, 1);
                 }
-                inputConnection.commitText(output, 1);
-                return;
+                return inputConnection.commitText(output, 1);
             }
-            inputConnection.commitText(output, 1);
+            return inputConnection.commitText(output, 1);
         } finally {
             try {
                 inputConnection.endBatchEdit();
@@ -831,9 +826,11 @@ public final class GboardQuickJsFeature {
                     }
                     return Boolean.valueOf(ok);
                 }
-                commitScriptOutput(ic, safe, captured, false);
-                editorMutated.set(true);
-                return Boolean.TRUE;
+                boolean committed = commitScriptOutput(ic, safe, captured, false);
+                if (committed) {
+                    editorMutated.set(true);
+                }
+                return Boolean.valueOf(committed);
             }).booleanValue();
         }
 
@@ -1128,11 +1125,17 @@ public final class GboardQuickJsFeature {
                     try {
                         boolean mutated = hostEnvironment != null
                                 && hostEnvironment.wasEditorMutated();
-                        commitScriptOutput(
+                        boolean committed = commitScriptOutput(
                                 inputConnection,
                                 safeResult.committedText,
                                 inputCapture,
                                 mutated);
+                        if (!committed) {
+                            commitFailed = true;
+                            logWarningSafely(
+                                    "InputConnection rejected QuickJS top-row slot result commit",
+                                    null);
+                        }
                     } catch (Throwable throwable) {
                         commitFailed = true;
                         logWarningSafely(

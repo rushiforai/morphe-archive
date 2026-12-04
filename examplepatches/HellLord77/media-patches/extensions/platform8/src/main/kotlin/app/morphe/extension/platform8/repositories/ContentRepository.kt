@@ -19,34 +19,34 @@ internal class ContentRepository(
     }
 
     internal val cloudFront: JSONObject by lazy {
-        runCatching { assetData["cloud_front"] as JSONObject }
+        runCatching { assetData.getJSONObject("cloud_front") }
             .getOrNull()
             ?.let {
                 if (it.length() != 0) return@lazy it
             }
 
-        getVod(CODE)["cloud_front"] as JSONObject
+        getVod(CODE).getJSONObject("cloud_front")
     }
 
     internal val seasonData: JSONObject? by lazy {
         runCatching {
-            val recentlyWatched = assetData["recently_watched"] as JSONObject
+            val recentlyWatched = assetData.getJSONObject("recently_watched")
             val seasonsOrder =
                 getSeasonsOrder(
-                    recentlyWatched["season_id"] as String,
-                    (recentlyWatched["no"] as String).toInt() + 1,
+                    recentlyWatched.getString("season_id"),
+                    (recentlyWatched.getString("no")).toInt() + 1,
                 )
-            seasonsOrder[0] as JSONObject
+            seasonsOrder.getJSONObject(0)
         }.getOrNull()
     }
 
     private val showDetails: JSONObject? by lazy {
         runCatching {
-            val recentlyWatched = assetData["recently_watched"] as JSONObject
+            val recentlyWatched = assetData.getJSONObject("recently_watched")
             return@runCatching JSONObject()
-                .put("episode_title", recentlyWatched["name"])
+                .put("episode_title", recentlyWatched.getString("name"))
                 .put("season_number", seasonData?.get("season_number"))
-                .put("episode_number", recentlyWatched["no"])
+                .put("episode_number", recentlyWatched.getString("no"))
         }.getOrNull()
     }
 
@@ -54,7 +54,7 @@ internal class ContentRepository(
         seasonData
             ?.run {
                 runCatching {
-                    (getJSONArray("assets")[0] as JSONObject)
+                    (getJSONArray("assets").getJSONObject(0))
                 }
             }?.getOrNull()
     }
@@ -107,7 +107,7 @@ internal class ContentRepository(
     }
 
     internal fun getResponse(): NetworkResponse {
-        cloudFront.put("cloud_url", (assetData["watchable_content"] as JSONArray)[0])
+        cloudFront.put("cloud_url", (assetData.getJSONArray("watchable_content")).getString(0))
         showDetails?.also { assetData.put("show_details", it) }
 
         return NetworkResponse(

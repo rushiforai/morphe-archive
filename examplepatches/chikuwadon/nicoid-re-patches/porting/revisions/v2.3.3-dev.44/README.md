@@ -1,0 +1,3 @@
+# v2.3.3-dev.44 quality correction
+
+Exact dev.43 MPP baseline 42ccfefb6fc3ce6bb4a72bbadd6ac61883830958b909306f205f618bdfb17708, artifact 15808198230. Device report: quality changes reload; normal Auto option missing; mobile Auto should follow inherited setting. Keep all available HLS variants (previous reviewed cap), configure fixed video selection before prepare, narrow video definition only, apply in-place override when available, retain reload fallback when needed. Preserve all existing preference values, dynamic labels and defaults. No resource/delta changes, no new runtime class. Device validation pending. Do not publish raw diagnostic logs.

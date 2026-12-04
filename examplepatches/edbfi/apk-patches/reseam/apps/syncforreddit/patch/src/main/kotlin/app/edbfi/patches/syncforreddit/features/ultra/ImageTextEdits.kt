@@ -58,35 +58,6 @@ private val playServices = klass(PLAY_SERVICES)
 private data class CallbackView(val target: ClassTarget, val initialized: PointTarget, val field: FieldRef)
 
 internal fun PatchRuntime.resolveImageTextEdits(): () -> Unit {
-    val rowId = checkNotNull(resources.id("id", "image_options_extract_text")) { "Missing Extract text row ID" }
-    val initializeViewer = viewer.methods("Initialize the image viewer") {
-        params(VIEW, "android.os.Bundle")
-        returns(Type.Void)
-        literals(rowId.toLong())
-    }.single()
-    val findRow = initializeViewer.points("Find the Extract text row") {
-        invokeVirtual {
-            owner(VIEW)
-            name("findViewById")
-            params(Type.Int)
-            returns(VIEW)
-        }
-        argument(1) { literal(rowId.toLong()) }
-        then { opcode(Opcode.MOVE_RESULT_OBJECT) }
-    }.single()
-    val endViewerSetup = initializeViewer.points("Finish setting up the Extract text row") {
-        invokeVirtual {
-            owner(VIEW)
-            name("setVisibility")
-            params(Type.Int)
-            returns(Type.Void)
-        }
-        then { opcode(Opcode.RETURN_VOID) }
-    }.single()
-    val setRowVisibility = endViewerSetup.previous { invokeVirtual { name("setVisibility") } }
-    val extractTextRow = setRowVisibility.captureArgumentAs("extractTextRow", 0)
-    check(extractTextRow.writer(0).index == findRow.index) { "Unexpected Extract text row visibility call" }
-
     val click = viewer.method("onExtractClicked") {
         params()
         returns(Type.Void)
@@ -265,12 +236,6 @@ internal fun PatchRuntime.resolveImageTextEdits(): () -> Unit {
         }
         loadBitmap.replace {
             ImageTextWork.schedule(thisObject.call(getView), thisObject, int(workTagId))
-            returnVoid()
-        }
-
-        // The last call sets this row only. Keep Sync's click binding and result sheet.
-        extractTextRow.before {
-            capture("extractTextRow").callVirtual(VIEW, "setVisibility", "(I)V", int(0))
             returnVoid()
         }
 

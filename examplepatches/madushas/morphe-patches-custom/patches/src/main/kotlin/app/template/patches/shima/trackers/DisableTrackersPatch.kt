@@ -1,8 +1,11 @@
 package app.template.patches.shima.trackers
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.SHIMA_COMPATIBILITY
 import org.w3c.dom.Element
+
+
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -42,7 +45,7 @@ private val OPT_OUTS = mapOf(
  * permission so Play cannot attach an attribution referrer.
  */
 @Suppress("unused")
-val shimaDisableTrackersPatch = resourcePatch(
+val shimaDisableTrackersPatch = patch(
     name = "Disable trackers",
     description = "Adds the official analytics/Crashlytics collection opt-out flags, " +
         "disables any Google measurement component and removes the install-referrer " +
@@ -50,6 +53,7 @@ val shimaDisableTrackersPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(SHIMA_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         document(MANIFEST).use { doc ->

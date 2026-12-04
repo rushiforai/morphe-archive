@@ -2,5 +2,4 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-links"))
-    compileOnly(project(":shared:reddit-oauth"))
 }

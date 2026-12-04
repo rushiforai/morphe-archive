@@ -13,9 +13,14 @@ import app.template.patches.shared.misc.telemetry.forceAnalyticsDeactivated
 private const val APPSFLYER_LIB = "Lcom/appsflyer/AppsFlyerLib;"
 private val APPSFLYER_METHODS = setOf("start", "logEvent", "logSession", "logAdRevenue")
 
-// FirebaseCrashlytics is R8-renamed in this build (the public class no longer exists),
-// so it is located at patch time by the SharedPreferences key its settings class uses.
+// The settings class is R8-renamed, so its getter is located by the SharedPreferences key it uses.
 private const val CRASHLYTICS_COLLECTION_KEY = "firebase_crashlytics_collection_enabled"
+
+// The public Crashlytics API is a kept class again since 26.11.23 (R8-renamed in 26.09.07 to 26.11.16).
+private const val FIREBASE_CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
+private val CRASHLYTICS_API_METHODS = setOf("recordException", "log", "setCustomKey")
+private const val FIREBASE_CRASHLYTICS_NDK = "Lcom/google/firebase/crashlytics/ndk/FirebaseCrashlyticsNdk;"
+private val CRASHLYTICS_NDK_METHODS = setOf("prepareNativeSession", "installSignalHandler")
 
 // Firebase Analytics: in this build FirebaseAnalytics no longer declares logEvent, so every event
 // funnels through the underlying Google Measurement SDK entry point (a stable library class).
@@ -58,37 +63,47 @@ val disableTelemetryPatch = bytecodePatch(
         if (measurementEvents.isEmpty()) throw PatchException("No concrete AppMeasurementSdk.logEvent found")
         measurementEvents.forEach { it.returnEarly() }
 
-        // 3. Crashlytics: two classes reference the collection-enabled pref key - the
-        // settings holder (boolean getter that decides whether anything is collected)
-        // and the FirebaseCrashlytics instance itself (log/recordException methods).
-        // Disable collection and neuter the non-fatal reporting entry points.
+        // 3. Crashlytics (re-anchored 2026-12-01 on 26.11.23, where the public FirebaseCrashlytics class is kept
+        // unobfuscated again). (a) The classes holding the collection-enabled pref key include the settings
+        // getter (the no-arg boolean that decides whether anything is collected): it answers false. (b) The kept
+        // FirebaseCrashlytics API: recordException (both overloads), log and setCustomKey (every overload) return
+        // at once. All are concrete void methods, abstract declarations are skipped (rule 2).
         val crashlyticsClasses = classDefByStrings(CRASHLYTICS_COLLECTION_KEY)
         if (crashlyticsClasses.isEmpty()) throw PatchException("No class references $CRASHLYTICS_COLLECTION_KEY")
         var crashlyticsGetters = 0
-        var crashlyticsReports = 0
         for (classDef in crashlyticsClasses) {
-            val crashlytics = mutableClassDefBy(classDef)
-            crashlytics.methods
+            mutableClassDefBy(classDef).methods
                 .filter { it.implementation != null }
                 .filter { it.returnType == "Z" && it.parameterTypes.isEmpty() }
                 .forEach {
                     crashlyticsGetters++
                     it.returnEarly(false)
                 }
-            crashlytics.methods
-                .filter { it.implementation != null }
-                .filter {
-                    it.returnType == "V" &&
-                        it.parameterTypes.size == 1 &&
-                        it.parameterTypes.first().toString() == "Ljava/lang/Throwable;"
-                }
-                .forEach {
-                    crashlyticsReports++
-                    it.returnEarly()
-                }
         }
-        if (crashlyticsGetters == 0) throw PatchException("Crashlytics collection-enabled getter not found")
-        if (crashlyticsReports == 0) throw PatchException("Crashlytics recordException(Throwable) not found")
+        // Exactly one: the settings class is R8-merged, a second no-arg boolean would be forced false too.
+        if (crashlyticsGetters != 1) throw PatchException("Expected one Crashlytics collection-enabled getter, found $crashlyticsGetters")
+        val crashlyticsApiPatched = mutableMapOf<String, Int>()
+        mutableClassDefBy(FIREBASE_CRASHLYTICS).methods
+            .filter { it.name in CRASHLYTICS_API_METHODS && it.returnType == "V" && it.implementation != null }
+            .forEach {
+                crashlyticsApiPatched.merge(it.name, 1, Int::plus)
+                it.returnEarly()
+            }
+        CRASHLYTICS_API_METHODS.forEach { name ->
+            if ((crashlyticsApiPatched[name] ?: 0) == 0) throw PatchException("No concrete FirebaseCrashlytics.$name() found")
+        }
+
+        // 3b. Crashlytics NDK (new in 26.11.23): prepareNativeSession is what builds the native session and
+        // installs the signal handler / Crashpad (installSignalHandler only does so once a session exists, else
+        // it merely sets a flag). Both return at once, so no native handler is installed. The Java side stays
+        // consistent: the session id field stays null, hasCrashDataForCurrentSession then answers false, and
+        // the core finds no native session files. Static reasoning only, not run on a device.
+        val crashlyticsNdk = mutableClassDefBy(FIREBASE_CRASHLYTICS_NDK).methods
+            .filter { it.name in CRASHLYTICS_NDK_METHODS && it.returnType == "V" && it.implementation != null }
+        if (crashlyticsNdk.map { it.name }.toSet() != CRASHLYTICS_NDK_METHODS) {
+            throw PatchException("FirebaseCrashlyticsNdk is missing a concrete ${CRASHLYTICS_NDK_METHODS}")
+        }
+        crashlyticsNdk.forEach { it.returnEarly() }
 
         // 4. Sofascore NATS analytics: the app's own first-party event sender (every analytics
         // event, enriched with user_id, analytics_user_id, the account id, the advertising id,

@@ -1,10 +1,12 @@
 package app.template.patches.runna.shared
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import com.android.tools.smali.dexlib2.AccessFlags
+
+
 
 /**
  * Matches expo-updates' enabled check, R8-renamed to
@@ -50,7 +52,7 @@ internal object ExpoUpdatesEnabledFingerprint : Fingerprint(
  * available to that patch type.
  */
 @Suppress("unused")
-internal val disableExpoUpdatesPatch = bytecodePatch(
+internal val disableExpoUpdatesPatch = patch(
     name = "Disable Expo OTA updates",
     description = "Stops the app from downloading a production JavaScript bundle over the " +
         "embedded one on every launch. Required by bundle patches so a later Expo update " +

@@ -126,7 +126,7 @@ jobs:
           set -euo pipefail
           rvp="revanced/patches/build/libs/patches-$VERSION.rvp"
           # ReVanced Manager rejects a bundle without dex code.
-          unzip -l "$rvp" | grep -q ' classes.dex$' || { echo "::error::$rvp holds no classes.dex"; exit 1; }
+          unzip -l "$rvp" classes.dex >/dev/null || { echo "::error::$rvp is not a readable zip holding classes.dex"; exit 1; }
           mkdir candidate && cp "$rvp" candidate/
           { echo "artifact=rvp-$GITHUB_RUN_ATTEMPT"; echo "sha256=$(sha256sum "$rvp" | cut -d' ' -f1)"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -166,7 +166,7 @@ jobs:
         run: |
           set -euo pipefail
           mpp="morphe/patches/build/libs/patches-$VERSION.mpp"
-          unzip -l "$mpp" | grep -q ' classes.dex$' || { echo "::error::$mpp holds no classes.dex"; exit 1; }
+          unzip -l "$mpp" classes.dex >/dev/null || { echo "::error::$mpp is not a readable zip holding classes.dex"; exit 1; }
           # Unsigned: the zip ends with its end of central directory record and an empty comment.
           [[ "$(tail -c 22 "$mpp" | od -An -tx1 | tr -d ' \n')" =~ ^504b0506[0-9a-f]{32}0000$ ]] ||
             { echo "::error::$mpp is already signed or not a zip"; exit 1; }

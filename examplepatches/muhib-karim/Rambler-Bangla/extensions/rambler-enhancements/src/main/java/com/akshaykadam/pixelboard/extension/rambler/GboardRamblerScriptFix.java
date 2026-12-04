@@ -43,7 +43,12 @@ public final class GboardRamblerScriptFix {
             "kole", "কোলে", "mole", "মলে", "pole", "পলে", "khelo", "খেলো",
             "pane", "পানে", "tane", "টানে", "gane", "গানে", "dane", "দানে",
             "bache", "বাঁচে", "nache", "নাচে", "pase", "পাশে", "base", "বাসে",
-            "mase", "মাসে", "ese", "এসে", "die", "দিয়ে", "nie", "নিয়ে"
+            "mase", "মাসে", "ese", "এসে", "die", "দিয়ে", "nie", "নিয়ে",
+            "mas", "মাস", "mash", "মাস", "ken", "কেন", "asi", "আসি",
+            "ber", "বের", "dar", "দার", "dei", "দেই", "doi", "দই",
+            "hai", "হায়", "kara", "কারা", "mana", "মানা", "mere", "মেরে",
+            "pete", "পেতে", "sara", "সারা", "ses", "শেষ", "soho", "সহ",
+            "uni", "উনি", "val", "ভালো", "fire", "ফিরে", "sale", "সালে"
         };
         for (int i = 0; i + 1 < kv.length; i += 2) {
             m.put(kv[i], kv[i + 1]);

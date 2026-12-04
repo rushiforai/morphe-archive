@@ -1,7 +1,9 @@
 package app.template.patches.pdb.ads
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
+
 
 /**
  * Ad-SDK initialisation providers that Pdb declares. They exist purely to
@@ -29,13 +31,14 @@ private val AD_INIT_PROVIDERS = listOf(
  * premium-gated ad placements itself.
  */
 @Suppress("unused")
-val pdbRemoveAdsPatch = resourcePatch(
+val pdbRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Disables Pdb's ad SDKs (GMS, AppLovin, Vungle, Yandex, Pangle) " +
         "and turns off in-app ad initialisation.",
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

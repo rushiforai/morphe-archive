@@ -23,20 +23,10 @@ reseam_id = "app.edbfi.patches.rifisfun.ads.disableads.disableAds"
 id = "goldenplatinum"
 area = "features"
 name = "Enable golden platinum"
-description = "Enables the golden platinum features that work without rif's servers, and makes the ads setting switch only ads."
+description = "Enables the golden platinum features that work without rif's servers, hides those that need them, and makes the ads setting switch only ads."
 default = true
 ecosystems = ["morphe", "reseam"]
 reseam_id = "app.edbfi.patches.rifisfun.features.goldenplatinum.goldenPlatinum"
-
-[[patch.difference]]
-ecosystem = "reseam"
-field = "name"
-value = "Hide retired service controls"
-
-[[patch.difference]]
-ecosystem = "reseam"
-field = "description"
-value = "Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog."
 
 [[patch]]
 id = "sharelinks"
@@ -175,33 +165,17 @@ RedReader user shares:
 1. Set all three to another "installed app" client: its client ID, the redirect URI registered for that ID, and the
    User-Agent that app sends.
 2. If you are logged in, remove the account and add it again: its token belongs to the old client.
-"""
-morphe = """
+
 After a client change, the app gets a new logged-out token by itself.
 """
-reseam = """
-After a client change, the app keeps its old logged-out token until it expires.
-"""
 
 [[note]]
-ecosystems = ["reseam"]
+ecosystems = ["morphe", "reseam"]
 title = "Ad display"
 text = """
-With **Hide retired service controls** applied, use **Settings → General settings → Show ads** to
-control feed, banner and native album ads. Cards, native albums and folder themes keep their settings
-when you turn ads off. Restart rif to refresh open screens. **Disable ads** takes precedence over
-**Show ads** and also disables ad consent and SDK startup.
-"""
-
-[[note]]
-ecosystems = ["reseam"]
-title = "Local themes"
-text = """
-With **Hide retired service controls** applied, open **Theme**, turn on
-**Enable developer mode** and tap **Select theme directory**. Open the folder containing the theme’s
-`manifest.json`, then tap **Use this folder → Allow**. After editing the files, choose **Reload files**,
-then close and reopen rif. An active folder theme uses rif’s list layout. Turn off developer mode
-to see the saved Cards layout with a built-in theme.
+With **Enable golden platinum** applied, **Settings → General settings → Show ads** switches only the ads in feeds,
+banners and image albums. Cards, native albums, the tablet layout, moderator tools and themes stay on either way.
+**Disable ads** takes precedence over **Show ads** and also disables ad consent and SDK startup.
 """
 
 [[known_issue]]
@@ -211,18 +185,12 @@ cause = """The app uploads through a RapidAPI proxy of Imgur's API that no longe
 subscribed to this API")."""
 
 [[known_issue]]
-ecosystems = ["morphe"]
-symptom = "Synccit, new post notifications and downloadable themes are gone."
-cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
-redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list. Themes from a folder still \
-work (**Theme**, **Enable developer mode**)."""
-
-[[known_issue]]
-ecosystems = ["reseam"]
-symptom = "Previously enabled Synccit and notification settings can still appear."
-cause = "The patch preserves rif’s opt-out controls and their availability rules."
-
-[[known_issue]]
-ecosystems = ["reseam"]
+ecosystems = ["morphe", "reseam"]
 symptom = "Some YouTube videos cannot play in rif."
 cause = "The video must be available and allow embedding."
+
+[[known_issue]]
+ecosystems = ["morphe", "reseam"]
+symptom = "Synccit, new post notifications and downloadable themes are gone."
+cause = """They need servers that no longer answer: synccit.com, and rif's rifnotifier.talklittle.com and \
+redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list."""

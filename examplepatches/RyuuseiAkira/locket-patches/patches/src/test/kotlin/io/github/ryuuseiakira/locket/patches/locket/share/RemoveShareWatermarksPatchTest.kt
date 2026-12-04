@@ -6,14 +6,13 @@ package io.github.ryuuseiakira.locket.patches.locket.share
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RemoveShareWatermarksPatchTest {
     @Test
-    fun `patch metadata and opt-in default are configured properly`() {
+    fun `patch metadata and default enabled state are configured properly`() {
         assertEquals("Remove share watermarks", removeShareWatermarksPatch.name)
-        assertFalse(removeShareWatermarksPatch.default)
+        assertTrue(removeShareWatermarksPatch.default)
         assertEquals(1, removeShareWatermarksPatch.compatibility?.size)
         assertEquals("com.locket.Locket", removeShareWatermarksPatch.compatibility?.single()?.packageName)
         assertTrue(spoofSignaturePatch in removeShareWatermarksPatch.dependencies)

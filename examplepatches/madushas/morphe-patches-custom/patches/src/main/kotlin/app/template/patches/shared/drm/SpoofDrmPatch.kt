@@ -3,7 +3,7 @@ package app.template.patches.shared.drm
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -12,6 +12,8 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+
 
 // Widevine DRM UUID constant used in most apps
 private const val WIDEVINE_UUID_STRING = "edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"
@@ -88,7 +90,7 @@ private val WidevineSupportFingerprint = Fingerprint(
  * the real security level. Works best for apps that check DRM level locally.
  */
 @Suppress("unused")
-val spoofDrmPatch = bytecodePatch(
+val spoofDrmPatch = patch(
     name = "Spoof Widevine / DRM level",
     description = """
         Reports Widevine L1 (hardware DRM) to apps that check DRM level locally.
@@ -125,6 +127,8 @@ val spoofDrmPatch = bytecodePatch(
         description = "HDCP_V2_2 is required for 4K content on most streaming apps.",
         required = false,
     )
+
+    category("Security")
 
     execute {
         val level = targetSecurityLevel ?: "L1"

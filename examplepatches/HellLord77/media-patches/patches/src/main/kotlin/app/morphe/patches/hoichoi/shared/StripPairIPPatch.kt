@@ -1,18 +1,18 @@
 package app.morphe.patches.hoichoi.shared
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.pairip.strip.stripPairIPPatch
 import app.morphe.patches.hoichoi.shared.Constants.COMPATIBILITY_HOICHOI
-import app.morphe.patches.hoichoi.shared.Constants.COMPATIBILITY_HOICHOITV
+import app.morphe.patches.hoichoi.shared.Constants.COMPATIBILITY_HOICHOI_TV
 
 @Suppress("unused")
 val stripPairIPPatch =
-    rawResourcePatch(
+    patch(
         name = "Strip PairIP",
         description = "Strips PairIP checks.",
         default = true,
     ) {
-        compatibleWith(COMPATIBILITY_HOICHOI, COMPATIBILITY_HOICHOITV)
+        compatibleWith(COMPATIBILITY_HOICHOI, COMPATIBILITY_HOICHOI_TV)
 
         dependsOn(stripPairIPPatch)
     }

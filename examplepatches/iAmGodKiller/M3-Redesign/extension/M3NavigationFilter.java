@@ -1,7 +1,6 @@
 package app.morphe.extension.music.patches.miniplayer;
 
 import android.animation.ValueAnimator;
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -10,25 +9,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
-import android.graphics.LinearGradient;
-import android.graphics.Matrix;
-import android.graphics.Outline;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
-import android.graphics.Typeface;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -43,39 +31,25 @@ import android.os.SystemClock;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
-import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Pair;
 import android.util.TypedValue;
-import android.view.ActionMode;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.MotionEvent;
-import android.view.SearchEvent;
-import android.view.SurfaceView;
-import android.view.TextureView;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
-import android.view.WindowManager;
-import android.view.accessibility.AccessibilityEvent;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -158,9 +132,9 @@ public final class M3NavigationFilter {
             new IntegerSetting("morphe_music_m3_navigation_mini_art_radius_dp", 8);
 
     // Fallback track when no previously played song is stored
-    private static final String DEFAULT_FALLBACK_TITLE = "Ek Pal Ka Jeena";
-    private static final String DEFAULT_FALLBACK_ARTIST = "Lucky Ali";
-    private static final int DEFAULT_TONAL_CONTAINER = 0xFF2B2635;
+    static final String DEFAULT_FALLBACK_TITLE = "Ek Pal Ka Jeena";
+    static final String DEFAULT_FALLBACK_ARTIST = "Lucky Ali";
+    static final int DEFAULT_TONAL_CONTAINER = 0xFF2B2635;
 
     private static final String PREFS_LAST_TRACK = "morphe_m3_last_track";
     private static final String KEY_LAST_TITLE = "last_title";
@@ -231,18 +205,18 @@ public final class M3NavigationFilter {
     private static final int FLOATING_ROOM = Dim.dp10;
     private static final int MAX_SYSTEM_ROOM_OVERLAP = Dim.dp4;
     private static final float CONNECTED_GAP_DP = 3.5f;
-    private static final float INNER_CORNER_DP = 8f;
+    static final float INNER_CORNER_DP = 8f;
     private static final float SEARCH_FLOATING_GAP_DP = 14f;
-    private static final int WAVY_CIRCLE_LOBES = 12;
-    private static final int WAVY_CIRCLE_STEPS = 216;
+    static final int WAVY_CIRCLE_LOBES = 12;
+    static final int WAVY_CIRCLE_STEPS = 216;
     private static final int MAX_LIST_DEPTH = 12;
     private static final Rect EMPTY_CLIP = new Rect(0, 0, 0, 0);
     private static final ColorMatrix FROSTED_BLUR_MATRIX = createFrostedBlurMatrix();
     private static final Pattern TIME_TEXT_PATTERN = Pattern.compile("^\\d+:\\d{2}(?::\\d{2})?$");
 
-    private static final float SCROLL_TRIGGER_DP = 18f;
+    static final float SCROLL_TRIGGER_DP = 18f;
     private static final long SCROLL_ANIM_DURATION_MS = 260L;
-    private static final long SCROLL_COOLDOWN_MS = 180L;
+    static final long SCROLL_COOLDOWN_MS = 180L;
 
     private static WeakReference<View> currentBrowseContentRef = new WeakReference<>(null);
     private static final Map<View, int[]> bottomRoom = new WeakHashMap<>();
@@ -253,9 +227,8 @@ public final class M3NavigationFilter {
     private static WeakReference<TextView> stockTitleRef = new WeakReference<>(null);
     private static WeakReference<TextView> stockSubtitleRef = new WeakReference<>(null);
     private static WeakReference<ImageView> stockPlayPauseRef = new WeakReference<>(null);
-    private static WeakReference<MiniWaveSeekBarView> waveSeekBarRef = new WeakReference<>(null);
-    private static WeakReference<MiniBlurBackdropView> miniBlurViewRef = new WeakReference<>(null);
-    private static WeakReference<NowPlayingAmbientView> ambientViewRef = new WeakReference<>(null);
+    private static WeakReference<M3NavigationViews.MiniWaveSeekBarView> waveSeekBarRef = new WeakReference<>(null);
+    private static WeakReference<M3NavigationViews.MiniBlurBackdropView> miniBlurViewRef = new WeakReference<>(null);
     private static final Set<View> hiddenNativeFabs = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<View> hiddenNativeBars = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Map<Drawable, Integer> mutedMiniDrawables = new WeakHashMap<>();
@@ -266,10 +239,10 @@ public final class M3NavigationFilter {
     private static final Rect tmpMiniClipRect = new Rect();
 
     private static WeakReference<ViewGroup> pivotBarRef = new WeakReference<>(null);
-    private static WeakReference<View> homeTabRef = new WeakReference<>(null);
-    private static WeakReference<View> searchTabRef = new WeakReference<>(null);
-    private static WeakReference<View> libraryTabRef = new WeakReference<>(null);
-    private static WeakReference<View> activeLibraryActionFabRef = new WeakReference<>(null);
+    static WeakReference<View> homeTabRef = new WeakReference<>(null);
+    static WeakReference<View> searchTabRef = new WeakReference<>(null);
+    static WeakReference<View> libraryTabRef = new WeakReference<>(null);
+    static WeakReference<View> activeLibraryActionFabRef = new WeakReference<>(null);
 
     private static WeakReference<Drawable> homeIconDrawableRef = new WeakReference<>(null);
     private static WeakReference<Drawable> searchIconDrawableRef = new WeakReference<>(null);
@@ -278,8 +251,10 @@ public final class M3NavigationFilter {
     // WatchWhileLayout "bv" field + idempotent album art alignment, scaling & corner-clip state
     @Nullable private static Field wwlBvField = null;
     private static boolean wwlBvInspected = false;
-    private static final PlayerPageOutlineProvider playerOutlineProvider = new PlayerPageOutlineProvider();
-    private static final PlayerPageOutlineProvider artOutlineProvider = new PlayerPageOutlineProvider();
+    private static final M3NavigationViews.PlayerPageOutlineProvider playerOutlineProvider =
+            new M3NavigationViews.PlayerPageOutlineProvider();
+    private static final M3NavigationViews.PlayerPageOutlineProvider artOutlineProvider =
+            new M3NavigationViews.PlayerPageOutlineProvider();
     private static boolean nativeMiniStyled = false;
     private static int origMiniHeight = -1;
     private static float restingCollapsedTop = -1f;
@@ -296,33 +271,6 @@ public final class M3NavigationFilter {
     @Nullable private static ViewOutlineProvider origArtOutlineProvider = null;
     private static boolean origArtClipToOutline = false;
     private static WeakReference<View> origArtOutlineTargetRef = new WeakReference<>(null);
-
-    // Miniplayer-only baked black-bar detector state (read-only; never mutates Now Playing ImageViews)
-    private static final int ART_BAR_SAMPLE_SIZE = 64;
-    private static final Map<Drawable, float[]> artBarBoundsCache = new WeakHashMap<>();
-    private static final Map<Drawable, Integer> artBarSigCache = new WeakHashMap<>();
-    @Nullable private static Bitmap artBarScratchBitmap = null;
-    @Nullable private static Canvas artBarScratchCanvas = null;
-    private static final int[] artBarScratchPixels = new int[ART_BAR_SAMPLE_SIZE * ART_BAR_SAMPLE_SIZE];
-    private static final Rect artBarSavedBounds = new Rect();
-    private static final Rect artBarDstRect = new Rect(0, 0, ART_BAR_SAMPLE_SIZE, ART_BAR_SAMPLE_SIZE);
-    private static final RectF tmpArtRectF = new RectF();
-
-    // Now Playing ambient mode album-art sampler & full-bleed nav-bar scrim state
-    private static final int AMBIENT_SAMPLE_SIZE = 32;
-    @Nullable private static Bitmap ambientScratchBitmap = null;
-    @Nullable private static Canvas ambientScratchCanvas = null;
-    private static final int[] ambientScratchPixels = new int[AMBIENT_SAMPLE_SIZE * AMBIENT_SAMPLE_SIZE];
-    private static final int[] ambientBlurTemp = new int[AMBIENT_SAMPLE_SIZE * AMBIENT_SAMPLE_SIZE];
-    private static final Rect ambientSavedBounds = new Rect();
-    private static final Rect ambientDstRect = new Rect(0, 0, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE);
-    private static final Map<ViewGroup, boolean[]> origAmbientAncestorClips = new WeakHashMap<>();
-    private static final Map<View, Float> suppressedNavScrims = new WeakHashMap<>();
-    private static long lastNavScrimScanMs = 0L;
-    private static long lastAmbientSampleMs = 0L;
-    private static int lastAmbientDrawableSig = 0;
-    private static String lastAmbientTrackKey = "";
-    private static boolean ambientHasBitmapForTrack = false;
 
     // Official ChangeMiniplayerColorPatch + Lyrics reflection hooks (safe if official patch absent)
     @Nullable private static Field lastMiniplayerColorField;
@@ -343,27 +291,27 @@ public final class M3NavigationFilter {
     private static String persistedLastTitle = DEFAULT_FALLBACK_TITLE;
     private static String persistedLastArtist = DEFAULT_FALLBACK_ARTIST;
     private static int persistedLastColor = DEFAULT_TONAL_CONTAINER;
-    private static String lastSampledTrackKey = "";
+    static String lastSampledTrackKey = "";
 
     private static float cachedTrackProgress = 0f;
     private static boolean waitingForNewTrackZero = false;
-    private static long newTrackStartTimeMs = 0L;
+    static long newTrackStartTimeMs = 0L;
     private static int lastParsedElapsedSec = -1;
     private static int lastParsedTotalSec = -1;
     private static long lastElapsedTickTimeMs = 0L;
 
-    private static WeakReference<M3NavCapsulesView> overlayViewRef = new WeakReference<>(null);
+    static WeakReference<M3NavigationViews.M3NavCapsulesView> overlayViewRef = new WeakReference<>(null);
     @Nullable private static RenderNode sharedBackdropSourceNode = null;
-    @Nullable private static RenderNode sharedBackdropBlurNode = null;
+    @Nullable static RenderNode sharedBackdropBlurNode = null;
     @Nullable private static RenderNode searchBackdropBlurNode = null;
     private static int lastConfiguredBlurDp = -1;
     private static int lastConfiguredSearchBlurDp = -1;
-    private static int sharedBlurTopY = 0;
+    static int sharedBlurTopY = 0;
 
-    private static boolean isScrollHidden = false;
+    static boolean isScrollHidden = false;
     private static float scrollHideProgress = 0f;
     private static ValueAnimator activeScrollAnimator;
-    private static long lastScrollToggleTimeMs = 0L;
+    static long lastScrollToggleTimeMs = 0L;
     private static boolean isRecordingBlur = false;
 
     private static final int[] tmpLoc = new int[2];
@@ -429,31 +377,16 @@ public final class M3NavigationFilter {
         prefAmbientIntensityPct = AMBIENT_INTENSITY_PCT.get();
         prefMiniArtRadiusDp = MINI_ART_RADIUS_DP.get();
 
-        M3NavCapsulesView liveOverlay = overlayViewRef.get();
+        M3NavigationViews.M3NavCapsulesView liveOverlay = overlayViewRef.get();
         if (liveOverlay != null) {
             liveOverlay.invalidate();
         }
-        MiniBlurBackdropView liveMiniBlur = miniBlurViewRef.get();
+        M3NavigationViews.MiniBlurBackdropView liveMiniBlur = miniBlurViewRef.get();
         if (liveMiniBlur != null) {
             liveMiniBlur.invalidate();
         }
 
-        if (!prefAmbientMode || prefAmbientIntensityPct <= 0) {
-            NowPlayingAmbientView existingAmbient = ambientViewRef.get();
-            if (existingAmbient != null) {
-                existingAmbient.setVisibility(View.GONE);
-                if (!prefAmbientMode && existingAmbient.getParent() instanceof ViewGroup parent) {
-                    parent.removeView(existingAmbient);
-                    ambientViewRef = new WeakReference<>(null);
-                }
-            }
-            restoreAmbientSystemAndClips();
-        } else {
-            NowPlayingAmbientView existingAmbient = ambientViewRef.get();
-            if (existingAmbient != null) {
-                existingAmbient.invalidate();
-            }
-        }
+        M3NowPlayingAmbientController.onSettingsSynced(prefAmbientMode, prefAmbientIntensityPct);
 
         if (prefEnabled) {
             enforceOfficialHarmonySettings(context, false);
@@ -922,9 +855,9 @@ public final class M3NavigationFilter {
         if (contentRoot == null && decorView instanceof FrameLayout fl) contentRoot = fl;
         if (contentRoot == null) return;
 
-        M3NavCapsulesView existing = overlayViewRef.get();
+        M3NavigationViews.M3NavCapsulesView existing = overlayViewRef.get();
         if (existing == null || existing.getParent() == null) {
-            M3NavCapsulesView overlay = new M3NavCapsulesView(activity);
+            M3NavigationViews.M3NavCapsulesView overlay = new M3NavigationViews.M3NavCapsulesView(activity);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -936,14 +869,14 @@ public final class M3NavigationFilter {
         }
 
         Window.Callback currentCallback = window.getCallback();
-        if (currentCallback != null && !(currentCallback instanceof PassiveScrollCallback)) {
-            window.setCallback(new PassiveScrollCallback(currentCallback));
+        if (currentCallback != null && !(currentCallback instanceof M3NavigationViews.PassiveScrollCallback)) {
+            window.setCallback(new M3NavigationViews.PassiveScrollCallback(currentCallback));
         }
 
         decorView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             try {
                 if (!prefEnabled || isRecordingBlur) return;
-                M3NavCapsulesView ov = overlayViewRef.get();
+                M3NavigationViews.M3NavCapsulesView ov = overlayViewRef.get();
                 if (ov != null && ov.getVisibility() == View.VISIBLE && ov.isMinimizedState) {
                     ViewGroup stockMini = stockMiniplayerRef.get();
                     ViewGroup wwl = (stockMini != null) ? resolveWatchWhileLayout(stockMini) : null;
@@ -1232,7 +1165,8 @@ public final class M3NavigationFilter {
         if (view instanceof ViewGroup vg) {
             for (int i = 0; i < vg.getChildCount(); i++) {
                 View child = vg.getChildAt(i);
-                if (child instanceof MiniBlurBackdropView || child instanceof NowPlayingAmbientView) continue;
+                if (child instanceof M3NavigationViews.MiniBlurBackdropView
+                        || M3NowPlayingAmbientController.isAmbientView(child)) continue;
                 int found = extractBackgroundColorFromHierarchy(child, depth + 1);
                 if (found != 0) return found;
             }
@@ -1264,7 +1198,7 @@ public final class M3NavigationFilter {
     }
 
     private static void syncFrame(View decorView) {
-        M3NavCapsulesView overlay = overlayViewRef.get();
+        M3NavigationViews.M3NavCapsulesView overlay = overlayViewRef.get();
         ViewGroup stockMini = stockMiniplayerRef.get();
 
         boolean patchActive = prefEnabled && !Settings.HIDE_NAVIGATION_BAR.get();
@@ -1587,12 +1521,12 @@ public final class M3NavigationFilter {
         // 3. Insert MiniBlurBackdropView at index 0 of player_page (BEHIND album art & mini_player)
         if (playerPage instanceof ViewGroup ppVg) {
             int pillHPx = Math.round(pillH);
-            MiniBlurBackdropView blurView = miniBlurViewRef.get();
+            M3NavigationViews.MiniBlurBackdropView blurView = miniBlurViewRef.get();
             if (blurView == null || blurView.getParent() != ppVg) {
                 if (blurView != null && blurView.getParent() instanceof ViewGroup oldParent) {
                     oldParent.removeView(blurView);
                 }
-                blurView = new MiniBlurBackdropView(ppVg.getContext());
+                blurView = new M3NavigationViews.MiniBlurBackdropView(ppVg.getContext());
                 blurView.setElevation(0f);
                 blurView.setTranslationZ(-1f);
                 ppVg.addView(blurView, 0, new ViewGroup.LayoutParams(
@@ -1616,7 +1550,8 @@ public final class M3NavigationFilter {
                 ? playerPage.findViewById(WATCH_FRAGMENT_CONTAINER_ID) : null;
 
         // 3b. Now Playing Ambient Mode layered edge-to-edge behind album art & controls when expanded
-        updateNowPlayingAmbient(decorView, playerPage, artContainer, overlayW, overlayH, collapseRatio, isPlayerParkedEmpty, cachedNowPlayingColor);
+        M3NowPlayingAmbientController.updateNowPlayingAmbient(
+                decorView, playerPage, artContainer, overlayW, overlayH, collapseRatio, isPlayerParkedEmpty, cachedNowPlayingColor);
 
         // 4. Reliably hide ALL native miniplayer progress bars / scrims / dividers (without touching Now Playing's time_bar)
         hideNativeMiniplayerProgressResidue(playerPage, overlayW, pillH);
@@ -1730,12 +1665,12 @@ public final class M3NavigationFilter {
                 if (textCol.getPaddingLeft() != leftPad || textCol.getPaddingRight() != rightPad) {
                     textCol.setPadding(leftPad, 0, rightPad, 0);
                 }
-                MiniWaveSeekBarView waveView = waveSeekBarRef.get();
+                M3NavigationViews.MiniWaveSeekBarView waveView = waveSeekBarRef.get();
                 if (waveView == null || waveView.getParent() != textCol) {
                     if (waveView != null && waveView.getParent() instanceof ViewGroup oldP) {
                         oldP.removeView(waveView);
                     }
-                    waveView = new MiniWaveSeekBarView(textCol.getContext());
+                    waveView = new M3NavigationViews.MiniWaveSeekBarView(textCol.getContext());
                     LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dpToPx(14f)));
                     wlp.topMargin = Math.round(dpToPx(2f));
@@ -1814,7 +1749,7 @@ public final class M3NavigationFilter {
                 int cropT = padTArt + ((availArtH > minSide) ? (availArtH - minSide) / 2 : 0);
 
                 // Compute centered non-black square crop strictly in artContainer coords (zero mutations to child ImageViews)
-                int[] miniSquare = computeMiniplayerArtSquareCrop(artContainer, cropL, cropT, minSide);
+                int[] miniSquare = M3AlbumArtCropHelper.computeMiniplayerArtSquareCrop(artContainer, cropL, cropT, minSide);
                 int miniCropL = miniSquare[0];
                 int miniCropT = miniSquare[1];
                 int miniCropR = miniSquare[2];
@@ -1922,7 +1857,7 @@ public final class M3NavigationFilter {
     }
 
     @Nullable
-    private static int[] computeRelativeBounds(View child, View ancestor) {
+    static int[] computeRelativeBounds(View child, View ancestor) {
         int l = child.getLeft();
         int t = child.getTop();
         int w = child.getWidth();
@@ -1937,375 +1872,6 @@ public final class M3NavigationFilter {
         }
         if (p != ancestor) return null;
         return new int[]{l, t, l + w, t + h};
-    }
-
-    @Nullable
-    private static View findLargestVideoSurface(@Nullable View view, @Nullable View best, int depth) {
-        if (view == null || depth > 7 || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0.05f) {
-            return best;
-        }
-        if (view instanceof SurfaceView || view instanceof TextureView) {
-            int w = view.getWidth();
-            int h = view.getHeight();
-            if (w >= 64 && h >= 64) {
-                long area = (long) w * (long) h;
-                long bestArea = (best != null) ? ((long) best.getWidth() * (long) best.getHeight()) : 0L;
-                if (best == null || area > bestArea) {
-                    best = view;
-                }
-            }
-            return best;
-        }
-        if (view instanceof ViewGroup vg) {
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                best = findLargestVideoSurface(vg.getChildAt(i), best, depth + 1);
-            }
-        }
-        return best;
-    }
-
-    // Computes the largest centered non-black square crop in artContainer coords for the miniplayer (read-only)
-    private static int[] computeMiniplayerArtSquareCrop(
-            View artContainer, int defaultL, int defaultT, int defaultSide
-    ) {
-        int cropL = defaultL;
-        int cropT = defaultT;
-        int side = defaultSide;
-
-        ImageView primaryArtIv = findLargestAlbumImageView(artContainer, null, 0);
-        boolean isShowingAlbumArt = primaryArtIv != null
-                && primaryArtIv.isShown()
-                && primaryArtIv.getAlpha() > 0.1f
-                && primaryArtIv.getWidth() > 0
-                && primaryArtIv.getHeight() > 0
-                && primaryArtIv.getDrawable() != null;
-
-        if (isShowingAlbumArt) {
-            int[] relBounds = computeRelativeBounds(primaryArtIv, artContainer);
-            if (relBounds != null) {
-                float ivL = relBounds[0] + primaryArtIv.getPaddingLeft();
-                float ivT = relBounds[1] + primaryArtIv.getPaddingTop();
-                float ivR = relBounds[2] - primaryArtIv.getPaddingRight();
-                float ivB = relBounds[3] - primaryArtIv.getPaddingBottom();
-                float cw = ivR - ivL;
-                float ch = ivB - ivT;
-                if (cw >= 32f && ch >= 32f) {
-                    Drawable d = primaryArtIv.getDrawable();
-                    int dw = resolveDrawableIntrinsicWidth(d);
-                    int dh = resolveDrawableIntrinsicHeight(d);
-
-                    float drawL = 0f, drawT = 0f, drawR = cw, drawB = ch;
-                    if (dw > 0 && dh > 0) {
-                        ImageView.ScaleType st = primaryArtIv.getScaleType();
-                        if (st == ImageView.ScaleType.FIT_XY) {
-                            drawL = 0f; drawT = 0f; drawR = cw; drawB = ch;
-                        } else if (st == ImageView.ScaleType.CENTER_CROP) {
-                            float s = Math.max(cw / (float) dw, ch / (float) dh);
-                            float w = dw * s, h = dh * s;
-                            drawL = (cw - w) * 0.5f;
-                            drawT = (ch - h) * 0.5f;
-                            drawR = drawL + w;
-                            drawB = drawT + h;
-                        } else if (st == ImageView.ScaleType.CENTER_INSIDE) {
-                            float s = (dw <= cw && dh <= ch) ? 1f : Math.min(cw / (float) dw, ch / (float) dh);
-                            float w = dw * s, h = dh * s;
-                            drawL = (cw - w) * 0.5f;
-                            drawT = (ch - h) * 0.5f;
-                            drawR = drawL + w;
-                            drawB = drawT + h;
-                        } else if (st == ImageView.ScaleType.CENTER) {
-                            drawL = (cw - dw) * 0.5f;
-                            drawT = (ch - dh) * 0.5f;
-                            drawR = drawL + dw;
-                            drawB = drawT + dh;
-                        } else if (st == ImageView.ScaleType.FIT_START) {
-                            float s = Math.min(cw / (float) dw, ch / (float) dh);
-                            drawL = 0f; drawT = 0f; drawR = dw * s; drawB = dh * s;
-                        } else if (st == ImageView.ScaleType.FIT_END) {
-                            float s = Math.min(cw / (float) dw, ch / (float) dh);
-                            float w = dw * s, h = dh * s;
-                            drawL = cw - w; drawT = ch - h; drawR = cw; drawB = ch;
-                        } else if (st == ImageView.ScaleType.MATRIX) {
-                            tmpArtRectF.set(0f, 0f, dw, dh);
-                            primaryArtIv.getImageMatrix().mapRect(tmpArtRectF);
-                            drawL = tmpArtRectF.left;
-                            drawT = tmpArtRectF.top;
-                            drawR = tmpArtRectF.right;
-                            drawB = tmpArtRectF.bottom;
-                        } else {
-                            // FIT_CENTER (default)
-                            float s = Math.min(cw / (float) dw, ch / (float) dh);
-                            float w = dw * s, h = dh * s;
-                            drawL = (cw - w) * 0.5f;
-                            drawT = (ch - h) * 0.5f;
-                            drawR = drawL + w;
-                            drawB = drawT + h;
-                        }
-                    }
-
-                    // Exclude any baked-in black letterbox/pillarbox bars from the active artwork region
-                    float[] active = getCachedActiveArtBounds(d);
-                    float drawW = Math.max(1f, drawR - drawL);
-                    float drawH = Math.max(1f, drawB - drawT);
-                    float visL = Math.max(0f, drawL + active[0] * drawW);
-                    float visT = Math.max(0f, drawT + active[1] * drawH);
-                    float visR = Math.min(cw, drawL + active[2] * drawW);
-                    float visB = Math.min(ch, drawT + active[3] * drawH);
-
-                    float visW = visR - visL;
-                    float visH = visB - visT;
-                    float sq = Math.min(visW, visH);
-                    if (sq >= 32f) {
-                        side = Math.round(sq);
-                        cropL = Math.round(ivL + (visL + visR) * 0.5f - side * 0.5f);
-                        cropT = Math.round(ivT + (visT + visB) * 0.5f - side * 0.5f);
-                        return new int[]{cropL, cropT, cropL + side, cropT + side};
-                    }
-                }
-            }
-            return new int[]{cropL, cropT, cropL + side, cropT + side};
-        }
-
-        // Video mode: crop centered square directly inside the visible video surface
-        View videoSurface = findLargestVideoSurface(artContainer, null, 0);
-        if (videoSurface != null) {
-            int[] vBounds = computeRelativeBounds(videoSurface, artContainer);
-            if (vBounds != null) {
-                int vw = vBounds[2] - vBounds[0];
-                int vh = vBounds[3] - vBounds[1];
-                int vSide = Math.min(vw, vh);
-                if (vSide >= 32) {
-                    cropL = vBounds[0] + (vw - vSide) / 2;
-                    cropT = vBounds[1] + (vh - vSide) / 2;
-                    return new int[]{cropL, cropT, cropL + vSide, cropT + vSide};
-                }
-            }
-        }
-        return new int[]{cropL, cropT, cropL + side, cropT + side};
-    }
-
-    private static Drawable unwrapTopDrawable(Drawable drawable) {
-        Drawable cur = drawable;
-        int guard = 0;
-        while (cur instanceof LayerDrawable ld && ld.getNumberOfLayers() > 0 && guard < 4) {
-            Drawable top = ld.getDrawable(ld.getNumberOfLayers() - 1);
-            if (top == null || top == cur) break;
-            cur = top;
-            guard++;
-        }
-        return cur;
-    }
-
-    private static int resolveDrawableIntrinsicWidth(Drawable drawable) {
-        int w = drawable.getIntrinsicWidth();
-        if (w > 0) return w;
-        Drawable top = unwrapTopDrawable(drawable);
-        return top.getIntrinsicWidth();
-    }
-
-    private static int resolveDrawableIntrinsicHeight(Drawable drawable) {
-        int h = drawable.getIntrinsicHeight();
-        if (h > 0) return h;
-        Drawable top = unwrapTopDrawable(drawable);
-        return top.getIntrinsicHeight();
-    }
-
-    private static int computeDrawableContentSignature(Drawable drawable) {
-        Drawable top = unwrapTopDrawable(drawable);
-        int sig = System.identityHashCode(drawable) * 31
-                + System.identityHashCode(top) * 17
-                + top.getIntrinsicWidth() * 13
-                + top.getIntrinsicHeight() * 7;
-        if (top instanceof BitmapDrawable bd && bd.getBitmap() != null && !bd.getBitmap().isRecycled()) {
-            Bitmap bmp = bd.getBitmap();
-            sig = sig * 31 + System.identityHashCode(bmp) + bmp.getGenerationId();
-        }
-        return sig;
-    }
-
-    // Safely renders a Drawable (including Android 8+ Glide HARDWARE bitmaps) into a software scratch Canvas
-    private static boolean drawDrawableToSoftwareCanvas(
-            Drawable drawable, Canvas dstCanvas, Rect dstRect, Rect savedBounds
-    ) {
-        Drawable sampleTarget = unwrapTopDrawable(drawable);
-        if (sampleTarget.getIntrinsicWidth() <= 0 || sampleTarget.getIntrinsicHeight() <= 0) {
-            sampleTarget = drawable;
-        }
-        Bitmap directBmp = (sampleTarget instanceof BitmapDrawable bd) ? bd.getBitmap() : null;
-        if (directBmp != null && !directBmp.isRecycled() && directBmp.getWidth() > 0 && directBmp.getHeight() > 0) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && directBmp.getConfig() == Bitmap.Config.HARDWARE) {
-                Bitmap swCopy = null;
-                try {
-                    swCopy = directBmp.copy(Bitmap.Config.ARGB_8888, false);
-                    if (swCopy != null) {
-                        dstCanvas.drawBitmap(swCopy, null, dstRect, null);
-                        return true;
-                    }
-                } catch (Throwable ignored) {
-                    return false;
-                } finally {
-                    if (swCopy != null && !swCopy.isRecycled()) {
-                        swCopy.recycle();
-                    }
-                }
-                return false;
-            }
-            dstCanvas.drawBitmap(directBmp, null, dstRect, null);
-            return true;
-        }
-        boolean boundsMutated = false;
-        try {
-            savedBounds.set(sampleTarget.getBounds());
-            boundsMutated = true;
-            sampleTarget.setBounds(dstRect.left, dstRect.top, dstRect.right, dstRect.bottom);
-            sampleTarget.draw(dstCanvas);
-            sampleTarget.setBounds(savedBounds);
-            boundsMutated = false;
-            return true;
-        } catch (Throwable ignored) {
-            if (boundsMutated) {
-                try {
-                    sampleTarget.setBounds(savedBounds);
-                } catch (Throwable ignored2) {}
-            }
-            return false;
-        }
-    }
-
-    private static float[] getCachedActiveArtBounds(Drawable drawable) {
-        int sig = computeDrawableContentSignature(drawable);
-        Integer cachedSig = artBarSigCache.get(drawable);
-        float[] cachedBounds = artBarBoundsCache.get(drawable);
-        if (cachedSig != null && cachedSig == sig && cachedBounds != null) {
-            return cachedBounds;
-        }
-        float[] detected = analyzeBakedBlackBars(drawable);
-        if (detected != null) {
-            artBarSigCache.put(drawable, sig);
-            artBarBoundsCache.put(drawable, detected);
-            return detected;
-        }
-        return new float[]{0f, 0f, 1f, 1f};
-    }
-
-    // Returns [activeL, activeT, activeR, activeB] in [0..1] normalized drawable coords, or null if drawable not yet decoded
-    @Nullable
-    private static float[] analyzeBakedBlackBars(Drawable drawable) {
-        try {
-            if (artBarScratchBitmap == null || artBarScratchCanvas == null) {
-                artBarScratchBitmap = Bitmap.createBitmap(
-                        ART_BAR_SAMPLE_SIZE, ART_BAR_SAMPLE_SIZE, Bitmap.Config.ARGB_8888);
-                artBarScratchCanvas = new Canvas(artBarScratchBitmap);
-            }
-            artBarScratchBitmap.eraseColor(Color.TRANSPARENT);
-            if (!drawDrawableToSoftwareCanvas(drawable, artBarScratchCanvas, artBarDstRect, artBarSavedBounds)) {
-                return null;
-            }
-
-            artBarScratchBitmap.getPixels(
-                    artBarScratchPixels, 0, ART_BAR_SAMPLE_SIZE,
-                    0, 0, ART_BAR_SAMPLE_SIZE, ART_BAR_SAMPLE_SIZE);
-
-            final int n = ART_BAR_SAMPLE_SIZE;
-            int opaqueCount = 0;
-            for (int px : artBarScratchPixels) {
-                if (Color.alpha(px) >= 160) opaqueCount++;
-            }
-            if (opaqueCount < 256) {
-                // Drawable not decoded yet; do not cache
-                return null;
-            }
-
-            int maxScan = 24; // up to ~37.5% per side (handles 4:3, 16:9, and 21:9 letterboxed inside 1:1!)
-            int topBars = 0;
-            for (int y = 0; y < maxScan; y++) {
-                if (isSampleRowBlack(artBarScratchPixels, y, n)) topBars++;
-                else break;
-            }
-            int bottomBars = 0;
-            for (int y = n - 1; y >= n - maxScan; y--) {
-                if (isSampleRowBlack(artBarScratchPixels, y, n)) bottomBars++;
-                else break;
-            }
-            int leftBars = 0;
-            for (int x = 0; x < maxScan; x++) {
-                if (isSampleColBlack(artBarScratchPixels, x, n)) leftBars++;
-                else break;
-            }
-            int rightBars = 0;
-            for (int x = n - 1; x >= n - maxScan; x--) {
-                if (isSampleColBlack(artBarScratchPixels, x, n)) rightBars++;
-                else break;
-            }
-
-            int vMin = Math.min(topBars, bottomBars);
-            int hMin = Math.min(leftBars, rightBars);
-
-            // Detect symmetric letterbox (top+bottom) OR pillarbox (left+right), never 4-sided framed covers or all-black art
-            boolean hasLetterbox = vMin >= 3 && Math.abs(topBars - bottomBars) <= 4
-                    && (topBars + bottomBars) <= 42 && hMin <= 1;
-            boolean hasPillarbox = hMin >= 3 && Math.abs(leftBars - rightBars) <= 4
-                    && (leftBars + rightBars) <= 42 && vMin <= 1;
-
-            if (hasLetterbox) {
-                // Trim 1 extra row per side to clear JPEG/scaling edge bleed
-                int yStart = Math.min(n / 2 - 4, topBars + 1);
-                int yEnd = Math.max(n / 2 + 4, n - bottomBars - 1);
-                if (hasNonBlackInterior(artBarScratchPixels, 0, yStart, n, yEnd, n)) {
-                    return new float[]{0f, yStart / (float) n, 1f, yEnd / (float) n};
-                }
-            } else if (hasPillarbox) {
-                int xStart = Math.min(n / 2 - 4, leftBars + 1);
-                int xEnd = Math.max(n / 2 + 4, n - rightBars - 1);
-                if (hasNonBlackInterior(artBarScratchPixels, xStart, 0, xEnd, n, n)) {
-                    return new float[]{xStart / (float) n, 0f, xEnd / (float) n, 1f};
-                }
-            }
-            return new float[]{0f, 0f, 1f, 1f};
-        } catch (Throwable ignored) {
-            return new float[]{0f, 0f, 1f, 1f};
-        }
-    }
-
-    private static boolean isSampleRowBlack(int[] pixels, int y, int n) {
-        int black = 0;
-        int total = n - 4;
-        int row = y * n;
-        for (int x = 2; x < n - 2; x++) {
-            int px = pixels[row + x];
-            if (Color.alpha(px) >= 160 && Color.red(px) <= 30 && Color.green(px) <= 30 && Color.blue(px) <= 30) {
-                black++;
-            }
-        }
-        return black >= Math.round(total * 0.88f);
-    }
-
-    private static boolean isSampleColBlack(int[] pixels, int x, int n) {
-        int black = 0;
-        int total = n - 4;
-        for (int y = 2; y < n - 2; y++) {
-            int px = pixels[y * n + x];
-            if (Color.alpha(px) >= 160 && Color.red(px) <= 30 && Color.green(px) <= 30 && Color.blue(px) <= 30) {
-                black++;
-            }
-        }
-        return black >= Math.round(total * 0.88f);
-    }
-
-    private static boolean hasNonBlackInterior(int[] pixels, int x0, int y0, int x1, int y1, int n) {
-        int lit = 0;
-        int total = 0;
-        for (int y = y0; y < y1; y++) {
-            int row = y * n;
-            for (int x = x0; x < x1; x++) {
-                int px = pixels[row + x];
-                total++;
-                if (Color.red(px) > 36 || Color.green(px) > 36 || Color.blue(px) > 36) {
-                    lit++;
-                }
-            }
-        }
-        return total > 0 && (lit / (float) total) >= 0.16f;
     }
 
     private static void hideNativeMiniplayerProgressResidue(View playerPage, int overlayW, float pillH) {
@@ -2326,9 +1892,9 @@ public final class M3NavigationFilter {
             for (int i = 0; i < topVg.getChildCount(); i++) {
                 View child = topVg.getChildAt(i);
                 if (child == null || child instanceof ViewGroup
-                        || child instanceof MiniWaveSeekBarView
-                        || child instanceof MiniBlurBackdropView
-                        || child instanceof NowPlayingAmbientView) {
+                        || child instanceof M3NavigationViews.MiniWaveSeekBarView
+                        || child instanceof M3NavigationViews.MiniBlurBackdropView
+                        || M3NowPlayingAmbientController.isAmbientView(child)) {
                     continue;
                 }
                 int cid = child.getId();
@@ -2353,9 +1919,9 @@ public final class M3NavigationFilter {
             View view, View playerPage, int overlayW, int maxBandY, int depth, int maxDepth
     ) {
         if (view == null || depth > maxDepth) return;
-        if (view instanceof MiniWaveSeekBarView
-                || view instanceof MiniBlurBackdropView
-                || view instanceof NowPlayingAmbientView) return;
+        if (view instanceof M3NavigationViews.MiniWaveSeekBarView
+                || view instanceof M3NavigationViews.MiniBlurBackdropView
+                || M3NowPlayingAmbientController.isAmbientView(view)) return;
         int id = view.getId();
         if (id != View.NO_ID && (id == MINI_SPACER_ID || id == WATCH_FRAGMENT_CONTAINER_ID)) return;
 
@@ -2445,10 +2011,9 @@ public final class M3NavigationFilter {
                 artContainer.setScaleY(1f);
                 restoreArtOutline(artContainer);
             }
-            artBarBoundsCache.clear();
-            artBarSigCache.clear();
+            M3AlbumArtCropHelper.clearCache();
         }
-        restoreAmbientSystemAndClips();
+        M3NowPlayingAmbientController.hideAndRestore();
 
         for (View bar : hiddenNativeBars) {
             if (bar != null) {
@@ -2463,11 +2028,9 @@ public final class M3NavigationFilter {
         restoreMiniSwipeVisualArtifacts();
         restoreHiddenMiniSubtitles();
 
-        MiniBlurBackdropView blurView = miniBlurViewRef.get();
+        M3NavigationViews.MiniBlurBackdropView blurView = miniBlurViewRef.get();
         if (blurView != null) blurView.setVisibility(View.GONE);
-        NowPlayingAmbientView ambientView = ambientViewRef.get();
-        if (ambientView != null) ambientView.setVisibility(View.GONE);
-        MiniWaveSeekBarView waveView = waveSeekBarRef.get();
+        M3NavigationViews.MiniWaveSeekBarView waveView = waveSeekBarRef.get();
         if (waveView != null) waveView.setVisibility(View.GONE);
 
         stockMini.setPadding(0, 0, 0, 0);
@@ -2540,9 +2103,9 @@ public final class M3NavigationFilter {
             for (int i = 0; i < ppVg.getChildCount(); i++) {
                 View child = ppVg.getChildAt(i);
                 if (child == null || child == topSection || child == stockMini || child == artContainer
-                        || child instanceof MiniBlurBackdropView
-                        || child instanceof MiniWaveSeekBarView
-                        || child instanceof NowPlayingAmbientView) {
+                        || child instanceof M3NavigationViews.MiniBlurBackdropView
+                        || child instanceof M3NavigationViews.MiniWaveSeekBarView
+                        || M3NowPlayingAmbientController.isAmbientView(child)) {
                     continue;
                 }
                 if (isInsideMiniplayerBand(child, playerPage, maxBandY)) {
@@ -2653,9 +2216,9 @@ public final class M3NavigationFilter {
             int maxDepth
     ) {
         if (view == null || depth > maxDepth) return;
-        if (view instanceof MiniBlurBackdropView
-                || view instanceof MiniWaveSeekBarView
-                || view instanceof NowPlayingAmbientView) {
+        if (view instanceof M3NavigationViews.MiniBlurBackdropView
+                || view instanceof M3NavigationViews.MiniWaveSeekBarView
+                || M3NowPlayingAmbientController.isAmbientView(view)) {
             return;
         }
         int id = view.getId();
@@ -2993,7 +2556,7 @@ public final class M3NavigationFilter {
 
     private static boolean containsWavePlayOrArt(@Nullable View v, int depth) {
         if (v == null || depth > 4) return false;
-        if (v instanceof MiniWaveSeekBarView) return true;
+        if (v instanceof M3NavigationViews.MiniWaveSeekBarView) return true;
         int id = v.getId();
         if (id != View.NO_ID && (id == PLAY_PAUSE_ID || id == WATCH_FRAGMENT_CONTAINER_ID || id == MINI_SPACER_ID)) {
             return true;
@@ -3036,7 +2599,7 @@ public final class M3NavigationFilter {
     }
 
     @Nullable
-    private static RenderNode resolveSearchBlurNode() {
+    static RenderNode resolveSearchBlurNode() {
         if (prefSearchBlurRadiusDp <= 0) return null;
         if (prefBlurRadiusDp > 0 && prefSearchBlurRadiusDp == prefBlurRadiusDp) {
             return sharedBackdropBlurNode;
@@ -3239,7 +2802,7 @@ public final class M3NavigationFilter {
                 && playBtn.getContentDescription().toString().toLowerCase().contains("pause");
     }
 
-    private static void dispatchMediaPlayKey(Context context) {
+    static void dispatchMediaPlayKey(Context context) {
         if (context.getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager am) {
             try {
                 long now = SystemClock.uptimeMillis();
@@ -3464,7 +3027,7 @@ public final class M3NavigationFilter {
         return null;
     }
 
-    private static int getSystemBottomRoom(View view) {
+    static int getSystemBottomRoom(View view) {
         WindowInsets insets = view.getRootWindowInsets();
         if (insets == null) return 0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -3482,11 +3045,11 @@ public final class M3NavigationFilter {
         return ThemeUtils.getAppBackgroundColor() | 0xFF000000;
     }
 
-    private static boolean isAutoHideEnabled() {
+    static boolean isAutoHideEnabled() {
         return !"OFF".equalsIgnoreCase(prefAutoHideMode);
     }
 
-    private static void animateScrollHidden(final boolean hide) {
+    static void animateScrollHidden(final boolean hide) {
         if (!isAutoHideEnabled()) {
             isScrollHidden = false;
             scrollHideProgress = 0f;
@@ -3502,7 +3065,7 @@ public final class M3NavigationFilter {
         activeScrollAnimator.setInterpolator(EXPRESSIVE_INTERPOLATOR);
         activeScrollAnimator.addUpdateListener(anim -> {
             scrollHideProgress = (float) anim.getAnimatedValue();
-            M3NavCapsulesView overlay = overlayViewRef.get();
+            M3NavigationViews.M3NavCapsulesView overlay = overlayViewRef.get();
             if (overlay != null) overlay.invalidate();
         });
         activeScrollAnimator.start();
@@ -3518,7 +3081,7 @@ public final class M3NavigationFilter {
         }
     }
 
-    private static boolean isDescendantOf(View view, View potentialParent) {
+    static boolean isDescendantOf(View view, View potentialParent) {
         for (ViewParent p = view.getParent(); p != null; p = p.getParent()) {
             if (p == potentialParent) return true;
         }
@@ -3526,7 +3089,7 @@ public final class M3NavigationFilter {
     }
 
     @Nullable
-    private static Activity resolveActivity(Context context) {
+    static Activity resolveActivity(Context context) {
         while (context instanceof ContextWrapper cw) {
             if (cw instanceof Activity act) return act;
             context = cw.getBaseContext();
@@ -3534,7 +3097,7 @@ public final class M3NavigationFilter {
         return null;
     }
 
-    private static float dpToPx(float dp) {
+    static float dpToPx(float dp) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, Resources.getSystem().getDisplayMetrics());
     }
 
@@ -3547,11 +3110,11 @@ public final class M3NavigationFilter {
         return t * t * (3f - 2f * t);
     }
 
-    private static int withAlpha(int rgb, int alpha) {
+    static int withAlpha(int rgb, int alpha) {
         return (rgb & 0x00FFFFFF) | (Math.max(0, Math.min(255, alpha)) << 24);
     }
 
-    private static int blendArgb(int from, int to, float ratio) {
+    static int blendArgb(int from, int to, float ratio) {
         if (from == to) return to;
         float inv = 1f - ratio;
         int r = Math.round(Color.red(from) * inv + Color.red(to) * ratio);
@@ -3561,1281 +3124,5 @@ public final class M3NavigationFilter {
             return to;
         }
         return Color.rgb(r, g, b);
-    }
-
-    // Dynamic rounded-rect outline provider for native @id/player_page
-    private static final class PlayerPageOutlineProvider extends ViewOutlineProvider {
-        private int l, t, r, b;
-        private float radius;
-
-        void set(int left, int top, int right, int bottom, float cornerRadius) {
-            this.l = left; this.t = top; this.r = right; this.b = bottom; this.radius = cornerRadius;
-        }
-
-        @Override
-        public void getOutline(View view, Outline outline) {
-            outline.setRoundRect(l, t, Math.max(l, r), Math.max(t, b), Math.max(0f, radius));
-        }
-    }
-
-    private static void updateNowPlayingAmbient(
-            View decorView,
-            View playerPage,
-            @Nullable View artContainer,
-            int overlayW,
-            int overlayH,
-            float collapseRatio,
-            boolean isPlayerParkedEmpty,
-            int fallbackColor
-    ) {
-        if (!prefAmbientMode || prefAmbientIntensityPct <= 0 || isPlayerParkedEmpty || collapseRatio >= 0.85f) {
-            NowPlayingAmbientView existing = ambientViewRef.get();
-            if (existing != null && existing.getVisibility() != View.GONE) {
-                existing.setVisibility(View.GONE);
-            }
-            restoreAmbientSystemAndClips();
-            return;
-        }
-
-        if (!(playerPage instanceof ViewGroup ppVg)) return;
-
-        NowPlayingAmbientView ambientView = ambientViewRef.get();
-        ViewGroup currentParent = (ambientView != null && ambientView.getParent() instanceof ViewGroup vg && vg.isAttachedToWindow())
-                ? vg : null;
-        ViewGroup ambientHost = (currentParent != null && (currentParent == ppVg || isDescendantOf(currentParent, ppVg)))
-                ? currentParent
-                : resolveAmbientHost(ppVg, artContainer, overlayH);
-
-        int targetIndex = resolveAmbientInsertIndex(ambientHost, artContainer);
-        if (ambientView == null || ambientView.getParent() != ambientHost) {
-            if (ambientView != null && ambientView.getParent() instanceof ViewGroup oldParent) {
-                oldParent.removeView(ambientView);
-            }
-            ambientView = new NowPlayingAmbientView(ambientHost.getContext());
-            ambientView.setElevation(0f);
-            ambientView.setTranslationZ(-0.5f);
-            ambientView.setClickable(false);
-            ambientView.setFocusable(false);
-            ambientView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            ambientHost.addView(ambientView, targetIndex, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-            ));
-            ambientViewRef = new WeakReference<>(ambientView);
-        }
-
-        // Extend ambient view edge-to-edge past any paddingBottom, inner host bounds, or gesture-bar inset
-        int fullW = Math.max(decorView.getWidth(), Math.max(overlayW, ppVg.getWidth()));
-        int fullH = Math.max(decorView.getHeight(), Math.max(overlayH, ppVg.getHeight()));
-        decorView.getLocationOnScreen(tmpLoc);
-        ambientHost.getLocationOnScreen(tmpLoc2);
-        int needL = Math.min(0, tmpLoc[0] - tmpLoc2[0]);
-        int needT = Math.min(0, tmpLoc[1] - tmpLoc2[1]);
-        int needR = Math.max(ambientHost.getWidth(), (tmpLoc[0] + fullW) - tmpLoc2[0]);
-        int needB = Math.max(ambientHost.getHeight(), (tmpLoc[1] + fullH) - tmpLoc2[1]);
-
-        if (needR > needL && needB > needT) {
-            ambientView.setFullBleedBounds(needL, needT, needR, needB);
-        }
-
-        // Unclip ambientHost and any ancestor up to playerPage (and WatchWhileLayout if playerPage stops above decorBottom)
-        unclipAmbientAncestor(ambientHost);
-        ViewParent p = ambientHost.getParent();
-        int hops = 0;
-        while (p instanceof ViewGroup vg && hops < 8) {
-            if (vg == ppVg) {
-                unclipAmbientAncestor(vg);
-                if (collapseRatio < 0.02f && vg.getParent() instanceof ViewGroup wwlParent) {
-                    int decorBottom = tmpLoc[1] + fullH;
-                    vg.getLocationOnScreen(tmpLoc2);
-                    if (tmpLoc2[1] + vg.getHeight() < decorBottom - 1) {
-                        unclipAmbientAncestor(wwlParent);
-                    }
-                }
-                break;
-            }
-            unclipAmbientAncestor(vg);
-            p = vg.getParent();
-            hops++;
-        }
-
-        // Prevent Android / One UI / YT Music translucent navigation bar scrim from painting a 54px dark strip over Now Playing
-        if (collapseRatio < 0.25f) {
-            Activity act = resolveActivity(playerPage.getContext());
-            if (act != null && act.getWindow() != null) {
-                Window w = act.getWindow();
-                WindowManager.LayoutParams wlp = w.getAttributes();
-                if (wlp != null && (wlp.flags & WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION) != 0) {
-                    w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-                }
-                if (wlp != null && (wlp.flags & WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS) == 0) {
-                    w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                }
-                if (w.getNavigationBarColor() != Color.TRANSPARENT) {
-                    w.setNavigationBarColor(Color.TRANSPARENT);
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && w.isNavigationBarContrastEnforced()) {
-                    w.setNavigationBarContrastEnforced(false);
-                }
-            }
-            View sysNavBg = decorView.findViewById(android.R.id.navigationBarBackground);
-            if (sysNavBg != null) {
-                suppressNavScrimView(sysNavBg);
-            }
-            if (!suppressedNavScrims.isEmpty()) {
-                for (View v : suppressedNavScrims.keySet()) {
-                    if (v != null && v.getAlpha() != 0f) {
-                        v.setAlpha(0f);
-                    }
-                }
-            }
-            if (collapseRatio < 0.02f) {
-                long nowScan = SystemClock.uptimeMillis();
-                if (suppressedNavScrims.isEmpty() || (nowScan - lastNavScrimScanMs) >= 250L) {
-                    lastNavScrimScanMs = nowScan;
-                    suppressBottomNavBarScrims(decorView, fullW, fullH);
-                }
-            }
-        } else {
-            restoreSuppressedNavScrims();
-        }
-
-        float ambientAlpha = Math.max(0f, Math.min(1f, (0.85f - collapseRatio) / 0.85f));
-        if (ambientView.getVisibility() != View.VISIBLE) {
-            ambientView.setVisibility(View.VISIBLE);
-        }
-        ambientView.setAlpha(ambientAlpha);
-
-        long nowMs = SystemClock.uptimeMillis();
-        if (!TextUtils.equals(lastSampledTrackKey, lastAmbientTrackKey)) {
-            lastAmbientTrackKey = lastSampledTrackKey;
-            ambientHasBitmapForTrack = false;
-            lastAmbientDrawableSig = 0;
-            lastAmbientSampleMs = 0L;
-        }
-
-        Drawable artDrawable = findPrimaryAlbumArtDrawable(artContainer);
-        int drawableSig = 0;
-        if (artDrawable != null) {
-            drawableSig = System.identityHashCode(artDrawable) * 31
-                    + artDrawable.getIntrinsicWidth() * 17
-                    + artDrawable.getIntrinsicHeight();
-        }
-
-        boolean shouldSample = false;
-        if (artDrawable != null) {
-            if (drawableSig != lastAmbientDrawableSig) {
-                shouldSample = true;
-            } else if (!ambientHasBitmapForTrack && (nowMs - lastAmbientSampleMs) >= 350L) {
-                shouldSample = true;
-            } else if ((nowMs - newTrackStartTimeMs) <= 2500L && (nowMs - lastAmbientSampleMs) >= 500L) {
-                shouldSample = true;
-            }
-        }
-
-        if (shouldSample && artDrawable != null) {
-            lastAmbientSampleMs = nowMs;
-            if (sampleAlbumArtIntoAmbient(artDrawable, ambientView, fallbackColor)) {
-                lastAmbientDrawableSig = drawableSig;
-                ambientHasBitmapForTrack = true;
-            } else if (!ambientHasBitmapForTrack) {
-                ambientView.updateFallbackFromColor(fallbackColor);
-            }
-        } else if (!ambientHasBitmapForTrack) {
-            ambientView.updateFallbackFromColor(fallbackColor);
-        }
-    }
-
-    private static ViewGroup resolveAmbientHost(ViewGroup playerPage, @Nullable View artContainer, int overlayH) {
-        if (artContainer == null) return playerPage;
-        int minH = Math.max(Math.round(overlayH * 0.90f), Math.round(playerPage.getHeight() * 0.90f));
-        int minW = Math.round(playerPage.getWidth() * 0.90f);
-        ViewParent p = artContainer.getParent();
-        int hops = 0;
-        while (p instanceof ViewGroup vg && hops < 6) {
-            if (vg == playerPage) break;
-            // Only attach to safe full-screen FrameLayout/RelativeLayout hosts (never LinearLayout/ConstraintLayout or partial-height containers)
-            if ((vg instanceof FrameLayout || vg instanceof RelativeLayout)
-                    && vg.getHeight() >= minH && vg.getWidth() >= minW) {
-                Drawable bg = vg.getBackground();
-                if ((bg instanceof ColorDrawable || bg instanceof GradientDrawable) && bg.getAlpha() > 20) {
-                    return vg;
-                }
-            }
-            p = vg.getParent();
-            hops++;
-        }
-        return playerPage;
-    }
-
-    private static int resolveAmbientInsertIndex(ViewGroup host, @Nullable View artContainer) {
-        int minIdx = 0;
-        if (host.getChildCount() > 0 && host.getChildAt(0) instanceof MiniBlurBackdropView) {
-            minIdx = 1;
-        }
-        if (artContainer != null) {
-            for (int i = minIdx; i < host.getChildCount(); i++) {
-                View child = host.getChildAt(i);
-                if (child == artContainer || isDescendantOf(artContainer, child)) {
-                    return i;
-                }
-            }
-        }
-        return Math.min(minIdx, host.getChildCount());
-    }
-
-    @Nullable
-    private static Drawable findPrimaryAlbumArtDrawable(@Nullable View artContainer) {
-        if (artContainer == null) return null;
-        ImageView best = findLargestAlbumImageView(artContainer, null, 0);
-        return (best != null) ? best.getDrawable() : null;
-    }
-
-    @Nullable
-    private static ImageView findLargestAlbumImageView(View view, @Nullable ImageView best, int depth) {
-        if (view == null || depth > 7 || view.getVisibility() != View.VISIBLE) return best;
-        if (view instanceof ImageView iv) {
-            Drawable d = iv.getDrawable();
-            if (d != null) {
-                int iw = Math.max(iv.getWidth(), d.getIntrinsicWidth());
-                int ih = Math.max(iv.getHeight(), d.getIntrinsicHeight());
-                if (iw >= 48 && ih >= 48) {
-                    long area = (long) iw * (long) ih;
-                    long bestArea = 0L;
-                    if (best != null && best.getDrawable() != null) {
-                        int bw = Math.max(best.getWidth(), best.getDrawable().getIntrinsicWidth());
-                        int bh = Math.max(best.getHeight(), best.getDrawable().getIntrinsicHeight());
-                        bestArea = (long) bw * (long) bh;
-                    }
-                    if (best == null || area > bestArea) {
-                        best = iv;
-                    }
-                }
-            }
-            return best;
-        }
-        if (view instanceof ViewGroup vg) {
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                best = findLargestAlbumImageView(vg.getChildAt(i), best, depth + 1);
-            }
-        }
-        return best;
-    }
-
-    private static void unclipAmbientAncestor(ViewGroup vg) {
-        if (!origAmbientAncestorClips.containsKey(vg)) {
-            origAmbientAncestorClips.put(vg, new boolean[]{vg.getClipChildren(), vg.getClipToPadding()});
-        }
-        if (vg.getClipChildren()) vg.setClipChildren(false);
-        if (vg.getClipToPadding()) vg.setClipToPadding(false);
-    }
-
-    private static void suppressNavScrimView(View v) {
-        if (!suppressedNavScrims.containsKey(v)) {
-            suppressedNavScrims.put(v, v.getAlpha());
-        }
-        if (v.getAlpha() != 0f) {
-            v.setAlpha(0f);
-        }
-    }
-
-    private static void suppressBottomNavBarScrims(View decorView, int fullW, int fullH) {
-        if (fullW <= 0 || fullH <= 0) return;
-        decorView.getLocationOnScreen(tmpLoc);
-        int decorBottom = tmpLoc[1] + fullH;
-        int navInset = getSystemBottomRoom(decorView);
-        int minH = (navInset > 0) ? Math.max(8, Math.round(navInset - dpToPx(8f))) : Math.round(dpToPx(10f));
-        int maxH = (navInset > 0) ? Math.round(navInset + dpToPx(12f)) : Math.round(dpToPx(32f));
-        int bottomTol = Math.round(dpToPx(4f));
-        int topTol = Math.round(dpToPx(6f));
-        suppressBottomNavBarScrimsRecursive(decorView, fullW, decorBottom, minH, maxH, bottomTol, topTol, 0);
-    }
-
-    private static void suppressBottomNavBarScrimsRecursive(
-            View view, int fullW, int decorBottom, int minH, int maxH, int bottomTol, int topTol, int depth
-    ) {
-        if (view == null || depth > 8 || view.getVisibility() != View.VISIBLE) return;
-        if (view instanceof NowPlayingAmbientView
-                || view instanceof MiniBlurBackdropView
-                || view instanceof M3NavCapsulesView
-                || view instanceof MiniWaveSeekBarView) {
-            return;
-        }
-        boolean isLeafScrimCandidate = !(view instanceof ViewGroup)
-                || (((ViewGroup) view).getChildCount() == 0);
-        if (isLeafScrimCandidate
-                && !(view instanceof TextView)
-                && !(view instanceof ImageView)
-                && !(view instanceof ProgressBar)
-                && !(view instanceof SurfaceView)
-                && !(view instanceof TextureView)
-                && !view.isClickable()
-                && !view.isFocusable()
-                && view.getBackground() != null
-                && view.getAlpha() > 0.01f) {
-            int w = view.getWidth();
-            int h = view.getHeight();
-            if (w >= fullW * 0.90f && h >= minH && h <= maxH) {
-                view.getLocationOnScreen(tmpLoc2);
-                int vTop = tmpLoc2[1];
-                int vBottom = vTop + h;
-                if (vBottom >= decorBottom - bottomTol && vTop >= decorBottom - maxH - topTol) {
-                    suppressNavScrimView(view);
-                    return;
-                }
-            }
-        }
-        if (view instanceof ViewGroup vg) {
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                suppressBottomNavBarScrimsRecursive(vg.getChildAt(i), fullW, decorBottom, minH, maxH, bottomTol, topTol, depth + 1);
-            }
-        }
-    }
-
-    private static void restoreSuppressedNavScrims() {
-        if (suppressedNavScrims.isEmpty()) return;
-        for (Map.Entry<View, Float> e : suppressedNavScrims.entrySet()) {
-            View v = e.getKey();
-            Float orig = e.getValue();
-            if (v != null && orig != null) {
-                v.setAlpha(orig);
-            }
-        }
-        suppressedNavScrims.clear();
-        lastNavScrimScanMs = 0L;
-    }
-
-    private static void restoreAmbientSystemAndClips() {
-        restoreSuppressedNavScrims();
-        if (!origAmbientAncestorClips.isEmpty()) {
-            for (Map.Entry<ViewGroup, boolean[]> e : origAmbientAncestorClips.entrySet()) {
-                ViewGroup vg = e.getKey();
-                boolean[] clips = e.getValue();
-                if (vg != null && clips != null && clips.length >= 2) {
-                    vg.setClipChildren(clips[0]);
-                    vg.setClipToPadding(clips[1]);
-                }
-            }
-            origAmbientAncestorClips.clear();
-        }
-    }
-
-    private static boolean sampleAlbumArtIntoAmbient(
-            Drawable drawable,
-            NowPlayingAmbientView ambientView,
-            int fallbackColor
-    ) {
-        try {
-            if (ambientScratchBitmap == null || ambientScratchCanvas == null) {
-                ambientScratchBitmap = Bitmap.createBitmap(
-                        AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE, Bitmap.Config.ARGB_8888);
-                ambientScratchCanvas = new Canvas(ambientScratchBitmap);
-            }
-            ambientScratchBitmap.eraseColor(Color.TRANSPARENT);
-            if (!drawDrawableToSoftwareCanvas(drawable, ambientScratchCanvas, ambientDstRect, ambientSavedBounds)) {
-                return false;
-            }
-
-            ambientScratchBitmap.getPixels(
-                    ambientScratchPixels, 0, AMBIENT_SAMPLE_SIZE,
-                    0, 0, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE);
-
-            int opaqueCount = 0;
-            int nonBlackCount = 0;
-            for (int px : ambientScratchPixels) {
-                if (Color.alpha(px) > 120) {
-                    opaqueCount++;
-                    if (Color.red(px) > 8 || Color.green(px) > 8 || Color.blue(px) > 8) {
-                        nonBlackCount++;
-                    }
-                }
-            }
-            if (opaqueCount < 64 || nonBlackCount < 16) return false;
-
-            int half = AMBIENT_SAMPLE_SIZE / 2;
-            int cTL = extractQuadrantAmbientColor(ambientScratchPixels, 0, 0, half, half, fallbackColor);
-            int cTR = extractQuadrantAmbientColor(ambientScratchPixels, half, 0, AMBIENT_SAMPLE_SIZE, half, fallbackColor);
-            int cBL = extractQuadrantAmbientColor(ambientScratchPixels, 0, half, half, AMBIENT_SAMPLE_SIZE, fallbackColor);
-            int cBR = extractQuadrantAmbientColor(ambientScratchPixels, half, half, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE, fallbackColor);
-            int dominant = extractQuadrantAmbientColor(ambientScratchPixels, 0, 0, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE, fallbackColor);
-
-            // Fast 2-pass separable box blur on 32x32 sample for an ultra-soft ambient mesh
-            boxBlurPixels(ambientScratchPixels, ambientBlurTemp, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE, 3);
-            boxBlurPixels(ambientScratchPixels, ambientBlurTemp, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE, 2);
-
-            Bitmap blurredCopy = Bitmap.createBitmap(
-                    AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE, Bitmap.Config.ARGB_8888);
-            blurredCopy.setPixels(
-                    ambientScratchPixels, 0, AMBIENT_SAMPLE_SIZE,
-                    0, 0, AMBIENT_SAMPLE_SIZE, AMBIENT_SAMPLE_SIZE);
-
-            ambientView.updateFromAlbumArt(blurredCopy, dominant, cTL, cTR, cBL, cBR);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private static int extractQuadrantAmbientColor(
-            int[] pixels, int x0, int y0, int x1, int y1, int fallbackColor
-    ) {
-        double sumR = 0, sumG = 0, sumB = 0, sumW = 0;
-        double rawR = 0, rawG = 0, rawB = 0;
-        int count = 0;
-        float[] hsv = new float[3];
-
-        for (int y = y0; y < y1; y++) {
-            int row = y * AMBIENT_SAMPLE_SIZE;
-            for (int x = x0; x < x1; x++) {
-                int px = pixels[row + x];
-                if (Color.alpha(px) < 100) continue;
-                int r = Color.red(px), g = Color.green(px), b = Color.blue(px);
-                rawR += r; rawG += g; rawB += b; count++;
-                Color.RGBToHSV(r, g, b, hsv);
-                float sat = hsv[1];
-                float val = hsv[2];
-                // Strongly favor saturated, mid-to-bright tones while avoiding pure black/white borders
-                if (val < 0.08f) continue;
-                double w = 0.25 + (sat * sat * 3.5) + (val * (1.15 - Math.abs(val - 0.62)) * 0.6);
-                sumR += r * w;
-                sumG += g * w;
-                sumB += b * w;
-                sumW += w;
-            }
-        }
-        int base;
-        if (sumW > 0.01) {
-            base = Color.rgb(
-                    Math.min(255, (int) Math.round(sumR / sumW)),
-                    Math.min(255, (int) Math.round(sumG / sumW)),
-                    Math.min(255, (int) Math.round(sumB / sumW))
-            );
-        } else if (count > 0) {
-            base = Color.rgb(
-                    Math.min(255, (int) Math.round(rawR / count)),
-                    Math.min(255, (int) Math.round(rawG / count)),
-                    Math.min(255, (int) Math.round(rawB / count))
-            );
-        } else {
-            base = fallbackColor | 0xFF000000;
-        }
-        return tuneAmbientOrbColor(base);
-    }
-
-    private static int tuneAmbientOrbColor(int color) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color | 0xFF000000, hsv);
-        if (hsv[1] > 0.05f) {
-            hsv[1] = Math.min(0.86f, Math.max(0.24f, hsv[1] * 1.22f));
-        }
-        hsv[2] = Math.max(0.30f, Math.min(0.76f, hsv[2] < 0.30f ? hsv[2] + 0.22f : hsv[2] * 0.92f));
-        return Color.HSVToColor(hsv) | 0xFF000000;
-    }
-
-    private static int tuneAmbientBaseColor(int color) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color | 0xFF000000, hsv);
-        hsv[1] = Math.min(0.60f, hsv[1] * 0.85f);
-        hsv[2] = Math.max(0.06f, Math.min(0.14f, hsv[2] * 0.22f));
-        return Color.HSVToColor(hsv) | 0xFF000000;
-    }
-
-    private static int shiftHueAmbientColor(int color, float hueDeltaDeg, float valScale) {
-        float[] hsv = new float[3];
-        Color.colorToHSV(color | 0xFF000000, hsv);
-        hsv[0] = (hsv[0] + hueDeltaDeg + 360f) % 360f;
-        hsv[1] = Math.min(0.82f, Math.max(0.26f, hsv[1] * 1.15f));
-        hsv[2] = Math.max(0.28f, Math.min(0.72f, hsv[2] * valScale));
-        return Color.HSVToColor(hsv) | 0xFF000000;
-    }
-
-    private static void boxBlurPixels(int[] pixels, int[] temp, int w, int h, int radius) {
-        int span = radius * 2 + 1;
-        // Horizontal pass
-        for (int y = 0; y < h; y++) {
-            int row = y * w;
-            for (int x = 0; x < w; x++) {
-                int r = 0, g = 0, b = 0;
-                for (int dx = -radius; dx <= radius; dx++) {
-                    int sx = Math.max(0, Math.min(w - 1, x + dx));
-                    int px = pixels[row + sx];
-                    r += Color.red(px);
-                    g += Color.green(px);
-                    b += Color.blue(px);
-                }
-                temp[row + x] = Color.rgb(r / span, g / span, b / span);
-            }
-        }
-        // Vertical pass
-        for (int x = 0; x < w; x++) {
-            for (int y = 0; y < h; y++) {
-                int r = 0, g = 0, b = 0;
-                for (int dy = -radius; dy <= radius; dy++) {
-                    int sy = Math.max(0, Math.min(h - 1, y + dy));
-                    int px = temp[sy * w + x];
-                    r += Color.red(px);
-                    g += Color.green(px);
-                    b += Color.blue(px);
-                }
-                pixels[y * w + x] = Color.rgb(r / span, g / span, b / span);
-            }
-        }
-    }
-
-    // Living album-art ambient glow backdrop rendered behind Now Playing content
-    private static final class NowPlayingAmbientView extends View {
-        private static final long CROSSFADE_MS = 650L;
-
-        private final Paint basePaint = new Paint();
-        private final Paint meshPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint orbPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-        private final Paint scrimPaint = new Paint(Paint.DITHER_FLAG);
-        private final Matrix orbMatrix = new Matrix();
-        private final RectF meshRect = new RectF();
-
-        @Nullable private Bitmap currBitmap = null;
-        @Nullable private Bitmap prevBitmap = null;
-        private long bitmapChangeMs = 0L;
-
-        private int currBaseColor = 0xFF100E16;
-        private int targetBaseColor = 0xFF100E16;
-        private final int[] currOrbColors = new int[]{0xFF4A3B76, 0xFF6B3E68, 0xFF28486B, 0xFF5A4562};
-        private final int[] targetOrbColors = new int[]{0xFF4A3B76, 0xFF6B3E68, 0xFF28486B, 0xFF5A4562};
-
-        private final RadialGradient[] orbShaders = new RadialGradient[4];
-        private final int[] shaderColors = new int[4];
-        private final float[] orbX = new float[4];
-        private final float[] orbY = new float[4];
-        private float cachedOrbRadius = -1f;
-        @Nullable private LinearGradient scrimShader = null;
-        private int cachedScrimH = -1;
-        private int lastFallbackColor = 0;
-        private boolean hasFullBleedBounds = false;
-        private int fullBleedL = 0, fullBleedT = 0, fullBleedR = 0, fullBleedB = 0;
-
-        NowPlayingAmbientView(Context context) {
-            super(context);
-            setWillNotDraw(false);
-            basePaint.setStyle(Paint.Style.FILL);
-            orbPaint.setStyle(Paint.Style.FILL);
-            scrimPaint.setStyle(Paint.Style.FILL);
-        }
-
-        void setFullBleedBounds(int l, int t, int r, int b) {
-            boolean changed = !hasFullBleedBounds
-                    || fullBleedL != l || fullBleedT != t || fullBleedR != r || fullBleedB != b;
-            hasFullBleedBounds = true;
-            fullBleedL = l;
-            fullBleedT = t;
-            fullBleedR = r;
-            fullBleedB = b;
-            if (changed || getLeft() != l || getTop() != t || getRight() != r || getBottom() != b) {
-                super.layout(l, t, r, b);
-            }
-        }
-
-        @Override
-        public void layout(int l, int t, int r, int b) {
-            if (hasFullBleedBounds) {
-                super.layout(
-                        Math.min(l, fullBleedL),
-                        Math.min(t, fullBleedT),
-                        Math.max(r, fullBleedR),
-                        Math.max(b, fullBleedB)
-                );
-            } else {
-                super.layout(l, t, r, b);
-            }
-        }
-
-        void updateFromAlbumArt(Bitmap blurredMesh, int dominant, int cTL, int cTR, int cBL, int cBR) {
-            if (prevBitmap != null && prevBitmap != currBitmap && !prevBitmap.isRecycled()) {
-                prevBitmap.recycle();
-            }
-            prevBitmap = currBitmap;
-            currBitmap = blurredMesh;
-            bitmapChangeMs = SystemClock.uptimeMillis();
-            targetBaseColor = tuneAmbientBaseColor(dominant);
-            targetOrbColors[0] = cTL;
-            targetOrbColors[1] = cTR;
-            targetOrbColors[2] = cBL;
-            targetOrbColors[3] = cBR;
-            invalidate();
-        }
-
-        void updateFallbackFromColor(int baseColor) {
-            int opaque = baseColor | 0xFF000000;
-            if (opaque == lastFallbackColor && currBitmap == null) return;
-            lastFallbackColor = opaque;
-            targetBaseColor = tuneAmbientBaseColor(opaque);
-            targetOrbColors[0] = tuneAmbientOrbColor(opaque);
-            targetOrbColors[1] = shiftHueAmbientColor(opaque, 28f, 1.08f);
-            targetOrbColors[2] = shiftHueAmbientColor(opaque, -32f, 0.92f);
-            targetOrbColors[3] = shiftHueAmbientColor(opaque, 14f, 1.15f);
-            invalidate();
-        }
-
-        private void ensureOrbShader(int idx, int color, float radius) {
-            if (orbShaders[idx] != null && shaderColors[idx] == color && Math.abs(cachedOrbRadius - radius) < 1f) {
-                return;
-            }
-            shaderColors[idx] = color;
-            orbShaders[idx] = new RadialGradient(
-                    0f, 0f, Math.max(1f, radius),
-                    new int[]{withAlpha(color, 185), withAlpha(color, 82), withAlpha(color, 0)},
-                    new float[]{0f, 0.52f, 1f},
-                    Shader.TileMode.CLAMP
-            );
-        }
-
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0 || h <= 0) return;
-
-            // Smoothly converge colors toward the active album art palette
-            currBaseColor = blendArgb(currBaseColor, targetBaseColor, 0.08f);
-            for (int i = 0; i < 4; i++) {
-                currOrbColors[i] = blendArgb(currOrbColors[i], targetOrbColors[i], 0.08f);
-            }
-
-            float intensity = Math.max(0f, Math.min(1.0f, prefAmbientIntensityPct / 100f));
-            if (intensity <= 0.001f) return;
-
-            long now = SystemClock.uptimeMillis();
-            double t = now / 1000.0;
-
-            // 1. Deep tonal base canvas (smoothly fades in from 0% so low glow stays subtle)
-            float baseFade = Math.min(1f, intensity * 1.45f);
-            basePaint.setColor(withAlpha(currBaseColor, Math.round(255f * baseFade)));
-            canvas.drawRect(0f, 0f, w, h, basePaint);
-
-            // 2. Softly blurred album art mesh centered and oversized to screen diagonal so rotated edges never enter the viewport
-            float fadeT = Math.max(0f, Math.min(1f, (now - bitmapChangeMs) / (float) CROSSFADE_MS));
-            float meshScale = 1.65f + 0.08f * (float) Math.sin(t * 0.24);
-            float meshSize = (float) Math.hypot(w, h) * meshScale;
-            float driftX = w * 0.045f * (float) Math.sin(t * 0.19);
-            float driftY = h * 0.035f * (float) Math.cos(t * 0.15);
-            float cx = w * 0.5f + driftX;
-            float cy = h * 0.5f + driftY;
-            meshRect.set(cx - meshSize * 0.5f, cy - meshSize * 0.5f, cx + meshSize * 0.5f, cy + meshSize * 0.5f);
-            float rotDeg = 5.5f * (float) Math.sin(t * 0.13);
-            int maxMeshAlpha = Math.round(160f * intensity);
-
-            if (prevBitmap != null && !prevBitmap.isRecycled() && fadeT < 0.99f) {
-                int save = canvas.save();
-                canvas.rotate(rotDeg, w * 0.5f, h * 0.5f);
-                meshPaint.setAlpha(Math.round(maxMeshAlpha * (1f - fadeT)));
-                canvas.drawBitmap(prevBitmap, null, meshRect, meshPaint);
-                canvas.restoreToCount(save);
-            }
-            if (currBitmap != null && !currBitmap.isRecycled()) {
-                int save = canvas.save();
-                canvas.rotate(rotDeg, w * 0.5f, h * 0.5f);
-                meshPaint.setAlpha(Math.round(maxMeshAlpha * fadeT));
-                canvas.drawBitmap(currBitmap, null, meshRect, meshPaint);
-                canvas.restoreToCount(save);
-            }
-
-            // 3. Four slowly drifting multi-quadrant ambient glow orbs (zero per-frame allocations)
-            float orbRadius = Math.max(w, h) * 0.58f;
-            if (Math.abs(cachedOrbRadius - orbRadius) >= 1f) {
-                for (int i = 0; i < 4; i++) orbShaders[i] = null;
-                cachedOrbRadius = orbRadius;
-            }
-            int orbAlpha = Math.round(225f * intensity);
-            orbPaint.setAlpha(orbAlpha);
-
-            orbX[0] = w * (0.20f + 0.14f * (float) Math.sin(t * 0.31));
-            orbY[0] = h * (0.18f + 0.10f * (float) Math.cos(t * 0.25));
-            orbX[1] = w * (0.82f + 0.14f * (float) Math.cos(t * 0.27));
-            orbY[1] = h * (0.24f + 0.11f * (float) Math.sin(t * 0.29));
-            orbX[2] = w * (0.24f + 0.15f * (float) Math.cos(t * 0.22 + 1.2));
-            orbY[2] = h * (0.62f + 0.12f * (float) Math.sin(t * 0.26 + 0.8));
-            orbX[3] = w * (0.78f + 0.13f * (float) Math.sin(t * 0.24 + 2.1));
-            orbY[3] = h * (0.58f + 0.12f * (float) Math.cos(t * 0.21 + 1.7));
-
-            for (int i = 0; i < 4; i++) {
-                ensureOrbShader(i, currOrbColors[i], orbRadius);
-                orbMatrix.setTranslate(orbX[i], orbY[i]);
-                orbShaders[i].setLocalMatrix(orbMatrix);
-                orbPaint.setShader(orbShaders[i]);
-                canvas.drawCircle(orbX[i], orbY[i], orbRadius, orbPaint);
-            }
-
-            // 4. Legibility vignette scrim so white controls, title & lyrics tabs remain crisp
-            if (scrimShader == null || cachedScrimH != h) {
-                cachedScrimH = h;
-                scrimShader = new LinearGradient(
-                        0f, 0f, 0f, h,
-                        new int[]{0x55000000, 0x18000000, 0x44000000, 0xA8000000},
-                        new float[]{0f, 0.28f, 0.64f, 1f},
-                        Shader.TileMode.CLAMP
-                );
-                scrimPaint.setShader(scrimShader);
-            }
-            scrimPaint.setAlpha(Math.round(255f * baseFade));
-            canvas.drawRect(0f, 0f, w, h, scrimPaint);
-
-            if (getVisibility() == VISIBLE && getAlpha() > 0.02f) {
-                postInvalidateDelayed(33L);
-            }
-        }
-    }
-
-    // Shared frosted glass blur + dynamic color tint inserted at index 0 of player_page
-    private static final class MiniBlurBackdropView extends View {
-        private final int[] selfLoc = new int[2];
-        private final int[] overlayLoc = new int[2];
-        private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        MiniBlurBackdropView(Context context) {
-            super(context);
-            setWillNotDraw(false);
-            tintPaint.setStyle(Paint.Style.FILL);
-        }
-
-        void updateTint(int colorWithAlpha) {
-            tintPaint.setColor(colorWithAlpha);
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
-            if (prefBlurRadiusDp > 0
-                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && sharedBackdropBlurNode != null
-                    && sharedBackdropBlurNode.hasDisplayList()
-                    && canvas.isHardwareAccelerated()) {
-                M3NavCapsulesView ov = overlayViewRef.get();
-                if (ov != null) {
-                    getLocationOnScreen(selfLoc);
-                    ov.getLocationOnScreen(overlayLoc);
-                    int save = canvas.save();
-                    canvas.translate(overlayLoc[0] - selfLoc[0], (overlayLoc[1] + sharedBlurTopY) - selfLoc[1]);
-                    canvas.drawRenderNode(sharedBackdropBlurNode);
-                    canvas.restoreToCount(save);
-                }
-            }
-            canvas.drawRect(0f, 0f, getWidth(), getHeight(), tintPaint);
-        }
-    }
-
-    // Lightweight M3 wave seekbar injected directly inside native @id/mini_player
-    private static final class MiniWaveSeekBarView extends View {
-        private final Path wavePath = new Path();
-        private final RectF thumbRect = new RectF();
-        private final Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint inactivePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        private float progress = 0f;
-        private boolean playing = false;
-        private float ampFraction = 0f;
-
-        MiniWaveSeekBarView(Context context) {
-            super(context);
-            activePaint.setStyle(Paint.Style.STROKE);
-            activePaint.setStrokeWidth(dpToPx(2.2f));
-            activePaint.setStrokeCap(Paint.Cap.ROUND);
-            activePaint.setStrokeJoin(Paint.Join.ROUND);
-
-            inactivePaint.setStyle(Paint.Style.STROKE);
-            inactivePaint.setStrokeWidth(dpToPx(2.0f));
-            inactivePaint.setStrokeCap(Paint.Cap.ROUND);
-
-            thumbPaint.setStyle(Paint.Style.FILL);
-        }
-
-        void update(float trackProgress, boolean isPlaying, int color) {
-            this.progress = Math.max(0f, Math.min(1f, trackProgress));
-            this.playing = isPlaying;
-            this.ampFraction += ((isPlaying ? 1f : 0f) - ampFraction) * 0.22f;
-            activePaint.setColor(color);
-            thumbPaint.setColor(color);
-            inactivePaint.setColor(withAlpha(color, 77));
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
-            float startX = dpToPx(1f);
-            float endX = getWidth() - dpToPx(2f);
-            float totalW = endX - startX;
-            if (totalW <= dpToPx(16f)) return;
-
-            float cy = getHeight() * 0.5f;
-            float thumbX = startX + totalW * progress;
-            float activeW = thumbX - startX;
-
-            if (activeW > dpToPx(2f)) {
-                float maxAmp = dpToPx(2.2f) * ampFraction;
-                if (maxAmp <= 0.15f) {
-                    canvas.drawLine(startX, cy, thumbX, cy, activePaint);
-                } else {
-                    wavePath.reset();
-                    float wavelength = dpToPx(14f);
-                    float phase = (float) ((SystemClock.uptimeMillis() % 1100L) / 1100.0 * (Math.PI * 2.0));
-                    float step = dpToPx(1.8f);
-                    wavePath.moveTo(startX, cy + (float) Math.sin(-phase) * maxAmp);
-                    for (float x = startX + step; x < thumbX; x += step) {
-                        float angle = (float) (((x - startX) / wavelength) * (Math.PI * 2.0) - phase);
-                        wavePath.lineTo(x, cy + (float) Math.sin(angle) * maxAmp);
-                    }
-                    float endAngle = (float) (((thumbX - startX) / wavelength) * (Math.PI * 2.0) - phase);
-                    wavePath.lineTo(thumbX, cy + (float) Math.sin(endAngle) * maxAmp);
-                    canvas.drawPath(wavePath, activePaint);
-                }
-            }
-
-            float inactiveStart = thumbX + dpToPx(4.5f);
-            if (inactiveStart < endX) canvas.drawLine(inactiveStart, cy, endX, cy, inactivePaint);
-
-            float tw = dpToPx(1.5f), th = dpToPx(4.6f);
-            thumbRect.set(thumbX - tw, cy - th, thumbX + tw, cy + th);
-            canvas.drawRoundRect(thumbRect, tw, tw, thumbPaint);
-
-            if (playing || ampFraction > 0.02f) postInvalidateOnAnimation();
-        }
-    }
-
-    // Lightweight overlay for [Home], [Library], [Wavy Search], and last-played fallback when player is parked empty
-    private static final class M3NavCapsulesView extends View {
-        private static final int TARGET_NONE = 0;
-        private static final int TARGET_HOME = 1;
-        private static final int TARGET_LIBRARY = 2;
-        private static final int TARGET_SEARCH = 3;
-        private static final int TARGET_IDLE_MINI = 4;
-
-        final RectF homeRect = new RectF();
-        final RectF miniRect = new RectF();
-        final RectF libRect = new RectF();
-        final RectF searchRect = new RectF();
-
-        private final Path shapePath = new Path();
-        private final Path wavyCirclePath = new Path();
-        private final Path playTrianglePath = new Path();
-        private final float[] radii = new float[8];
-        private final int[] selfLoc = new int[2];
-
-        private final Paint containerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint activeContainerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint searchContainerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fallbackPlusPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint playIconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final TextPaint idleTitlePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        private final TextPaint idleArtistPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-
-        int currentContainerColor = DEFAULT_TONAL_CONTAINER;
-        int currentActiveContainerColor = 0xFF423A52;
-        int currentContentColor = 0xFFEAE6F2;
-        private int currentSearchBgColor = 0xFFEAE6F2;
-
-        private float barAlpha = 1f;
-        private float searchAlpha = 1f;
-        private boolean nativeMiniVisible = false;
-        private String fallbackTitle = DEFAULT_FALLBACK_TITLE;
-        private String fallbackArtist = DEFAULT_FALLBACK_ARTIST;
-        private boolean useLibraryActionInRightSlot = false;
-        boolean isMinimizedState = true;
-        private boolean homeSelected = false;
-        private boolean searchSelected = false;
-        private boolean libSelected = false;
-
-        @Nullable private Drawable homeIconDrawable;
-        @Nullable private Drawable searchIconDrawable;
-        @Nullable private Drawable libIconDrawable;
-        @Nullable private Drawable libActionIconDrawable;
-
-        private final int touchSlop;
-        private float downX, downY;
-        private int activeTouchTarget = TARGET_NONE;
-
-        M3NavCapsulesView(Context context) {
-            super(context);
-            this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-            containerPaint.setStyle(Paint.Style.FILL);
-            activeContainerPaint.setStyle(Paint.Style.FILL);
-            searchContainerPaint.setStyle(Paint.Style.FILL);
-            fallbackPlusPaint.setStyle(Paint.Style.STROKE);
-            fallbackPlusPaint.setStrokeWidth(dpToPx(2.2f));
-            fallbackPlusPaint.setStrokeCap(Paint.Cap.ROUND);
-            playIconPaint.setStyle(Paint.Style.FILL);
-
-            idleTitlePaint.setTextSize(TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP, 13.5f, Resources.getSystem().getDisplayMetrics()));
-            idleTitlePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            idleTitlePaint.setTextAlign(Paint.Align.LEFT);
-
-            idleArtistPaint.setTextSize(TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP, 11.2f, Resources.getSystem().getDisplayMetrics()));
-            idleArtistPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            idleArtistPaint.setTextAlign(Paint.Align.LEFT);
-        }
-
-        void updatePalette(int baseColor) {
-            float[] hsv = new float[3];
-            Color.colorToHSV(baseColor, hsv);
-            int targetContainer = baseColor | 0xFF000000;
-            int targetActive;
-            int targetContent;
-            if (hsv[2] < 0.55f) {
-                targetActive = Color.HSVToColor(new float[]{hsv[0], Math.max(0.14f, Math.min(0.68f, hsv[1] * 1.05f)), Math.min(0.88f, Math.max(hsv[2] + 0.14f, 0.34f))});
-                targetContent = Color.HSVToColor(new float[]{hsv[0], Math.max(0.06f, Math.min(0.24f, hsv[1] * 0.32f)), 0.96f});
-            } else {
-                targetActive = Color.HSVToColor(new float[]{hsv[0], Math.max(0.18f, Math.min(0.55f, hsv[1] * 1.15f)), Math.max(0.25f, hsv[2] - 0.14f)});
-                targetContent = Color.HSVToColor(new float[]{hsv[0], Math.max(0.35f, Math.min(0.75f, hsv[1] * 0.85f)), 0.18f});
-            }
-            int targetSearchBg = prefInvertSearch
-                    ? targetContent
-                    : (searchSelected ? targetActive : targetContainer);
-
-            currentContainerColor = blendArgb(currentContainerColor, targetContainer, 0.35f);
-            currentActiveContainerColor = blendArgb(currentActiveContainerColor, targetActive, 0.35f);
-            currentContentColor = blendArgb(currentContentColor, targetContent, 0.35f);
-            currentSearchBgColor = blendArgb(currentSearchBgColor, targetSearchBg, 0.35f);
-
-            int barFillAlpha = Math.round(255f * (Math.max(20, Math.min(100, prefBarOpacityPct)) / 100f));
-            int searchFillAlpha = Math.round(255f * (Math.max(20, Math.min(100, prefSearchOpacityPct)) / 100f));
-
-            containerPaint.setColor(withAlpha(currentContainerColor, barFillAlpha));
-            activeContainerPaint.setColor(withAlpha(currentActiveContainerColor, barFillAlpha));
-            searchContainerPaint.setColor(withAlpha(currentSearchBgColor, searchFillAlpha));
-            fallbackPlusPaint.setColor(currentContentColor);
-            playIconPaint.setColor(currentContentColor);
-            idleTitlePaint.setColor(currentContentColor);
-            idleArtistPaint.setColor(withAlpha(currentContentColor, 190));
-        }
-
-        boolean isTouchOnVisibleCapsule(float rawX, float rawY) {
-            if (getVisibility() != VISIBLE || !isMinimizedState) return false;
-            getLocationOnScreen(selfLoc);
-            float lx = rawX - selfLoc[0], ly = rawY - selfLoc[1];
-            if (searchAlpha > 0.35f && searchRect.contains(lx, ly)) return true;
-            if (barAlpha > 0.35f) {
-                return homeRect.contains(lx, ly) || libRect.contains(lx, ly) || miniRect.contains(lx, ly);
-            }
-            return false;
-        }
-
-        void updateState(
-                @Nullable Drawable homeIcon,
-                @Nullable Drawable searchIcon,
-                @Nullable Drawable libIcon,
-                @Nullable Drawable libActionIcon,
-                boolean useLibAction,
-                boolean isHomeSelected,
-                boolean isSearchSelected,
-                boolean isLibSelected,
-                boolean isNativeMiniVisible,
-                String lastTitle,
-                String lastArtist,
-                boolean isMinimized,
-                float homeL, float homeT, float homeR, float homeB,
-                float miniL, float miniT, float miniR, float miniB,
-                float libL, float libT, float libR, float libB,
-                float searchL, float searchT, float searchR, float searchB,
-                float bAlpha,
-                float sAlpha
-        ) {
-            this.barAlpha = bAlpha;
-            this.searchAlpha = sAlpha;
-            this.nativeMiniVisible = isNativeMiniVisible;
-            this.fallbackTitle = TextUtils.isEmpty(lastTitle) ? DEFAULT_FALLBACK_TITLE : lastTitle;
-            this.fallbackArtist = (lastArtist != null) ? lastArtist : "";
-            this.useLibraryActionInRightSlot = useLibAction;
-            this.isMinimizedState = isMinimized;
-            this.homeSelected = isHomeSelected;
-            this.searchSelected = isSearchSelected;
-            this.libSelected = isLibSelected;
-
-            int searchIconTint = prefInvertSearch ? currentContainerColor : currentContentColor;
-            homeIconDrawable = cloneAndTint(homeIcon, currentContentColor);
-            searchIconDrawable = cloneAndTint(searchIcon, searchIconTint);
-            libIconDrawable = cloneAndTint(libIcon, currentContentColor);
-            libActionIconDrawable = cloneAndTint(libActionIcon, currentContentColor);
-
-            homeRect.set(homeL, homeT, homeR, homeB);
-            miniRect.set(miniL, miniT, miniR, miniB);
-            libRect.set(libL, libT, libR, libB);
-            searchRect.set(searchL, searchT, searchR, searchB);
-            invalidate();
-        }
-
-        @Nullable
-        private static Drawable cloneAndTint(@Nullable Drawable src, int tintColor) {
-            if (src == null) return null;
-            Drawable d = (src.getConstantState() != null)
-                    ? src.getConstantState().newDrawable().mutate()
-                    : src.mutate();
-            d.setTint(tintColor);
-            d.setAlpha(255);
-            return d;
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        @Override
-        public boolean onTouchEvent(MotionEvent event) {
-            if (getVisibility() != VISIBLE || !isMinimizedState) return false;
-            float x = event.getX(), y = event.getY();
-
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    downX = event.getRawX();
-                    downY = event.getRawY();
-                    activeTouchTarget = TARGET_NONE;
-                    if (searchAlpha > 0.35f && searchRect.contains(x, y)) {
-                        activeTouchTarget = TARGET_SEARCH;
-                        return true;
-                    }
-                    if (barAlpha > 0.35f) {
-                        if (homeRect.contains(x, y)) { activeTouchTarget = TARGET_HOME; return true; }
-                        if (libRect.contains(x, y)) { activeTouchTarget = TARGET_LIBRARY; return true; }
-                        if (!nativeMiniVisible && miniRect.contains(x, y)) {
-                            activeTouchTarget = TARGET_IDLE_MINI;
-                            return true;
-                        }
-                    }
-                    return false;
-
-                case MotionEvent.ACTION_MOVE:
-                    return activeTouchTarget != TARGET_NONE;
-
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    int target = activeTouchTarget;
-                    activeTouchTarget = TARGET_NONE;
-                    if (target == TARGET_NONE) return false;
-                    boolean isTap = event.getActionMasked() == MotionEvent.ACTION_UP
-                            && Math.hypot(event.getRawX() - downX, event.getRawY() - downY) < touchSlop * 1.5f;
-                    if (isTap) {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        if (target == TARGET_HOME) {
-                            View tab = homeTabRef.get();
-                            if (tab != null) tab.performClick();
-                        } else if (target == TARGET_SEARCH) {
-                            View tab = searchTabRef.get();
-                            if (tab != null) tab.performClick();
-                        } else if (target == TARGET_LIBRARY) {
-                            View fab = activeLibraryActionFabRef.get();
-                            if (useLibraryActionInRightSlot && fab != null) fab.performClick();
-                            else {
-                                View tab = libraryTabRef.get();
-                                if (tab != null) tab.performClick();
-                            }
-                        } else if (target == TARGET_IDLE_MINI) {
-                            dispatchMediaPlayKey(getContext());
-                        }
-                    }
-                    return true;
-            }
-            return false;
-        }
-
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
-            float rOuter = homeRect.height() * 0.5f;
-            float rInner = dpToPx(INNER_CORNER_DP);
-
-            if (barAlpha > 0.01f) {
-                int save = canvas.save();
-                if (barAlpha < 0.99f) {
-                    canvas.saveLayerAlpha(0, Math.max(0, homeRect.top - 4), getWidth(), getHeight(), Math.round(255 * barAlpha));
-                }
-                if (!homeRect.isEmpty()) {
-                    drawSegment(canvas, homeRect, rOuter, rInner, rInner, rOuter, homeSelected ? activeContainerPaint : containerPaint);
-                    drawCenteredIcon(canvas, homeRect, homeIconDrawable, 24f);
-                }
-                if (!nativeMiniVisible && !miniRect.isEmpty()) {
-                    drawSegment(canvas, miniRect, rInner, rInner, rInner, rInner, containerPaint);
-                    drawFallbackMiniTrack(canvas, miniRect);
-                }
-                if (!libRect.isEmpty()) {
-                    drawSegment(canvas, libRect, rInner, rOuter, rOuter, rInner, libSelected ? activeContainerPaint : containerPaint);
-                    if (useLibraryActionInRightSlot) {
-                        if (libActionIconDrawable != null) drawCenteredIcon(canvas, libRect, libActionIconDrawable, 24f);
-                        else drawFallbackPlus(canvas, libRect);
-                    } else {
-                        drawCenteredIcon(canvas, libRect, libIconDrawable, 24f);
-                    }
-                }
-                canvas.restoreToCount(save);
-            }
-
-            if (searchAlpha > 0.01f && !searchRect.isEmpty()) {
-                int save = canvas.save();
-                if (searchAlpha < 0.99f) {
-                    canvas.saveLayerAlpha(searchRect.left - 4, searchRect.top - 4, searchRect.right + 4, searchRect.bottom + 4, Math.round(255 * searchAlpha));
-                }
-                drawWavySearchButton(canvas, searchRect, searchContainerPaint);
-                drawCenteredIcon(canvas, searchRect, searchIconDrawable, 28.5f);
-                canvas.restoreToCount(save);
-            }
-
-            if (prefRotateSearch && searchAlpha > 0.01f) postInvalidateOnAnimation();
-        }
-
-        private void drawFallbackMiniTrack(Canvas canvas, RectF rect) {
-            float padL = dpToPx(14f);
-            float playAreaW = dpToPx(38f);
-            float availW = Math.max(dpToPx(24f), rect.width() - padL - playAreaW);
-
-            CharSequence titleEllip = TextUtils.ellipsize(fallbackTitle, idleTitlePaint, availW, TextUtils.TruncateAt.END);
-            boolean hasArtist = !TextUtils.isEmpty(fallbackArtist);
-
-            if (hasArtist) {
-                CharSequence artistEllip = TextUtils.ellipsize(fallbackArtist, idleArtistPaint, availW, TextUtils.TruncateAt.END);
-                Paint.FontMetrics tfm = idleTitlePaint.getFontMetrics();
-                Paint.FontMetrics afm = idleArtistPaint.getFontMetrics();
-                float titleH = tfm.descent - tfm.ascent;
-                float artistH = afm.descent - afm.ascent;
-                float gap = dpToPx(1.5f);
-                float totalH = titleH + gap + artistH;
-                float topY = rect.centerY() - totalH * 0.5f;
-                canvas.drawText(titleEllip, 0, titleEllip.length(), rect.left + padL, topY - tfm.ascent, idleTitlePaint);
-                canvas.drawText(artistEllip, 0, artistEllip.length(), rect.left + padL, topY + titleH + gap - afm.ascent, idleArtistPaint);
-            } else {
-                Paint.FontMetrics tfm = idleTitlePaint.getFontMetrics();
-                float baseY = rect.centerY() - (tfm.ascent + tfm.descent) * 0.5f;
-                canvas.drawText(titleEllip, 0, titleEllip.length(), rect.left + padL, baseY, idleTitlePaint);
-            }
-
-            // Subtle play triangle on right edge of fallback capsule
-            float px = rect.right - playAreaW * 0.5f;
-            float py = rect.centerY();
-            float r = dpToPx(6.5f);
-            playTrianglePath.reset();
-            playTrianglePath.moveTo(px - r * 0.55f, py - r * 0.85f);
-            playTrianglePath.lineTo(px + r * 0.95f, py);
-            playTrianglePath.lineTo(px - r * 0.55f, py + r * 0.85f);
-            playTrianglePath.close();
-            canvas.drawPath(playTrianglePath, playIconPaint);
-        }
-
-        private void drawClippedBlur(Canvas canvas, Path clipTarget, @Nullable RenderNode blurNode, int blurRadiusDp) {
-            if (blurRadiusDp <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-                    || blurNode == null || !blurNode.hasDisplayList()
-                    || !canvas.isHardwareAccelerated()) return;
-            int save = canvas.save();
-            canvas.clipPath(clipTarget);
-            canvas.translate(0, sharedBlurTopY);
-            canvas.drawRenderNode(blurNode);
-            canvas.restoreToCount(save);
-        }
-
-        private void drawSegment(Canvas canvas, RectF rect, float tl, float tr, float br, float bl, Paint fillPaint) {
-            radii[0] = tl; radii[1] = tl; radii[2] = tr; radii[3] = tr;
-            radii[4] = br; radii[5] = br; radii[6] = bl; radii[7] = bl;
-            shapePath.reset();
-            shapePath.addRoundRect(rect, radii, Path.Direction.CW);
-            drawClippedBlur(canvas, shapePath, sharedBackdropBlurNode, prefBlurRadiusDp);
-            canvas.drawPath(shapePath, fillPaint);
-        }
-
-        private void drawWavySearchButton(Canvas canvas, RectF rect, Paint fillPaint) {
-            float cx = rect.centerX(), cy = rect.centerY();
-            float outerR = Math.min(rect.width(), rect.height()) * 0.5f;
-            float lobeFrac = Math.max(0f, Math.min(0.12f, prefSearchLobePermille / 1000f));
-            float baseR = outerR * (1f - lobeFrac), amp = outerR * lobeFrac;
-            long periodMs = Math.max(5000L, prefSearchRotationSec * 1000L);
-            double rot = prefRotateSearch ? (2.0 * Math.PI * (SystemClock.uptimeMillis() % periodMs)) / (double) periodMs : 0.0;
-
-            wavyCirclePath.reset();
-            for (int i = 0; i <= WAVY_CIRCLE_STEPS; i++) {
-                double theta = (2.0 * Math.PI * i) / WAVY_CIRCLE_STEPS;
-                float r = baseR + (float) Math.cos(WAVY_CIRCLE_LOBES * (theta - rot)) * amp;
-                float px = cx + r * (float) Math.cos(theta);
-                float py = cy + r * (float) Math.sin(theta);
-                if (i == 0) wavyCirclePath.moveTo(px, py); else wavyCirclePath.lineTo(px, py);
-            }
-            wavyCirclePath.close();
-            drawClippedBlur(canvas, wavyCirclePath, resolveSearchBlurNode(), prefSearchBlurRadiusDp);
-            canvas.drawPath(wavyCirclePath, fillPaint);
-        }
-
-        private void drawCenteredIcon(Canvas canvas, RectF rect, @Nullable Drawable icon, float sizeDp) {
-            if (icon == null) return;
-            int sz = Math.round(dpToPx(sizeDp));
-            int cx = Math.round(rect.centerX()), cy = Math.round(rect.centerY());
-            icon.setBounds(cx - sz / 2, cy - sz / 2, cx + sz / 2, cy + sz / 2);
-            icon.draw(canvas);
-        }
-
-        private void drawFallbackPlus(Canvas canvas, RectF rect) {
-            float cx = rect.centerX(), cy = rect.centerY(), arm = dpToPx(8f);
-            canvas.drawLine(cx - arm, cy, cx + arm, cy, fallbackPlusPaint);
-            canvas.drawLine(cx, cy - arm, cx, cy + arm, fallbackPlusPaint);
-        }
-    }
-
-    private static final class PassiveScrollCallback implements Window.Callback {
-        private final Window.Callback delegate;
-        private final float scrollTriggerPx;
-        private float anchorX, anchorY;
-        private boolean tracking;
-
-        PassiveScrollCallback(Window.Callback delegate) {
-            this.delegate = delegate;
-            this.scrollTriggerPx = dpToPx(SCROLL_TRIGGER_DP);
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent event) {
-            if (!prefEnabled || !isAutoHideEnabled()) return delegate.dispatchTouchEvent(event);
-            M3NavCapsulesView overlay = overlayViewRef.get();
-            boolean canTrack = overlay != null && overlay.getVisibility() == View.VISIBLE && overlay.isMinimizedState;
-
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    anchorX = event.getRawX();
-                    anchorY = event.getRawY();
-                    tracking = canTrack && !overlay.isTouchOnVisibleCapsule(anchorX, anchorY);
-                    break;
-                case MotionEvent.ACTION_MOVE:
-                    if (tracking && canTrack) {
-                        float dy = anchorY - event.getRawY();
-                        float dx = event.getRawX() - anchorX;
-                        long now = SystemClock.uptimeMillis();
-                        if (Math.abs(dy) >= scrollTriggerPx && Math.abs(dy) > Math.abs(dx) * 1.25f) {
-                            if (now - lastScrollToggleTimeMs >= SCROLL_COOLDOWN_MS) {
-                                if (dy > 0 && !isScrollHidden) animateScrollHidden(true);
-                                else if (dy < 0 && isScrollHidden) animateScrollHidden(false);
-                            }
-                            anchorX = event.getRawX();
-                            anchorY = event.getRawY();
-                        }
-                    }
-                    break;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    tracking = false;
-                    break;
-            }
-            return delegate.dispatchTouchEvent(event);
-        }
-
-        @Override public boolean dispatchKeyEvent(KeyEvent e) { return delegate.dispatchKeyEvent(e); }
-        @Override public boolean dispatchKeyShortcutEvent(KeyEvent e) { return delegate.dispatchKeyShortcutEvent(e); }
-        @Override public boolean dispatchTrackballEvent(MotionEvent e) { return delegate.dispatchTrackballEvent(e); }
-        @Override public boolean dispatchGenericMotionEvent(MotionEvent e) { return delegate.dispatchGenericMotionEvent(e); }
-        @Override public boolean dispatchPopulateAccessibilityEvent(AccessibilityEvent e) { return delegate.dispatchPopulateAccessibilityEvent(e); }
-        @Override public View onCreatePanelView(int id) { return delegate.onCreatePanelView(id); }
-        @Override public boolean onCreatePanelMenu(int id, Menu m) { return delegate.onCreatePanelMenu(id, m); }
-        @Override public boolean onPreparePanel(int id, View v, Menu m) { return delegate.onPreparePanel(id, v, m); }
-        @Override public boolean onMenuOpened(int id, Menu m) { return delegate.onMenuOpened(id, m); }
-        @Override public boolean onMenuItemSelected(int id, MenuItem item) { return delegate.onMenuItemSelected(id, item); }
-        @Override public void onWindowAttributesChanged(WindowManager.LayoutParams a) { delegate.onWindowAttributesChanged(a); }
-        @Override public void onContentChanged() { delegate.onContentChanged(); }
-        @Override public void onWindowFocusChanged(boolean f) { delegate.onWindowFocusChanged(f); }
-        @Override public void onAttachedToWindow() { delegate.onAttachedToWindow(); }
-        @Override public void onDetachedFromWindow() { delegate.onDetachedFromWindow(); }
-        @Override public void onPanelClosed(int id, Menu m) { delegate.onPanelClosed(id, m); }
-        @Override public boolean onSearchRequested() { return delegate.onSearchRequested(); }
-        @Override public boolean onSearchRequested(SearchEvent e) { return delegate.onSearchRequested(e); }
-        @Override public ActionMode onWindowStartingActionMode(ActionMode.Callback cb) { return delegate.onWindowStartingActionMode(cb); }
-        @Override public ActionMode onWindowStartingActionMode(ActionMode.Callback cb, int t) { return delegate.onWindowStartingActionMode(cb, t); }
-        @Override public void onActionModeStarted(ActionMode m) { delegate.onActionModeStarted(m); }
-        @Override public void onActionModeFinished(ActionMode m) { delegate.onActionModeFinished(m); }
     }
 }

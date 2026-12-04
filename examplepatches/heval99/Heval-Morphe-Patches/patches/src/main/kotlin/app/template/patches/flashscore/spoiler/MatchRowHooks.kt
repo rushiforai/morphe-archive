@@ -1,6 +1,8 @@
 package app.template.patches.flashscore.spoiler
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -8,6 +10,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.flashscore.controls.flashscoreControls
 import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -146,7 +149,25 @@ internal val flashscoreMatchRowPatch = bytecodePatch(
         val eventIdStub = extension.stub(SPOILER_FREE, "eventId")
         val eventModelStub = extension.stub(SPOILER_FREE, "eventModel")
 
+        // The "new updater" gate: p0 = this, p1 = sport id, so v0 must be a local (it is stock's first write).
+        val gate = NewUpdaterGateFingerprint.method
+        if (gate.implementation!!.registerCount < 3) throw PatchException("${gate.definingClass}->${gate.name}: no free local register for the hook")
+        gate.requireNoBranchTargetAt(0, "New updater gate hook")
+
         // Edits.
+        // The Compose match lists never reach the row binder, so while either switch is on the gate answers
+        // false and every sport uses the legacy lists. Stock path unchanged behind the label.
+        gate.addInstructionsWithLabelsChecked(
+            0,
+            """
+                invoke-static {}, $SPOILER_FREE->legacyListsWanted()Z
+                move-result v0
+                if-eqz v0, :heval_stock
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("heval_stock", gate.getInstruction(0)),
+        )
         eventIdStub.rewriteStub(
             """
                 check-cast p0, $rowType

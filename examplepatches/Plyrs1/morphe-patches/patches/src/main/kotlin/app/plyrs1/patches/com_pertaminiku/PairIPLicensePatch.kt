@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_pertaminiku
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_PERTAMINIKU
 
 /**
@@ -18,7 +18,7 @@ import app.plyrs1.patches.shared.Constants.COMPATIBILITY_PERTAMINIKU
  * 1. Skip LicenseContentProvider.onCreate() entirely (return true immediately)
  * 2. Disable LicenseClient.initializeLicenseCheck() (void return before any calls)
  */
-val pairiPLicensePatch = bytecodePatch(
+val pairiPLicensePatch = patch(
     name = "Disable Licensing",
     description = "Bypasses PairIP license verification to prevent 'Something went wrong' errors on emulators and devices without Google Play.",
     default = false

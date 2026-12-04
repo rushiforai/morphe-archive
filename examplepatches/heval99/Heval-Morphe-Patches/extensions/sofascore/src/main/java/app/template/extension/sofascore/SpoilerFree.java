@@ -2,6 +2,7 @@ package app.template.extension.sofascore;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.util.Log;
@@ -13,6 +14,7 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -33,8 +35,10 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * a match on its match page or a whole competition on its page, and Sofascore then hides that
  * match's score where the user chose to (one Patch settings switch per surface, each on by default
  * and each depending on the master switch): {@value #NOTIFICATIONS} drops its pushes,
- * {@value #LISTS} blanks the score and status cells of its match list rows, {@value #WIDGET}
- * blanks the scores of its home-screen widget row and shows the kickoff time as its status.
+ * {@value #LISTS} blanks the score and status cells of its match list rows (and hides its search
+ * result score), {@value #WIDGET} blanks the scores of its home-screen widget row and shows the
+ * kickoff time as its status, {@value #MATCH_PAGE} hides the match page's header score, score
+ * tables, score tabs and incidents (and the share card's) until full time.
  *
  * <p>A marked match is hidden only until full time: once its status is "finished" its score shows
  * again on its own, unless {@value #KEEP_FINAL_HIDDEN} (off by default, depending on the master
@@ -133,6 +137,8 @@ public final class SpoilerFree {
             Object type = event == null ? null : CountryFilter.call(event, "getStatusType");
             return type instanceof String ? (String) type : null;
         } catch (Throwable failure) {
+            // Null hides a marked match (the safe side).
+            SpoilerFailures.report("statusType", FEATURE_ID, failure);
             return null;
         }
     }
@@ -142,16 +148,50 @@ public final class SpoilerFree {
      * competition) and not finished, or finished with {@value #KEEP_FINAL_HIDDEN} on. Read at every
      * call, so a match shows its score again at the first redraw after full time. The one decision
      * for every score hook (lists, widget, and the match page hooks still to come).
+     *
+     * <p>A failure while finding out whether the match is marked shows the score (one error must not
+     * hide every score in the app); once the match is known to be marked, a failure hides it (see
+     * {@link #markedHides}). Both are logged once.
      */
     public static boolean hidesScore(Object event) {
+        if (event == null) return false;
+        boolean match;
+        boolean competition;
         try {
-            if (event == null) return false;
-            boolean match = isMatchMarked(eventKey(event));
-            boolean competition = !match && isCompetitionMarked(competitionKey(event));
-            if (!match && !competition) return false;
-            return hidesScore(match, competition, statusType(event), HevalSettings.isEnabled(KEEP_FINAL_HIDDEN));
+            match = isMatchMarked(eventKey(event));
+            competition = !match && isCompetitionMarked(competitionKey(event));
         } catch (Throwable failure) {
+            SpoilerFailures.report("hidesScore.marks", FEATURE_ID, failure);
             return false;
+        }
+        if (!match && !competition) return false;
+        return markedHides(match, competition, event);
+    }
+
+    /** A setting read, so tests can make it fail. */
+    interface Flag {
+        boolean get();
+    }
+
+    private static final Flag KEEP_FINAL_SWITCH = new Flag() {
+        @Override
+        public boolean get() {
+            return HevalSettings.isEnabled(KEEP_FINAL_HIDDEN);
+        }
+    };
+
+    /** The decision for a match already known to be marked (by id or competition). */
+    static boolean markedHides(boolean match, boolean competition, Object event) {
+        return markedHides(match, competition, event, KEEP_FINAL_SWITCH);
+    }
+
+    /** {@link #markedHides(boolean, boolean, Object)}; fails closed: the user asked for no score. */
+    static boolean markedHides(boolean match, boolean competition, Object event, Flag keepFinalHidden) {
+        try {
+            return hidesScore(match, competition, statusType(event), keepFinalHidden.get());
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hidesScore.marked", FEATURE_ID, failure);
+            return true;
         }
     }
 
@@ -184,6 +224,8 @@ public final class SpoilerFree {
             if (message == null) return false;
             return blocksPush(message.getString("notification"), SETTINGS_MARKS, HevalSettings.isEnabled(KEEP_FINAL_HIDDEN));
         } catch (Throwable failure) {
+            // Never drop a push because of an error.
+            SpoilerFailures.report("blocksPush", NOTIFICATIONS, failure);
             return false;
         }
     }
@@ -213,6 +255,8 @@ public final class SpoilerFree {
             boolean finalResult = icon instanceof String && FINISH_ICON.equals(icon);
             return keepFinalHidden || !finalResult;
         } catch (Throwable failure) {
+            // Never drop a push because of an error (unreadable JSON passes, like stock).
+            SpoilerFailures.report("blocksPush.json", NOTIFICATIONS, failure);
             return false;
         }
     }
@@ -243,6 +287,8 @@ public final class SpoilerFree {
             cell.text = text;
             return cell.masked ? "" : text;
         } catch (Throwable failure) {
+            // Only the cell lookup can fail: whether the row is marked is unknown.
+            SpoilerFailures.report("scoreText", LISTS, failure);
             return text;
         }
     }
@@ -316,8 +362,7 @@ public final class SpoilerFree {
             if (!(id instanceof Integer)) return;
             boolean match = isMatchMarked(key(id));
             boolean competition = !match && isCompetitionMarked(competitionKey(event));
-            boolean hidden = (match || competition)
-                && hidesScore(match, competition, statusType(event), HevalSettings.isEnabled(KEEP_FINAL_HIDDEN));
+            boolean hidden = (match || competition) && markedHides(match, competition, event);
             noteRow((Integer) id, match, hidden);
         } catch (Throwable failure) {
             HevalSettings.reportFailure(LISTS, failure);
@@ -362,12 +407,22 @@ public final class SpoilerFree {
         try {
             if (!HevalSettings.isEnabled(LISTS)) return timeLower;
             if (!rowHidden(eventId, isMatchMarked(eventId > 0 ? Integer.toString(eventId) : null))) return timeLower;
-            clearScores(home);
-            clearScores(away);
-            return null;
         } catch (Throwable failure) {
+            // Whether the row is hidden is unknown: stock.
             HevalSettings.reportFailure(LISTS, failure);
             return timeLower;
+        }
+        // The row hides its score: a failure on one line still clears the other and hides the status.
+        clearScoresOfLine(home);
+        clearScoresOfLine(away);
+        return null;
+    }
+
+    private static void clearScoresOfLine(Object line) {
+        try {
+            clearScores(line);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("maskRow.clear", LISTS, failure);
         }
     }
 
@@ -535,6 +590,8 @@ public final class SpoilerFree {
             Boolean hidden = headers.get(header);
             return hidden != null && hidden;
         } catch (Throwable failure) {
+            // The header's decision could not be read.
+            SpoilerFailures.report("hidesHeaderGoals", MATCH_PAGE, failure);
             return false;
         }
     }
@@ -604,7 +661,248 @@ public final class SpoilerFree {
             state.requested = visibility;
             return state.masked ? View.GONE : visibility;
         } catch (Throwable failure) {
+            // The module's state could not be read.
+            SpoilerFailures.report("moduleVisibility", MATCH_PAGE, failure);
             return visibility;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Phase 3: match page tabs, incidents, the share card's incidents and search results.
+    // Which screen each hook reaches is read from the app's code (static analysis), not
+    // observed on a device.
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * The match page tabs a hidden page drops, by tab enum constant name (the patch checks they
+     * exist): every tab that shows the score or how the match goes. Details, the prematch tabs, odds,
+     * standings, the knockout tree, matches and contribute stay.
+     */
+    static final String[] SPOILER_TABS = {
+        "COMMENTARY", "AI_INSIGHTS", "OVERS", "SCORECARD", "GAMES", "LINEUPS", "BOX_SCORE", "STATISTICS",
+        "MMA_STATISTICS", "HOCKEY_PLAY_BY_PLAY", "GRAPHS", "MEDIA",
+    };
+
+    /** Whether a hidden page drops the tab named {@code name}. */
+    static boolean dropsTab(String name) {
+        if (name == null) return false;
+        for (String tab : SPOILER_TABS) {
+            if (tab.equals(name)) return true;
+        }
+        return false;
+    }
+
+    /** Removes the tabs a hidden page drops from {@code tabs} (enum constants), in place; pure. */
+    static void removeSpoilerTabs(List<?> tabs) {
+        for (int i = tabs.size() - 1; i >= 0; i--) {
+            Object tab = tabs.get(i);
+            if (tab instanceof Enum && dropsTab(((Enum<?>) tab).name())) tabs.remove(i);
+        }
+    }
+
+    /**
+     * The match page rule of {@link #onHeader} for an Event: {@value #MATCH_PAGE} is on, the shared
+     * decision hides the score and the match has started.
+     */
+    static boolean matchPageHides(Object event) {
+        return event != null && HevalSettings.isEnabled(MATCH_PAGE) && hidesScore(event) && !NOT_STARTED.equals(statusType(event));
+    }
+
+    /** The Activity behind {@code host} (a Context, unwrapped through ContextWrapper), or null. */
+    static Activity activityOf(Object host) {
+        Object current = host;
+        for (int depth = 0; current != null && depth < 16; depth++) {
+            if (current instanceof Activity) return (Activity) current;
+            if (!(current instanceof ContextWrapper)) return null;
+            current = ((ContextWrapper) current).getBaseContext();
+        }
+        return null;
+    }
+
+    /**
+     * The page decision for a match page surface that only has a Context (or the activity): the
+     * match of the page behind it (noted by {@link #onMatch} or {@link #onHeadData}) with the rule of
+     * {@link #matchPageHides}. False (stock) for every other screen and on any failure.
+     */
+    public static boolean pageHides(Object host) {
+        try {
+            Activity activity = activityOf(host);
+            Page page = activity == null ? null : pages.get(activity);
+            // Only a match page's subject counts (a competition page's subject is a UniqueTournament).
+            return page != null && isEvent(page.subject) && matchPageHides(page.subject);
+        } catch (Throwable failure) {
+            // The page's match could not be found (hidesScore handles its own failures).
+            SpoilerFailures.report("pageHides", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the Details modules that show how a match goes are dropped for {@code event} (the Details
+     * fragment's own match; null when unknown): the master switch and {@value #MATCH_PAGE} are on and the
+     * match or its competition is marked, whatever its status (a marked match opened before kick-off
+     * must not show its momentum graph once it is live, and a restored page needs no head data). When
+     * {@code event} is null the match page subject of {@code host} (an Activity or its Context) is used.
+     * Read when the page builds its modules: un-marking shows them again only after the page is reopened.
+     * False (stock) on any failure, reported under {@value #MATCH_PAGE}.
+     */
+    public static boolean marksPage(Object event, Object host) {
+        try {
+            if (!HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(MATCH_PAGE)) return false;
+            Object subject = event;
+            if (subject == null) {
+                Activity activity = activityOf(host);
+                Page page = activity == null ? null : pages.get(activity);
+                subject = page != null && isEvent(page.subject) ? page.subject : null;
+            }
+            if (subject == null) return false;
+            return isMatchMarked(eventKey(subject)) || isCompetitionMarked(competitionKey(subject));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("marksPage", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Patched into the match page's tab builder right after it takes the Event out of the head data
+     * (it may run before the observer that calls {@link #onMatch}), behind the master switch read here:
+     * notes the Event as the page's match, so the tab filter and the incidents see it.
+     */
+    public static void onHeadData(Object activity, Object event) {
+        try {
+            if (HevalSettings.isEnabled(FEATURE_ID)) setSubject(activity, event, true);
+        } catch (Throwable failure) {
+            Log.w(TAG, "Spoiler-free head data not noted: " + failure.getClass().getName());
+        }
+    }
+
+    /**
+     * Patched into the tab builder just before it hands the tab list to the pager adapter: removes
+     * {@link #SPOILER_TABS} from the list (the builder's own ArrayList) while the page hides the score.
+     * The tabs come back when the builder runs again after full time.
+     */
+    public static void filterTabs(Object activity, List<?> tabs) {
+        try {
+            if (tabs != null && pageHides(activity)) removeSpoilerTabs(tabs);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(MATCH_PAGE, failure);
+        }
+    }
+
+    /**
+     * Patched into navigateToTab after it casts its receiver to the activity: true makes it answer
+     * "not navigated" for a tab {@link #filterTabs} removed, so a Details card cannot add it back.
+     */
+    public static boolean blocksTab(Enum<?> tab, Object activity) {
+        try {
+            return tab != null && dropsTab(tab.name()) && pageHides(activity);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("blocksTab", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Patched into the start of the incidents adapter's fill method with the adapter's Context and the
+     * incidents: a new empty list for a hidden page (goals, cards, period rows and the running score
+     * all come from it), else {@code incidents} unchanged. The stock list is never changed (it may
+     * be the response's own list or an immutable empty one).
+     */
+    public static List<?> incidents(Context context, List<?> incidents) {
+        try {
+            return incidentsFor(incidents, incidents != null && pageHides(context));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("incidents", MATCH_PAGE, failure);
+            return incidents;
+        }
+    }
+
+    /** A new empty list when {@code hidden}, else {@code incidents}; null stays null and the input is never changed. Pure. */
+    static List<?> incidentsFor(List<?> incidents, boolean hidden) {
+        return incidents != null && hidden ? new ArrayList<Object>() : incidents;
+    }
+
+    /** Clears {@code incidents} when {@code hidden}. Pure apart from the list. */
+    static void clearWhen(ArrayList<?> incidents, boolean hidden) {
+        if (incidents != null && hidden) incidents.clear();
+    }
+
+    /** {@link #incidentsFor} for the share modal's ArrayList. Pure. */
+    static ArrayList<?> shareIncidentsFor(ArrayList<?> incidents, boolean hidden) {
+        return incidents != null && hidden ? new ArrayList<Object>() : incidents;
+    }
+
+    /**
+     * Patched into the start of the period incidents grouping (basketball and ice hockey adapters)
+     * with the ArrayList its caller has just built and the match: cleared while the match page rule
+     * hides the score.
+     */
+    public static void clearIfHidden(ArrayList<?> incidents, Object event) {
+        try {
+            if (incidents != null) clearWhen(incidents, matchPageHides(event));
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(MATCH_PAGE, failure);
+        }
+    }
+
+    private static final String EVENT_CLASS = "com.sofascore.model.mvvm.model.Event";
+
+    /** Whether {@code subject} is Sofascore's Event (or a subclass such as FootballEvent), by class name. */
+    static boolean isEvent(Object subject) {
+        for (Class<?> type = subject == null ? null : subject.getClass(); type != null; type = type.getSuperclass()) {
+            if (EVENT_CLASS.equals(type.getName())) return true;
+        }
+        return false;
+    }
+    private static final Map<Class<?>, Method> eventGetters = new HashMap<>();
+
+    /** The match of the share modal: its only no-argument method returning Event (the patch checks it). */
+    static Object modalEvent(Object modal) throws Exception {
+        if (modal == null) return null;
+        Class<?> type = modal.getClass();
+        Method getter;
+        synchronized (eventGetters) {
+            getter = eventGetters.get(type);
+            if (getter == null && !eventGetters.containsKey(type)) {
+                for (Method method : type.getDeclaredMethods()) {
+                    if (method.getParameterTypes().length == 0 && EVENT_CLASS.equals(method.getReturnType().getName())
+                        && !Modifier.isStatic(method.getModifiers())) {
+                        method.setAccessible(true);
+                        getter = method;
+                        break;
+                    }
+                }
+                eventGetters.put(type, getter);
+            }
+        }
+        return getter == null ? null : getter.invoke(modal);
+    }
+
+    /**
+     * Patched after every read of the share modal's incidents with the modal: a new empty list for a
+     * hidden match (the share card then has no goal rows or scorers), else {@code incidents}.
+     */
+    public static ArrayList<?> shareIncidents(Object modal, ArrayList<?> incidents) {
+        try {
+            return incidents == null ? null : shareIncidentsFor(incidents, matchPageHides(modalEvent(modal)));
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(MATCH_PAGE, failure);
+            return incidents;
+        }
+    }
+
+    /**
+     * Patched before the search result row binder returns, behind {@value #LISTS} (read here): the
+     * score view is INVISIBLE for a match whose score is hidden. The binder sets that view's
+     * visibility on every bind, so a recycled row needs no restore.
+     */
+    public static void maskSearchScore(Object score, Object event) {
+        try {
+            if (!(score instanceof View) || !HevalSettings.isEnabled(LISTS) || !hidesScore(event)) return;
+            View view = (View) score;
+            if (view.getVisibility() == View.VISIBLE) view.setVisibility(View.INVISIBLE);
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(LISTS, failure);
         }
     }
 
@@ -624,21 +922,38 @@ public final class SpoilerFree {
     // Menu items
     // ---------------------------------------------------------------------------------------
 
-    /** The item and the subject (Event or UniqueTournament) of each open match or competition page. */
-    private static final class Page {
-        MenuItem item;
+    /**
+     * The item and the subject (Event or UniqueTournament) of each open match or competition page.
+     * The item is held weakly: a MenuItem reaches its menu and so its Activity, and a value that
+     * strongly reaches its own WeakHashMap key never lets the entry clear (one leaked page per page
+     * opened). The menu holds its item for as long as it is shown.
+     */
+    static final class Page {
+        private WeakReference<MenuItem> item;
         Object subject;
+
+        void setItem(MenuItem menuItem) {
+            item = menuItem == null ? null : new WeakReference<>(menuItem);
+        }
+
+        MenuItem item() {
+            return item == null ? null : item.get();
+        }
     }
 
-    private static final Map<Activity, Page> pages = new WeakHashMap<>();
+    /** Weakly keyed by the page's Activity (Object so the unit test can key it without android.jar). */
+    private static final Map<Object, Page> pages = new WeakHashMap<>();
 
     private static Page page(Object host) {
-        if (!(host instanceof Activity)) return null;
-        Activity activity = (Activity) host;
-        Page page = pages.get(activity);
+        return host instanceof Activity ? pageFor(host) : null;
+    }
+
+    /** The page state of {@code key}, created on first use. */
+    static Page pageFor(Object key) {
+        Page page = pages.get(key);
         if (page == null) {
             page = new Page();
-            pages.put(activity, page);
+            pages.put(key, page);
         }
         return page;
     }
@@ -670,7 +985,8 @@ public final class SpoilerFree {
         try {
             final Page page = page(host);
             if (page == null || menu == null) return;
-            final Activity activity = (Activity) host;
+            // Held weakly by the handler too, so nothing here outlives the page.
+            final WeakReference<Activity> pageActivity = new WeakReference<>((Activity) host);
             menu.removeItem(ITEM_ID);
             MenuItem item = menu.add(Menu.NONE, ITEM_ID, ITEM_ORDER, "Spoiler-free");
             item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -678,6 +994,8 @@ public final class SpoilerFree {
                 @Override
                 public boolean onMenuItemClick(MenuItem clicked) {
                     try {
+                        Activity activity = pageActivity.get();
+                        if (activity == null) return true;
                         toggle(activity, page, match);
                         refresh(page, match);
                     } catch (Throwable failure) {
@@ -686,7 +1004,7 @@ public final class SpoilerFree {
                     return true;
                 }
             });
-            page.item = item;
+            page.setItem(item);
             refresh(page, match);
         } catch (Throwable failure) {
             Log.w(TAG, "Spoiler-free item not added: " + failure.getClass().getName());
@@ -706,7 +1024,7 @@ public final class SpoilerFree {
 
     /** The item's title for the current subject; hidden while the subject is unknown. */
     private static void refresh(Page page, boolean match) throws Exception {
-        MenuItem item = page.item;
+        MenuItem item = page.item();
         if (item == null) return;
         Object subject = page.subject;
         String key = subjectKey(subject, match);

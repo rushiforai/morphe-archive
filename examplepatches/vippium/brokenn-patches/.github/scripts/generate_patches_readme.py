@@ -170,8 +170,8 @@ def build_content(expanded=False):
         f"{total} patches total"
     ]
 
-    # One spoiler per app, in the order they appear in the JSON
-    for entry in by_pkg.values():
+    # One spoiler per app, alphabetical by app name
+    for entry in sorted(by_pkg.values(), key=lambda e: e["name"].lower()):
         patches = list(entry["patches"].values())
         label   = f"{entry['emoji']} {entry['name']}"
         lines.append(spoiler(label, entry["package"], len(patches), entry["targets"], patches_table(patches), expanded))

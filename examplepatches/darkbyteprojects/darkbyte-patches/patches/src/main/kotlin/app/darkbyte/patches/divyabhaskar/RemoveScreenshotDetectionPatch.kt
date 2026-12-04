@@ -1,6 +1,6 @@
 package app.darkbyte.patches.divyabhaskar
 
-import app.darkbyte.patches.shared.Constants.DB_COMPATIBILITY
+import app.darkbyte.patches.shared.Constants.DIVYABHASKAR_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
@@ -51,7 +51,7 @@ val removeScreenshotDetectionPatch = patch(
     description = "Removes FLAG_SECURE (blank screen in screen mirroring) and disables screenshot detection callbacks.",
     default = true
 ) {
-    compatibleWith(DB_COMPATIBILITY)
+    compatibleWith(DIVYABHASKAR_COMPATIBILITY)
 
     dependsOn(disableScreenCaptureCallbackPatch)
     dependsOn(removeMainActivityFlagSecurePatch)

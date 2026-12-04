@@ -1,142 +1,122 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.tests.reseam;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.content.SharedPreferences;
-import android.database.DataSetObserver;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.os.Looper;
-import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.ListAdapter;
-import android.widget.ListView;
 
 import dalvik.system.PathClassLoader;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/** Runs against a patched rif 5.6.22 APK, including the patch-time binding for the result key. */
+/**
+ * Runs rif 5.6.22's own Settings Search reader, from a patched APK, over that APK's settings screens, and checks that it
+ * leaves out the rows Enable golden platinum hides and keeps the others.
+ */
 public final class RifSearchTest {
-    private static final String SYNC = "SYNCCIT_ENABLED";
-    private static final String NOTIFY = "ENABLE_NEW_POST_NOTIFICATIONS";
+    private static final String PACKAGE = "com.andrewshu.android.reddit";
+    private static final Set<String> HIDDEN = Set.of("UPGRADE", "SYNCCIT_ENABLED", "SYNCCIT_PREFS",
+            "ENABLE_NEW_POST_NOTIFICATIONS", "MANAGE_NEW_POST_NOTIFICATIONS");
+    // A row each screen still shows, the ads switch among them.
+    private static final Map<String, String> SHOWN = Map.of("general_preferences", "ADS_ENABLED",
+            "history_preferences", "SAVE_HISTORY", "notification_preferences", "MAIL_NOTIFICATION_STYLE",
+            "about_preferences", "VIEW_STORE_PAGE");
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
+        // app_process kills itself on an uncaught throwable before stderr reaches adb: report it here.
+        try {
+            run(args[0]);
+        } catch (Throwable failure) {
+            failure.printStackTrace(System.out);
+            System.out.println("FAILED: " + failure);
+            System.out.flush();
+            System.exit(1);
+        }
+    }
+
+    private static void run(String apk) throws Exception {
         Looper.prepareMainLooper();
         Class<?> thread = Class.forName("android.app.ActivityThread");
         Object activityThread = thread.getMethod("systemMain").invoke(null);
         Context platform = (Context) thread.getMethod("getSystemContext").invoke(activityThread);
-        ClassLoader loader = new PathClassLoader(args[0], RifSearchTest.class.getClassLoader());
-        Set<String> enabled = new HashSet<>(List.of(SYNC, NOTIFY));
-        SharedPreferences prefs = (SharedPreferences) Proxy.newProxyInstance(loader,
-                new Class<?>[]{SharedPreferences.class}, (proxy, method, values) -> {
-                    if (!method.getName().equals("getBoolean")) throw new AssertionError(method);
-                    return enabled.contains(values[0]);
-                });
-        Context isolated = new ContextWrapper(platform) {
-            @Override public SharedPreferences getSharedPreferences(String name, int mode) {
-                check("settings".equals(name), "unexpected rif preference file");
-                return prefs;
-            }
+        PackageManager packages = platform.getPackageManager();
+        ApplicationInfo app = packages.getPackageArchiveInfo(apk, 0).applicationInfo;
+        app.sourceDir = apk;
+        app.publicSourceDir = apk;
+        Resources resources = packages.getResourcesForApplication(app);
+        Context rif = new ContextWrapper(platform) {
+            @Override public Resources getResources() { return resources; }
         };
+        ClassLoader loader = new PathClassLoader(apk, RifSearchTest.class.getClassLoader());
 
-        // The 5.6.22 search fragment passes its XML result objects to this ArrayAdapter.
-        var row = loader.loadClass("r4.c").getConstructor(String.class, String.class, String.class, String.class);
-        Object synccit = row.newInstance("History", SYNC, "Synccit", "");
-        Object setup = row.newInstance("History", "SYNCCIT_PREFS", "Synccit settings", "");
-        Object history = row.newInstance("History", "SAVE_HISTORY", "Save browsing history", "");
-        Object mail = row.newInstance("Mail", "CHECK_REGULAR_MAIL", "Check regular mail", "");
-        Object notify = row.newInstance("Notifications", NOTIFY, "New post notifications", "");
-        Object manage = row.newInstance("Notifications", "MANAGE_NEW_POST_NOTIFICATIONS", "Manage subscriptions", "");
-        List<Object> before = List.of(synccit, setup, history, mail, notify, manage);
-        var ctor = loader.loadClass("r4.a$b").getDeclaredConstructor(Context.class, List.class);
-        ctor.setAccessible(true);
-        ArrayAdapter<?> adapter = (ArrayAdapter<?>) ctor.newInstance(isolated, new ArrayList<>(before));
-        check(adapter.getCount() == before.size(), "enabled opt-out hits available");
-        RetainedSearchScreen screen = new RetainedSearchScreen(isolated);
-        screen.list.setAdapter(adapter);
-        int[] changes = {0};
-        adapter.registerDataSetObserver(new DataSetObserver() {
-            @Override public void onChanged() { changes[0]++; }
-        });
-        Method resume = Class.forName("app.edbfi.extension.rifisfun.settings.RetiredSearch", true, loader)
-                .getMethod("filterRetained", Activity.class);
-        resume.invoke(null, screen);
-        check(changes[0] == 0 && screen.list.selection == -1, "unchanged view is not refreshed");
+        // R8 named the reader r4.d. Its method that reads one screen takes (Context, query, XML id, screen).
+        Class<?> reader = loader.loadClass("r4.d");
+        Constructor<?> constructor = reader.getConstructor(Context.class);
+        Method readScreen = null;
+        for (Method method : reader.getDeclaredMethods()) {
+            if (List.of(method.getParameterTypes()).equals(List.of(Context.class, String.class, int.class, String.class))
+                    && method.getReturnType() == ArrayList.class) {
+                check(readScreen == null, "one screen reader");
+                readScreen = method;
+            }
+        }
+        check(readScreen != null, "a screen reader");
+        readScreen.setAccessible(true);
+        Object search = constructor.newInstance(rif);
 
-        // Simulate the existing settings activity persisting the opt-out while search is covered.
-        enabled.remove(SYNC);
-        resume.invoke(null, screen);
-        check(screen.list.getAdapter() == adapter, "same adapter retained on resume");
-        check(adapter.getCount() == 4 && adapter.getItem(0) == history && adapter.getItem(1) == mail
-                && adapter.getItem(2) == notify && adapter.getItem(3) == manage, "removes the disabled service’s hits while preserving enabled and normal hits");
-        check(changes[0] == 1 && screen.list.selection == 0 && screen.list.offset == -17,
-                "one notification and same first row pixel offset");
-        resume.invoke(null, screen);
-        check(changes[0] == 1, "continued resume does not repeat the update");
-
-        // A queued worker result populated before opt-out must be filtered at adapter creation.
-        enabled.remove(NOTIFY);
-        ArrayAdapter<?> queued = (ArrayAdapter<?>) ctor.newInstance(isolated, new ArrayList<>(before));
-        check(queued.getCount() == 2 && queued.getItem(0) == history && queued.getItem(1) == mail,
-                "stock adapter constructor filters stale delivery on the foreground thread");
-        System.out.println("rif Settings Search passed retained-list, scroll and delayed-result checks.");
+        List<String> failures = new ArrayList<>();
+        for (Map.Entry<String, String> screen : SHOWN.entrySet()) {
+            try {
+                readScreen(readScreen, search, rif, resources, screen.getKey(), screen.getValue());
+            } catch (Throwable failure) {
+                Throwable cause = failure instanceof InvocationTargetException ? failure.getCause() : failure;
+                failures.add(screen.getKey());
+                System.out.println("FAIL " + screen.getKey() + ": " + cause);
+                for (Throwable inner = cause.getCause(); inner != null; inner = inner.getCause()) {
+                    System.out.println("  caused by " + inner);
+                }
+            }
+        }
+        if (!failures.isEmpty()) {
+            System.out.println("FAILED: rif Settings Search fails on " + String.join(", ", failures) + ".");
+            System.out.flush();
+            System.exit(1);
+        }
+        System.out.println("PASSED: rif Settings Search leaves out the hidden rows and keeps the others.");
     }
 
-    private static final class RetainedSearchScreen extends Activity {
-        final Viewport list;
-
-        RetainedSearchScreen(Context context) throws Exception {
-            attachBaseContext(context);
-            list = Viewport.create(context);
-        }
-
-        @Override @SuppressWarnings("unchecked")
-        public <T extends View> T findViewById(int id) {
-            return id == android.R.id.list ? (T) list : null;
-        }
+    private static void readScreen(Method readScreen, Object search, Context rif, Resources resources, String screen,
+            String shown) throws Exception {
+        int id = resources.getIdentifier(screen, "xml", PACKAGE);
+        check(id != 0, "rif has " + screen);
+        // Every row with a title or summary holds the empty query.
+        List<?> results = (List<?>) readScreen.invoke(search, rif, "", id, screen);
+        Set<String> found = new HashSet<>();
+        for (Object result : results) found.addAll(strings(result));
+        check(found.contains(shown), screen + " lists " + shown);
+        for (String key : HIDDEN) check(!found.contains(key), screen + " leaves out " + key);
+        System.out.println(screen + ": " + results.size() + " rows, " + shown + " among them");
     }
 
-    private static final class Viewport extends ListView {
-        private View anchor;
-        private ListAdapter adapter;
-        int selection;
-        int offset;
-
-        private Viewport(Context context) { super(context); }
-
-        static Viewport create(Context context) throws Exception {
-            // This viewport is a test double. Its framework constructor would require DeviceConfig
-            // attribution that the isolated app_process shell does not have.
-            Class<?> unsafeType = Class.forName("sun.misc.Unsafe");
-            var field = unsafeType.getDeclaredField("theUnsafe");
+    /** The texts of a search result: its screen, key, title and summary. */
+    private static List<String> strings(Object result) throws IllegalAccessException {
+        List<String> values = new ArrayList<>();
+        for (Field field : result.getClass().getDeclaredFields()) {
+            if (field.getType() != String.class) continue;
             field.setAccessible(true);
-            Viewport list = (Viewport) unsafeType.getMethod("allocateInstance", Class.class)
-                    .invoke(field.get(null), Viewport.class);
-            list.anchor = new View(context);
-            list.anchor.layout(0, -12, 100, 27);
-            list.selection = -1;
-            return list;
+            values.add((String) field.get(result));
         }
-
-        @Override public ListAdapter getAdapter() { return adapter; }
-
-        @Override public void setAdapter(ListAdapter adapter) { this.adapter = adapter; }
-
-        @Override public int getListPaddingTop() { return 5; }
-
-        @Override public int getFirstVisiblePosition() { return 2; }
-
-        @Override public View getChildAt(int index) { return index == 0 ? anchor : null; }
-
-        @Override public void setSelectionFromTop(int position, int y) {
-            selection = position;
-            offset = y;
-        }
+        return values;
     }
 
     private static void check(boolean condition, String message) {

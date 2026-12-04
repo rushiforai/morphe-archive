@@ -1976,6 +1976,7 @@ The Message requests row leaves the Inbox. Requests keep arriving and wait there
 The New followers row leaves the top of the Inbox. The accounts still follow you.,新关注者行离开收件箱顶部。账号仍然跟着你.
 The Tako assistant's conversation leaves the Inbox list. The Tako bubble on the feed has its own switch under Feed tabs.,Tako 助理的对话离开收件箱列表。 信息流上的 Tako 气泡在信息流选项卡下有自己的开关.
 The accounts TikTok suggests you follow no longer take up rows in the Inbox.,TikTok 建议你关注的账号不再占用收件箱中的行.
+The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.,TikTok 建议你关注的账号不再占用收件箱中的行。空的“正在关注”页也不再显示热门创作者.
 The activity status control leaves the Inbox header. Whether others see you as active is unchanged.,活动状态控件保留收件箱标题。其他人是否认为你活跃并没有改变.
 "The add people icon leaves the Inbox header. Only the shortcut goes, so friend suggestions elsewhere are unchanged.",添加人员图标会离开收件箱标题。只有捷径走，所以其他地方的好友推荐没有变化.
 The already-saved check failed. Try again.,已保存的检查失败。再试一次.
@@ -2049,6 +2050,8 @@ Couldn't make the video. Try again.,无法制作视频，请重试.
 "Saved, but a later save may make a second copy",已保存，但之后再保存可能产生第二份副本
 No clean copy yet. Saved the watermarked one to %1$s,暂无无水印版本，已保存带水印版到 %1$s
 "The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.",在你离开 TikTok 或关闭屏幕后，你正在观看的视频将继续播放到最后，并通过 TikTok 自己的媒体通知来暂停。当此功能打开时，TikTok 的后台播放开关保持打开状态。重新启动 TikTok 以应用此操作.
+"The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.",在你离开 TikTok Lite 或关闭屏幕后，你正在观看的视频会继续播放，并有一条通知可以暂停或关闭它。重新启动 TikTok Lite 以应用此操作.
+Playing in the background,正在后台播放
 "The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays.",语音和视频通话按钮离开了聊天的顶部。来电仍然响起，并且聊天详细信息按钮仍然保留.
 "The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did.",底部选项卡图标下方的文字消失。图标保留下来，每个选项卡都会像往常一样打开.
 "Usernames or group chat names, separated by commas or new lines. Each chat must already exist. A group is found by the name your Inbox shows for it.",用户名或群聊名称，用逗号或换行分隔。每个聊天必须已存在。群聊按收件箱中显示的名称查找.
@@ -3370,3 +3373,15 @@ Save color,收藏颜色
 The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.,你收藏的视频上的书签及其动画。按补丁保留打补丁时选择的颜色.
 TikTok yellow,TikTok 黄
 Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.,你在 TikTok Lite 中保存的视频不带水印。更改只对 Lite 之后加载的视频生效.
+Reset to TikTok's,已恢复 TikTok 的数值
+Edit button on profiles,主页上的编辑按钮
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.,也在别人主页的 @用户名 下方显示“在本机编辑”。无论如何，它都在对方主页的分享面板里.
+"Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.",在别人主页的分享面板里加一个“在本机编辑”。可以设置对方的粉丝、关注和获赞数，并为该账号挑选头像和封面。封面会作为横幅显示在对方主页顶部，即使对方从未设置过。所有内容都只保存在这部手机上，不会发送给 TikTok，编辑器里的“用 TikTok 的”可以让这个主页恢复原样.
+Animated comments,动态评论
+Animated counts,动态计数
+Moves Animated text's colors along the text of comments too.,让“动态文字”的颜色也在评论的文字上流动.
+"Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.",让“动态文字”的颜色在视频按钮下方的计数上流动，也在主页作品网格的播放量上流动.
+Moves Animated text's colors along the counts under a video's buttons.,让“动态文字”的颜色在视频按钮下方的计数上流动.
+Moves Animated text's colors along the view counts on profile grids.,让“动态文字”的颜色在主页作品网格的播放量上流动.
+Hide Popular LIVE on the search page,在搜索页面上隐藏热门 LIVE
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,在 TikTok 的搜索页面上键入内容之前，隐藏正在直播的账号组成的“热门 LIVE”列表。你的搜索历史记录会保留.

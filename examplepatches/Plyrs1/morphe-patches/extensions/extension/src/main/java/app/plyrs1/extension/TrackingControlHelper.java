@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.Icon;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Build;
@@ -126,11 +127,19 @@ public final class TrackingControlHelper {
             PendingIntent togglePending = PendingIntent.getBroadcast(appContext, 101, toggleIntent, flags);
             String toggleLabel = paused ? "Resume" : "Pause";
             int toggleIcon = paused ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause;
-            Notification.Action toggleAction = new Notification.Action.Builder(toggleIcon, toggleLabel, togglePending).build();
+            Notification.Action toggleAction = new Notification.Action.Builder(
+                    Icon.createWithResource(appContext, toggleIcon),
+                    toggleLabel,
+                    togglePending
+            ).build();
 
             Intent submitIntent = new Intent(ACTION_FORCE_SUBMIT).setPackage(appContext.getPackageName());
             PendingIntent submitPending = PendingIntent.getBroadcast(appContext, 102, submitIntent, flags);
-            Notification.Action submitAction = new Notification.Action.Builder(android.R.drawable.ic_menu_mylocation, "Force Submit", submitPending).build();
+            Notification.Action submitAction = new Notification.Action.Builder(
+                    Icon.createWithResource(appContext, android.R.drawable.ic_menu_mylocation),
+                    "Force Submit",
+                    submitPending
+            ).build();
 
             builder.setActions(toggleAction, submitAction);
             if (TrackingPersistenceHelper.isActive()) {

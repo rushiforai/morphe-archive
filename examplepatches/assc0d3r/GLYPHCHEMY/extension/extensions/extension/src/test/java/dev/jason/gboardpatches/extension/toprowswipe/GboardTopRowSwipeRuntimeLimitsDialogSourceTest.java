@@ -9,17 +9,19 @@ import java.nio.file.Path;
 
 public final class GboardTopRowSwipeRuntimeLimitsDialogSourceTest {
     @Test
-    public void runtimeLimitsDialogExposesResetButton() throws Exception {
+    public void runtimeLimitsDialogExposesEditableLimitsAndSaveAction() throws Exception {
         String source = new String(
                 Files.readAllBytes(Path.of(
                         "src/main/java/dev/jason/gboardpatches/extension/toprowswipe/"
-                                + "GboardTopRowSwipeSettingsFeature.java")),
+                                + "GboardTopRowSwipeSlotActions.java")),
                 StandardCharsets.UTF_8);
 
-        String method = extractMethod(source, "private static void showJavaScriptRuntimeLimitsDialog(");
-        Assert.assertTrue(method.contains(".setNeutralButton(strings.resetButton, null)"));
-        Assert.assertTrue(method.contains("dialog.getButton(AlertDialog.BUTTON_NEUTRAL)"));
-        Assert.assertTrue(method.contains("GboardTopRowSwipeSettings.defaultJavaScriptRuntimeLimits()"));
+        String method = extractMethod(
+                source, "private static void showJavaScriptRuntimeLimitsDialog(Activity activity,");
+        Assert.assertTrue(method.contains(".setPositiveButton(strings.saveButton, null)"));
+        Assert.assertTrue(method.contains("dialog.getButton(AlertDialog.BUTTON_POSITIVE)"));
+        Assert.assertTrue(method.contains(
+                "GboardTopRowSwipeSettings.writeJavaScriptRuntimeLimits(context, edited)"));
     }
 
     private static String extractMethod(String source, String signature) {

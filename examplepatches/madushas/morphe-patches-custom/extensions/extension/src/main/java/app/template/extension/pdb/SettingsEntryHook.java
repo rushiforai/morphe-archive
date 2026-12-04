@@ -25,7 +25,7 @@ import android.widget.TextView;
 public final class SettingsEntryHook {
 
     public static final String ENTRY_ID = "morphe_extras_entry";
-    
+
     private SettingsEntryHook() {}
 
     /** Called from the settings fragment's {@code onViewCreated(View, Bundle)}. */

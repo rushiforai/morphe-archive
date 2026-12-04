@@ -2,7 +2,5 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-api"))
-    compileOnly(project(":shared:reddit-oauth"))
     testImplementation(project(":shared:behaviour-reddit-api"))
-    testImplementation(project(":shared:reddit-oauth"))
 }

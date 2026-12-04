@@ -5,7 +5,6 @@ reseamStrings {
 }
 
 dependencies {
-    add("reseamExtensions", project(":shared:reddit-oauth"))
     add("reseamExtensions", project(":shared:imgur"))
     add("reseamExtensions", project(":shared:redgifs"))
     add("reseamExtensions", project(":shared:behaviour-reddit-links"))
@@ -16,6 +15,5 @@ dependencies {
     add("reseamExtensions", project(":shared:behaviour-tenor-api"))
 }
 
-kotlin.sourceSets.named("main") {
-    kotlin.srcDir(rootProject.file("shared/reddit-oauth/src/patch/kotlin"))
-}
+// Patch-time Java from behaviour/patch/reddit/oauth, which Morphe's patches compile too. The rif module runs its tests.
+the<SourceSetContainer>().named("main") { java.srcDir(rootDir.resolve("../behaviour/patch/reddit/oauth/src/main/java")) }

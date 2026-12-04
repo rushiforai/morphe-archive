@@ -24,7 +24,9 @@ private fun performRequest(
         (
             response.statusCode != HttpURLConnection.HTTP_OK ||
                 runCatching {
-                    (JSONObject(response.data.decodeToString())["error_code"] as String).toInt() !=
+                    JSONObject(response.data.decodeToString())
+                        .getString("error_code")
+                        .toInt() !=
                         HttpURLConnection.HTTP_OK
                 }.getOrDefault(false)
         )

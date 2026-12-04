@@ -1,11 +1,11 @@
 package app.plyrs1.patches.com_ogestudio_strukpertamini
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_STRUKPERTAMINI
 
 @Suppress("unused")
-val bypassReviewDialogPatch = bytecodePatch(
+val bypassReviewDialogPatch = patch(
     name = "Bypass Review Dialog",
     description = "Bypasses the in-app review confirmation dialog when pressing Back on the Home screen, allowing immediate exit.",
     default = true

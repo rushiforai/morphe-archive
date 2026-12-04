@@ -36,7 +36,7 @@ assert "if(!central.equals(local))return false;" in prune
 assert "count==1510&&STOCK_CONTENT231.equals(hex(digest.digest()))" in prune
 assert "entryRecord231(e,in,total)" in prune and "entryRecord231(e,z,total)" in prune
 # Retain historical RAW_ONLY checks after the development version becomes stable.
-active_version = re.search(r'^version\s*=\s*(\d+\.\d+\.\d+(?:-dev\.[1-9]\d*)?)\s*$', GRADLE, flags=re.MULTILINE)
+active_version = re.search(r'^version\s*=\s*(\d+\.\d+\.\d+(?:-(?:dev|rc)\.[1-9]\d*)?)\s*$', GRADLE, flags=re.MULTILINE)
 assert active_version, "Missing or malformed Gradle version"
 version = active_version.group(1)
 release_tuple = tuple(int(part) for part in version.split("-", 1)[0].split("."))

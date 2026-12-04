@@ -20,7 +20,9 @@
 // unavailable so Credential Manager uses its Play services provider (and so MicroG RE), and
 // (2026-10-12) its Google ID requests take the BeginSignIn flow instead of the Identity
 // Credentials API, which MicroG RE 7.2.1 does not serve. (2026-11-03) An optional scoped
-// ("login-only") mode, see GmsCoreScope.kt; without a scope the patch is unchanged.
+// ("login-only") mode, see GmsCoreScope.kt; (2026-11-27) it is now the "signInOnly" option of the
+// patch (execute-time, default off) and also reroutes androidx.credentials; with the option off
+// the patch is unchanged.
 
 package app.template.patches.shared.misc.gms
 
@@ -34,6 +36,7 @@ import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -99,10 +102,18 @@ private val SIGNATURE_SHA1_REGEX = Regex("^[0-9a-f]{40}$")
  *        for apps whose clone cannot install next to the stock app.
  * @param extraDescription An app-specific sentence appended to the patch description, for example
  *        which of the app's features need it.
- * @param scope When set, only the Google Play services this scope names move to MicroG RE and steps
- *        2 and 3 above are replaced by [GmsCoreScope]'s; no c2dm renames either. Null (default)
- *        keeps the whole-app behaviour.
+ * @param signInOnlyScope When set, the patch gets a "signInOnly" option (default off). With it on, only
+ *        the Google Play services this scope names move to MicroG RE and step 2 is replaced by
+ *        [GmsCoreScope]'s (Google Play services is not reported as available, push keeps working
+ *        through the real Google Play services, so there are no c2dm renames either); step 3 still
+ *        runs, because the sign-in the scope routes goes through androidx.credentials. With it off,
+ *        or null (default), the whole-app behaviour is unchanged.
  * @param description Replaces the whole patch description (then [extraDescription] is not used).
+ * @param keepAccountTypeFingerprints App-specific methods whose exact "com.google" string (the Google
+ *        account type) must stay as it is, because they list or compare the device's real Google
+ *        accounts (for example a contact editor's "Save to" list), which MicroG RE does not provide.
+ *        Everything else in those methods is rewritten as usual. All are mandatory. Empty (default):
+ *        every "com.google" constant is rewritten.
  * @param executeBlock Additional app-specific bytecode changes.
  */
 fun gmsCoreSupportPatch(
@@ -115,8 +126,9 @@ fun gmsCoreSupportPatch(
     dependencies: Set<Patch> = emptySet(),
     allowClone: Boolean = true,
     extraDescription: String? = null,
-    scope: GmsCoreScope? = null,
+    signInOnlyScope: GmsCoreScope? = null,
     description: String? = null,
+    keepAccountTypeFingerprints: Set<Fingerprint> = emptySet(),
     executeBlock: BytecodePatchContext.() -> Unit = {},
 ): BytecodePatch {
     require(PACKAGE_NAME_REGEX.matches(fromPackageName)) { "Invalid package name: $fromPackageName" }
@@ -125,7 +137,18 @@ fun gmsCoreSupportPatch(
     }
     // A clone renames the app's own permissions and authorities everywhere in the dex, which the
     // scoped string rewrite would only do inside its scope.
-    require(scope == null || !allowClone) { "The scoped GmsCore mode does not support the clone option" }
+    require(signInOnlyScope == null || !allowClone) { "The sign-in-only GmsCore mode does not support the clone option" }
+
+    val signInOnlyOption = signInOnlyScope?.let {
+        booleanOption(
+            key = "signInOnly",
+            default = false,
+            title = "Push via Google Play services",
+            description = "Only Google sign-in uses MicroG RE; notifications use Google Play services, " +
+                "which must be installed.",
+            required = true,
+        )
+    }
 
     val packageNameOption = if (!allowClone) null else stringOption(
         key = "packageName",
@@ -144,13 +167,17 @@ fun gmsCoreSupportPatch(
     // Permissions and provider authorities renamed in the manifest (old to new). The bytecode
     // part rewrites string constants that hard-code them.
     val renamedManifestStrings = mutableMapOf<String, String>()
+    // The renamed provider authorities alone (old to new), for `content://<authority>/...` strings.
+    val renamedAuthorities = mutableMapOf<String, String>()
 
     val resourcePatch = gmsCoreSupportResourcePatch(
         fromPackageName,
         spoofedPackageSignature,
         packageNameOption,
         renamedManifestStrings,
-        rewriteC2dm = scope == null,
+        renamedAuthorities,
+        // Read when the resource patch runs: the option belongs to the bytecode patch below.
+        rewriteC2dm = { signInOnlyOption?.value != true },
     )
 
     return bytecodePatch(
@@ -175,6 +202,7 @@ fun gmsCoreSupportPatch(
         extendWith("extensions/gmscore.mpe")
 
         packageNameOption?.let { it() }
+        signInOnlyOption?.let { it() }
 
         execute {
             // The two library fingerprints are shared by every app's "GmsCore support" patch.
@@ -189,28 +217,31 @@ fun gmsCoreSupportPatch(
             // run's method). clearMatch() only drops the cached match; the next lookup re-resolves.
             mainActivityOnCreateFingerprint.clearMatch()
             earlyReturnFingerprints.forEach { it.clearMatch() }
+            keepAccountTypeFingerprints.forEach { it.clearMatch() }
 
             // Resolve every fingerprint first: several match on the GMS strings rewritten below.
             val mainActivityOnCreate = mainActivityOnCreateFingerprint.method
             val earlyReturnMethods = earlyReturnFingerprints.map { it.method }
+            val keepAccountTypeMethods = keepAccountTypeFingerprints.map { it.method.methodKey() }.toSet()
 
-            if (scope != null) {
-                // Login-only: Google Play services stays the provider for everything outside the
-                // scope, so its availability check stays real (it checks Google Play services,
-                // which is installed) and androidx.credentials is not rerouted. A Credential
-                // Manager sign-in would need the Identity clients in the scope, so refuse it.
-                if (classDefByOrNull(PLAY_SERVICES_CREDENTIAL_PROVIDER) != null) {
-                    throw PatchException("The scoped GmsCore mode does not route androidx.credentials sign-in")
-                }
+            if (signInOnlyScope != null && signInOnlyOption?.value == true) {
+                // Sign-in only: Google Play services stays the provider for everything outside the
+                // scope (push included), so its availability check stays real (Google Play services
+                // is installed). The two androidx.credentials steps still run: the sign-in the scope
+                // routes is a Credential Manager request, which must not take the framework path to
+                // the real Google Play services and must use the BeginSignIn flow. Both read strings
+                // the scope never rewrites, so they run first.
+                disableFrameworkCredentialProvider()
+                routeGoogleIdRequestsToBeginSignIn()
                 earlyReturnMethods.forEach { it.returnEarlyForGmsCore() }
                 // Both resolve before the rewrite, which renames the anchors they match on.
-                val inScope = gmsCoreScopeFilter(scope)
-                routeScopedGmsClients(scope.serviceActions)
-                rewriteGmsStrings(renamedManifestStrings, inScope)
+                val inScope = gmsCoreScopeFilter(signInOnlyScope)
+                routeScopedGmsClients(signInOnlyScope.serviceActions)
+                rewriteGmsStrings(renamedManifestStrings, renamedAuthorities, inScope, keepAccountTypeMethods)
                 mainActivityOnCreate.addInstructionChecked(
                     0,
                     "invoke-static/range { p0 .. p0 }, $GMS_CORE_EXTENSION_CLASS->" +
-                        "checkGmsCore(Landroid/app/Activity;)V",
+                        "checkGmsCoreSignInOnly(Landroid/app/Activity;)V",
                 )
                 executeBlock()
                 return@execute
@@ -253,7 +284,7 @@ fun gmsCoreSupportPatch(
 
             earlyReturnMethods.forEach { it.returnEarlyForGmsCore() }
 
-            rewriteGmsStrings(renamedManifestStrings)
+            rewriteGmsStrings(renamedManifestStrings, renamedAuthorities, keepAccountTypeMethods = keepAccountTypeMethods)
 
             // Verify GmsCore is installed and not battery-optimised. p0 = the activity.
             mainActivityOnCreate.addInstructionChecked(
@@ -397,6 +428,12 @@ private fun BytecodePatchContext.routeGoogleIdRequestsToBeginSignIn() {
 /** The Identity Credentials client binds to this Google Play services action (see [ACTIONS]). */
 private const val IDENTITY_CREDENTIALS_SERVICE_ACTION = "com.google.android.gms.identitycredentials.service.START"
 
+/** The Google account type, rewritten to the vendor id like every other exact GmsCore string. */
+private const val GOOGLE_ACCOUNT_TYPE = "com.google"
+
+/** Identifies a method inside one patch run (class, name, parameters, return type). */
+private fun MethodReference.methodKey() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
 /**
  * Exact string constants (old to new) that are rewritten anywhere in the dex. Upstream's rules:
  * the "com.google" account type, the "com.google.android.gms" package, and every GmsCore
@@ -428,19 +465,43 @@ internal fun gmsContentUriReplacement(value: String): String? {
 }
 
 /**
+ * Rewrites a `content://` URI whose authority is one of the clone's [renamedAuthorities]: the value
+ * must continue after the authority with the end of the string, '/', '?' or '#'. Null otherwise.
+ */
+internal fun renamedAuthorityUriReplacement(value: String, renamedAuthorities: Map<String, String>): String? {
+    if (renamedAuthorities.isEmpty() || !value.startsWith("content://")) return null
+    for ((authority, renamed) in renamedAuthorities) {
+        val prefix = "content://$authority"
+        if (!value.startsWith(prefix)) continue
+        val next = value.getOrNull(prefix.length)
+        if (next == null || next == '/' || next == '?' || next == '#') {
+            return "content://$renamed" + value.substring(prefix.length)
+        }
+    }
+    return null
+}
+
+/**
  * One pass over every method: replaces each `const-string` / `const-string/jumbo` whose value has
  * a GmsCore replacement, keeping the register and opcode. With [inScope] (scoped mode) only the
  * methods it accepts are rewritten, and a scope that rewrites nothing fails.
  */
 private fun BytecodePatchContext.rewriteGmsStrings(
     extra: Map<String, String>,
+    // Renamed provider authorities of a clone (old to new): `content://<authority>[/?#...]` follows them.
+    renamedAuthorities: Map<String, String>,
     inScope: ((ClassDef, Method) -> Boolean)? = null,
+    // Methods (see [methodKey]) that keep their exact "com.google" account type.
+    keepAccountTypeMethods: Set<String> = emptySet(),
 ) {
     val replacements = gmsStringReplacements(extra)
-    fun replacementFor(instruction: Instruction): String? {
+    fun replacementFor(method: Method, instruction: Instruction): String? {
         if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) return null
         val value = ((instruction as ReferenceInstruction).reference as StringReference).string
-        return replacements[value] ?: gmsContentUriReplacement(value)
+        if (value == GOOGLE_ACCOUNT_TYPE && keepAccountTypeMethods.isNotEmpty() && method.methodKey() in keepAccountTypeMethods) {
+            return null
+        }
+        return replacements[value] ?: gmsContentUriReplacement(value) ?: renamedAuthorityUriReplacement(value, renamedAuthorities)
     }
 
     // Collect first: mutating classes while iterating them is not allowed.
@@ -448,7 +509,7 @@ private fun BytecodePatchContext.rewriteGmsStrings(
     classDefForEach { classDef ->
         val matches = classDef.methods.any { method ->
             (inScope == null || inScope(classDef, method)) &&
-                method.implementation?.instructions?.any { replacementFor(it) != null } == true
+                method.implementation?.instructions?.any { replacementFor(method, it) != null } == true
         }
         if (matches) targets += classDef
     }
@@ -460,7 +521,7 @@ private fun BytecodePatchContext.rewriteGmsStrings(
             if (inScope != null && !inScope(mutableClass, method)) continue
             val instructions = method.implementation?.instructions ?: continue
             val edits = instructions.mapIndexedNotNull { index, instruction ->
-                replacementFor(instruction)?.let { Triple(index, instruction, it) }
+                replacementFor(method, instruction)?.let { Triple(index, instruction, it) }
             }
             for ((index, instruction, replacement) in edits) {
                 val register = (instruction as OneRegisterInstruction).registerA
@@ -486,8 +547,9 @@ private fun gmsCoreSupportResourcePatch(
     spoofedPackageSignature: String,
     packageNameOption: Option<String>?,
     renamedManifestStrings: MutableMap<String, String>,
-    // False in the scoped mode: push (FCM) keeps using Google Play services.
-    rewriteC2dm: Boolean,
+    renamedAuthorities: MutableMap<String, String>,
+    // False in the sign-in-only mode: push (FCM) keeps using Google Play services.
+    rewriteC2dm: () -> Boolean,
 ) = resourcePatch {
     execute {
         // No option (allowClone = false): always keep the original package.
@@ -499,12 +561,38 @@ private fun gmsCoreSupportResourcePatch(
 
         document("AndroidManifest.xml").use { document ->
             renamedManifestStrings.clear()
+            renamedAuthorities.clear()
             if (toPackageName != fromPackageName) {
-                renamedManifestStrings += document.changePackageName(fromPackageName, toPackageName)
+                renamedManifestStrings += document.changePackageName(
+                    fromPackageName,
+                    toPackageName,
+                    renamedAuthorities,
+                ) { name, rename ->
+                    // A provider authority given as @string/<name> (365Scores' FileProviders): rewrite
+                    // the value in the default strings.xml and every locale override of it. Files that
+                    // do not define the name are not opened for writing, so no other string is re-encoded.
+                    var found = false
+                    for (path in listDecodableFiles("res/values*/strings.xml")) {
+                        if (!get(path).readText().contains("name=\"$name\"")) continue
+                        document(path).use { strings ->
+                            val nodes = strings.getElementsByTagName("string")
+                            for (i in 0 until nodes.length) {
+                                val node = nodes.item(i) as Element
+                                if (node.getAttribute("name") == name) {
+                                    node.textContent = rename(node.textContent)
+                                    found = true
+                                }
+                            }
+                        }
+                    }
+                    found
+                }
             }
 
-            if (rewriteC2dm) document.rewriteGmsManifestReferences()
-            document.addGmsCorePackageQueries()
+            if (rewriteC2dm()) document.rewriteGmsManifestReferences()
+            // The sign-in-only extension check also looks for Google Play services, which the app
+            // must be allowed to see (Android 11+).
+            document.addGmsCorePackageQueries(if (rewriteC2dm()) emptyList() else listOf("com.google.android.gms"))
             document.addSpoofingMetadata(fromPackageName, spoofedPackageSignature)
         }
     }

@@ -318,6 +318,93 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
         }
     }
 
+    @Test
+    public void v36SystemicMixedModeCompoundG2pAndVoicingFoolproofing() {
+        GboardRamblerBanglaLexicon.loadBlockingForTesting();
+        GboardRamblerBanglaLM.loadBlockingForTesting();
+        GboardRamblerLoanSpell.loanTableSize();
+        GboardRamblerLoanSpell.banglishTableSize();
+        GboardRamblerScriptFix.ensureDictionary();
+
+        try {
+            // Pure Bangla calendar, voicing & compound English G2P
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+
+            assertEquals("পৌষ মাস, ফাল্গুন মাস, চৈত্র মাস।",
+                    GboardRamblerScriptFix.processVoice("পৌষ মাজ, ফাল্গুন মাজ, চৈত্র মাজ।"));
+
+            String pureFoolproof = GboardRamblerScriptFix.processVoice("Why isn't there like a foolproof method?");
+            org.junit.Assert.assertTrue("Expected ফুলপ্রুফ in: " + pureFoolproof, pureFoolproof.contains("ফুলপ্রুফ"));
+            org.junit.Assert.assertFalse("Unexpected conjunct ফুল্প্রুফ in: " + pureFoolproof, pureFoolproof.contains("ফুল্প্রুফ"));
+
+            assertEquals("ফুলপ্রুফ", GboardRamblerEnglishG2P.transliterate("foolproof", GboardRamblerScriptFix.ENGLISH));
+            assertEquals("ফুলপ্রুফিং", GboardRamblerEnglishG2P.transliterate("foolproofing", GboardRamblerScriptFix.ENGLISH));
+            assertEquals("ডার্কমোড", GboardRamblerEnglishG2P.transliterate("darkmode", GboardRamblerScriptFix.ENGLISH));
+            assertEquals("অটোলার্ন", GboardRamblerEnglishG2P.transliterate("autolearn", GboardRamblerScriptFix.ENGLISH));
+
+            assertEquals("ডোরস", GboardRamblerLoanSpell.loanTableDirect("doors"));
+            assertEquals("ডোর", GboardRamblerLoanSpell.loanTableDirect("door"));
+            assertEquals("গেট", GboardRamblerLoanSpell.loanTableDirect("gate"));
+            assertEquals("ফায়ার", GboardRamblerLoanSpell.loanTableDirect("fire"));
+            assertEquals("কোর", GboardRamblerLoanSpell.loanTableDirect("core"));
+            assertEquals("অ্যাগো", GboardRamblerLoanSpell.loanTableDirect("ago"));
+            assertEquals("আওয়ার্স", GboardRamblerLoanSpell.loanTableDirect("hours"));
+            assertEquals("রিলিজ", GboardRamblerLoanSpell.loanTableDirect("release"));
+            org.junit.Assert.assertNull(GboardRamblerLoanSpell.loanTableDirect("mas"));
+            assertEquals("ভাদ্র", GboardRamblerLoanSpell.banglish("bhadro"));
+            assertEquals("ভদ্র", GboardRamblerLoanSpell.banglish("bhodro"));
+
+            String[][] voicingPairs = {
+                {"মানুজ", "মানুষ"}, {"অফিজ", "অফিস"}, {"পুলিজ", "পুলিশ"}, {"বাতাজ", "বাতাস"},
+                {"আকাজ", "আকাশ"}, {"জেটা", "যেটা"}, {"জেগুলো", "যেগুলো"}, {"পসন্দ", "পছন্দ"},
+                {"আজবে", "আসবে"}, {"আসকে", "আজকে"}, {"বলেস", "বলেছ"}, {"রিলিস", "রিলিজ"}, {"শেজ", "শেষ"}
+            };
+            for (String[] pair : voicingPairs) {
+                assertEquals(pair[0], pair[1], GboardRamblerBanglaNormalizer.normalize(pair[0], true));
+            }
+
+            assertEquals("গত মাসের ১০ তারিখে", GboardRamblerBanglaNormalizer.normalize("গত মাজের ১০ তারিখে", true));
+            assertEquals("শ্রাবণ, ভাদ্র, আশ্বিন", GboardRamblerBanglaNormalizer.normalize("শ্রাবণ, ভদ্র, আশ্বিন", true));
+            assertEquals("জ্যৈষ্ঠ, আষাঢ়, শ্রাবণ", GboardRamblerBanglaNormalizer.normalize("জ্যৈষ্ঠ, আসার, শ্রাবণ", true));
+            assertEquals("দাঁত মাজ", GboardRamblerBanglaNormalizer.normalize("দাঁত মাজ", true));
+            assertEquals("দাঁত মাজে", GboardRamblerBanglaNormalizer.normalize("দাঁত মাজে", true));
+            assertEquals("ভদ্র লোক", GboardRamblerBanglaNormalizer.normalize("ভদ্র লোক", true));
+            assertEquals("আমার আসার কথা", GboardRamblerBanglaNormalizer.normalize("আমার আসার কথা", true));
+
+            // Mixed mode (abc -> বাংলা): user calendar/particle utterances & strict English guards
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_india_transliteration");
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+
+            assertEquals("পৌষ মাস, ফাল্গুন মাস, চৈত্র মাস। 10 মাস 10 দিন।",
+                    GboardRamblerScriptFix.processVoice("Poush mash, Falgun mash, Choitro mash. 10 mash 10 din."));
+            assertEquals("So the last one was mixed. তো mixed বললাম। তো চৈত্র মাস, ফাল্গুন মাস, 10 মাস, 10 দিন এটা তো বাংলায় আসার কথা, এটা না এসে English-এ আসলো কেন?",
+                    GboardRamblerScriptFix.processVoice("So the last one was mixed. To mixed বললাম। To choitro mas, falgoon mas, 10 mas, 10 দিন eta to বাংলায় আসার কথা, eta na এসে English-এ আসলো ken?"));
+            assertEquals("বৈশাখ মাস, চৈত্র মাস, আষাঢ় মাস, ফাল্গুন মাস। বৈশাখ, জ্যৈষ্ঠ, আষাঢ়, শ্রাবণ, ভাদ্র, আশ্বিন, কার্তিক, অগ্রহায়ণ, পৌষ মাস, ফাল্গুন, চৈত্র।",
+                    GboardRamblerScriptFix.processVoice("Boisakh mas, choitro mas, asar mas, falgoon mas. Boisakh, jyoisth, asar, shrabon, ভদ্র, aswin, kartik, agrohayan, poush mas, falgoon, choitro."));
+
+            String[] mixedGuards = {
+                "To be honest, I like it.",
+                "I met Ken yesterday.",
+                "আমার বন্ধু Ken এসেছে।",
+                "ETA is 5pm.",
+                "I live in Dhaka.",
+                "Hello, কেমন আছো?",
+                "colab notebook",
+                "ChatGPT and OpenAI",
+                "fire alarm",
+                "for sale",
+                "Why isn't there like a foolproof method?"
+            };
+            for (String guard : mixedGuards) {
+                assertEquals("Guard altered: " + guard, guard, GboardRamblerScriptFix.processVoice(guard));
+            }
+        } finally {
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
     private static java.io.File findEvalJsonl() {
         java.io.File dir = new java.io.File(".").getAbsoluteFile();
         for (int i = 0; i < 6 && dir != null; i++) {

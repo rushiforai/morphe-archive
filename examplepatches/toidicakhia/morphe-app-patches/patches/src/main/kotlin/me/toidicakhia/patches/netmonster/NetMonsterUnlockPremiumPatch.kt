@@ -9,7 +9,7 @@ import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 
-private const val HELPER = "Lme/toidicakhia/extension/NetMonsterHelper;"
+private const val HELPER = "Lme/toidicakhia/extension/netmonster/NetMonsterHelper;"
 
 @Suppress("unused")
 val netMonsterUnlockPremiumPatch = bytecodePatch(

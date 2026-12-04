@@ -20,6 +20,7 @@ import java.util.Set;
 import dev.jason.gboardpatches.extension.BuildConfig;
 import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettings;
 import dev.jason.gboardpatches.extension.clipboardcontentlimit.GboardClipboardContentLimitSettings;
+import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettings;
 import dev.jason.gboardpatches.extension.lanftp.config.LanFtpPreferences;
 import dev.jason.gboardpatches.extension.keyboard.GboardEnglishUppercaseToggleSettings;
 import dev.jason.gboardpatches.extension.keyboard.GboardLatinGlobeKeyIgnoreIntervalSettings;
@@ -59,7 +60,7 @@ public final class GboardPatchesBackupManager {
     private static final List<BackupModuleDescriptor> MODULE_CATALOG = validatedCatalog(List.of(
             new BackupModuleDescriptor("gboard-patches.core", "Core Patches settings",
                     GboardPatchesSettings.PREF_FILE,
-                    GboardSpacebarLogoSettings::refreshRuntime),
+                    GboardPatchesBackupManager::refreshCoreSettings),
             new BackupModuleDescriptor(SNIPPETS_SCRIPTS_MODULE_ID, "Snippets & Scripts",
                     GboardTopRowSwipeSettings.PREF_FILE,
                     null),
@@ -92,13 +93,22 @@ public final class GboardPatchesBackupManager {
                     "Clipboard content limit", GboardClipboardContentLimitSettings.PREF_FILE,
                     null),
             new BackupModuleDescriptor("gboard-patches.custom-symbol-recents",
-                    "Custom symbol recents", "gboardpatches_gboard_symbol_recents", null)));
+                    "Custom symbol recents", "gboardpatches_gboard_symbol_recents", null),
+            new BackupModuleDescriptor("gboard-patches.custom-key-sounds",
+                    "Custom Key Sounds", GboardKeySoundsBackupBridge.MIRROR_PREF_FILE,
+                    GboardKeySoundsBackupBridge::restoreFromMirror)));
 
     private GboardPatchesBackupManager() {
     }
 
     public static String exportBackup(Context context) {
-        return exportBackup(openStores(context));
+        Map<String, SharedPreferences> stores = openStores(context);
+        if (!GboardKeySoundsBackupBridge.snapshotToMirror(
+                context,
+                requiredStore(stores, GboardKeySoundsBackupBridge.MIRROR_PREF_FILE))) {
+            throw new IllegalStateException("Failed to capture custom key sound packs");
+        }
+        return exportBackup(stores);
     }
 
     public static BackupPlan inspectBackup(String jsonText) {
@@ -672,6 +682,12 @@ public final class GboardPatchesBackupManager {
             }
         }
         return synchronizedAll;
+    }
+
+    private static boolean refreshCoreSettings(Context context) {
+        GboardSpacebarLogoSettings.refreshRuntime(context);
+        GboardKeyEffectsSettings.refreshStockSoundAfterRestore(context);
+        return true;
     }
 
     private static List<BackupModuleDescriptor> validatedCatalog(

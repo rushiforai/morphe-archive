@@ -106,6 +106,20 @@ object Constants {
     )
 
     /**
+     * Compatibility definition for Yamaha Y-Connect (jp.co.yamahamotor.yamahamotorcycleconnect.sccu).
+     */
+    val COMPATIBILITY_YCONNECT = Compatibility(
+        name = "Y-Connect",
+        packageName = "jp.co.yamahamotor.yamahamotorcycleconnect.sccu",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x003399,
+        targets = listOf(
+            AppTarget(version = "3.9.0"),
+            AppTarget(version = null, isExperimental = true)
+        )
+    )
+
+    /**
      * Generic example compatibility target.
      */
     val COMPATIBILITY_EXAMPLE = Compatibility(

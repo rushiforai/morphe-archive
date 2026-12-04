@@ -37,6 +37,7 @@ val myDialogSimAccessFixPatch = bytecodePatch(
         "on SIM-less devices.",
     default = true,
 ) {
+    category("Compatibility")
     compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {

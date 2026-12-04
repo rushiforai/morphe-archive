@@ -619,6 +619,7 @@ Hide sharing apps,Sembunyikan aplikasi berbagi
 Hide stories tray,Sembunyikan deret Story
 Hide stories,Sembunyikan Story
 The accounts TikTok suggests you follow no longer take up rows in the Inbox.,Akun yang disarankan TikTok untuk kamu ikuti tidak lagi memakai baris di Kotak Masuk.
+The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.,Akun yang disarankan TikTok untuk kamu ikuti tidak lagi memakai baris di Kotak Masuk. Tab Mengikuti yang kosong juga tidak lagi menampilkan kreator yang sedang tren.
 Hide suggested accounts,Sembunyikan akun yang disarankan
 Hide surveys,Sembunyikan survei
 Hide tabs TikTok adds later unless you allow them.,"Sembunyikan tab yang TikTok tambahkan kemudian, kecuali kamu mengizinkannya."
@@ -1615,6 +1616,8 @@ Clearing seen videos,Menghapus video yang sudah ditonton
 Couldn't clear seen videos. Try again.,Video yang sudah ditonton tidak dapat dihapus. Coba lagi.
 Keep playing in the background,Tetap putar di latar belakang
 "The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.","Video yang sedang kamu tonton tetap diputar sampai selesai setelah kamu keluar dari TikTok atau mematikan layar, dengan notifikasi media TikTok sendiri untuk menjedanya. Tombol putar di latar belakang milik TikTok tetap aktif selama ini aktif. Mulai ulang TikTok agar berlaku."
+"The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.","Video yang sedang kamu tonton tetap diputar setelah kamu keluar dari TikTok Lite atau mematikan layar, dengan notifikasi untuk menjeda atau menutupnya. Mulai ulang TikTok Lite agar berlaku."
+Playing in the background,Diputar di latar belakang
 Replay in the background,Putar ulang di latar belakang
 "When a video ends while TikTok plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.","Saat video selesai ketika TikTok diputar di latar belakang, video dimulai lagi dari awal tanpa menunggu kamu menekan Putar di notifikasi. Panggilan atau suara dari aplikasi lain tetap menjedanya."
 "Keep playing in the background is on in Hushfeed's Playback settings, so TikTok gets 2 for this key and an override here has no effect until that switch is off.","Tetap putar di latar belakang aktif di pengaturan Pemutaran Hushfeed, jadi TikTok mendapat 2 untuk kunci ini dan penggantian di sini tidak berpengaruh sampai tombol itu dimatikan."
@@ -3372,3 +3375,15 @@ Save color,Warna simpan
 The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.,Penanda pada video yang kamu simpan ke Favorit beserta animasinya. Seperti saat patching mempertahankan warna yang dipilih saat patching.
 TikTok yellow,Kuning TikTok
 Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.,Video yang kamu simpan di TikTok Lite tersimpan tanpa tanda air. Perubahan berlaku untuk video yang dimuat Lite sesudahnya.
+Reset to TikTok's,Dipulihkan
+Edit button on profiles,Tombol edit di profil
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.,Juga menampilkan Edit di ponsel ini di bawah @nama pengguna pada profil orang lain. Tombol ini tetap ada di lembar bagikan profilnya.
+"Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Menambahkan Edit di ponsel ini ke lembar bagikan pada profil orang lain. Atur jumlah pengikut, mengikuti, dan suka, lalu pilih foto profil dan sampul untuk akun itu. Sampul tampil sebagai banner di bagian atas profilnya, meski mereka tidak pernah memasangnya. Semuanya disimpan di ponsel ini, tidak ada yang dikirim ke TikTok, dan Nilai TikTok di editor mengembalikan profil seperti semula."
+Animated comments,Komentar animasi
+Animated counts,Angka animasi
+Moves Animated text's colors along the text of comments too.,Menggerakkan warna Teks animasi di sepanjang teks komentar juga.
+"Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.","Menggerakkan warna Teks animasi di sepanjang angka di bawah tombol video, serta jumlah tayangan di kisi profil."
+Moves Animated text's colors along the counts under a video's buttons.,Menggerakkan warna Teks animasi di sepanjang angka di bawah tombol video.
+Moves Animated text's colors along the view counts on profile grids.,Menggerakkan warna Teks animasi di sepanjang jumlah tayangan di kisi profil.
+Hide Popular LIVE on the search page,Sembunyikan LIVE Populer di halaman pencarian
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Sembunyikan daftar LIVE Populer berisi akun yang sedang siaran di halaman pencarian TikTok sebelum mengetik. Riwayat pencarian tetap ada.

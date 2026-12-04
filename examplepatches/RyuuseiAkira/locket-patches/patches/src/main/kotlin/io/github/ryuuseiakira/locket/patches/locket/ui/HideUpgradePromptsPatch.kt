@@ -5,88 +5,64 @@ package io.github.ryuuseiakira.locket.patches.locket.ui
 
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
+import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIVACY
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
-import io.github.ryuuseiakira.locket.patches.shared.HermesHbc96
-import io.github.ryuuseiakira.locket.patches.shared.patchLocketBundle
+import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
-/**
- * Hides client-side subscription upsell buttons, feature discovery popups, settings upsells, and
- * rewarded referral banners/popups.
- *
- * Attachment: `assets/index.android.bundle` (`androidSubscribeGoldButtonEnabled`,
- * `getFeatureDiscoveryPopupConfig`, `settingsUpsellFeatures`, `rewardedReferralsConfig`,
- * `linkReferralsEnabled`, and `isEligibleForRewardedReferralsPopup`).
- * Mechanism: Sets prompt/gate flags to `false` or `null` and `settingsUpsellFeatures` to `{}` so
- * callers take their built-in empty/disabled branches without null-dereference errors.
- * Constraint: Opt-in (`default = false`) to preserve Settings Gold management and referral UI for
- * users who want them.
- */
 @Suppress("unused")
 val hideUpgradePromptsPatch = patch(
     name = "Hide upgrade and invite prompts",
-    description = "Hides Gold subscription banners, feature discovery popups, settings upsells, and rewarded referral prompts.",
-    default = false,
+    description = "Hides Gold subscription banners, feature discovery popups, settings upsells, and rewarded referral prompts. [Toggle in Settings: Restart]",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_PRIVACY)
 
-    dependsOn(spoofSignaturePatch)
+    dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
     execute {
-        patchLocketBundle(
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+        markFeatureAppliedInMainApplication(PatchFeatureId.HIDE_UPSELLS)
+
+        queueBundleMutations(
+            "Hide upgrade and invite prompts",
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidSubscribeGoldButtonEnabled",
-                getterMethodName = "getBoolean",
                 configKey = "android_subscribe_gold_button_enabled",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_FALSE,
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "getFeatureDiscoveryPopupConfig",
-                replacement = byteArrayOf(
-                    HermesHbc96.OP_LOAD_CONST_NULL,
-                    0x00,
-                    HermesHbc96.OP_RET,
-                    0x00,
-                ),
+                configKey = "android_subscribe_gold_button_enabled",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_NULL,
                 requiredStrings = listOf("feature_discovery_popup_config"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "settingsUpsellFeatures",
-                replacement = byteArrayOf(
-                    HermesHbc96.OP_NEW_OBJECT,
-                    0x00,
-                    HermesHbc96.OP_RET,
-                    0x00,
-                ),
+                configKey = "android_subscribe_gold_button_enabled",
+                stubReturnOpcode = HbcOpcodes.OP_NEW_OBJECT,
                 requiredStrings = listOf("android_upsell_features"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "rewardedReferralsConfig",
-                replacement = byteArrayOf(
-                    HermesHbc96.OP_LOAD_CONST_NULL,
-                    0x00,
-                    HermesHbc96.OP_RET,
-                    0x00,
-                ),
+                configKey = "android_subscribe_gold_button_enabled",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_NULL,
                 requiredStrings = listOf("rewarded_referrals_popup_config"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "linkReferralsEnabled",
-                replacement = byteArrayOf(
-                    HermesHbc96.OP_LOAD_CONST_FALSE,
-                    0x00,
-                    HermesHbc96.OP_RET,
-                    0x00,
-                ),
+                configKey = "android_subscribe_gold_button_enabled",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
                 requiredStrings = listOf("rewardedReferralsConfig", "gold"),
             ),
-            HermesHbc96.Mutation.FunctionEarlyReturn(
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "isEligibleForRewardedReferralsPopup",
-                replacement = byteArrayOf(
-                    HermesHbc96.OP_LOAD_CONST_FALSE,
-                    0x00,
-                    HermesHbc96.OP_RET,
-                    0x00,
-                ),
+                configKey = "android_subscribe_gold_button_enabled",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
                 requiredStrings = listOf("linkReferralsEnabled", "isPaidGoldSubscriber"),
             ),
         )

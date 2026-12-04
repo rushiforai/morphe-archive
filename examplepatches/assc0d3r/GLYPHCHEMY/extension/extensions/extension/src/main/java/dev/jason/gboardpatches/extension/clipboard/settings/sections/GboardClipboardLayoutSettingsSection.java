@@ -38,15 +38,14 @@ final class GboardClipboardLayoutSettingsSection {
                 buildPreviewLinesPreview(context)));
     }
 
+    private static final String COLUMN_COUNT_RANGE_HINT = "1-10";
+
     private void showColumnCountDialog(GboardPatchesSettingsContract.FeatureHost host,
             SharedPreferences preferences) {
         Context context = host.getContext();
         String title = GboardSettingsText.get(
                 context,
                 R.string.gboard_patches_pref_clipboard_columns);
-        String rangeHint = GboardSettingsText.get(
-                context,
-                R.string.gboard_patches_clipboard_columns_dialog_hint);
         String[] labels = new String[] {
                 GboardSettingsText.get(
                         context,
@@ -80,12 +79,12 @@ final class GboardClipboardLayoutSettingsSection {
                 GboardClipboardSettings.PREF_VALUE_CUSTOM,
                 () -> GboardPatchesSettingsContract.showPositiveIntegerDialog(host,
                         title,
-                        rangeHint,
+                        COLUMN_COUNT_RANGE_HINT,
                         currentCount,
                         value -> {
                             if (value < GboardClipboardSettings.CLIPBOARD_COLUMN_COUNT_MIN
                                     || value > GboardClipboardSettings.CLIPBOARD_COLUMN_COUNT_MAX) {
-                                throw new IllegalArgumentException(rangeHint);
+                                throw new IllegalArgumentException(COLUMN_COUNT_RANGE_HINT);
                             }
                             preferences.edit()
                                     .putString(

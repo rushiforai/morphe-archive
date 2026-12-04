@@ -28,9 +28,11 @@ dependencies {
 }
 tasks.test {
     // Preserve the rewritten DEX when Gradle restores successful tests from cache.
-    outputs.file(layout.buildDirectory.file("test-results/official-lockscreen-patched.dex"))
+    for (version in listOf("2.1.0", "2.5.0")) outputs.file(layout.buildDirectory.file("test-results/official-$version-patched.dex"))
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
-    systemProperty("officialBundle", rootProject.file("work/official/patches-2.1.0.mpp").absolutePath)
+    val fixtures = rootProject.file("work/official")
+    inputs.files(rootProject.fileTree(fixtures) { include("*.mpp") })
+    systemProperty("officialFixtures", fixtures.absolutePath)
 }
 tasks.processResources {
     from(rootProject.files("LICENSE", "NOTICE")) { into("community") }

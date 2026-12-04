@@ -34,6 +34,21 @@ public final class DivyaBhaskarExtension {
     private static final int COLOR_API_2_0_LABEL = 0xCCFFFFFF;
     private static final int COLOR_API_2_0_ICON = 0x99FFFFFF;
 
+    public static String overrideFirebaseCertSha1(String currentCert) {
+        return "F282A7564D0050EE6E8AAE9EE13CDCC3D833C534";
+    }
+
+    public static String overrideFirebasePackage(String currentPackage) {
+        return "com.ak.ta.divya.bhaskar.activity";
+    }
+
+    public static String overrideNotificationChannel(String currentChannel) {
+        if (currentChannel == null || currentChannel.isEmpty() || "clevertap".equalsIgnoreCase(currentChannel)) {
+            return "Bhaskar";
+        }
+        return currentChannel;
+    }
+
     private static volatile WeakReference<TextView> apiLabelRef = null;
     private static volatile boolean useApiV1 = false;
     private static volatile boolean isPinned = false;

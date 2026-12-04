@@ -1,0 +1,1 @@
+import java.util.*;public class d8j {public final String id,url;public final Map<String,String> title;public d8j(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static d8j a(d8j old,Map<String,String> title){return new d8j(old.id,old.url,title);}}

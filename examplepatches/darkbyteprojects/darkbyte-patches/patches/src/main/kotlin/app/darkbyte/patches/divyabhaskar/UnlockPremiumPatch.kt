@@ -1,6 +1,6 @@
 package app.darkbyte.patches.divyabhaskar
 
-import app.darkbyte.patches.shared.Constants.DB_COMPATIBILITY
+import app.darkbyte.patches.shared.Constants.DIVYABHASKAR_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
@@ -241,7 +241,7 @@ val unlockPremiumPatch = patch(
     description = "Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching.",
     default = true
 ) {
-    compatibleWith(DB_COMPATIBILITY)
+    compatibleWith(DIVYABHASKAR_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
     dependsOn(dismissMediaPreviewNudgeAndVideoGatePatch)

@@ -25,8 +25,8 @@ class PcwSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.26",
-            patchNames = setOf("Disable ads"),
+            version = "3.27",
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -64,5 +64,16 @@ class PcwSmokeTest {
         val preloader = klass(GMA + "appopen/AppOpenAdPreloader;")
         val start = preloader.methods.first { it.name == "start" && it.returnType == "Z" }
         assertForcedBoolean(start, expected = false, label = "AppOpenAdPreloader.start(...)")
+
+        // Disable telemetry: every Firebase Analytics deactivated read is forced TRUE and every ad id
+        // read FALSE, in the register the stock move-result-object filled. The SDK is R8-renamed, so
+        // the readers are found by their keys. Crashlytics, Sessions and Performance are absent.
+        assertFirebaseSwitchesForced(
+            classes,
+            analytics = true,
+            crashlytics = false,
+            sessions = false,
+            performance = false,
+        )
     }
 }

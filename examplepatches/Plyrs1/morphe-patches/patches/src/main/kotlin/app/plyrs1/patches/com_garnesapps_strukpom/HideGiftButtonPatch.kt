@@ -1,11 +1,11 @@
 package app.plyrs1.patches.com_garnesapps_strukpom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_STRUKPOM
 
 @Suppress("unused")
-val hideGiftButtonPatch = bytecodePatch(
+val hideGiftButtonPatch = patch(
     name = "Hide Gift Button",
     description = "Hides the gift / donation button in the top action bar of the main menu.",
     default = true

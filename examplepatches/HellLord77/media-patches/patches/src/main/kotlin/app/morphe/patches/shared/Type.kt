@@ -1,11 +1,5 @@
 package app.morphe.patches.shared
 
-import java.lang.reflect.Field
-import java.lang.reflect.Method
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.CoroutineContext
-
-@Suppress("unused")
 object Type {
     val boolean: String = Boolean::class.javaPrimitiveType!!.descriptorString()
     val char: String = Char::class.javaPrimitiveType!!.descriptorString()
@@ -17,32 +11,9 @@ object Type {
     val double: String = Double::class.javaPrimitiveType!!.descriptorString()
     val void: String = Void::class.javaPrimitiveType!!.descriptorString()
 
-    val BOOLEAN: String = Boolean::class.javaObjectType.descriptorString()
-    val CHAR: String = Char::class.javaObjectType.descriptorString()
-    val BYTE: String = Byte::class.javaObjectType.descriptorString()
-    val SHORT: String = Short::class.javaObjectType.descriptorString()
-    val INT: String = Int::class.javaObjectType.descriptorString()
-    val FLOAT: String = Float::class.javaObjectType.descriptorString()
-    val LONG: String = Long::class.javaObjectType.descriptorString()
-    val DOUBLE: String = Double::class.javaObjectType.descriptorString()
-
-    @Deprecated("Use void instead", ReplaceWith("void"))
-    val VOID: String = Void::class.javaObjectType.descriptorString()
-
-    val OBJECT: String = Any::class.java.descriptorString()
-    val OBJECT_ARRAY: String = Array<Any>::class.java.descriptorString()
-
-    val CHAR_SEQUENCE: String = CharSequence::class.java.descriptorString()
+    @Deprecated(
+        "Use String instead",
+        ReplaceWith("String.toString()", "app.morphe.patches.shared.morphe.java.lang.String"),
+    )
     val STRING: String = String::class.java.descriptorString()
-
-    val LIST: String = List::class.java.descriptorString()
-
-    val FIELD: String = Field::class.java.descriptorString()
-    val METHOD: String = Method::class.java.descriptorString()
-
-    val CONTINUATION: String = Continuation::class.java.descriptorString()
-    val COROUTINE_CONTEXT: String = CoroutineContext::class.java.descriptorString()
-
-    const val BUNDLE: String = "Landroid/os/Bundle;"
-    const val CONTEXT: String = "Landroid/content/Context;"
 }

@@ -18,6 +18,11 @@ import app.morphe.patcher.patch.bytecodePatch
  * crashing the app with ClassNotFoundException on the Application class. Splitting it out keeps the
  * main patch Manager-safe; enable this one too when patching with the morphe-desktop CLI (which is
  * not affected by #616).
+ *
+ * On 3.3.7+ FeedAdsManager/RewardedAd moved to Google's new ads SDK (NextGenAdPreloaderGateway ->
+ * <Format>AdPreloader, banners via libraries.ads.mobile.sdk.banner.AdView), so the hooks below no
+ * longer resolve there. Those ads are removed by the new-SDK AdPreloader.start / AdView.loadAd stubs
+ * in "Remove ads & tracking"; no new hooks are added here.
  */
 private const val SOCIALPLUS_FEED_ADS_MANAGER = "Lcom/jazz/socialplus/core/ads/FeedAdsManager;"
 private const val REWARDED_AD = "Lcom/google/android/gms/ads/rewarded/RewardedAd;"

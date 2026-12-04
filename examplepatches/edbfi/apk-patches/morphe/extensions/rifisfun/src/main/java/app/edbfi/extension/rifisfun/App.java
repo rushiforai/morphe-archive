@@ -17,6 +17,14 @@ public final class App {
         context = application.getApplicationContext();
     }
 
+    /**
+     * The User-Agent the app sends Reddit, for requests the extension sends Reddit itself: the extension patch makes
+     * this return what the app's own method for it does, which Spoof client sets. As built, the system's.
+     */
+    public static String redditUserAgent() {
+        return Http.systemUserAgent();
+    }
+
     /** The extension's own preferences, apart from the app's; null before the app started. */
     static SharedPreferences preferences() {
         Context app = context;

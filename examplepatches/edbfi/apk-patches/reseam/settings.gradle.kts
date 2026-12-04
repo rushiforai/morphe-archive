@@ -11,7 +11,7 @@ pluginManagement {
 }
 
 plugins {
-    id("app.reseam.workspace") version "1.3.2"
+    id("app.reseam.workspace") version "1.4.0"
 }
 
 rootProject.name = "edbfi-patches"

@@ -1,11 +1,11 @@
 package app.morphe.patches.all.manifest.appicon
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 
 @Suppress("unused")
 val showAppIcon =
-    resourcePatch(
+    patch(
         name = "Show app icon",
         description = "Shows the app icon in the Android launcher.",
         default = false,

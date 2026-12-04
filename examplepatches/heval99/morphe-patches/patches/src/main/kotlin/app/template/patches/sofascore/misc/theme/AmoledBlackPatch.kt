@@ -1,5 +1,6 @@
 package app.template.patches.sofascore.misc.theme
 
+import app.morphe.patcher.patch.PatchException
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
@@ -22,6 +23,10 @@ private val amoledColorsPatch = amoledBlackResourcePatch(
         "surface_P" to AmoledColor("#ff272c32", "#ff141414"),
     ),
     named = false,
+    // "Material You backgrounds" writes night-v31 surfaces that would outrank these values on Android 12+.
+    guard = {
+        if (get(BACKGROUNDS_MARKER).exists()) throw PatchException(BACKGROUNDS_AMOLED_CONFLICT)
+    },
 )
 
 // The resource edit is fixed in the APK, so the Patch settings screen can only show it: a read-only row

@@ -412,9 +412,13 @@ public final class GboardRamblerPhoneticDecoder {
                 pushConsonant(st, pos + 1, "\u0998", 0.55, beams);
                 break;
             case 'c':
+                if (pos + 1 < n) {
+                    char nextC = lo.charAt(pos + 1);
+                    if (nextC == 'e' || nextC == 'i' || nextC == 'y') {
+                        pushConsonant(st, pos + 1, "\u09b8", 0.08, beams);
+                    }
+                }
                 pushConsonant(st, pos + 1, "\u0995", 0.08, beams);
-                pushConsonant(st, pos + 1, "\u09b8", 0.25, beams);
-                pushConsonant(st, pos + 1, "\u099a", 0.38, beams);
                 break;
             case 'j':
                 pushConsonant(st, pos + 1, "\u099c", 0.0, beams); // জ
@@ -501,7 +505,9 @@ public final class GboardRamblerPhoneticDecoder {
                 } else {
                     pushState(st.bn + "\u0993\u09af\u09bc", pos + 1, st.cost + 0.08, true, beams); // ওয় (NFC)
                 }
-                pushConsonant(st, pos + 1, "\u09ac", 0.28, beams);
+                if (pos > 0 && pos + 1 < n) {
+                    pushConsonant(st, pos + 1, "\u09ac", 0.28, beams);
+                }
                 break;
             case 'q':
                 pushConsonant(st, pos + 1, "\u0995", 0.05, beams);

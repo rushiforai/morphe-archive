@@ -99,7 +99,7 @@ public final class RequestHook {
         public Http.Reply get(String url, int timeoutMs) throws IOException {
             Map<String, String> headers = new LinkedHashMap<>();
             if (token != null) headers.put("Authorization", "bearer " + token);
-            headers.put("User-Agent", SpoofClient.redditUserAgent());
+            headers.put("User-Agent", App.redditUserAgent());
             for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
                 if (!isRedditApi(url)) throw new IOException("Not a Reddit API URL: " + url);
                 Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs);

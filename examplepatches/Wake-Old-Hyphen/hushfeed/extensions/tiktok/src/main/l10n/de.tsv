@@ -637,6 +637,8 @@ Hide sharing apps	Apps zum Teilen ausblenden
 Hide stories tray	Story-Leiste ausblenden
 Hide stories	Storys ausblenden
 The accounts TikTok suggests you follow no longer take up rows in the Inbox.	Die Konten, die TikTok dir zum Folgen vorschlägt, belegen keine Zeilen mehr im Posteingang.
+# context: Summary under Hide suggested accounts in the Inbox settings. Trending creators is the grid of accounts TikTok shows on the Following tab when that feed is empty; TikTok sends that title from its server, so no in-app label was read for this language
+The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.	Die Konten, die TikTok dir zum Folgen vorschlägt, belegen keine Zeilen mehr im Posteingang. Ein leerer „Gefolgt“-Tab zeigt auch keine Trend-Creator mehr.
 Hide suggested accounts	Vorgeschlagene Konten ausblenden
 Hide surveys	Umfragen ausblenden
 Hide tabs TikTok adds later unless you allow them.	Tabs ausblenden, die TikTok später hinzufügt, sofern du sie nicht erlaubst.
@@ -1641,6 +1643,10 @@ Clearing seen videos	Gesehene Videos werden gelöscht
 Couldn't clear seen videos. Try again.	Gesehene Videos konnten nicht gelöscht werden. Versuch es erneut.
 Keep playing in the background	Im Hintergrund weiterspielen
 The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.	Das Video, das du gerade ansiehst, läuft bis zum Ende weiter, wenn du TikTok verlässt oder den Bildschirm ausschaltest, und lässt sich über TikToks eigene Medienbenachrichtigung pausieren. TikToks Schalter für die Hintergrundwiedergabe bleibt an, solange das hier an ist. TikTok neu starten, damit das gilt.
+# context: Summary under Keep playing in the background in the Playback settings, shown only in TikTok Lite. The notification is Hushfeed's own media notification with Pause, Play and Close
+The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.	Das Video, das du gerade ansiehst, läuft weiter, wenn du TikTok Lite verlässt oder den Bildschirm ausschaltest, und eine Benachrichtigung pausiert oder schließt es. TikTok Lite neu starten, damit das gilt.
+# context: Text of Hushfeed's media notification in TikTok Lite while the video plays on after you leave the app; the paused state reuses Paused
+Playing in the background	Läuft im Hintergrund
 Replay in the background	Im Hintergrund wiederholen
 When a video ends while TikTok plays in the background, it starts over instead of waiting for you to press Play in the notification. A call or another app's sound still pauses it.	Wenn ein Video endet, während TikTok im Hintergrund spielt, startet es von vorn, statt darauf zu warten, dass du in der Benachrichtigung auf Abspielen tippst. Ein Anruf oder der Ton einer anderen App pausiert es weiterhin.
 Keep playing in the background is on in Hushfeed's Playback settings, so TikTok gets 2 for this key and an override here has no effect until that switch is off.	Im Hintergrund weiterspielen ist in Hushfeeds Wiedergabe-Einstellungen an, daher bekommt TikTok für diesen Schlüssel 2, und eine Überschreibung hier wirkt erst, wenn dieser Schalter aus ist.
@@ -3777,3 +3783,27 @@ The bookmark on a video you saved to Favorites and its animation. As patched kee
 TikTok yellow	TikTok-Gelb
 # context: Settings > Downloads in TikTok Lite, summary of Remove watermark: videos saved with Lite's own download come without TikTok's watermark, and a change reaches the videos Lite loads after it
 Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.	Videos, die du in TikTok Lite speicherst, kommen ohne Wasserzeichen. Eine Änderung gilt für Videos, die Lite danach lädt.
+# context: Toast after Use TikTok's in Edit on this phone, when the open profile already shows TikTok's own values again
+Reset to TikTok's	Werte von TikTok zurück
+# context: Settings > App, a switch right under Local edits on other profiles: Edit on this phone also shows under the @username, not only in the profile's share sheet
+Edit button on profiles	Bearbeiten-Schaltfläche im Profil
+# context: Summary of the row above. The share sheet is the one a profile's share or more button opens
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.	Zeigt „Auf diesem Handy bearbeiten“ auch unter dem @Nutzernamen im Profil einer anderen Person. Im Teilen-Menü des Profils ist es so oder so.
+# context: Summary of Local edits on other profiles in builds where Edit on this phone sits in a profile's share sheet
+Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	Fügt dem Teilen-Menü im Profil einer anderen Person „Auf diesem Handy bearbeiten“ hinzu. Lege die Zahl der Follower, der Gefolgten und der Likes fest und wähle ein Profilbild und ein Titelbild für das Konto aus. Das Titelbild erscheint als Banner oben im Profil, auch wenn die Person nie eins festgelegt hat. Alles bleibt auf diesem Handy, nichts wird an TikTok gesendet, und „Werte von TikTok“ im Editor setzt ein Profil zurück.
+# context: Settings home, a switch right under Animated text: its moving colors also go on the text of comments
+Animated comments	Animierte Kommentare
+# context: Settings home, a switch right under Animated comments: its moving colors also go on the like, comment, save and share counts under a video's buttons (the Counts under the buttons of the right column) and on the view counts of profile grids
+Animated counts	Animierte Zahlen
+# context: Summary of Animated comments
+Moves Animated text's colors along the text of comments too.	Lässt die Farben von „Animierter Text“ auch über den Text von Kommentaren laufen.
+# context: Summary of Animated counts in builds with both the video's buttons and profile grid counts
+Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.	Lässt die Farben von „Animierter Text“ über die Zahlen unter den Schaltflächen eines Videos und über die Aufrufzahlen in Profilrastern laufen.
+# context: Summary of Animated counts in builds with only the video's buttons
+Moves Animated text's colors along the counts under a video's buttons.	Lässt die Farben von „Animierter Text“ über die Zahlen unter den Schaltflächen eines Videos laufen.
+# context: Summary of Animated counts in builds with only profile grid counts
+Moves Animated text's colors along the view counts on profile grids.	Lässt die Farben von „Animierter Text“ über die Aufrufzahlen in Profilrastern laufen.
+# context: Settings, Search group, a switch right under Hide suggestions on the search page: hides TikTok's Popular LIVE section (accounts that are live right now, each with its photo) on the search page before you type
+Hide Popular LIVE on the search page	Beliebte LIVEs auf der Suchseite ausblenden
+# context: Summary of Hide Popular LIVE on the search page
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	Blende die Liste „Beliebte LIVEs“ mit Konten, die gerade live sind, auf TikToks Suchseite aus, bevor du etwas eingibst. Dein Suchverlauf bleibt erhalten.

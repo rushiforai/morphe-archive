@@ -57,9 +57,9 @@ val forceSystemFontGithubPatch = patch(
             0,
             """
                 invoke-static { p0, p1, p3 }, $EXTENSION_CLASS->getSystemTypeface(Landroid/content/Context;II)Landroid/graphics/Typeface;
-                move-result-object v0
-                if-eqz v0, :original
-                return-object v0
+                move-result-object t0
+                if-eqz t0, :original
+                return-object t0
                 :original
                 nop
             """

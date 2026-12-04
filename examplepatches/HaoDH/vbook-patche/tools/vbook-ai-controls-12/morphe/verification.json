@@ -1,0 +1,15 @@
+{
+  "version": "1.11.1",
+  "patchCount": 5,
+  "replacedMethods": 25,
+  "verifiedStockClasses": 25440,
+  "verifiedStockMethods": 115029,
+  "identicalHelperClasses": 55,
+  "resourcesPreservedExcept": "Pinned official compatible crypto library retained",
+  "ttsLookahead": "Native current + 3 ahead; positive plugin preload clamped3-6; unsupported zero preserved; next chapter warmup at20%",
+  "deviceAudioGapMeasured": false,
+  "deviceInstalled": true,
+  "reflectionContracts": 32,
+  "userConfirmedAffectedChapterOpens": true,
+  "fix": "Native offscreen result constructor requires mia, not List"
+}

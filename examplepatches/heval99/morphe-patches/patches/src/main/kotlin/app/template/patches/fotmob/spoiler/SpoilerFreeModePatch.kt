@@ -3,8 +3,17 @@ package app.template.patches.fotmob.spoiler
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.literal
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.template.patches.fotmob.models.SPOILER_NAMES_STUB
+import app.template.patches.fotmob.models.key
+import app.template.patches.fotmob.models.matchStatusConstants
+import app.template.patches.fotmob.models.modelSource
+import app.template.patches.fotmob.models.resolveSpoilerFields
+import app.template.patches.fotmob.models.writeModelNames
+import app.template.patches.fotmob.matchtabs.matchTabsHookPatch
+import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
@@ -16,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.resource.ResourceType
@@ -32,6 +42,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val SPOILER_FREE ="Lapp/template/extension/fotmob/SpoilerFree;"
@@ -94,15 +105,15 @@ internal val SPOILER_FREE_NOTIFICATIONS = spoilerSurface(
 )
 internal val SPOILER_FREE_LISTS = spoilerSurface(
     "fotmob.spoiler_lists", "Hide scores in match lists",
-    "Hides the score in match lists while a marked match is live.",
+    "Hides the score in match lists and the league table while a marked match is live.",
 )
 internal val SPOILER_FREE_MATCH_PAGE = spoilerSurface(
     "fotmob.spoiler_match_page", "Hide scores on the match page",
-    "Hides the score at the top of a marked match and in its share text while it is live.",
+    "Hides the score and the tabs that show it for a marked match while it is live.",
 )
 internal val SPOILER_FREE_WIDGET = spoilerSurface(
     "fotmob.spoiler_widget", "Hide scores in the widget",
-    "Hides the score in the live score widget while a marked match is live.",
+    "Hides the score in the live score and team widgets while a marked match is live.",
 )
 
 /**
@@ -161,7 +172,7 @@ private fun MutableMethod.hostField(): FieldReference {
 
 private val FieldReference.smali get() = "$definingClass->$name:$type"
 
-private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
+internal fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 /**
  * Behind the switch at entry: `SpoilerFree.<helper>(menu, activity)`, then the stock builder. The
@@ -192,40 +203,48 @@ private fun MutableMethod.addMenuItemHook(host: FieldReference, helper: String) 
 }
 
 /**
- * The fields SpoilerFree reads by name (kept Gson model names) and the MatchStatus constant names
- * its finished rule compares with; a rename fails here.
+ * What the patch resolved from the (R8-renamed, 243) models: [names] are the FotMobModels keys
+ * ("Match.id") written into the extension, [statusFields] the MatchStatus constants' static field
+ * by their runtime name ("NotStarted" -> "a"; a constant R8 left without a field is not in it).
  */
-private fun BytecodePatchContext.requireMatchFields() {
-    val wanted = mapOf(
-        // 242 turned Match and League into Kotlin classes: Id/ParentId became id/parentId (JSON names kept).
-        MATCH to mapOf("id" to "Ljava/lang/String;", "league" to LEAGUE, "StatusOfMatch" to MATCH_STATUS),
-        LEAGUE to mapOf("id" to "I", "parentId" to "I"),
-    )
-    for ((owner, fields) in wanted) {
-        val present = classDefBy(owner).fields.associate { it.name to it.type }
-        fields.forEach { (name, type) ->
-            if (present[name] != type) throw PatchException("$owner->$name is ${present[name]}, expected $type")
-        }
-    }
-    val constants = classDefBy(MATCH_STATUS).fields
-        .filter { AccessFlags.ENUM.isSet(it.accessFlags) && it.type == MATCH_STATUS }.map { it.name }.toSet()
-    val missing = (FINISHED_STATUSES + LIVE_STATUSES).filterNot(constants::contains)
-    if (missing.isNotEmpty()) throw PatchException("$MATCH_STATUS no longer has the constants $missing")
+internal class SpoilerModels(val names: Map<String, String>, val statusFields: Map<String, String>) {
+    fun name(key: String) = names[key] ?: throw PatchException("$key was not resolved")
 }
 
 /**
- * Match's "has the match started" check (241: z0): the instance ()Z that compares StatusOfMatch with
- * NotStarted and KickOffDelayed and calls nothing. Its siblings (live, finished) call it or take a status.
+ * Resolves the fields SpoilerFree reads (Match.id/league/status/aggregate status, League.id/parentId),
+ * writes them into FotMobModels.spoilerNames and checks the MatchStatus constants its finished rule
+ * compares with by their runtime NAME (the enum's constant names are still the original ones, the
+ * static fields are not). Any field with no or several candidates fails the patch.
  */
-private fun BytecodePatchContext.startedCheck(): Method {
-    fun Method.readsStatus(name: String) = implementation?.instructions?.any {
-        it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { f ->
-            f.definingClass == MATCH_STATUS && f.name == name
-        }
+private fun BytecodePatchContext.resolveSpoilerModels(): SpoilerModels {
+    val names = resolveSpoilerFields(modelSource())
+    writeModelNames(SPOILER_NAMES_STUB, names)
+    val statuses = matchStatusConstants(classDefBy(MATCH_STATUS))
+    // Postponed: SpoilerRules.NOT_PLAYED (the match page tabs stay for it).
+    val missing = (FINISHED_STATUSES + LIVE_STATUSES + listOf("KickOffDelayed", "Postponed")).filterNot(statuses.names::contains)
+    if (missing.isNotEmpty()) throw PatchException("$MATCH_STATUS no longer has the constants $missing")
+    return SpoilerModels(names, statuses.fields)
+}
+
+internal fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+/**
+ * Match's "has the match started" check (243: i()Z): the instance ()Z that compares the status field
+ * with the NotStarted and KickOffDelayed constants and calls nothing. Its siblings (live, finished)
+ * call it, take a status or read it through WhenMappings.
+ */
+internal fun BytecodePatchContext.startedCheck(models: SpoilerModels): Method {
+    fun constant(name: String) = models.statusFields[name]
+        ?: throw PatchException("$MATCH_STATUS: the constant $name has no static field to compare with")
+    val notStarted = constant("NotStarted")
+    val kickOffDelayed = constant("KickOffDelayed")
+    fun Method.readsStatus(field: String) = implementation?.instructions?.any {
+        it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.let { f -> f.definingClass == MATCH_STATUS && f.name == field } == true
     } == true
     val candidates = classDefBy(MATCH).methods.filter { m ->
         m.returnType == "Z" && m.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(m.accessFlags) &&
-            m.readsStatus("NotStarted") && m.readsStatus("KickOffDelayed") &&
+            m.readsStatus(notStarted) && m.readsStatus(kickOffDelayed) &&
             m.implementation!!.instructions.none { it.opcode.referenceType == ReferenceType.METHOD }
     }
     return candidates.singleOrNull()
@@ -241,7 +260,7 @@ private fun BytecodePatchContext.startedCheck(): Method {
  * answers "not started" for a marked match, so the row shows the kickoff time and no score or status.
  * (241 had the checks and the status label inside the row builder itself.)
  */
-private fun BytecodePatchContext.widgetScoreHook(): () -> Unit {
+private fun BytecodePatchContext.widgetScoreHook(models: SpoilerModels): () -> Unit {
     val rows = mutableClassDefBy(LIVE_SCORE_WIDGET).methods.filter {
         it.returnType == "Landroid/widget/RemoteViews;" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             !AccessFlags.SYNTHETIC.isSet(it.accessFlags) &&
@@ -249,7 +268,7 @@ private fun BytecodePatchContext.widgetScoreHook(): () -> Unit {
     }
     if (rows.size != 1) throw PatchException("$LIVE_SCORE_WIDGET: ${rows.size} match row builders, expected one")
     val row = rows.single()
-    val started = startedCheck()
+    val started = startedCheck(models)
 
     val builderRefs = row.instructions.mapNotNull { it.methodRef() }.filter {
         it.returnType != "V" && it.returnType != "Landroid/widget/RemoteViews;" &&
@@ -305,8 +324,8 @@ internal const val SCORE_FORMAT = "%d %s- %d"
  * without that check (the form line, the holder-based builders, the shared string helper) cannot be
  * reached this way.
  */
-private fun BytecodePatchContext.scoreRowHooks(): () -> Unit {
-    val started = startedCheck()
+private fun BytecodePatchContext.scoreRowHooks(models: SpoilerModels): () -> Unit {
+    val started = startedCheck(models)
     fun MethodReference.isStarted() = definingClass == MATCH && name == started.name && returnType == "Z" && parameterTypes.isEmpty()
     fun Instruction.isScoreFormat() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == SCORE_FORMAT
 
@@ -355,7 +374,7 @@ internal fun rowHelper(classDef: ClassDef) = when {
  * After a Match boolean getter at [call] (the started check, the "has an aggregate" getter): when the
  * flag is true and SpoilerFree.[helper] says the match's score is hidden, the flag becomes false.
  */
-private fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helper: String) {
+internal fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helper: String) {
     val where = "$definingClass->$name"
     val invoke = insns[call]
     val matchRegister = when (invoke) {
@@ -366,7 +385,32 @@ private fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helper
     val move = insns.getOrNull(call + 1)
     if (move?.opcode != Opcode.MOVE_RESULT) throw PatchException("$where: the started check has no result move")
     val flag = (move as OneRegisterInstruction).registerA
-    if (flag == matchRegister) throw PatchException("$where: the started check's result overwrites the match register v$flag")
+    if (flag == matchRegister) {
+        // The result overwrites the Match register (R8 reuses it once the match is dead), so the answer
+        // is asked before the call into a dead local, then clears the flag after it.
+        val words = parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+        val locals = implementation!!.registerCount - words
+        val scratch = findFreeRegister(call)
+        if (scratch == matchRegister || scratch !in 0 until locals || scratch > 255) {
+            throw PatchException("$where: no dead local register for the started-check hook at $call (got v$scratch)")
+        }
+        addInstructionsWithLabelsChecked(
+            call + 2,
+            """
+                if-eqz v$scratch, :spoiler_keep
+                const/16 v$flag, 0x0
+            """,
+            ExternalLabel("spoiler_keep", getInstruction(call + 2)),
+        )
+        addInstructionsAtControlFlowLabelChecked(
+            call,
+            """
+                invoke-static/range { v$matchRegister .. v$matchRegister }, $SPOILER_FREE->$helper(Ljava/lang/Object;)Z
+                move-result v$scratch
+            """,
+        )
+        return
+    }
     addInstructionsWithLabelsChecked(
         call + 2,
         """
@@ -379,16 +423,47 @@ private fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helper
     )
 }
 
-private fun Instruction.isMatchCall() = methodRef()?.definingClass == MATCH && opcode in MATCH_CALLS
 private val MATCH_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+private val MATCH_GETS = setOf(Opcode.IGET, Opcode.IGET_OBJECT, Opcode.IGET_BOOLEAN)
 
 private fun Instruction.receiver(): Int = when (this) {
     is FiveRegisterInstruction -> registerC
     is RegisterRangeInstruction -> startRegister
+    is TwoRegisterInstruction -> registerB
     else -> -1
 }
 
-private fun Instruction.writesRegister(register: Int): Boolean {
+/** The registers of an invoke's arguments, in order. */
+private fun Instruction.argumentRegisters(): List<Int> = when (this) {
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    else -> emptyList()
+}
+
+/**
+ * The register that holds a Match at this instruction, or -1: the receiver of a call on Match, the
+ * Match argument of a call that takes one (R8 turned Match's getters into plain field reads in 243, so
+ * the usual witnesses are those and static helpers like yf8.f(Context, Match, Z)), or the object of a
+ * field read on Match whose result does not overwrite it.
+ */
+private fun Instruction.matchWitness(): Int {
+    methodRef()?.let { ref ->
+        if (!opcode.key().startsWith("INVOKE_")) return -1
+        val instance = !opcode.key().startsWith("INVOKE_STATIC")
+        val registers = argumentRegisters()
+        if (instance && ref.definingClass == MATCH) return registers.firstOrNull() ?: -1
+        val at = ref.parameterTypes.indexOfFirst { it == MATCH }
+        if (at >= 0) return registers.getOrNull(at + if (instance) 1 else 0) ?: -1
+        return -1
+    }
+    if (opcode in MATCH_GETS && fieldRef()?.definingClass == MATCH) {
+        val get = this as TwoRegisterInstruction
+        return if (get.registerA == get.registerB) -1 else get.registerB
+    }
+    return -1
+}
+
+internal fun Instruction.writesRegister(register: Int): Boolean {
     if (!opcode.setsRegister() || this !is OneRegisterInstruction) return false
     return registerA == register || (opcode.setsWideRegister() && registerA + 1 == register)
 }
@@ -398,9 +473,9 @@ private fun Instruction.writesRegister(register: Int): Boolean {
  * nothing in between overwrites (the code between is straight-line in every site this is used for).
  */
 private fun List<Instruction>.matchRegisterBefore(index: Int, where: String): Int {
-    val call = (index - 1 downTo 0).firstOrNull { this[it].isMatchCall() }
-        ?: throw PatchException("$where: no Match call before $index")
-    val register = this[call].receiver()
+    val call = (index - 1 downTo 0).firstOrNull { this[it].matchWitness() >= 0 }
+        ?: throw PatchException("$where: no Match call or field read before $index")
+    val register = this[call].matchWitness()
     if ((call + 1 until index).any { this[it].writesRegister(register) }) {
         throw PatchException("$where: the Match register v$register is overwritten before $index")
     }
@@ -425,7 +500,7 @@ private fun MutableMethod.passThroughAt(move: Int, value: Int, match: Int, helpe
 /** The thin-space dash of the live-update header text ("2 - 1 • 67'"). */
 internal const val THIN_DASH = " - "
 
-private fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+internal fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun MethodReference.isStringFormat() = definingClass == "Ljava/lang/String;" && name == "format" &&
     parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Locale;", "Ljava/lang/String;", "[Ljava/lang/Object;")
@@ -483,51 +558,103 @@ private fun BytecodePatchContext.notificationTextHooks(): () -> Unit {
     }
 }
 
-/** Match's "has an aggregate" getter: the instance ()Z that only reads the kept hasAggregate field. */
-private fun BytecodePatchContext.aggregateGetter(): Method {
-    val getters = classDefBy(MATCH).methods.filter { m ->
-        m.returnType == "Z" && m.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(m.accessFlags) &&
-            m.implementation?.instructions?.let { insns ->
-                insns.count() <= 3 && insns.any {
-                    it.opcode == Opcode.IGET_BOOLEAN && ((it as ReferenceInstruction).reference as FieldReference).name == "hasAggregate"
-                }
-            } == true
-    }
-    return getters.singleOrNull() ?: throw PatchException("$MATCH: ${getters.size} hasAggregate getters, expected one")
+/**
+ * After the boolean field read at [index] (`iget-boolean vFlag, vMatch, Match->hasAggregate`; R8 inlined
+ * Match's getters in 243): when the flag is true and SpoilerFree.[helper] says the match's score is
+ * hidden, the flag becomes false. The read must not overwrite the Match register.
+ */
+private fun MutableMethod.hideFlagAfterGet(index: Int, helper: String) {
+    val where = "$definingClass->$name"
+    val get = instructions.toList()[index]
+    if (get.opcode != Opcode.IGET_BOOLEAN) throw PatchException("$where: the instruction at $index is ${get.opcode}, not iget-boolean")
+    get as TwoRegisterInstruction
+    if (get.registerA == get.registerB) throw PatchException("$where: the boolean read at $index overwrites the Match register v${get.registerA}")
+    addInstructionsWithLabelsChecked(
+        index + 1,
+        """
+            if-eqz v${get.registerA}, :spoiler_keep
+            invoke-static/range { v${get.registerB} .. v${get.registerB} }, $SPOILER_FREE->$helper(Ljava/lang/Object;)Z
+            move-result v${get.registerA}
+            xor-int/lit8 v${get.registerA}, v${get.registerA}, 0x1
+        """,
+        ExternalLabel("spoiler_keep", getInstruction(index + 1)),
+    )
 }
 
 /**
- * The main match row (242: n58, the class of [MatchRowAggregateFingerprint]'s binder). Its started
- * checks are hooked with the other rows; two more things there tell the result:
- * - the aggregate score of a two-legged tie ([AGGREGATE_FORMAT], after Match's hasAggregate getter):
- *   the getter's answer gets the same override, so a hidden match shows no aggregate;
- * - the bold winner name (the row's (holder)V method that reads Match's aggregate status, and the
- *   match status for "won on penalties"): every such getter's result is null while the score is
- *   hidden, so neither team counts as the winner.
+ * Replaces the read `iget-object vValue, vMatch, Match->field` at [index] with
+ * `SpoilerFree.<helper>(vMatch)` (+ move-result-object, check-cast): the extension reads the field
+ * and answers null while the score is hidden. A call instead of a pass-through after the read because
+ * R8 often writes `iget-object v3, v3, ...`, which overwrites the Match register.
  */
-private fun BytecodePatchContext.matchRowHooks(): () -> Unit {
+private fun MutableMethod.replaceMatchReadWith(index: Int, helper: String) {
+    val where = "$definingClass->$name"
+    val get = instructions.toList()[index]
+    if (get.opcode != Opcode.IGET_OBJECT) throw PatchException("$where: the instruction at $index is ${get.opcode}, not iget-object")
+    get as TwoRegisterInstruction
+    val type = get.fieldRef()!!.type
+    addInstructionsAtControlFlowLabelChecked(
+        index,
+        """
+            invoke-static/range { v${get.registerB} .. v${get.registerB} }, $SPOILER_FREE->$helper(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v${get.registerA}
+            check-cast v${get.registerA}, $type
+        """,
+    )
+    // The original read is now three instructions further down.
+    removeInstruction(index + 3)
+}
+
+/**
+ * The main match row (243: fb8, the class of [MatchRowAggregateFingerprint]'s binder). Its started
+ * checks are hooked with the other rows; two more things there tell the result:
+ * - the aggregate score of a two-legged tie ([AGGREGATE_FORMAT], shown when the binder's one Match
+ *   boolean read, the has-aggregate flag, is true): the flag gets the same override, so a hidden match
+ *   shows no aggregate;
+ * - the bold winner name (the row's (holder)V method that reads Match's aggregate status, and the
+ *   match status for "won on penalties"): both reads there answer null while the score is hidden, so
+ *   neither team counts as the winner.
+ */
+private fun BytecodePatchContext.matchRowHooks(models: SpoilerModels): () -> Unit {
     val binder = MatchRowAggregateFingerprint.method
     val where = "${binder.definingClass}->${binder.name}"
-    val hasAggregate = aggregateGetter()
-    fun MethodReference.isHasAggregate() = definingClass == MATCH && name == hasAggregate.name && returnType == "Z" && parameterTypes.isEmpty()
-    val aggregateCalls = binder.instructions.toList().let { insns -> insns.indices.filter { insns[it].methodRef()?.isHasAggregate() == true } }
-    if (aggregateCalls.size != 1) throw PatchException("$where: ${aggregateCalls.size} hasAggregate checks, expected one")
+    fun Instruction.isMatchBooleanRead() = opcode == Opcode.IGET_BOOLEAN && fieldRef()?.definingClass == MATCH
+    val booleanReads = binder.instructions.toList().let { insns -> insns.indices.filter { insns[it].isMatchBooleanRead() } }
+    if (booleanReads.size != 1) throw PatchException("$where: ${booleanReads.size} Match boolean reads, expected one (has aggregate)")
+    val hasAggregate = binder.instructions.toList()[booleanReads.single()].fieldRef()!!
+    if (classDefBy(MATCH).fields.none { it.name == hasAggregate.name && it.type == "Z" }) {
+        throw PatchException("$where: ${hasAggregate.name} is not a boolean field of $MATCH")
+    }
+    binder.instructions.toList()[booleanReads.single()].let { read ->
+        read as TwoRegisterInstruction
+        if (read.registerA == read.registerB) throw PatchException("$where: the has-aggregate read overwrites the Match register")
+    }
 
-    fun MethodReference.isWinnerInput() = definingClass == MATCH && parameterTypes.isEmpty() &&
-        (returnType == MATCH_AGGREGATE_STATUS || returnType == MATCH_STATUS)
+    val aggregateStatus = models.name("Match.StatusAggregate")
+    val status = models.name("Match.StatusOfMatch")
+    fun Instruction.winnerHelper(): String? {
+        val field = fieldRef()?.takeIf { opcode == Opcode.IGET_OBJECT && it.definingClass == MATCH } ?: return null
+        return when (field.name) {
+            aggregateStatus -> "aggregateStatusInLists"
+            status -> "matchStatusInLists"
+            else -> null
+        }
+    }
     val rowClass = classDefBy(binder.definingClass)
     val bolders = rowClass.methods.filter { m ->
         m.returnType == "V" && m.implementation?.instructions?.any {
-            it.methodRef()?.let { r -> r.definingClass == MATCH && r.returnType == MATCH_AGGREGATE_STATUS } == true
+            it.fieldRef()?.let { f -> it.opcode == Opcode.IGET_OBJECT && f.definingClass == MATCH && f.name == aggregateStatus } == true
         } == true
     }
     val bolder = bolders.singleOrNull()
         ?: throw PatchException("${rowClass.type}: ${bolders.size} methods read the aggregate status, expected one (the winner names)")
-    fun List<Instruction>.winnerSites(label: String) = indices.filter { this[it].methodRef()?.isWinnerInput() == true }.map { call ->
-        val move = getOrNull(call + 1)
-        if (move?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$label: no result move after the getter at $call")
-        Triple(call + 1, (move as OneRegisterInstruction).registerA, this[call].receiver())
-    }.also { if (it.isEmpty()) throw PatchException("$label: no winner input") }
+    fun List<Instruction>.winnerSites(label: String) = indices.filter { this[it].winnerHelper() != null }.map { read ->
+        val get = this[read] as TwoRegisterInstruction
+        if (get.registerA > 255 || get.registerB > 255) throw PatchException("$label: registers of the read at $read do not fit")
+        read to this[read].winnerHelper()!!
+    }.also { sites ->
+        if (sites.none { it.second == "aggregateStatusInLists" }) throw PatchException("$label: no aggregate status read")
+    }
     bolder.implementation!!.instructions.toList().winnerSites("${rowClass.type}->${bolder.name}")
 
     return {
@@ -535,14 +662,12 @@ private fun BytecodePatchContext.matchRowHooks(): () -> Unit {
         // The aggregate text.
         val aggregate = row.methods.single { it.sameAs(binder) }
         val insns = aggregate.instructions.toList()
-        aggregate.hideFlagAt(insns.indices.single { insns[it].methodRef()?.isHasAggregate() == true }, insns, "hidesScoreInLists")
+        aggregate.hideFlagAfterGet(insns.indices.single { insns[it].isMatchBooleanRead() }, "hidesScoreInLists")
         // The bold winner names, later sites first.
         val names = row.methods.single { it.sameAs(bolder) }
         val label = "${row.type}->${names.name}"
-        val before = names.instructions.toList()
-        for ((move, value, match) in before.winnerSites(label).asReversed()) {
-            val type = before[move - 1].methodRef()!!.returnType
-            names.passThroughAt(move, value, match, "hiddenInLists(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", type)
+        for ((read, helper) in names.instructions.toList().winnerSites(label).asReversed()) {
+            names.replaceMatchReadWith(read, helper)
         }
     }
 }
@@ -552,9 +677,9 @@ private fun BytecodePatchContext.matchRowHooks(): () -> Unit {
  * says the match started, so the started check gets the match page override and a hidden match
  * shares its kickoff date and time instead.
  */
-private fun BytecodePatchContext.shareTextHook(): () -> Unit {
+private fun BytecodePatchContext.shareTextHook(models: SpoilerModels): () -> Unit {
     val share = MatchShareTextFingerprint.method
-    val started = startedCheck()
+    val started = startedCheck(models)
     fun MethodReference.isStarted() = definingClass == MATCH && name == started.name && returnType == "Z" && parameterTypes.isEmpty()
     fun List<Instruction>.startedCalls() = indices.filter { this[it].methodRef()?.isStarted() == true }
     // Validate now, before the first edit; the indexes are taken again when applying.
@@ -564,6 +689,42 @@ private fun BytecodePatchContext.shareTextHook(): () -> Unit {
     return {
         val insns = share.instructions.toList()
         for (call in insns.startedCalls().asReversed()) share.hideFlagAt(call, insns, "hidesScoreOnMatchPage")
+    }
+}
+
+/**
+ * The league table's live overlay (243: i1e.w, [TableRowBinderFingerprint]): the row reads the live Match
+ * of its team from one field of its own class, null when no match is live, and when it is there draws
+ * the live score and the win/draw/loss colour, checking for null first. The read gets
+ * `SpoilerFree.tableOverlayMatch(match)` (the lists switch), which answers null while the match's score
+ * is hidden, so the row takes the stock "no live match" path. The read overwrites the row's own register
+ * (`iget-object v0, v0, ...` in 243), so the call takes and returns that same register and nothing
+ * else is touched; the instruction after the read must be the null check of it.
+ */
+private fun tableOverlayHook(): () -> Unit {
+    val row = TableRowBinderFingerprint.method
+    val where = "${row.definingClass}->${row.name}"
+    val insns = row.instructions.toList()
+    val reads = insns.indices.filter { index ->
+        insns[index].opcode == Opcode.IGET_OBJECT &&
+            insns[index].fieldRef()?.let { it.definingClass == row.definingClass && it.type == MATCH } == true
+    }
+    val read = reads.singleOrNull() ?: throw PatchException("$where: ${reads.size} reads of the row's Match field, expected one")
+    val register = (insns[read] as TwoRegisterInstruction).registerA
+    val check = insns.getOrNull(read + 1)
+    if (check?.opcode != Opcode.IF_EQZ || (check as OneRegisterInstruction).registerA != register) {
+        throw PatchException("$where: the Match read is not followed by its null check")
+    }
+    if (register > 255) throw PatchException("$where: v$register does not fit invoke-static/range")
+    return {
+        row.addInstructionsAtControlFlowLabelChecked(
+            read + 1,
+            """
+                invoke-static/range { v$register .. v$register }, $SPOILER_FREE->tableOverlayMatch(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$register
+                check-cast v$register, $MATCH
+            """,
+        )
     }
 }
 
@@ -613,17 +774,58 @@ private fun BytecodePatchContext.shareTextHook(): () -> Unit {
 // 8. The match share text: its started check answers to the match page switch.
 // 9. Pushes: blocksPush reads the bundle's "status" (a MatchStatus name), so the full-time push of a
 //    marked match goes through unless final scores stay hidden; a missing status still blocks.
+// Batch C-I (2026-12-01, 243):
+// 9. League table live overlay: the table row binder (i1e.w) reads the live Match of its team from a
+//    field of its own class; that read goes through SpoilerFree.tableOverlayMatch (lists switch), which
+//    answers null for a hidden match, so the row takes the stock "no live match" path (no score chip, no
+//    result colour).
+// 10. Match page tabs: the tab list builder (dg8.invokeSuspend, see matchtabs/MatchTabsPatches.kt) leaves
+//    the Ltc (commentary), Lineup, Stats, Table and Playoff tabs out only once the match has started (not
+//    NotStarted, Postponed, KickOffDelayed, Cancelled; SpoilerRules.hidesTabs; an unreadable status keeps the
+//    tabs) and while its score is hidden on the match page (match page switch); Facts, H2H and Odds stay.
+//    The list is rebuilt only when the match data changes, so the tabs come back once the match is over
+//    (unless "Keep final scores hidden" is on) after the next update or when the page is reopened.
+// Batch C-II (2026-12-01, 243), see SpoilerFreeFactsHooks.kt:
+// 11. Facts tab (aa8.invokeSuspend, found by its log line; the cards by the toString labels of p88
+//    "MatchCards(", r98 "OddsAdapterItems(" and s98 "OneTimeDownloadCards("): for a started match whose
+//    score is hidden (match page switch; SpoilerRules.hidesTabs) the builder's one started check answers
+//    "not started", which drops the events and penalties cards (the goal lines with the running score),
+//    the top stats, the top rated players and the player of the match; the highlight clips, stories,
+//    review article and odds item are null and the related news and the betting insight list are empty.
+//    Facts itself is never hidden as a tab. One rule for the whole hook (SpoilerFree.hidesFacts, used by the
+//    started flip and every card helper): started and hidden on the match page; an unreadable status keeps
+//    the tab as is (fail-open, like the tabs), so it is never half masked. The match info, stadium, referee,
+//    team form and the pre-match insight cards stay. The pvp (p88.k) and preview articles (p88.l) are added
+//    only on the pre-match path, so they newly appear for a hidden live match; ga8.a0(Match) (an
+//    unidentified card added on both paths) was not checked for in-play text.
+// 12. Team widget (z9e.m builds the ty9 "OngoingMatchUiModel"): its home and away score strings go
+//    through maskScoreInTeamWidget (widget switch), "?" while hidden. The model's match comes from the
+//    TeamInfo or the one fetched by id; competition marks need its league, so a match without one is
+//    matched by its id only. z9e.s (large layout) shows the previous FINISHED match of the TeamInfo list
+//    as "h - i" (StringBuilder.append(I)) and a W/D/L result: a different match than the live one, so it
+//    leaks only with "Keep final scores hidden" on: UNCOVERED. z9e also keeps a serialised model_json of
+//    the widget model: a ty9 cached before the match was marked may show the real score until the next
+//    update if it is rendered without passing z9e.m (unverified).
+// 13. League bracket node (PlayOffBracketsMatchView, bind d): both score boxes go through
+//    maskBracketScore (match lists switch); the tie's legs, not the rebuilt aggregate Match, are asked.
+//    UNCOVERED: the Compose bracket (q6g.p / oh1.i), which the match page's Playoff tab uses (that tab
+//    is hidden for a marked live match), and the tie's winner colouring (PlayOffMatchups.q/r driving f(ZII)).
+// The status text (yf8.f(Context, Match, Z)String, eight callers) is not hooked on purpose: for a live
+// match it returns only the minute ("67'"), which the design keeps (the main row and the notification
+// header show it), and for other statuses a word (HT, FT, Postponed); no score is in it.
 // Not covered: the score-drawing methods that never ask Match whether it started (the team form
 // lines and team-vs-team rows, ivd.w and gvd.w in 242, whose win/draw/loss colour would still tell
 // the result; the widget's shared score helper ynf.f is fed by the hooked state builder), the match
-// page tabs (events with hbe.o's half-time score and s48's goal lines, stats, momentum, the shot map
-// t9c.o), the event share text, the team widget, search, head-to-head, brackets, standings, the
-// status text ("FT", the minute), and the bold winner name of other rows (fa8.a) and the widget after
-// a penalty shootout, which only matter with "Keep final scores hidden" on.
+// page's Facts tab (events with hbe.o's half-time score and s48's goal lines; batch C-II), the shot map
+// t9c.o, the event share text, the team widget, search, head-to-head, brackets, and the bold winner name
+// of other rows (fa8.a) and the widget after a penalty shootout, which only matter with "Keep final
+// scores hidden" on. UNCOVERED surface: the league table's own points, goal difference, position and
+// position-change indicator are not touched, and the live table may fold the running result into them.
 @Suppress("unused")
 val spoilerFreeModePatch = fotMobControls.featurePatch(
     SPOILER_FREE_MODE,
     default = true,
+    dependencies = setOf(matchTabsHookPatch),
 ) {
     // The FotMob extension comes with the Patch settings host (its Settings row lives there).
     classDefBy(SPOILER_FREE)
@@ -643,12 +845,16 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     }
     val leagueMenu = menuBuilder("league_info")
     val leagueHost = leagueMenu.hostField()
-    requireMatchFields()
-    val widgetHooks = widgetScoreHook()
-    val rowHooks = scoreRowHooks()
+    val models = resolveSpoilerModels()
+    val widgetHooks = widgetScoreHook(models)
+    val rowHooks = scoreRowHooks(models)
     val notificationHooks = notificationTextHooks()
-    val matchRow = matchRowHooks()
-    val shareHook = shareTextHook()
+    val matchRow = matchRowHooks(models)
+    val shareHook = shareTextHook(models)
+    val tableHook = tableOverlayHook()
+    val factsHook = factsHooks(models)
+    val teamWidgetHook = teamWidgetHooks()
+    val bracketHook = bracketHooks()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_FREE_MODE.id) { v ->
@@ -681,6 +887,14 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
 
     // 8. The share text.
     shareHook()
+
+    // 9. The league table's live overlay.
+    tableHook()
+
+    // 11. The Facts tab, 12. the team widget, 13. the league bracket (batch C-II).
+    factsHook()
+    teamWidgetHook()
+    bracketHook()
 
     fotMobControls.register(SPOILER_FREE_MATCHES)
     fotMobControls.register(SPOILER_FREE_COMPETITIONS)

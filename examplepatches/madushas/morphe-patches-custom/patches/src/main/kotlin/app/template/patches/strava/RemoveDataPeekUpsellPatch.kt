@@ -1,16 +1,18 @@
 package app.template.patches.strava
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import app.template.patches.shared.Constants.STRAVA_COMPATIBILITY
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Server-driven upsell removal (P2b → v3, 2026-10-22 → 2026-10-28)
@@ -329,7 +331,7 @@ private const val UPSELL_ACTIVITY_GATE = """
 """
 
 @Suppress("unused")
-val removeDataPeekUpsellPatch = bytecodePatch(
+val removeDataPeekUpsellPatch = patch(
     name = "Remove upsells & promos",
     description = "Hides subscription banners, upgrade pop-ups, promo cards and feed " +
         "clutter. Covers Strava's server-driven modular promos (matched by shape so " +
@@ -340,6 +342,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
+    category("Interface")
 
     execute {
         // 1) Dispatcher gate.
@@ -349,7 +352,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
                 StravaTargets.dispatcher,
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 MODULE_GATE_SMALI.trimIndent(),
                 ExternalLabel("morphe_show", getInstruction(0)),
@@ -363,7 +366,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
                 StravaTargets.mapsRenderer,
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 MAPS_GATE_SMALI.trimIndent(),
                 ExternalLabel("morphe_show", getInstruction(0)),
@@ -386,7 +389,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
                     it.returnType == "Lcom/strava/modularframework/data/Module;" &&
                     it.parameters.size == 3
             }.apply {
-                addInstructionsWithLabels(
+                addInstructions(
                     0,
                     """
                         invoke-static {}, Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application;
@@ -417,7 +420,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
                 StravaTargets.upsellSheet,
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 UPSELL_SHEET_GATE.trimIndent(),
                 ExternalLabel("morphe_ret", getInstruction(0)),
@@ -443,7 +446,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
             if (superIdx < 0) {
                 throw PatchException("$actClass onCreate super not found — re-audit.")
             }
-            onCreate.addInstructionsWithLabels(
+            onCreate.addInstructions(
                 superIdx + 1,
                 UPSELL_ACTIVITY_GATE.trimIndent(),
                 ExternalLabel("morphe_go", onCreate.getInstruction(superIdx + 1)),
@@ -484,7 +487,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
             if (superIdx < 0) {
                 throw PatchException("$celebClass onCreate super not found — re-audit.")
             }
-            onCreate.addInstructionsWithLabels(
+            onCreate.addInstructions(
                 superIdx + 1,
                 CELEB_GATE.trimIndent(),
                 ExternalLabel("morphe_go", onCreate.getInstruction(superIdx + 1)),
@@ -686,7 +689,7 @@ val removeDataPeekUpsellPatch = bytecodePatch(
                 StravaTargets.predictionsRenderer,
             ),
         ).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-static {}, Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application;

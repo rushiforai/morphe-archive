@@ -23,7 +23,7 @@ DMM VR動画プレイヤー（Meta Quest 上的 DMM VR 影片播放器）。
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/lchanc3/morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;18 patches&nbsp;&nbsp;•&nbsp;&nbsp;3 apps
+> **[v1.9.1](https://github.com/lchanc3/morphe-patches/releases/tag/v1.9.1)**&nbsp;&nbsp;•&nbsp;&nbsp;18 patches&nbsp;&nbsp;•&nbsp;&nbsp;3 apps
 
 <details open>
 <summary>📦 DMM VR動画プレイヤー&nbsp;&nbsp;•&nbsp;&nbsp;1 patches</summary>
@@ -46,7 +46,7 @@ DMM VR動画プレイヤー（Meta Quest 上的 DMM VR 影片播放器）。
 
 **Supported versions:**
 
-| 3.9.8 | 🧪&nbsp;any |
+| 3.9.9 | 🧪&nbsp;any |
 | :---: | :---: |
 
 | Patch | Description | Options |

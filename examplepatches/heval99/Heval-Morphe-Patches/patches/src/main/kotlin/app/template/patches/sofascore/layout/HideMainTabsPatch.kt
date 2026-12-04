@@ -19,7 +19,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /** Constants of the main screen's bottom tab enum (R8-renamed, x0e in 26.10.26). */
-private val MAIN_TAB_NAMES = listOf("MATCHES", "FAVORITES", "FEATURED_TOURNAMENT", "FEED", "FANTASY")
+private val MAIN_TAB_NAMES = listOf("MATCHES", "FAVORITES", "FEATURED_TOURNAMENT", "FEED", "FANTASY", "GAMES")
 
 /**
  * One switch per hideable bottom tab, off by default. SofascoreControls.mainTabFeature maps the
@@ -30,6 +30,7 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
     Triple("favorites", "Favorites", "Favorites tab"),
     Triple("feed", "Never Miss", "Never Miss tab"),
     Triple("fantasy", "Fantasy", "Fantasy tab"),
+    Triple("games", "Games", "Games tab"),
     Triple("featured", "Featured tournament", "featured tournament tab (World Cup and similar)"),
 ).map { (id, title, what) ->
     HevalFeature(

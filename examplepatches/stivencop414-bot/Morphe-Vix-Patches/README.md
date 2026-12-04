@@ -31,7 +31,7 @@ PatchLab is an independent community project. It is not affiliated with Morphe o
 The list below is generated from the current release and will grow as new apps and patches are added.
 
 <!-- PATCHES_START -->
-> **[v0.11.1](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.11.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.13.0](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**37 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@ The list below is generated from the current release and will grow as new apps a
 | 2 | [**Meitu**](PATCHES.md#meitu-commtmtxxmtxx) | 1 | `12.23.3` | [`com.mt.mtxx.mtxx`](https://play.google.com/store/apps/details?id=com.mt.mtxx.mtxx) |
 | 3 | [**TV Colombia Play**](PATCHES.md#tv-colombia-play-colombiatvplus) | 3 | `1016` | [`colombia.tv.plus`](https://play.google.com/store/apps/details?id=colombia.tv.plus) |
 | 4 | [**ViX**](PATCHES.md#vix-comunivisionprendetv) | 8 | `4.52.1_mobile` | [`com.univision.prendetv`](https://play.google.com/store/apps/details?id=com.univision.prendetv) |
-| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 13 | `21.46.523`, `21.46.524` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
+| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 18 | `21.46.523`, `21.46.524` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
 <!-- PATCHES_END -->
 
 Each patch is intended for the versions and original signing certificates listed in its compatibility details. Other versions or distributions may not work.

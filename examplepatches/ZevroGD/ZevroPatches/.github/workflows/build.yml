@@ -266,3 +266,45 @@ jobs:
           git rebase "origin/$BRANCH"
           git push origin "HEAD:$BRANCH"
 
+
+      - name: Sync released changelog entry into dev
+        continue-on-error: true
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch origin dev
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import subprocess
+
+          version = os.environ["VERSION"]
+          changelog = pathlib.Path("CHANGELOG.md")
+          released = changelog.read_text(encoding="utf-8")
+          match = re.search(rf"(?ms)^## \[{re.escape(version)}\]\(.*?(?=^## \[|\Z)", released)
+          if not match:
+              raise SystemExit(f"Could not find the v{version} entry in CHANGELOG.md.")
+          block = match.group(0).rstrip() + "\n"
+
+          subprocess.run(["git", "checkout", "-B", "sync-dev", "origin/dev"], check=True)
+          text = changelog.read_text(encoding="utf-8")
+          if re.search(rf"(?m)^## \[{re.escape(version)}\]", text):
+              print(f"dev already has v{version}")
+              raise SystemExit(0)
+          first = re.search(r"(?m)^## \[", text)
+          if first:
+              text = text[:first.start()] + block + "\n" + text[first.start():]
+          else:
+              text = text.rstrip("\n") + "\n\n" + block
+          changelog.write_text(text, encoding="utf-8")
+          PY
+          if git diff --quiet; then
+            echo "Nothing to sync."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "docs: sync the v$VERSION changelog entry into dev"
+          git push origin HEAD:dev

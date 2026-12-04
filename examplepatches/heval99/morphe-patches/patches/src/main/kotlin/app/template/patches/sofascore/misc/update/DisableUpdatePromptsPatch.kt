@@ -33,13 +33,13 @@ private fun Method.isUpdateFlow() = returnType == "V" && implementation != null 
     parameterTypes.size == 2 && calls(PENDING_INTENT, "getIntentSender")
 
 // Sofascore's in-app update helper (R8-renamed, o7o in 26.10.26), built per activity with
-// (ComponentActivity, coordinator layout id). The check's success listener decides between an
+// (ComponentActivity) (up to 26.11.16 also a coordinator layout id; 26.11.23 dropped it, n2p). The check's success listener decides between an
 // immediate update (Remote Config "force_update_to_version" above the installed build, or an
 // update older than 60 days) and a flexible one at most once a day; MainActivity.onStart resumes an
 // update in progress through the same flow method. A patched build is re-signed, so Play cannot
 // install its update. With both methods returning at once there is no check and no update screen.
 private fun ClassDef.isUpdateHelper() =
-    methods.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(COMPONENT_ACTIVITY, "I") } &&
+    methods.any { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == COMPONENT_ACTIVITY } &&
         methods.any { it.isUpdateCheck() } &&
         methods.any { it.isUpdateFlow() }
 

@@ -261,6 +261,7 @@ Added one older seen video to this account,Added one older seen video to this ac
 Added to this account.,Added to this account.
 "Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest.","Adds (unsent) after the text of a message that was kept, so you can tell it apart from the rest."
 "Adds Audio only to a LIVE's Video quality list. The room plays its sound without the picture, which uses much less data, until you pick another quality or leave. Recording from the stream still saves the video.","Adds Audio only to a LIVE's Video quality list. The room plays its sound without the picture, which uses much less data, until you pick another quality or leave. Recording from the stream still saves the video."
+"Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back."
 "Adds Export CSV and Export JSON buttons under the search box, so Search within comments must be on. They save the comments loaded so far to a file you pick, and load every reply under them first.","Adds Export CSV and Export JSON buttons under the search box, so Search within comments must be on. They save the comments loaded so far to a file you pick, and load every reply under them first."
 "Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.","Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on."
 Adds Save episodes when you share an episode of a mini drama. It lists the drama's episodes so you can pick several and save them in one go. An episode you haven't unlocked saves only its preview.,Adds Save episodes when you share an episode of a mini drama. It lists the drama's episodes so you can pick several and save them in one go. An episode you haven't unlocked saves only its preview.
@@ -322,6 +323,7 @@ Also hide videos whose text stickers match a blocked caption word. Text stickers
 "Also on a block list, so still hidden: %1$s","Also on a block list, so still hidden: %1$s"
 Also on opened videos,Also on opened videos
 Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.,Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.
 Always dark,Always dark
 Always light,Always light
@@ -340,6 +342,8 @@ Analytics,Analytics
 And %1$s more saves,And %1$s more saves
 And one more save,And one more save
 "Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN.","Android stops telling TikTok a VPN is on, and the VPN's tunnel is left out of the network list. TikTok can still see the VPN's IP address. Leave this off if you need a feature that checks for a VPN."
+Animated comments,Animated comments
+Animated counts,Animated counts
 Animated sticker format,Animated sticker format
 "Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load.","Animated stickers and GIFs decode each frame as it's shown instead of a few ahead, so they use a little less memory. Applies to the next ones that load."
 Animated text,Animated text
@@ -803,6 +807,7 @@ Each area shows how many of the things Hushfeed looks for were found in this Tik
 Earlier this session,Earlier this session
 Easier comment likes,Easier comment likes
 Edge strip width,Edge strip width
+Edit button on profiles,Edit button on profiles
 Edit on this phone,Edit on this phone
 Effects,Effects
 "Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong.","Effects ask TikTok's server whether your phone can run them, and some get turned down on older phones. This tells the effects server you have a Galaxy S24 Ultra instead, or the phone you type below. Sign-in and everything else still see your real phone. An effect your phone really can't run may still fail or look wrong."
@@ -1024,6 +1029,7 @@ Hide LIVEs that TikTok tags with a game or a gaming category.,Hide LIVEs that Ti
 Hide LIVEs that sell products or carry a TikTok Shop tag.,Hide LIVEs that sell products or carry a TikTok Shop tag.
 Hide Not interested,Hide Not interested
 Hide On this day,Hide On this day
+Hide Popular LIVE on the search page,Hide Popular LIVE on the search page
 Hide Search this image prompts,Hide Search this image prompts
 Hide Send to new group,Hide Send to new group
 Hide Series,Hide Series
@@ -1145,6 +1151,7 @@ Hide the LIVE bubble,Hide the LIVE bubble
 Hide the LIVE button,Hide the LIVE button
 Hide the LIVE button in the top left corner of the feed.,Hide the LIVE button in the top left corner of the feed.
 Hide the LIVE row on Following,Hide the LIVE row on Following
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.
 Hide the Products block and product cards in search results.,Hide the Products block and product cards in search results.
 Hide the Report button on videos,Hide the Report button on videos
 Hide the Send to row,Hide the Send to row
@@ -1618,6 +1625,10 @@ Move left,Move left
 Move right,Move right
 "Move to the next video when the current one ends. Pauses, open dialogs and screen-time holds stop it. Restart TikTok to apply this.","Move to the next video when the current one ends. Pauses, open dialogs and screen-time holds stop it. Restart TikTok to apply this."
 Move up,Move up
+"Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.","Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids."
+Moves Animated text's colors along the counts under a video's buttons.,Moves Animated text's colors along the counts under a video's buttons.
+Moves Animated text's colors along the text of comments too.,Moves Animated text's colors along the text of comments too.
+Moves Animated text's colors along the view counts on profile grids.,Moves Animated text's colors along the view counts on profile grids.
 "Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still.","Moves colors along the row titles in these settings and along your name and @username at the top of your profile. When the phone's animations are off, the colors hold still."
 "Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still.","Moves colors along the row titles in these settings. When the phone's animations are off, the colors hold still."
 Moves the country and the post date off the creator's row onto a line of their own below the caption.,Moves the country and the post date off the creator's row onto a line of their own below the caption.
@@ -1952,6 +1963,7 @@ Playable games,Playable games
 Playback,Playback
 Player,Player
 Playing at %1$sx,Playing at %1$sx
+Playing in the background,Playing in the background
 Playlist posts,Playlist posts
 Plays videos that TikTok covers with a content warning without asking you to tap through first.,Plays videos that TikTok covers with a content warning without asking you to tap through first.
 Policy updates,Policy updates
@@ -2159,6 +2171,7 @@ Reset didn't finish. Some settings may still be changed. Use Undo to put them ba
 Reset override,Reset override
 Reset position,Reset position
 Reset settings,Reset settings
+Reset to TikTok's,Reset to TikTok's
 Reset to TikTok's. Open the profile again.,Reset to TikTok's. Open the profile again.
 Restart TikTok to apply %1$d changes,Restart TikTok to apply %1$d changes
 Restart TikTok to apply this,Restart TikTok to apply this
@@ -2839,6 +2852,7 @@ The Tako assistant's conversation leaves the Inbox list. The Tako bubble on the 
 "The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on Override SIM details in Hushfeed settings > Region, set SIM country preset to Japan, NTT DOCOMO (44010), then restart TikTok.","The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on Override SIM details in Hushfeed settings > Region, set SIM country preset to Japan, NTT DOCOMO (44010), then restart TikTok."
 The Widget circle at the end of the stories tray goes. TikTok's home screen widget still works.,The Widget circle at the end of the stories tray goes. TikTok's home screen widget still works.
 The accounts TikTok suggests you follow no longer take up rows in the Inbox.,The accounts TikTok suggests you follow no longer take up rows in the Inbox.
+The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.,The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.
 The activity log is empty,The activity log is empty
 The activity status control leaves the Inbox header. Whether others see you as active is unchanged.,The activity status control leaves the Inbox header. Whether others see you as active is unchanged.
 "The add people icon leaves the Inbox header. Only the shortcut goes, so friend suggestions elsewhere are unchanged.","The add people icon leaves the Inbox header. Only the shortcut goes, so friend suggestions elsewhere are unchanged."
@@ -2924,6 +2938,7 @@ The thumbs down on each comment blocks the commenter instead of disliking. Their
 The tick on the main feed's tabs. Short pulse is one quick tap of the motor. Phone's click is the click your phone makes elsewhere. Soft tick rings a little longer. Full tick is the phone's strongest tick.,The tick on the main feed's tabs. Short pulse is one quick tap of the motor. Phone's click is the click your phone makes elsewhere. Soft tick rings a little longer. Full tick is the phone's strongest tick.
 The time of day the message goes out.,The time of day the message goes out.
 "The video keeps its size when you open the comments, and the comments cover its lower part instead of pushing it up into a smaller box.","The video keeps its size when you open the comments, and the comments cover its lower part instead of pushing it up into a smaller box."
+"The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.","The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this."
 "The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.","The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this."
 "The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays.","The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays."
 "The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did.","The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did."

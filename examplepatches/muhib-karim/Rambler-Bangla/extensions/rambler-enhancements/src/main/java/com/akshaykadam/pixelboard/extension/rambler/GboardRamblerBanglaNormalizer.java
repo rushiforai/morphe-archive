@@ -692,6 +692,7 @@ public final class GboardRamblerBanglaNormalizer {
             out = fixClauseFinalJoniNa(out);
         }
         out = GboardRamblerBanglaLM.disambiguateSentence(out, userDictWords);
+        out = fixBengaliCalendarContext(out);
         if (out.contains("লেখ")) {
             out = fixNounLekhToLekha(out);
         }
@@ -1085,6 +1086,205 @@ public final class GboardRamblerBanglaNormalizer {
                         sb = new StringBuilder(n + 12);
                     }
                     sb.append(text, last, idx).append(dst);
+                    last = end;
+                    i = end;
+                    continue;
+                }
+            }
+            i = idx + 1;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
+        return sb.toString();
+    }
+
+    private static final Set<String> BENGALI_MONTHS = buildSet(
+            "বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন",
+            "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র");
+
+    private static final Set<String> ENGLISH_MONTHS_BN = buildSet(
+            "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+            "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর");
+
+    private static final Set<String> MONTH_DETERMINERS = buildSet(
+            "এই", "গত", "আগামী", "পরের", "আগের", "প্রতি", "কয়", "কত", "কয়েক",
+            "এক", "দুই", "তিন", "চার", "পাঁচ", "ছয়", "সাত", "আট", "নয়", "দশ", "বারো",
+            "কোন", "কোনো", "পুরো", "পুরা", "সারা");
+
+    private static final String[][] MAJ_MONTH_REPAIRS = {
+            {"মাজের", "মাসের"},
+            {"মাজে", "মাসে"},
+            {"মাজটা", "মাসটা"},
+            {"মাজ", "মাস"},
+    };
+
+    private static Set<String> buildSet(String... items) {
+        HashSet<String> s = new HashSet<>(items.length * 2);
+        Collections.addAll(s, items);
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static boolean isNumericToken(String s) {
+        if (s == null || s.isEmpty()) {
+            return false;
+        }
+        boolean hasDigit = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ((c >= '0' && c <= '9') || (c >= '\u09e6' && c <= '\u09ef')) {
+                hasDigit = true;
+            } else {
+                return false;
+            }
+        }
+        return hasDigit;
+    }
+
+    private static String extractPrevWordCrossingComma(String text, int pos) {
+        int j = pos - 1;
+        while (j >= 0 && (text.charAt(j) == ' ' || text.charAt(j) == '\t' || text.charAt(j) == ',')) {
+            j--;
+        }
+        int end = j + 1;
+        while (j >= 0 && isAnyWordChar(text.charAt(j))) {
+            j--;
+        }
+        return end > j + 1 ? text.substring(j + 1, end) : "";
+    }
+
+    private static String extractNextWordCrossingComma(String text, int pos) {
+        int n = text.length();
+        int j = pos;
+        while (j < n && (text.charAt(j) == ' ' || text.charAt(j) == '\t' || text.charAt(j) == ',')) {
+            j++;
+        }
+        int start = j;
+        while (j < n && isAnyWordChar(text.charAt(j))) {
+            j++;
+        }
+        return j > start ? text.substring(start, j) : "";
+    }
+
+    /** Repairs Bengali calendar misspellings (পৌষ মাজ -> পৌষ মাস, শ্রাবণ, ভদ্র, আশ্বিন -> ভাদ্র, জ্যৈষ্ঠ, আসার, শ্রাবণ -> আষাঢ়) in month context only. */
+    private static String fixBengaliCalendarContext(String text) {
+        String out = text;
+        if (out.contains("ভদ্র") && !userDictWords.contains("ভদ্র")) {
+            out = replaceBhadroMonth(out);
+        }
+        if (out.contains("আসার") && !userDictWords.contains("আসার")) {
+            out = replaceAsarMonth(out);
+        }
+        if (out.contains("মাজ")) {
+            for (String[] pair : MAJ_MONTH_REPAIRS) {
+                if (!userDictWords.contains(pair[0]) && out.contains(pair[0])) {
+                    out = replaceMajMonth(out, pair[0], pair[1]);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String replaceMajMonth(String text, String src, String dst) {
+        StringBuilder sb = null;
+        int n = text.length();
+        int last = 0;
+        int i = 0;
+        while (i < n) {
+            int idx = text.indexOf(src, i);
+            if (idx < 0) {
+                break;
+            }
+            int end = idx + src.length();
+            boolean leftOk = idx == 0 || !isAnyWordChar(text.charAt(idx - 1));
+            boolean rightOk = end == n || !isAnyWordChar(text.charAt(end));
+            if (leftOk && rightOk) {
+                String prev = extractPrevWord(text, idx);
+                if (BENGALI_MONTHS.contains(prev)
+                        || ENGLISH_MONTHS_BN.contains(prev)
+                        || MONTH_DETERMINERS.contains(prev)
+                        || isNumericToken(prev)) {
+                    if (sb == null) {
+                        sb = new StringBuilder(n + 8);
+                    }
+                    sb.append(text, last, idx).append(dst);
+                    last = end;
+                    i = end;
+                    continue;
+                }
+            }
+            i = idx + 1;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
+        return sb.toString();
+    }
+
+    private static String replaceBhadroMonth(String text) {
+        StringBuilder sb = null;
+        int n = text.length();
+        int last = 0;
+        int i = 0;
+        while (i < n) {
+            int idx = text.indexOf("ভদ্র", i);
+            if (idx < 0) {
+                break;
+            }
+            int end = idx + "ভদ্র".length();
+            boolean leftOk = idx == 0 || !isAnyWordChar(text.charAt(idx - 1));
+            boolean rightOk = end == n || !isAnyWordChar(text.charAt(end));
+            if (leftOk && rightOk) {
+                String prevComma = extractPrevWordCrossingComma(text, idx);
+                String nextComma = extractNextWordCrossingComma(text, end);
+                String nextStrict = extractNextWord(text, end);
+                boolean nextIsMas = "মাস".equals(nextStrict) || "মাসে".equals(nextStrict) || "মাসের".equals(nextStrict);
+                if (nextIsMas || BENGALI_MONTHS.contains(prevComma) || BENGALI_MONTHS.contains(nextComma)) {
+                    if (sb == null) {
+                        sb = new StringBuilder(n + 8);
+                    }
+                    sb.append(text, last, idx).append("ভাদ্র");
+                    last = end;
+                    i = end;
+                    continue;
+                }
+            }
+            i = idx + 1;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
+        return sb.toString();
+    }
+
+    private static String replaceAsarMonth(String text) {
+        StringBuilder sb = null;
+        int n = text.length();
+        int last = 0;
+        int i = 0;
+        while (i < n) {
+            int idx = text.indexOf("আসার", i);
+            if (idx < 0) {
+                break;
+            }
+            int end = idx + "আসার".length();
+            boolean leftOk = idx == 0 || !isAnyWordChar(text.charAt(idx - 1));
+            boolean rightOk = end == n || !isAnyWordChar(text.charAt(end));
+            if (leftOk && rightOk) {
+                String prevComma = extractPrevWordCrossingComma(text, idx);
+                String nextComma = extractNextWordCrossingComma(text, end);
+                String nextStrict = extractNextWord(text, end);
+                boolean nextIsMas = "মাস".equals(nextStrict) || "মাসে".equals(nextStrict) || "মাসের".equals(nextStrict);
+                boolean adjacentBnMonth = "জ্যৈষ্ঠ".equals(prevComma) || "বৈশাখ".equals(prevComma)
+                        || "শ্রাবণ".equals(nextComma) || "ভাদ্র".equals(nextComma) || "ভদ্র".equals(nextComma);
+                if (nextIsMas || adjacentBnMonth) {
+                    if (sb == null) {
+                        sb = new StringBuilder(n + 8);
+                    }
+                    sb.append(text, last, idx).append("আষাঢ়");
                     last = end;
                     i = end;
                     continue;

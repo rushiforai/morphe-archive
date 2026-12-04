@@ -3,7 +3,7 @@ package app.template.patches.shared
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.template.patches.shared.getReference
 import app.template.patches.shared.matchAllMethodIndicesForEach
@@ -13,6 +13,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+
+
 
 /**
  * @param from Original string to replace.
@@ -26,7 +28,7 @@ fun replaceStringPatch(
     to: String,
     requireMatches: Boolean = false,
     comparison: StringComparisonType = StringComparisonType.EQUALS,
-) = bytecodePatch(
+) = patch(
     description = "Replaces occurrences of '$from' with '$to' in String constants."
 ) {
     execute {

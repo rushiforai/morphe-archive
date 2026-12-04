@@ -16,7 +16,7 @@ OLD_PATCH=text(ROOT/"porting/revisions/v2.0.5-dev.8/patch_229.py")
 LEGACY=text(PREV/"patch_222.py")
 WORKFLOW=text(ROOT/".github/workflows/private-build.yml")
 # Preserve this source regression for v2.0.5 stable and later builds.
-version_match = re.search(r'^version\s*=\s*(\d+\.\d+\.\d+(?:-dev\.[1-9]\d*)?)\s*$',
+version_match = re.search(r'^version\s*=\s*(\d+\.\d+\.\d+(?:-(?:dev|rc)\.[1-9]\d*)?)\s*$',
                           text(ROOT/"gradle.properties"), flags=re.MULTILINE)
 assert version_match, "Missing or malformed Gradle version"
 active_version = version_match.group(1)

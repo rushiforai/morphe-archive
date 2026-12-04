@@ -2,9 +2,11 @@ package app.template.patches.runna.trackers
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
+
+
 
 /**
  * `Embrace.start(Context)` — the APM SDK's single startup entry.
@@ -22,24 +24,6 @@ internal object EmbraceStartFingerprint : Fingerprint(
     name = "start",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
-)
-
-/**
- * `IntercomModule.initialize(Application, String, String)` — the static
- * react-native-intercom entry that `MainApplication.onCreate` calls with the
- * hardcoded app key `"v24uehtx"`. It boots the Intercom Android SDK (its own
- * workspace, database and push wiring) at every process start. The SDK's later
- * JS-driven calls guard on an un-initialised client and no-op.
- */
-internal object IntercomInitializeFingerprint : Fingerprint(
-    definingClass = "Lcom/intercom/reactnative/IntercomModule;",
-    name = "initialize",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/app/Application;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-    ),
 )
 
 /**
@@ -76,22 +60,69 @@ internal object SentryInitNativeSdkFingerprint : Fingerprint(
 )
 
 /**
- * Stops the native startup SDKs — Embrace (APM), Intercom (support chat),
- * Iterable (marketing messaging) and the Sentry bridge — from starting.
+ * `RNAppsFlyerModule.initSdkWithCallBack(ReadableMap, Callback, Callback)` — the
+ * bridge method the JS `appsFlyer.initSdk()` calls into. Runna's AppsFlyer dev
+ * key lives in the Hermes bundle, so the only native start is this method. It is
+ * rewritten to invoke the JS success callback with no arguments and return, so
+ * the init completes without the SDK ever starting its session tracking,
+ * install attribution or install-referrer work.
+ */
+internal object AppsFlyerInitSdkFingerprint : Fingerprint(
+    definingClass = "Lcom/appsflyer/reactnative/RNAppsFlyerModule;",
+    name = "initSdkWithCallBack",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "Lcom/facebook/react/bridge/Callback;",
+        "Lcom/facebook/react/bridge/Callback;",
+    ),
+)
+
+/**
+ * `MixpanelReactNativeModule.initialize(String, boolean, boolean, ReadableMap,
+ * String, boolean, Promise)` — the bridge method the JS `Mixpanel.init()` calls
+ * into. Resolves the promise with null and returns, so analytics never start.
+ */
+internal object MixpanelInitializeFingerprint : Fingerprint(
+    definingClass = "Lcom/mixpanel/reactnative/MixpanelReactNativeModule;",
+    name = "initialize",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Z",
+        "Z",
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "Ljava/lang/String;",
+        "Z",
+        "Lcom/facebook/react/bridge/Promise;",
+    ),
+)
+
+/**
+ * Stops the native startup SDKs — Embrace (APM), Iterable (marketing
+ * messaging), AppsFlyer (attribution), Mixpanel (product analytics) and the
+ * Sentry bridge — from starting.
  *
- * Embrace, Intercom and Iterable are started from `MainApplication.onCreate`
- * before React initialises, so their work sits directly on the cold-start path
- * the user reports as slow. Sentry is started from JavaScript through the
- * bridge method above.
+ * Embrace and Iterable are started from `MainApplication.onCreate` before React
+ * initialises, so their work sits directly on the cold-start path the user
+ * reports as slow. AppsFlyer, Mixpanel and Sentry are started from JavaScript
+ * through the bridge methods above.
+ *
+ * Intercom is deliberately NOT disabled: it backs the Support tab. With its
+ * `initialize` no-op'd, "Speak to Runna Support" fails with
+ * `presentIntercomSpace error: Intercom has been initialized incorrectly`
+ * (verified on-device, 8.63.0). It is a user-facing support feature, not
+ * telemetry.
  */
 @Suppress("unused")
-val disableTrackersPatch = bytecodePatch(
+val disableTrackersPatch = patch(
     name = "Disable startup trackers",
-    description = "Stops Embrace (APM), Intercom (support chat), Iterable (marketing " +
-        "messaging) and the Sentry native bridge from initialising. All four hook app " +
-        "startup; disabling them shortens cold start and stops their background " +
-        "collection. Marketing push through Iterable and Sentry crash reporting stop " +
-        "working.",
+    description = "Stops Embrace (APM), Iterable (marketing messaging), AppsFlyer " +
+        "(attribution), Mixpanel (analytics) and the Sentry native bridge from " +
+        "initialising. They all hook app startup; disabling them shortens cold start " +
+        "and stops their background collection. Marketing push through Iterable and " +
+        "Sentry crash reporting stop working. Intercom is left alone so the Support " +
+        "tab keeps working.",
     default = true,
 ) {
     category("Privacy")
@@ -99,7 +130,6 @@ val disableTrackersPatch = bytecodePatch(
 
     execute {
         EmbraceStartFingerprint.method.returnEarly()
-        IntercomInitializeFingerprint.method.returnEarly()
         IterableInitializeFingerprint.method.returnEarly()
 
         // Resolve the JS init promise with null instead of leaving it hanging.
@@ -109,6 +139,30 @@ val disableTrackersPatch = bytecodePatch(
             """
                 const/4 p0, 0x0
                 invoke-interface {p2, p0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+                return-void
+            """,
+        )
+
+        // Mixpanel: same promise-with-null shape (p7 is the Promise).
+        val mixpanelInit = MixpanelInitializeFingerprint.method
+        mixpanelInit.addInstructions(
+            0,
+            """
+                const/4 p0, 0x0
+                invoke-interface {p7, p0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+                return-void
+            """,
+        )
+
+        // AppsFlyer: invoke the JS success callback (p2) with no arguments so the
+        // init resolves, then return before the SDK starts.
+        val appsFlyerInit = AppsFlyerInitSdkFingerprint.method
+        appsFlyerInit.addInstructions(
+            0,
+            """
+                const/4 p0, 0x0
+                new-array p0, p0, [Ljava/lang/Object;
+                invoke-interface {p2, p0}, Lcom/facebook/react/bridge/Callback;->invoke([Ljava/lang/Object;)V
                 return-void
             """,
         )

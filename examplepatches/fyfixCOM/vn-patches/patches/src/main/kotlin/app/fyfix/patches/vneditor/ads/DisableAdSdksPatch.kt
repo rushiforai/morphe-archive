@@ -42,6 +42,16 @@ val disableAdSdksPatch = bytecodePatch(
             "Lcom/vungle/ads/VungleAds;" to setOf("init"),
             // AppLovin.
             "Lcom/applovin/sdk/AppLovinSdk;" to setOf("initializeSdk"),
+            // ironSource / Unity LevelPlay.
+            "Lcom/ironsource/mediationsdk/IronSource;" to setOf("init", "setMetaData", "setUserId"),
+            // Chartboost.
+            "Lcom/chartboost/sdk/Chartboost;" to setOf("startWithAppId", "setMediation"),
+            // InMobi.
+            "Lcom/inmobi/sdk/InMobiSdk;" to setOf("init", "setLogLevel"),
+            // Tapjoy.
+            "Lcom/tapjoy/Tapjoy;" to setOf("connect"),
+            // Yandex AppMetrica.
+            "Lcom/yandex/metrica/YandexMetrica;" to setOf("activate", "enableActivityAutoTracking"),
             // Attribution / analytics.
             "Lcom/appsflyer/AppsFlyerLib;" to setOf("start"),
             "Lcom/adjust/sdk/Adjust;" to setOf("onCreate"),

@@ -4,6 +4,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_NIAGARA
 import app.template.patches.shared.addInstructionsChecked
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Niagara has no local licence check: its Pro entitlement is the account JWT's "pro" claim (plus
@@ -19,7 +21,7 @@ import app.template.patches.shared.addInstructionsChecked
  * parameters at entry makes every state Pro without touching the JWT parse, the DataStore or the
  * Play Billing publishers. Server-backed features (account sync) still need a real account.
  *
- * Verified 2026-10-27 against 1.16.33 (versionCode 1639): see COMPATIBILITY_NIAGARA.
+ * Verified 2026-12-03 against 1.16.40 (versionCode 1646): see COMPATIBILITY_NIAGARA.
  */
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
@@ -29,12 +31,23 @@ val enablePremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_NIAGARA)
 
     execute {
-        // The account record is the only (UUID, String, String, ..., auth0 JWT) constructor.
-        val flagsType = AccountRecordFingerprint.method.parameterTypes[3].toString()
+        // The JWT parse method builds the flags class with invoke-direct <init>(Z,Z,Z)V; every
+        // such call in it must name the same class.
+        val flagsTypes = AccountJwtParseFingerprint.method.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter {
+                it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z", "Z")
+            }
+            .map { it.definingClass }
+            .distinct()
+        if (flagsTypes.size != 1) {
+            throw PatchException("expected one (Z,Z,Z) constructor call in the JWT parse, found $flagsTypes")
+        }
+        val flagsType = flagsTypes.single()
         val flags = mutableClassDefBy(flagsType)
 
-        // Shape guard: the parameter must be the three-boolean account state, not some other
-        // record field that happens to be a class.
+        // Shape guard: the class named by the constructor call must be the three-boolean
+        // account state, not some other class.
         val fields = flags.fields.toList()
         if (fields.size != 3 || fields.any { it.type != "Z" }) {
             throw PatchException(

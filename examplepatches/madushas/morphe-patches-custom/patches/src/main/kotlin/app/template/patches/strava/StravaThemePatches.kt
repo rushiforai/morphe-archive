@@ -1,10 +1,12 @@
 package app.template.patches.strava
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.STRAVA_COMPATIBILITY
 import org.w3c.dom.Element
+
 
 /**
  * AMOLED true-black dark theme.
@@ -21,7 +23,7 @@ import org.w3c.dom.Element
  * day table is untouched, so light mode is unaffected.
  */
 @Suppress("unused")
-val stravaAmoledThemePatch = resourcePatch(
+val stravaAmoledThemePatch = patch(
     name = "AMOLED dark theme",
     description = "Replaces standard dark mode with pure black backgrounds on OLED/AMOLED " +
         "screens — saves battery and looks cleaner at night. The dark surface colors " +
@@ -30,6 +32,7 @@ val stravaAmoledThemePatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
+    category("Theme")
 
     execute {
         val amoledMap = mapOf(
@@ -70,7 +73,7 @@ val stravaAmoledThemePatch = resourcePatch(
  * nothing.
  */
 @Suppress("unused")
-val stravaBrandingPatch = resourcePatch(
+val stravaBrandingPatch = patch(
     name = "Custom app name",
     description = "Renames the Strava app on your home screen (Settings > Apps) to the " +
         "value of the stravaAppName option. Leave the option empty to keep the " +
@@ -78,6 +81,7 @@ val stravaBrandingPatch = resourcePatch(
     default = false,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
+    category("Theme")
 
     val appName by stringOption(
         key = "stravaAppName",

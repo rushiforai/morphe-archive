@@ -58,6 +58,7 @@ final class WebDarkener {
             }
             prepare(webView);
             webView.evaluateJavascript(script(), null);
+            if (AmoledTheme.configuredDiagnostics()) Diagnostics.scheduleWebDump(webView);
         } catch (Throwable t) {
             Log.e(AmoledTheme.TAG, "page event", t);
         }

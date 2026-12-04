@@ -41,10 +41,56 @@ public final class GboardRamblerEnglishG2P {
         }
     }
 
+    private static final String[][] EN_DERIV_PREFIXES = new String[][] {
+            {"under", "\u0986\u09a8\u09cd\u09a1\u09be\u09b0"},
+            {"multi", "\u09ae\u09be\u09b2\u09cd\u099f\u09bf"},
+            {"super", "\u09b8\u09c1\u09aa\u09be\u09b0"},
+            {"inter", "\u0987\u09a8\u09cd\u099f\u09be\u09b0"},
+            {"micro", "\u09ae\u09be\u0987\u0995\u09cd\u09b0\u09cb"},
+            {"macro", "\u09ae\u09cd\u09af\u09be\u0995\u09cd\u09b0\u09cb"},
+            {"ultra", "\u0986\u09b2\u09cd\u099f\u09cd\u09b0\u09be"},
+            {"cyber", "\u09b8\u09be\u0987\u09ac\u09be\u09b0"},
+            {"pseudo", "\u09b8\u09bf\u0989\u09a1\u09cb"},
+            {"anti", "\u0985\u09cd\u09af\u09be\u09a8\u09cd\u099f\u09bf"},
+            {"auto", "\u0985\u099f\u09cb"},
+            {"over", "\u0993\u09ad\u09be\u09b0"},
+            {"post", "\u09aa\u09cb\u09b8\u09cd\u099f"},
+            {"meta", "\u09ae\u09c7\u099f\u09be"},
+            {"semi", "\u09b8\u09c7\u09ae\u09bf"},
+            {"tele", "\u099f\u09c7\u09b2\u09bf"},
+            {"mini", "\u09ae\u09bf\u09a8\u09bf"},
+            {"mega", "\u09ae\u09c7\u0997\u09be"},
+            {"dis", "\u09a1\u09bf\u09b8"},
+            {"mis", "\u09ae\u09bf\u09b8"},
+            {"pre", "\u09aa\u09cd\u09b0\u09bf"},
+            {"non", "\u09a8\u09a8"},
+            {"sub", "\u09b8\u09be\u09ac"},
+            {"un", "\u0986\u09a8"},
+            {"re", "\u09b0\u09bf"}
+    };
+
+    private static final String[] EN_DERIV_SUFFIXES = new String[] {
+            "able", "ible", "ment", "ness", "less", "tion", "sion", "wise", "ware", "hood", "ship"
+    };
+
+    private static final String[] COMP_INFL_SUFFIXES = new String[] {
+            "ings", "ing", "ed", "es", "s", "er", "ly"
+    };
+
+    private static final Set<String> BOUND_SUFFIX_NOT_WORD = buildBoundSuffixSet();
+
+    private static Set<String> buildBoundSuffixSet() {
+        java.util.HashSet<String> s = new java.util.HashSet<>(24);
+        java.util.Collections.addAll(s,
+                "ing", "ers", "est", "ish", "ism", "ist", "ize", "ise",
+                "ous", "ive", "ary", "ory", "ity", "ion", "ment", "ness", "less");
+        return java.util.Collections.unmodifiableSet(s);
+    }
+
     private GboardRamblerEnglishG2P() {
     }
 
-    /** Returns true if {@code lo} is in {@code englishSet} or is an English stem + Bengali suffix. */
+    /** Returns true if {@code lo} is in {@code englishSet}, a compound/derived English word, or an English stem + Bengali suffix. */
     public static boolean isEnglishOrInflected(String lo, Set<String> englishSet) {
         if (!isAsciiLower(lo)) {
             return false;
@@ -52,12 +98,30 @@ public final class GboardRamblerEnglishG2P {
         if (englishSet != null && englishSet.contains(lo)) {
             return true;
         }
-        return findInflectedStem(lo, englishSet) != null;
+        return findInflectedStem(lo, englishSet) != null || isEnglishCompoundOrDerived(lo, englishSet);
     }
 
     /**
-     * Converts an unseen English word (or English stem + Bengali case suffix) to natural
-     * Bangladeshi Bengali loanword orthography.
+     * Returns true if an unseen ASCII-lowercase word is a compound of two known English words
+     * (e.g. {@code foolproof}, {@code darkmode}) or an English derivational form (e.g. {@code foolproofing},
+     * {@code autolearn}), while rejecting attested Banglish/Bengali lexicon words.
+     */
+    public static boolean isEnglishCompoundOrDerived(String lo, Set<String> englishSet) {
+        if (!isAsciiLower(lo) || englishSet == null || lo.length() < 6) {
+            return false;
+        }
+        if (isAttestedBanglish(lo)) {
+            return false;
+        }
+        return findEnglishCompoundSplit(lo, englishSet) != null
+                || findCompoundedInflection(lo, englishSet) != null
+                || findDerivationalPrefixSplit(lo, englishSet) != null
+                || findDerivationalSuffixSplit(lo, englishSet) != null;
+    }
+
+    /**
+     * Converts an unseen English word (or compound/derived word, or English stem + Bengali case suffix)
+     * to natural Bangladeshi Bengali loanword orthography.
      */
     public static String transliterate(String lo, Set<String> englishSet) {
         if (!isAsciiLower(lo)) {
@@ -80,6 +144,37 @@ public final class GboardRamblerEnglishG2P {
                     }
                 }
             }
+            if (englishSet != null && !isAttestedBanglish(lo)) {
+                String[] comp = findEnglishCompoundSplit(lo, englishSet);
+                if (comp != null) {
+                    String combined = resolveAndConcat(
+                            resolveEnglishStem(comp[0], englishSet),
+                            resolveEnglishStem(comp[1], englishSet));
+                    if (combined != null) {
+                        return combined;
+                    }
+                }
+                String[] compInfl = findCompoundedInflection(lo, englishSet);
+                if (compInfl != null) {
+                    String[] baseComp = findEnglishCompoundSplit(compInfl[0], englishSet);
+                    if (baseComp != null) {
+                        String leftBn = resolveEnglishStem(baseComp[0], englishSet);
+                        String rightForm = baseComp[1] + compInfl[1];
+                        String rightBn = resolveEnglishStem(rightForm, englishSet);
+                        String combined = resolveAndConcat(leftBn, rightBn);
+                        if (combined != null) {
+                            return combined;
+                        }
+                    }
+                }
+                String[] prefSplit = findDerivationalPrefixSplit(lo, englishSet);
+                if (prefSplit != null) {
+                    String combined = resolveAndConcat(prefSplit[0], resolveEnglishStem(prefSplit[1], englishSet));
+                    if (combined != null) {
+                        return combined;
+                    }
+                }
+            }
         }
         ArrayList<Ph> phones = englishToPhonemes(lo);
         if (phones.isEmpty()) {
@@ -88,8 +183,117 @@ public final class GboardRamblerEnglishG2P {
         return phonemesToBangla(phones, lo);
     }
 
+    private static String resolveAndConcat(String leftBn, String rightBn) {
+        if (leftBn == null || leftBn.isEmpty() || rightBn == null || rightBn.isEmpty()) {
+            return null;
+        }
+        return leftBn + rightBn;
+    }
+
+    private static boolean isKnownLoanWord(String lo) {
+        if (GboardRamblerLoanSpell.OVERRIDE.containsKey(lo)
+                || GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.containsKey(lo)) {
+            return true;
+        }
+        return !GboardRamblerScriptFix.COLLISION_BANGLA.containsKey(lo)
+                && GboardRamblerLoanSpell.loanTableDirect(lo) != null;
+    }
+
+    private static boolean isAttestedBanglish(String lo) {
+        if (isKnownLoanWord(lo)) {
+            return false;
+        }
+        return (!"rambler".equals(lo) && GboardRamblerScriptFix.EXCEPTIONS.containsKey(lo))
+                || GboardRamblerScriptFix.COLLISION_BANGLA.containsKey(lo)
+                || GboardRamblerSentenceLang.BN_GRAM.contains(lo)
+                || GboardRamblerSentenceLang.CONTEXT.contains(lo)
+                || GboardRamblerSentenceLang.BN_CONTENT.contains(lo)
+                || GboardRamblerSentenceLang.COLLISION.contains(lo)
+                || GboardRamblerSentenceLang.DEMOTION_EXEMPT.contains(lo)
+                || GboardRamblerTier1.get(lo) != null
+                || GboardRamblerLoanSpell.banglish(lo) != null;
+    }
+
+    private static String[] findEnglishCompoundSplit(String lo, Set<String> englishSet) {
+        int n = lo.length();
+        if (englishSet == null || n < 7) {
+            return null;
+        }
+        String bestLeft = null;
+        String bestRight = null;
+        int bestScore = -1;
+        for (int i = 3; i <= n - 3; i++) {
+            int leftLen = i;
+            int rightLen = n - i;
+            if (Math.max(leftLen, rightLen) < 4) {
+                continue;
+            }
+            String left = lo.substring(0, i);
+            String right = lo.substring(i);
+            if (BOUND_SUFFIX_NOT_WORD.contains(right)) {
+                continue;
+            }
+            if (!englishSet.contains(left) || !englishSet.contains(right)) {
+                continue;
+            }
+            int score = Math.min(leftLen, rightLen) * 10 + (leftLen >= 4 && rightLen >= 4 ? 20 : 0);
+            if (score > bestScore) {
+                bestScore = score;
+                bestLeft = left;
+                bestRight = right;
+            }
+        }
+        return bestLeft != null ? new String[] {bestLeft, bestRight} : null;
+    }
+
+    private static String[] findCompoundedInflection(String lo, Set<String> englishSet) {
+        int n = lo.length();
+        for (String suf : COMP_INFL_SUFFIXES) {
+            if (n - suf.length() >= 7 && lo.endsWith(suf)) {
+                String base = lo.substring(0, n - suf.length());
+                if (findEnglishCompoundSplit(base, englishSet) != null) {
+                    return new String[] {base, suf};
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String[] findDerivationalPrefixSplit(String lo, Set<String> englishSet) {
+        int n = lo.length();
+        for (String[] pair : EN_DERIV_PREFIXES) {
+            String pref = pair[0];
+            if (n - pref.length() >= 4 && lo.startsWith(pref)) {
+                String stem = lo.substring(pref.length());
+                if (englishSet.contains(stem)) {
+                    return new String[] {pair[1], stem};
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String[] findDerivationalSuffixSplit(String lo, Set<String> englishSet) {
+        int n = lo.length();
+        for (String suf : EN_DERIV_SUFFIXES) {
+            if (n - suf.length() >= 4 && lo.endsWith(suf)) {
+                String stem = lo.substring(0, n - suf.length());
+                if (englishSet.contains(stem) || englishSet.contains(stem + "e")) {
+                    return new String[] {stem, suf};
+                }
+            }
+        }
+        return null;
+    }
+
     private static String[] findInflectedStem(String lo, Set<String> englishSet) {
         if (GboardRamblerScriptFix.EXCEPTIONS.containsKey(lo)) {
+            return null;
+        }
+        if (englishSet != null && !isAttestedBanglish(lo)
+                && (findEnglishCompoundSplit(lo, englishSet) != null
+                        || findCompoundedInflection(lo, englishSet) != null
+                        || findDerivationalPrefixSplit(lo, englishSet) != null)) {
             return null;
         }
         String t1 = GboardRamblerTier1.get(lo);
@@ -107,7 +311,8 @@ public final class GboardRamblerEnglishG2P {
             String stem = lo.substring(0, n - sufLen);
             boolean isEn = (englishSet != null && englishSet.contains(stem))
                     || GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.containsKey(stem)
-                    || GboardRamblerLoanSpell.OVERRIDE.containsKey(stem);
+                    || GboardRamblerLoanSpell.OVERRIDE.containsKey(stem)
+                    || (stem.length() >= 7 && isEnglishCompoundOrDerived(stem, englishSet));
             if (!isEn) {
                 continue;
             }
@@ -152,6 +357,24 @@ public final class GboardRamblerEnglishG2P {
         s = GboardRamblerLoanSpell.OVERRIDE.get(stem);
         if (s != null) {
             return s;
+        }
+        if (englishSet != null && !isAttestedBanglish(stem)) {
+            String[] comp = findEnglishCompoundSplit(stem, englishSet);
+            if (comp != null) {
+                String combined = resolveAndConcat(
+                        resolveEnglishStem(comp[0], englishSet),
+                        resolveEnglishStem(comp[1], englishSet));
+                if (combined != null) {
+                    return combined;
+                }
+            }
+            String[] prefSplit = findDerivationalPrefixSplit(stem, englishSet);
+            if (prefSplit != null) {
+                String combined = resolveAndConcat(prefSplit[0], resolveEnglishStem(prefSplit[1], englishSet));
+                if (combined != null) {
+                    return combined;
+                }
+            }
         }
         ArrayList<Ph> phones = englishToPhonemes(stem);
         return phones.isEmpty() ? null : phonemesToBangla(phones, stem);
@@ -400,6 +623,19 @@ public final class GboardRamblerEnglishG2P {
             }
 
             // Vowel digraphs & r-controlled vowels
+            if (rem >= 3 && w.startsWith("ear", i)) {
+                boolean earCoda = i + 3 == n || isV(w.charAt(i + 3));
+                if (earCoda) {
+                    add(out, "IY", true);
+                    add(out, "AA", true);
+                    add(out, "R", false);
+                } else {
+                    add(out, "AA", true);
+                    add(out, "R", false);
+                }
+                i += 3;
+                continue;
+            }
             if (rem >= 2 && w.startsWith("ea", i)) {
                 if (i + 2 < n && w.charAt(i + 2) == 'd' && rem == 3) {
                     add(out, "EH", true);

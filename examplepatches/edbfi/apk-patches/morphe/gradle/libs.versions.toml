@@ -5,10 +5,13 @@ morphe-patcher = "2.4.0"
 smali = "5eaff5a2c9"
 ktlint = "1.8.0"
 junit = "4.13.2"
+# Runs the JUnit 4 tests of behaviour/patch/ on the JUnit Platform that kotlin("test") brings, 1.10.1.
+junit-vintage = "5.10.1"
 org-json = "20260814"
 
 [libraries]
 junit = { module = "junit:junit", version.ref = "junit" }
+junit-vintage = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junit-vintage" }
 # Android's own org.json is a stub that throws in JVM unit tests.
 org-json = { module = "org.json:json", version.ref = "org-json" }
 

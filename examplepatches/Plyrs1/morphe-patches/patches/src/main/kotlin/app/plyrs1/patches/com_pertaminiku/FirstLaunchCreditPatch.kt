@@ -1,12 +1,12 @@
 package app.plyrs1.patches.com_pertaminiku
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_PERTAMINIKU
 
 /** Shows the patch credit once when MainActivity is first constructed. */
 @Suppress("unused")
-val firstLaunchCreditPatch = bytecodePatch(
+val firstLaunchCreditPatch = patch(
     name = "First Launch Credit",
     description = "Shows a one-time 'Patched with ❤️ by Plyrs' notification on first launch.",
     default = true

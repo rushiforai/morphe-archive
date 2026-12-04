@@ -57,11 +57,12 @@ on a device you control and trust**. Each patch targets one app and one behavior
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.3](https://github.com/wasperversa/morphe-rasp-patches/releases/tag/v1.0.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/wasperversa/morphe-rasp-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Vi App**](PATCHES.md#vi-app-commventusselfcareactivity) | 1 | `10.33.1`, `10.35.0` | [`com.mventus.selfcare.activity`](https://play.google.com/store/apps/details?id=com.mventus.selfcare.activity) |
+| 2 | [**YONO SBI**](PATCHES.md#yono-sbi-comsbilotusintouch) | 7 | `experimental 2.30.02` | [`com.sbi.lotusintouch`](https://play.google.com/store/apps/details?id=com.sbi.lotusintouch) |
 <!-- PATCHES_END -->
 
 ## 🧑‍💻 Development

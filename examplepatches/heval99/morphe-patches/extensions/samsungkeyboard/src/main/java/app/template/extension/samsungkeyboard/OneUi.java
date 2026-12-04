@@ -1,6 +1,7 @@
 // Based on bearinmindcat/morphe-patches (GPL-3.0) @ 5f79152, extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/OneUi.java.
 // Modified for Heval's Morphe Patches on 2026-11-13: package renamed to app.template.extension.samsungkeyboard;
 // getIdentifier retries lookups of the stock package under the running (renamed) package.
+// Modified on 2026-11-30: keyboardCreated starts ClipboardHistory under a renamed package.
 
 package app.template.extension.samsungkeyboard;
 
@@ -226,9 +227,17 @@ public final class OneUi {
 
     private static volatile WeakReference<InputMethodService> keyboard = new WeakReference<>(null);
 
-    /** Called as the keyboard's input method service starts (see the patch). */
+    /**
+     * Called as the keyboard's input method service starts (see the patch). Under another package name the keyboard
+     * also feeds its own clipboard history: Samsung's clipboard service only fills the stock keyboard's.
+     */
     public static void keyboardCreated(InputMethodService service) {
         keyboard = new WeakReference<>(service);
+        try {
+            if (!STOCK_PACKAGE.equals(service.getPackageName())) ClipboardHistory.start(service);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "clipboard: feed not started", e);
+        }
     }
 
     private static Activity activityOf(Context context) {

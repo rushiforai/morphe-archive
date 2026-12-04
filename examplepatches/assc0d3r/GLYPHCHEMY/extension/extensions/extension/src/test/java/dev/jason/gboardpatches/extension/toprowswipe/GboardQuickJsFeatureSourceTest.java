@@ -15,13 +15,21 @@ public final class GboardQuickJsFeatureSourceTest {
                         + "GboardQuickJsFeature.java");
 
         String method = extractMethod(source, "private static void finishSlotScript(");
-        Assert.assertTrue(method.contains("boolean committed = inputConnection.commitText("));
-        Assert.assertTrue(method.contains("safeResult.committedText,"));
-        Assert.assertTrue(method.contains("1);"));
+        Assert.assertTrue(method.contains("boolean committed = commitScriptOutput("));
         Assert.assertTrue(method.contains("if (!committed) {"));
         Assert.assertTrue(method.contains("commitFailed = true;"));
         Assert.assertTrue(method.contains(
                 "\"InputConnection rejected QuickJS top-row slot result commit\""));
+
+        String commitMethod = extractMethod(
+                source, "public static boolean commitScriptOutput(");
+        Assert.assertTrue(commitMethod.contains("return inputConnection.commitText(output, 1);"));
+        Assert.assertTrue(commitMethod.contains("if (inputConnection == null || output == null)"));
+
+        String replaceAllTextMethod = extractMethod(source, "public boolean replaceAllText(");
+        Assert.assertTrue(replaceAllTextMethod.contains(
+                "boolean committed = commitScriptOutput(ic, safe, captured, false);"));
+        Assert.assertTrue(replaceAllTextMethod.contains("return Boolean.valueOf(committed);"));
     }
 
     private static String readSource(String path) throws Exception {

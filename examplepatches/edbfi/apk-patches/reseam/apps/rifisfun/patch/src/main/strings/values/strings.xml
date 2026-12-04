@@ -3,6 +3,8 @@
 <resources>
     <string name="disable_ads">Disable ads</string>
     <string name="disable_ads_description">Removes ads and the ad consent form, and keeps the ad SDKs from starting.</string>
+    <string name="enable_golden_platinum">Enable golden platinum</string>
+    <string name="enable_golden_platinum_description">Enables the golden platinum features that work without rif\'s servers, hides those that need them, and makes the ads setting switch only ads.</string>
     <string name="fix_share_links">Fix /s/ links</string>
     <string name="fix_share_links_description">Opens Reddit share links (/s/) as the post they point to, from the app and from other apps.</string>
     <string name="fix_galleries">Fix galleries</string>
@@ -23,10 +25,6 @@
     <string name="keep_typed_text_in_view_description">Keeps the line being typed in view when writing a long reply.</string>
     <string name="imgur_client_id">Imgur client ID</string>
     <string name="imgur_client_id_description">The Imgur API client ID to load albums with. The default is the app\'s own.</string>
-    <string name="hide_retired_service_controls">Hide retired service controls</string>
-    <string name="hide_retired_service_controls_description">Makes the ads checkbox control ad placement independently of Cards, native albums and folder themes. Hides disabled Synccit and new-post notification settings, new subscriptions, and the remote theme catalog.</string>
-    <string name="show_ads">Show ads</string>
-    <string name="show_ads_summary">Shows ads in feeds and image albums when rif allows them. Restart rif to refresh open screens.</string>
     <string name="spoof_client">Spoof client</string>
     <string name="spoof_client_description">Restores login and browsing by using another app\'s Reddit OAuth client.</string>
     <string name="oauth_client_id">OAuth client ID</string>

@@ -13,3 +13,11 @@ internal object ApplicationOnCreateFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
 )
+
+/** The extension's stand-in for the User-Agent the app sends Reddit. */
+internal object RedditUserAgentFingerprint : Fingerprint(
+    definingClass = "$EXTENSION/App;",
+    name = "redditUserAgent",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+)

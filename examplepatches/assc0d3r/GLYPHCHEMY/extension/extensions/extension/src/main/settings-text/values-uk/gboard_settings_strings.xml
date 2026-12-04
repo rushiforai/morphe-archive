@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">Видаляє всі завантажені звукові паки та повертає стандартний звук.</string>
+    <string name="gboard_patches_custom_sounds_clear_title">Видалити імпортовані звуки</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">Увага: при увімкненні штатний звук натискання Gboard вимикається автоматично.</string>
+    <string name="gboard_patches_custom_sounds_enable_title">Увімкнути кастомні звуки</string>
+    <string name="gboard_patches_custom_sounds_import_done">Набори звуків імпортовано</string>
+    <string name="gboard_patches_custom_sounds_import_failed">Не вдалося імпортувати набір</string>
+    <string name="gboard_patches_custom_sounds_import_summary">Виберіть KeysCafe-Sounds.zip або будь-який .zip із файлами .ogg/.wav.</string>
+    <string name="gboard_patches_custom_sounds_import_title">Імпортувати набір звуків (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">Ще не імпортовано</string>
+    <string name="gboard_patches_custom_sounds_pack_title">Активний набір звуків</string>
+    <string name="gboard_patches_custom_sounds_summary">Імпорт звуків із Keys Cafe або власних .zip-паків з окремою гучністю та автовимкненням штатного звуку.</string>
+    <string name="gboard_patches_custom_sounds_title">Кастомні звуки клавіш</string>
+    <string name="gboard_patches_custom_sounds_volume_title">Гучність кастомних звуків</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">Вмикає або вимикає всі візуальні ефекти клавіатури та клавіш одним натисканням.</string>
+    <string name="gboard_patches_key_effects_enable_title">Увімкнути ефекти натискання клавіш</string>
+    <string name="gboard_patches_key_effects_intensity_title">Яскравість ефекту</string>
+    <string name="gboard_patches_key_effects_keycolor_border">Світна рамка</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">Градієнт знизу</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">Крапля з центру</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">Лапки</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">Заливка клавіші</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">Акварель</string>
+    <string name="gboard_patches_key_effects_mode_blossom">Пелюстки та іскри</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">Бульбашки</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">Світлова хвиля</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">Хвиля кольору</string>
+    <string name="gboard_patches_key_effects_mode_off">Вимкнено</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">М’який ореол</string>
+    <string name="gboard_patches_key_effects_mode_splash">Бризки фарби</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">Акварельна хмара</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">Акварельна хвиля</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Стискання</string>
+    <string name="gboard_patches_key_effects_motion_slide">Зсув</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">Власні 4 кольори</string>
+    <string name="gboard_patches_key_effects_palette_title">Палітра кольорів</string>
+    <string name="gboard_patches_key_effects_picker_hue">Відтінок</string>
+    <string name="gboard_patches_key_effects_picker_sat">Насиченість</string>
+    <string name="gboard_patches_key_effects_picker_val">Яскравість</string>
+    <string name="gboard_patches_key_effects_section_visual">Візуальні ефекти натискання</string>
+    <string name="gboard_patches_key_effects_summary">Анімації натискання у стилі Keys Cafe: акварель, хвилі кольору під сіткою та підсвічування клавіш.</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">Клавіатура</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">Колір клавіші</string>
+    <string name="gboard_patches_key_effects_title">Ефекти натискання клавіш</string>
+
+    <string name="gboard_patches_whats_new_title">Що нового в GLYPHCHEMY</string>
+    <string name="gboard_patches_whats_new_ack">OK</string>
+    <string name="gboard_patches_whats_new_confirm">Дякую, зрозуміло</string>
+    <string name="gboard_patches_whats_new_earlier_releases">Історія минулих версій</string>
+    <string name="gboard_patches_whats_new_key_effects">Візуальні ефекти натискання у стилі Samsung Keys Cafe: 8 ефектів підкладки під сіткою клавіш і рядком підказок + 6 ефектів кольору клавіші під літерою з окремими палітрами, візуальним HSV-пікером і живим прев’ю.</string>
+    <string name="gboard_patches_whats_new_custom_sounds">Кастомні звуки клавіш у стилі Keys Cafe: імпорт .zip-паків із роздільними звуками клавіш, Backspace і функціональних клавіш, окремий повзунок гучності, автовимкнення штатного звуку та збереження у бекап.</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">Студія анімацій підказок та покращення UI: 6 стилів у дусі Keys Cafe з живим прев’ю, синхронізована підкладка кошика в буфері, відступ під повзунками та згортувана історія версій у «Що нового».</string>
+</resources>

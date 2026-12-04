@@ -127,6 +127,7 @@ public enum PatchFamily {
     STORY_VIEWER_CLEANUP(FamilyNames.STORY_VIEWER_CLEANUP, "storyViewerCleanup", null,
             Settings.HIDE_STORY_CREDITS, Settings.HIDE_STORY_REPLY_SUGGESTIONS, Settings.HIDE_STORY_SUBSCRIBE,
             Settings.HIDE_STORY_FOLLOW, Settings.HIDE_STORY_REPLY_BAR, Settings.HIDE_STORY_UP_NEXT,
+            Settings.HIDE_STORY_INTEREST_PROMPT,
             Settings.HIDE_STORY_CREATE_CARDS, Settings.STORY_PROGRESS_BAR, Settings.STORY_FLAT_SLIDE,
             Settings.SHOW_STORY_TIME),
     STORY_RINGS(FamilyNames.STORY_RINGS, "storyRings", null,
@@ -696,6 +697,11 @@ public enum PatchFamily {
                     || Settings.HIDE_REPOSTS.savedValue() || Settings.HIDE_PAGE_POSTS.savedValue()
                     || Settings.ONLY_FRIENDS_POSTS.savedValue() || Settings.HIDE_OTHER_LANGUAGES.savedValue();
         }
+        // Top bar color runs by its color codes, and Home feed picture by its picture, with every
+        // switch of the family off (#671, #672).
+        if (this == BOTTOM_TAB_BAR) {
+            anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty() || !Settings.HOME_FEED_PICTURE.savedValue().isEmpty();
+        }
         // The theme runs with its switches off and while paused: they only flatten the cards and draw the lines.
         if (this == AMOLED_THEME) {
             line.append(paused ? "on, its switches off while paused (saved " : "on (");
@@ -728,6 +734,15 @@ public enum PatchFamily {
                 line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
                         .append(Settings.HOLD_REACTION.savedValue());
             }
+        }
+        // Whether a picture is behind the Home feed, never its name, and the top bar's colors,
+        // which no switch holds (#672, #671).
+        if (this == BOTTOM_TAB_BAR) {
+            line.append(", ").append(Settings.HOME_FEED_PICTURE.key).append('=')
+                    .append(Settings.HOME_FEED_PICTURE.savedValue().isEmpty() ? "" : "set");
+            line.append(", ").append(Settings.TOP_BAR_COLOR.key).append('=').append(Settings.TOP_BAR_COLOR.savedValue())
+                    .append(", ").append(Settings.TOP_BAR_SECOND_COLOR.key).append('=')
+                    .append(Settings.TOP_BAR_SECOND_COLOR.savedValue());
         }
         line.append(')');
         if (staysWhilePaused != null) line.append("; stays in while paused: ").append(staysWhilePaused);

@@ -1,0 +1,8 @@
+# v2.3.3-dev.6 — white play/pause ripple and rounded tab underline
+
+Exact dev.5 MPP 9,940,377 bytes, SHA-256 5fae597e0d0ca9732604dd7f17cd41b883d1f5a2868bdd98fa07402e38631683. Private build 47055166221, CodeQL 47055166392 and dependency submission 47055166354 passed. User requests white translucent playback ripple and rounded underline instead of rectangular tab pressed highlight. Device feedback is not blanket dev.5 acceptance.
+
+- Only play/pause symbols in both PlayerIcons.apply branches: use 0x33ffffff (20% white) native ripple, preserve its existing mask, glyph, dimensions, listeners, state and dev.5 motion. Other controls keep existing colors.
+- Main tab cell and Ui110.Tabs: replace broad foreground ripple with a bottom-aligned 2dp rounded underline mask, 6dp horizontal insets, no body fill. Keep plus/close feedback, tab drag, access, selection, geometry, text colors and scroll unchanged.
+- Reuse existing indicator233 ABI with rounded inset drawable; initial main bar creation and existing refreshSelected, Ui110.Tabs and PlayerButtonTabs221 call sites share the same line. Keep prior 180ms selection animation and system animation settings. Existing 2dp line slot remains; no new view or persistent loop.
+- Actual dev.5 DEX preflight: PlayerIcons.apply two setBackground calls and one iconState235; main bar three PressFeedback calls, only v12 cell replaced, v1 add/v5 close retained; unique View.setBackgroundColor call; Ui110.Tabs constructor one PressFeedback call. Keep all resources and ABR classes byte-identical at method level, unchanged class inventory and strict emitted method comparator, two artifacts maximum. No release. Visual device verification pending. Remaining UI and ABR follow-up tasks unchanged.

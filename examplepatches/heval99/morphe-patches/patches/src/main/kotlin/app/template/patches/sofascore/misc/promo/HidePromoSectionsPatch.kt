@@ -23,13 +23,14 @@ private const val REMOTE_CONFIG_TRUE_REGEX = "^(1|true|t|yes|y|on)$"
 
 /**
  * One switch per Remote Config key that turns a promotional section on, with its row title. The
- * extension's SofascoreControls.promoSectionFeature maps the keys to these ids. All start off and
- * need a restart: most are read once when a screen or the app starts. What each key shows was
+ * extension's SofascoreControls.promoSectionFeature maps the keys to these ids. All need a restart
+ * (most are read once when a screen or the app starts). The section switches start off; the chat
+ * translate prompt (Calm) starts on. What each key shows was
  * read from its call sites only, not seen on screen.
  */
 internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
     Triple("should_show_world_cup", "world_cup", "World Cup section"),
-    Triple("should_show_sofa_season_2025", "sofa_season", "Sofa Season recap"),
+    Triple("should_show_sofa_season_2026", "sofa_season", "Sofa Season recap"),
     Triple("show_referral", "referral", "referral promotion"),
     Triple("fantasy_is_available", "fantasy", "Fantasy section"),
     Triple("show_pick_dream_team_banner", "dream_team", "Dream Team banner"),
@@ -38,6 +39,10 @@ internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
     Triple("promotion_utr", "utr", "UTR promotion"),
     Triple("promotion_sevilla_and_marseille", "sevilla_marseille", "Sevilla and Marseille promotion"),
     Triple("in_app_message", "in_app_messages", "in-app messages"),
+    // Added 2026-11-29: at each reader a false answer hides the section (checked in the code).
+    Triple("featured_tournament_afcon_tab_enabled", "afcon_tab", "Africa Cup of Nations tab"),
+    Triple("featured_tournament_popular_players_enabled", "popular_players", "popular players list"),
+    Triple("show_world_cup_calendar", "world_cup_calendar", "World Cup calendar"),
 ).map { (key, id, title) ->
     key to HevalFeature(
         id = "sofascore.hide_promo_$id",
@@ -48,7 +53,44 @@ internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
         restartRequired = true,
         icon = "tag",
     )
-}
+} + listOf(
+    // The chat's translate prompt: with the key false the prompt is left to chat admins (added 2026-11-29).
+    "chat_translate_showDialog" to HevalFeature(
+        id = "sofascore.hide_popup_translate",
+        name = "Hide chat translate prompt",
+        description = "Hides the prompt to translate chat messages.",
+        category = SofascoreControlsCategory.POPUPS,
+        restartRequired = true,
+        icon = "tag",
+        calm = true,
+    ),
+)
+
+/**
+ * The same for Remote Config text keys: while a switch is on, getString(key) answers "" (nothing
+ * configured). air_cash_promotion is read once into the promotion's model (empty means none); the
+ * sign-in prompt's country list is empty, so no country shows the prompt (added 2026-11-29).
+ */
+internal val PROMO_TEXT_FEATURES: List<Pair<String, HevalFeature>> = listOf(
+    "air_cash_promotion" to HevalFeature(
+        id = "sofascore.hide_promo_air_cash",
+        name = "Hide Air Cash promotion",
+        description = "Hides the Air Cash promotion.",
+        category = SofascoreControlsCategory.PROMO_SECTIONS,
+        default = false,
+        restartRequired = true,
+        icon = "tag",
+    ),
+    "social_sign_in_prompt_countries" to HevalFeature(
+        id = "sofascore.hide_popup_sign_in",
+        name = "Hide sign-in prompt",
+        description = "Hides the reminder to sign in.",
+        category = SofascoreControlsCategory.POPUPS,
+        restartRequired = true,
+        icon = "tag",
+        calm = true,
+    ),
+)
 
 // Several Heval Controls features in one patch: each is registered only when the app reads its key.
 @Suppress("unused")
@@ -96,10 +138,25 @@ val hidePromoSectionsPatch = bytecodePatch(
         }
 
         // The extension's own key switch does not count.
-        val present = PROMO_SECTION_FEATURES.filter { (key, _) ->
-            classDefByStrings(key).any { !it.type.startsWith("Lapp/template/extension/") }
+        fun read(key: String) = classDefByStrings(key).any { !it.type.startsWith("Lapp/template/extension/") }
+        val present = PROMO_SECTION_FEATURES.filter { (key, _) -> read(key) }
+        val presentText = PROMO_TEXT_FEATURES.filter { (key, _) -> read(key) }
+        // The season key is renamed every year (2025 -> 2026 in 26.11.23): its absence must fail, not silently
+        // leave the switch unregistered.
+        if (PROMO_SECTION_FEATURES.first { it.second.id == "sofascore.hide_promo_sofa_season" }.let { (key, _) -> present.none { it.first == key } }) {
+            throw PatchException("The app no longer reads the Sofa Season key (renamed for a new year?)")
         }
         if (present.isEmpty()) throw PatchException("The app reads none of the promo section keys")
+        if (presentText.isEmpty()) throw PatchException("The app reads none of the promo text keys")
+
+        // FirebaseRemoteConfig.getString(String) (R8-renamed): the owner class's only instance
+        // (String)String method.
+        val getStrings = mutableClassDefBy(owner).methods.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/String;" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && it.implementation != null
+        }
+        val getString = getStrings.singleOrNull()
+            ?: throw PatchException("Expected one Remote Config getString on $owner, found ${getStrings.map { it.name }}")
 
         // While a key's switch is on, getBoolean(key) answers false, as if the server had turned
         // the section off. Every other key, and every key while its switch is off, is stock.
@@ -119,6 +176,24 @@ val hidePromoSectionsPatch = bytecodePatch(
             ExternalLabel("heval_stock", getBoolean.getInstruction(0)),
         )
 
+        // getString(key): while a text key's switch is on, "" (the stock "no value" answer).
+        getString.requireNoBranchTargetAt(0, "promo text gate")
+        if (getString.implementation!!.registerCount - 2 < 1) {
+            throw PatchException("${getString.definingClass}->${getString.name} has no local register")
+        }
+        getString.addInstructionsWithLabelsChecked(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $SOFASCORE_CONTROLS->hidePromoText(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :heval_stock
+                const-string v0, ""
+                return-object v0
+            """.trimIndent(),
+            ExternalLabel("heval_stock", getString.getInstruction(0)),
+        )
+
         present.forEach { (_, feature) -> sofascoreControls.register(feature) }
+        presentText.forEach { (_, feature) -> sofascoreControls.register(feature) }
     }
 }

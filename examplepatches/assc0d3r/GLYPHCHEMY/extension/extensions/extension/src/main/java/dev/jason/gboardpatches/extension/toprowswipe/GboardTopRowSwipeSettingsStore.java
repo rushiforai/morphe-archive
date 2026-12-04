@@ -31,9 +31,8 @@ final class GboardTopRowSwipeSettingsStore {
         if (lookupContext == null || !GboardPatchesSettings.isUserUnlocked(lookupContext)) {
             return null;
         }
-        return lookupContext.getSharedPreferences(
-                GboardTopRowSwipeSettings.PREF_FILE,
-                Context.MODE_PRIVATE);
+        return GboardPatchesSettings.openCredentialProtectedPreferences(
+                lookupContext, GboardTopRowSwipeSettings.PREF_FILE);
     }
 
     static void ensureDefaults(Context context) {

@@ -23,7 +23,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * and when the server turns the Skip button off (hide threshold 0) nothing is skipped either.
  * Seeking back into an intro skips it again.
  *
- * Verified 2026-10-29 against 4.39.0 (versionCode 439000): see COMPATIBILITY_DRTV.
+ * See COMPATIBILITY_DRTV for the verified version.
  */
 @Suppress("unused")
 val autoSkipIntroPatch = bytecodePatch(

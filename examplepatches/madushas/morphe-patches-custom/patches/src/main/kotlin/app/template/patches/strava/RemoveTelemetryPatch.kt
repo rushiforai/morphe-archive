@@ -2,11 +2,14 @@ package app.template.patches.strava
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.STRAVA_COMPATIBILITY
 import com.android.tools.smali.dexlib2.AccessFlags
 import org.w3c.dom.Element
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Telemetry removal (P2e, 2026-10-23). User decisions: keep FCM push, strip
@@ -67,7 +70,7 @@ import org.w3c.dom.Element
 //                         behavior). Accepted residual — see recon doc §2.
 // ─────────────────────────────────────────────────────────────────────────────
 
-internal val removeTelemetryManifestPatch = resourcePatch {
+internal val removeTelemetryManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             val manifest = doc.documentElement
@@ -138,16 +141,17 @@ internal val removeTelemetryManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val removeTelemetryPatch = bytecodePatch(
+val removeTelemetryPatch = patch(
     name = "Remove telemetry",
-    description = "Blocks hidden background tracking: strips Sentry, Embrace and Facebook " +
-        "analytics, disables Firebase analytics, empties the advertising ID and " +
-        "suppresses the local analytics-event cache — better privacy and less " +
+    description = "Blocks hidden background tracking: strips Sentry, Embrace, Facebook " +
+        "and Snowplow analytics, disables Firebase analytics, empties the advertising " +
+        "ID and suppresses the local analytics-event cache — better privacy and less " +
         "background data. Push notifications keep working; the first-party Strava " +
         "network sender remains active.",
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
+    category("Privacy")
 
     dependsOn(removeTelemetryManifestPatch)
 
@@ -241,6 +245,29 @@ val removeTelemetryPatch = bytecodePatch(
                 it.name == analyticsDao.method.name &&
                     it.returnType == analyticsDao.method.returnType &&
                     it.parameterTypes == analyticsDao.method.parameterTypes
+            }
+            .apply {
+                clearBody()
+                addInstructions(0, "return-void")
+            }
+
+        // ── Snowplow (De-Vanced's "Block Snowplow tracking" analog) ───────
+        // Strava's third-party behavioural events (searches, screens, e-commerce)
+        // funnel through the shrunk Snowplow Emitter (class anchored by the
+        // "Shutting down emitter." / "Emitter created successfully!" library
+        // literals). No-op'ing the event-accept method means events never enter
+        // the emitter database: nothing accumulates on disk and nothing is ever
+        // sent. Callers treat add() as fire-and-forget.
+        val snowplowAccept = resolveStravaMethod(
+            "Strava telemetry Snowplow emitter accept",
+            StravaTargets.snowplowEmitterAccept,
+        )
+        mutableClassDefBy(snowplowAccept.classDef)
+            .methods
+            .first {
+                it.name == snowplowAccept.method.name &&
+                    it.returnType == snowplowAccept.method.returnType &&
+                    it.parameterTypes == snowplowAccept.method.parameterTypes
             }
             .apply {
                 clearBody()

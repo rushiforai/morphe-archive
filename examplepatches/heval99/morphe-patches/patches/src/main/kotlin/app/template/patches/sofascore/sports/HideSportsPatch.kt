@@ -88,6 +88,21 @@ internal val SPORT_FEATURES: List<Pair<String, HevalFeature>> = SPORT_TITLES.map
     )
 }
 
+/**
+ * A const-string of an SQL statement into [register]. Only statements count as a reload of the SQL
+ * register: since 26.11.23 a merged lambda class loads the names query once at the top and another
+ * switch case, laid out before the prepare call, puts a column name ("sportOrder") into the same
+ * register, which the straight-line scan must not mistake for a different query.
+ */
+private fun isSqlLoadInto(ins: Instruction, register: Int): Boolean {
+    if (ins.opcode != Opcode.CONST_STRING && ins.opcode != Opcode.CONST_STRING_JUMBO) return false
+    if ((ins as OneRegisterInstruction).registerA != register) return false
+    val text = ((ins as ReferenceInstruction).reference as StringReference).string
+    // Room SQL can start with a newline and indent.
+    val head = text.trimStart()
+    return listOf("SELECT ", "UPDATE ", "DELETE ", "INSERT ").any { head.startsWith(it, ignoreCase = true) }
+}
+
 private fun MutableMethod.stringIndices(value: String) = instructions.indices.filter {
     ((instructions[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == value
 }
@@ -117,9 +132,7 @@ private fun MutableMethod.queryListReturn(load: Int, query: String): Int {
 private fun MutableMethod.preparedListReturns(load: Int, query: String, prepare: MethodReference): List<Int> {
     val sqlRegister = (getInstruction(load) as OneRegisterInstruction).registerA
     fun lastSqlLoad(before: Int): Int? = (before - 1 downTo 0).firstOrNull { j ->
-        val ins = getInstruction(j)
-        (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) &&
-            (ins as OneRegisterInstruction).registerA == sqlRegister
+        isSqlLoadInto(getInstruction(j), sqlRegister)
     }
     val calls = (load + 1 until instructions.size).filter { i ->
         val call = getInstruction(i)
@@ -191,14 +204,21 @@ val hideSportsPatch = bytecodePatch(
 
         // Validate every site before the first edit.
         // 1. The rows (List<DbSportOrder>): the Matches sport strip and the reorder dialog.
-        val rowsQuery = methodsHolding(SPORT_ORDER_ROWS_QUERY).singleOrNull()
-            ?: throw PatchException("Expected one method holding \"$SPORT_ORDER_ROWS_QUERY\"")
-        val rowsLoad = rowsQuery.stringIndices(SPORT_ORDER_ROWS_QUERY).single()
-        val rowsReturn = rowsQuery.queryListReturn(rowsLoad, SPORT_ORDER_ROWS_QUERY)
+        //    Since 26.11.16 two lambda classes hold the rows query (one DAO method per caller), so
+        //    every holder is a site.
+        val rowsHolders = methodsHolding(SPORT_ORDER_ROWS_QUERY)
         // The database's prepare call, the instruction right after the SQL load.
-        val prepare = (rowsQuery.getInstruction(rowsLoad + 1) as? ReferenceInstruction)?.reference as? MethodReference
+        val prepare = (rowsHolders.first().let { it.getInstruction(it.stringIndices(SPORT_ORDER_ROWS_QUERY).first() + 1) }
+            as? ReferenceInstruction)?.reference as? MethodReference
             ?: throw PatchException("\"$SPORT_ORDER_ROWS_QUERY\" is not prepared right after its load")
-
+        val rowsSites = rowsHolders.map { method ->
+            val load = method.stringIndices(SPORT_ORDER_ROWS_QUERY).single()
+            val callRef = (method.getInstruction(load + 1) as? ReferenceInstruction)?.reference as? MethodReference
+            if (callRef == null || callRef.name != prepare.name || callRef.definingClass != prepare.definingClass) {
+                throw PatchException("\"$SPORT_ORDER_ROWS_QUERY\" is not prepared right after its load in ${method.definingClass}")
+            }
+            method to method.queryListReturn(load, SPORT_ORDER_ROWS_QUERY)
+        }
         // 2. The names (List<String>): the sport repository's list (feed, favourites, start screen,
         //    notification settings). Up to 26.11.03 two lambda classes held the same query.
         //    Up to 26.11.03 each lambda loaded the SQL right before its ArrayList; in 26.11.09 one
@@ -227,9 +247,7 @@ val hideSportsPatch = bytecodePatch(
             // The nearest const-string into the SQL register before a call tells which query it
             // prepares (26.11.03: every query loads its SQL right before its own prepare call).
             fun lastSqlLoad(before: Int): Int? = (before - 1 downTo 0).firstOrNull { j ->
-                val ins = method.getInstruction(j)
-                (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) &&
-                    (ins as OneRegisterInstruction).registerA == sqlRegister
+                isSqlLoadInto(method.getInstruction(j), sqlRegister)
             }
             val returns = (load + 1 until method.instructions.size).filter { i ->
                 val call = method.getInstruction(i)
@@ -239,7 +257,17 @@ val hideSportsPatch = bytecodePatch(
                         it.name == prepare.name && it.definingClass == prepare.definingClass
                     } == true
             }.map { call ->
-                (call until method.instructions.size).first { method.getInstruction(it).opcode == Opcode.RETURN_OBJECT }
+                val ret = (call until method.instructions.size).first { method.getInstruction(it).opcode == Opcode.RETURN_OBJECT }
+                // visibleSport(String) must only ever see a String: the returned register is last set from a
+                // call returning String (the cursor's getText), checked here so a VerifyError cannot ship.
+                val register = (method.getInstruction(ret) as OneRegisterInstruction).registerA
+                val fromString = (call until ret).any { i ->
+                    val ins = method.getInstruction(i)
+                    ins.opcode == Opcode.MOVE_RESULT_OBJECT && (ins as OneRegisterInstruction).registerA == register &&
+                        ((method.getInstruction(i - 1) as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == "Ljava/lang/String;"
+                }
+                if (!fromString) throw PatchException("\"$SELECTED_SPORT_QUERY\" in ${method.definingClass}: the returned register is not a String result")
+                ret
             }
             if (returns.isEmpty()) throw PatchException("\"$SELECTED_SPORT_QUERY\" is never prepared in ${method.definingClass}")
             method to returns
@@ -270,7 +298,7 @@ val hideSportsPatch = bytecodePatch(
         // so every insert of a method is made from its last index to its first, which keeps the
         // earlier indices valid.
         data class Edit(val method: MutableMethod, val index: Int, val helper: String, val signature: String)
-        val edits = listOf(Edit(rowsQuery, rowsReturn, "filterSportOrders", "(Ljava/util/List;)Ljava/util/List;")) +
+        val edits = rowsSites.map { (method, ret) -> Edit(method, ret, "filterSportOrders", "(Ljava/util/List;)Ljava/util/List;") } +
             namesSites.flatMap { (method, returns) ->
                 returns.map { Edit(method, it, "filterSportNames", "(Ljava/util/List;)Ljava/util/List;") }
             } +

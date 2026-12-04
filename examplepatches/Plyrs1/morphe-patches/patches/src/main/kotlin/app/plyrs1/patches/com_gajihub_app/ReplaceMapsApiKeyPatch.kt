@@ -1,12 +1,13 @@
 package app.plyrs1.patches.com_gajihub_app
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_GAJIHUB
 import org.w3c.dom.Element
 
 @Suppress("unused")
-val replaceMapsApiKeyPatch = resourcePatch(
+val replaceMapsApiKeyPatch = patch(
     name = "Replace Google Maps API Key",
     description = "Replaces com.google.android.geo.API_KEY in AndroidManifest.xml with a user-supplied " +
             "Google Maps API key so map tiles load on non-root re-signed APKs.",

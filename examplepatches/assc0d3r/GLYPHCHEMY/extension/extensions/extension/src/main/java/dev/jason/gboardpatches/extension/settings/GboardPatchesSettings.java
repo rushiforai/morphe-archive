@@ -11,6 +11,8 @@ public final class GboardPatchesSettings {
     public static final String PREF_FILE = "gboard_patches_settings";
     public static final String PREF_KEY_SETTINGS_UI_LANGUAGE =
             "pref_settings_ui_language";
+    private static final String PREF_KEY_LAST_SEEN_WHATS_NEW_VERSION =
+            "pref_last_seen_whats_new_version";
     public static final String DEFAULT_SETTINGS_UI_LANGUAGE =
             GboardSettingsLocaleManager.LANGUAGE_SYSTEM;
 
@@ -95,6 +97,50 @@ public final class GboardPatchesSettings {
         }
     }
 
+    /** Opens a named store, preferring populated device-protected values before unlock. */
+    public static SharedPreferences openPreferences(Context context, String prefsName) {
+        if (context == null || prefsName == null || prefsName.isEmpty()) {
+            return null;
+        }
+        Context applicationContext = context.getApplicationContext();
+        Context base = applicationContext != null ? applicationContext : context;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                Context deviceProtected = base.createDeviceProtectedStorageContext();
+                if (deviceProtected != null) {
+                    SharedPreferences preferences =
+                            deviceProtected.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+                    if (preferences != null && !preferences.getAll().isEmpty()) {
+                        return preferences;
+                    }
+                }
+            } catch (RuntimeException unavailable) {
+                // Fall back to credential-protected storage.
+            }
+        }
+        try {
+            return base.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+        } catch (RuntimeException unavailable) {
+            return null;
+        }
+    }
+
+    /** Opens the credential-protected copy only after the user is unlocked. */
+    public static SharedPreferences openCredentialProtectedPreferences(
+            Context context, String prefsName) {
+        if (context == null || prefsName == null || prefsName.isEmpty()
+                || !isUserUnlocked(context)) {
+            return null;
+        }
+        Context applicationContext = context.getApplicationContext();
+        Context base = applicationContext != null ? applicationContext : context;
+        try {
+            return base.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
+        } catch (RuntimeException unavailable) {
+            return null;
+        }
+    }
+
     /** Use this for new runtime settings; neither lookup nor value reads escape the guard. */
     public static <T> T readRuntimeSetting(Context context,
             Function<SharedPreferences, T> reader, T fallback) {
@@ -155,6 +201,30 @@ public final class GboardPatchesSettings {
                             PREF_KEY_SETTINGS_UI_LANGUAGE,
                             DEFAULT_SETTINGS_UI_LANGUAGE)
                     .apply();
+        }
+    }
+
+    public static String getLastSeenWhatsNewVersion(Context context) {
+        return readRuntimeSetting(
+                context,
+                preferences -> preferences.getString(PREF_KEY_LAST_SEEN_WHATS_NEW_VERSION, null),
+                null);
+    }
+
+    public static boolean setLastSeenWhatsNewVersion(Context context, String version) {
+        if (version == null || version.trim().isEmpty()) {
+            return false;
+        }
+        SharedPreferences preferences = preferencesOrNull(context);
+        if (preferences == null) {
+            return false;
+        }
+        try {
+            return preferences.edit()
+                    .putString(PREF_KEY_LAST_SEEN_WHATS_NEW_VERSION, version.trim())
+                    .commit();
+        } catch (RuntimeException unavailable) {
+            return false;
         }
     }
 }

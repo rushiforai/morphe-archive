@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "app": "yono-sbi",
+  "request": "Recon YONO SBI v2.30.01 for next RASP patch target",
+  "input": {
+    "path": "analysis/yono-sbi/apk/YONO SBI - v2.30.01.apk",
+    "sha256": "16f264781ff3394a75ea4c0387273c15cff72e093d92e9751b42397aea18c0e9"
+  },
+  "configuration": {
+    "projectDir": "/Users/sibikrish/projects/morphe-rasp-patches-yono",
+    "analysisDir": "analysis",
+    "patchesDir": null,
+    "decompiler": "local"
+  },
+  "stages": {
+    "recon": {
+      "status": "complete",
+      "evidence": [
+        "analysis/yono-sbi/notes/recon.md"
+      ],
+      "error": null,
+      "updatedAt": "2026-12-02T15:51:19.722680Z"
+    },
+    "decompile": {
+      "status": "complete",
+      "evidence": [
+        "analysis/yono-sbi/decompiled/sources",
+        "analysis/yono-sbi/smali/classes",
+        "analysis/yono-sbi/smali/classes2",
+        "analysis/yono-sbi/smali/classes3"
+      ],
+      "error": null,
+      "updatedAt": "2026-12-02T19:40:00.000000Z"
+    },
+    "hunt": {
+      "status": "complete",
+      "evidence": [
+        "analysis/yono-sbi/notes/target-hunt.md"
+      ],
+      "error": null,
+      "updatedAt": "2026-12-02T19:46:00.000000Z"
+    },
+    "write": {
+      "status": "complete",
+      "evidence": [
+        "patches/src/main/kotlin/app/sbi/patches/shared/Constants.kt",
+        "patches/src/main/kotlin/app/sbi/patches/shared/Fingerprints.kt",
+        "patches/src/main/kotlin/app/sbi/patches/rasp/DisableBureauRootCheckPatch.kt",
+        "patches/src/main/kotlin/app/sbi/patches/rasp/DisableBureauFridaCheckPatch.kt"
+      ],
+      "error": null,
+      "updatedAt": "2026-12-02T19:54:00.000000Z"
+    },
+    "validate": {
+      "status": "complete",
+      "evidence": [
+        "patches/build/libs/patches-1.0.1-dev.1.mpp",
+        "analysis/yono-sbi/builds/yono-sbi-validate-fixed.apk",
+        "analysis/yono-sbi/builds/yono-sbi-validate-fixed.result.json"
+      ],
+      "error": null,
+      "note": "Prior run failed: COMPATIBILITY_SBI declared version 2.30.01/versionCode 23010002 from the original base-APK-only recon, but the real bundle's base.apk is version 2.30.02/versionCode 23010004 (confirmed via apktool.yml versionInfo). Fixed in patches/src/main/kotlin/app/sbi/patches/shared/Constants.kt (corrected AppTarget, no fingerprint changes needed -- the --force diagnostic in the prior run had already proven both fingerprints match 2.30.02's bytecode unchanged). Re-validated without --force: both patches applied cleanly, success:true, zero failedPatches.",
+      "updatedAt": "2026-12-03T00:10:00.000000Z"
+    }
+  },
+  "approvals": [],
+  "outputs": [
+    "patches/src/main/kotlin/app/sbi/patches/shared/Constants.kt",
+    "patches/src/main/kotlin/app/sbi/patches/shared/Fingerprints.kt",
+    "patches/src/main/kotlin/app/sbi/patches/rasp/DisableBureauRootCheckPatch.kt",
+    "patches/src/main/kotlin/app/sbi/patches/rasp/DisableBureauFridaCheckPatch.kt"
+  ],
+  "updatedAt": "2026-12-03T00:10:00.000000Z"
+}

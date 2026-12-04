@@ -1,6 +1,7 @@
 package app.plyrs1.patches.com_doovera_eujianbrowser
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
 import org.w3c.dom.Element
 
@@ -23,7 +24,7 @@ import org.w3c.dom.Element
  *    - Sets android:resizeableActivity="true" on ExamActivity
  */
 @Suppress("unused")
-val manifestPatch = resourcePatch(
+val manifestPatch = patch(
     name = "Manifest: Background Persistence Permissions",
     description = "Adds WAKE_LOCK, FOREGROUND_SERVICE, and FOREGROUND_SERVICE_SPECIAL_USE " +
             "permissions, registers ExamKeepAliveService, and removes lockTaskMode/excludeFromRecents from ExamActivity.",

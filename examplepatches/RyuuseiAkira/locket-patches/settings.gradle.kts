@@ -23,6 +23,6 @@ plugins {
 
 configure<app.morphe.patches.gradle.SettingsExtension> {
     extensions {
-        projectsPath = null
+        projectsPath = "extensions"
     }
 }

@@ -3,9 +3,9 @@
 package app.edbfi.patches.rifisfun.ads.disableads
 
 import app.edbfi.patches.rifisfun.RifPatchStrings
-import app.edbfi.patches.rifisfun.features.goldenplatinum.requirePreference
-import app.edbfi.patches.rifisfun.features.goldenplatinum.stockPreferenceScreen
+import app.edbfi.patches.rifisfun.requirePreference
 import app.edbfi.patches.rifisfun.rifIsFun
+import app.edbfi.patches.rifisfun.stockPreferenceScreen
 import app.reseam.patch.Type
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.dex.AccessFlags
@@ -26,7 +26,7 @@ private val adHelpers = klass(MAIN_ACTIVITY).method("<clinit>") {
     calls { owner("java.lang.Class"); name("newInstance") }
 }
 
-internal val screenTransition = klass("rif screen transition enum") {
+private val screenTransition = klass("rif screen transition enum") {
     enumConstants("FROM_THREADS_GO_HOME", "FROM_BROWSER_GO_FULLSCREEN")
 }
 

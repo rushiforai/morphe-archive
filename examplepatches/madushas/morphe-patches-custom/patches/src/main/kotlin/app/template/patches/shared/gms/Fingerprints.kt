@@ -3,6 +3,8 @@ package app.template.patches.shared.gms
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 
+
+
 /**
  * static void(Context, int) — throws "Google Play Services not available" when GMS is absent.
  * Bypass so MicroG handles GMS requests instead of crashing the app.

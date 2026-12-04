@@ -111,7 +111,9 @@ import app.morphe.extension.shared.settings.StringSetting;
  * action, tab, comment order or lock time this build doesn't offer, or comes from a newer version changes
  * nothing.
  * <p>The release check stays out of the file: it puts the phone online, so it's switched on
- * from the phone's own screen, never by a file.
+ * from the phone's own screen, never by a file. So do the names of the Home header picture and
+ * the Home feed picture (#230, #672): only this install holds their shrunk copies, and a name
+ * alone would point at nothing on another phone.
  *
  * <p>Call the file and preference work on a worker thread. An export reads what it writes on the
  * main thread first ({@link Saved}), so its file is one whole set of choices.
@@ -262,6 +264,7 @@ public final class SettingsBackup {
             Settings.HIDE_STORY_FOLLOW,
             Settings.HIDE_STORY_REPLY_BAR,
             Settings.HIDE_STORY_UP_NEXT,
+            Settings.HIDE_STORY_INTEREST_PROMPT,
             Settings.HIDE_STORY_CREATE_CARDS,
             Settings.STORY_PROGRESS_BAR,
             Settings.STORY_FLAT_SLIDE,
@@ -766,6 +769,25 @@ public final class SettingsBackup {
     static final StringSetting TAB = Settings.TAB_COLOR;
 
     /**
+     * Top bar color and its second color (#671), each held in a file the same way: blank, or
+     * {@code #RRGGBB} in capitals that {@link MarkColors} takes. Anything else refuses the whole file.
+     */
+    static final StringSetting TOP_BAR = Settings.TOP_BAR_COLOR;
+    static final StringSetting TOP_BAR_SECOND = Settings.TOP_BAR_SECOND_COLOR;
+
+    /** Those two, in the order Settings declares them. */
+    static final List<StringSetting> TOP_BAR_COLORS = Collections.unmodifiableList(Arrays.asList(TOP_BAR, TOP_BAR_SECOND));
+
+    /** The Top bar color row a file names [name], or null for any other name. */
+    @Nullable
+    static StringSetting topBarColorNamed(String name) {
+        for (StringSetting colour : TOP_BAR_COLORS) {
+            if (colour.key.equals(name)) return colour;
+        }
+        return null;
+    }
+
+    /**
      * Home header text, held in a file as its row keeps it: blank, or one line {@link HeaderText}
      * leaves as it is. Text written any other way refuses the whole file.
      */
@@ -1049,7 +1071,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1333,6 +1355,8 @@ public final class SettingsBackup {
         String logoEmoji;
         /** The number rows the file holds ({@link #NUMBERS}), each as its row stores it. Filled as it's read. */
         final Map<StringSetting, String> numbers = new LinkedHashMap<>();
+        /** The Top bar colors the file holds ({@link #TOP_BAR_COLORS}), each as its row keeps it. Filled as it's read. */
+        final Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
         /** The Custom accent color the file holds, the same way. */
         @Nullable
         String accentCustom;
@@ -1628,6 +1652,7 @@ public final class SettingsBackup {
             String logoEmojiChange = logoEmojiChange();
             if (logoEmojiChange != null) changes.put(LOGO_EMOJI, logoEmojiChange);
             changes.putAll(numberChanges());
+            changes.putAll(topBarColorChanges());
             String accentCustomChange = accentCustomChange();
             if (accentCustomChange != null) changes.put(ACCENT_CUSTOM, accentCustomChange);
             ReelsOrder reelsOrderChange = reelsOrderChange();
@@ -1952,6 +1977,16 @@ public final class SettingsBackup {
             return changed;
         }
 
+        /** The Top bar colors this file changes, each with the code it sets, in the order Settings declares them. */
+        Map<StringSetting, String> topBarColorChanges() {
+            Map<StringSetting, String> changed = new LinkedHashMap<>();
+            for (StringSetting colour : TOP_BAR_COLORS) {
+                String value = topBarColors.get(colour);
+                if (value != null && !value.equals(colour.savedValue())) changed.put(colour, value);
+            }
+            return changed;
+        }
+
         /** The emoji after the logo this file sets, or null when it names none or the one already set. */
         @Nullable
         String logoEmojiChange() {
@@ -2122,6 +2157,7 @@ public final class SettingsBackup {
             if (headerFont != null) state.putString(HEADER_FONT_NAME, headerFont.fileValue);
             if (logoEmoji != null) state.putString(LOGO_EMOJI_NAME, logoEmoji);
             for (Map.Entry<StringSetting, String> number : numbers.entrySet()) state.putString(number.getKey().key, number.getValue());
+            for (Map.Entry<StringSetting, String> colour : topBarColors.entrySet()) state.putString(colour.getKey().key, colour.getValue());
             if (accentCustom != null) state.putString(ACCENT_CUSTOM_NAME, accentCustom);
             if (reelsOrder != null) state.putString(REELS_ORDER_NAME, reelsOrder.fileValue);
             if (burnIn != null) state.putString(BURN_IN_NAME, burnIn.fileValue);
@@ -2250,6 +2286,10 @@ public final class SettingsBackup {
                 Object value = state.get(number.key);
                 if (isNumber(value)) read.numbers.put(number, (String) value);
             }
+            for (StringSetting colour : TOP_BAR_COLORS) {
+                Object value = state.get(colour.key);
+                if (isMarkColor(value)) read.topBarColors.put(colour, (String) value);
+            }
             Object accentCustom = state.get(ACCENT_CUSTOM_NAME);
             read.accentCustom = isAccentCustom(accentCustom) ? (String) accentCustom : null;
             if (read.hidden != null && read.kept != null && !read.wordListsFit()) return null;
@@ -2362,6 +2402,10 @@ public final class SettingsBackup {
             switches.put(HEADER_FONT.key, of(HEADER_FONT).fileValue);
             switches.put(LOGO_EMOJI.key, LogoEmoji.clean(of(LOGO_EMOJI)));
             for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(of(number)));
+            for (StringSetting colour : TOP_BAR_COLORS) {
+                String stored = MarkColors.stored(of(colour));
+                switches.put(colour.key, stored == null ? "" : stored);
+            }
             String accentCustom = AccentColor.customStored(of(ACCENT_CUSTOM));
             switches.put(ACCENT_CUSTOM.key, accentCustom == null ? "" : accentCustom);
             return new JSONObject()
@@ -2514,6 +2558,7 @@ public final class SettingsBackup {
         HeaderFont headerFont = null;
         String logoEmoji = null;
         Map<StringSetting, String> numbers = new LinkedHashMap<>();
+        Map<StringSetting, String> topBarColors = new LinkedHashMap<>();
         String accentCustom = null;
         ReelsOrder reelsOrder = null;
         BurnInMode burnIn = null;
@@ -2668,6 +2713,13 @@ public final class SettingsBackup {
                 Object value = values.opt(name);
                 if (!isNumber(value)) throw new Rejected(Reason.VALUE, "Not a number its row takes: " + name);
                 numbers.put(number, (String) value);
+                continue;
+            }
+            StringSetting topBarColor = topBarColorNamed(name);
+            if (topBarColor != null) {
+                Object value = values.opt(name);
+                if (!isMarkColor(value)) throw new Rejected(Reason.VALUE, "Not a color code: " + name);
+                topBarColors.put(topBarColor, (String) value);
                 continue;
             }
             if (ACCENT_CUSTOM.key.equals(name)) {
@@ -2975,6 +3027,7 @@ public final class SettingsBackup {
         read.headerFont = headerFont;
         read.logoEmoji = logoEmoji;
         read.numbers.putAll(numbers);
+        read.topBarColors.putAll(topBarColors);
         read.accentCustom = accentCustom;
         read.reelsOrder = reelsOrder;
         read.burnIn = burnIn;

@@ -2,7 +2,8 @@ package app.morphe.patches.youtube.cast
 
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.keepViewHidden
+import app.morphe.patches.youtube.settings.patchLabSettingsPatch
+import app.morphe.util.keepViewHiddenIf
 
 @Suppress("unused")
 val hideCastButtonsPatch = patch(
@@ -13,9 +14,10 @@ val hideCastButtonsPatch = patch(
 ) {
     category("Cast")
     compatibleWith(*AppCompatibilities.youtube())
+    dependsOn(patchLabSettingsPatch)
 
     execute {
-        MdxMediaRouteButtonCtorFingerprint.classDef.keepViewHidden()
-        MdxEntryPointButtonCtorFingerprint.classDef.keepViewHidden()
+        MdxMediaRouteButtonCtorFingerprint.classDef.keepViewHiddenIf("isHideCast", "visHideCast")
+        MdxEntryPointButtonCtorFingerprint.classDef.keepViewHiddenIf("isHideCast", "visHideCast")
     }
 }

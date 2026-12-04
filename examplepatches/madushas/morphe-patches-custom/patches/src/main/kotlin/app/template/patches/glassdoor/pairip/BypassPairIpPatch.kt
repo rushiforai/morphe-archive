@@ -1,10 +1,12 @@
 package app.template.patches.glassdoor.pairip
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.GLASSDOOR_COMPATIBILITY
 import app.template.patches.shared.killPairIpFull
 import app.template.patches.shared.pairIPManifestPatch
 import app.template.patches.shared.restorePairIpHolders
+
+
 
 /**
  * Bypasses Glassdoor's PairIP (Google Play application-integrity) protection.
@@ -26,7 +28,7 @@ import app.template.patches.shared.restorePairIpHolders
  * from a root heap dump of the *original* signed app).
  */
 @Suppress("unused")
-val glassdoorBypassPairIpPatch = bytecodePatch(
+val glassdoorBypassPairIpPatch = patch(
     name = "Bypass PairIP",
     description = "Disables Glassdoor's PairIP integrity/licence verification (full VM + " +
         "native check), restores the real Application class, removes the licence activity, " +
@@ -34,6 +36,7 @@ val glassdoorBypassPairIpPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(GLASSDOOR_COMPATIBILITY)
+    category("Compatibility")
 
     dependsOn(
         pairIPManifestPatch("com.glassdoor.app.MainApplication"),

@@ -13,12 +13,11 @@ object AccountRecordFingerprint : Fingerprint(
     returnType = "V",
     custom = fun(method: Method, classDef: ClassDef): Boolean {
         val params = method.parameterTypes
-        if (params.size != 5) return false
-        if (params[0] != "Ljava/util/UUID;") return false
-        if (params[1] != "Ljava/lang/String;" || params[2] != "Ljava/lang/String;") return false
-        if (!(params[4] as String).startsWith("Lcom/auth0/android/jwt/")) return false
+        if (params.size !in 4..5) return false
+        if (params[1] != "Ljava/lang/String;") return false
+        if (!params.last().toString().startsWith("Lcom/auth0/android/jwt/")) return false
         if (classDef.type.startsWith("Lcom/auth0/android/jwt/")) return false
-        return classDef.fields.any { it.type == params[3] }
+        return classDef.fields.any { it.type == params[params.size - 2] }
     },
 )
 

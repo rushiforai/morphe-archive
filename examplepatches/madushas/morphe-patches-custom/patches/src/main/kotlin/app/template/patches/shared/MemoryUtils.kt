@@ -2,6 +2,8 @@ package app.template.patches.shared
 
 import app.morphe.patcher.patch.PatchException
 
+
+
 /**
  * Convert a string representing a pattern of hexadecimal bytes to a byte array.
  *

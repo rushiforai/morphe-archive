@@ -1,8 +1,11 @@
 package app.template.patches.universal.privacy
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
+
+
 
 /*
  * Adapted from kveld's universal patch set (morphe community patches, GPLv3) —
@@ -68,7 +71,7 @@ private val INSTALLED_APPS = setOf("android.permission.QUERY_ALL_PACKAGES")
  * not request a group.
  */
 @Suppress("unused")
-val universalPrivacyPermissionsPatch = resourcePatch(
+val universalPrivacyPermissionsPatch = patch(
     name = "Remove privacy-sensitive permissions",
     description = "Strips selected capability permissions (notifications, camera, microphone, " +
         "media/storage, location, contacts, calendar, nearby devices, sensors, installed-apps " +
@@ -104,6 +107,8 @@ val universalPrivacyPermissionsPatch = resourcePatch(
     val stripInstalledApps by group(
         "stripInstalledApps", "Installed-apps visibility", "QUERY_ALL_PACKAGES",
     )
+
+    category("Privacy")
 
     execute {
         val selected = buildSet {

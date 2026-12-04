@@ -3,8 +3,14 @@ package app.template.patches.strava
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.shared.Constants.STRAVA_COMPATIBILITY
@@ -15,6 +21,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.io.File
 import org.w3c.dom.Element
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Extra Settings screen (P3, phase 1).
@@ -79,44 +86,12 @@ private var morpheUnlockShareOverlays: Boolean = false
 internal var morpheSuConsole: Boolean = false
 
 
-// Registered resource patch (so its stringOption appears in the options
-// file / CLI). Carries the activity registration + the accent table rewrite.
-internal val extraSettingsResourcePatch = resourcePatch(
-    name = "Extra settings resources",
-    description = "Registers the Extra Settings activity and bundles its resources so " +
-        "the custom settings menu integrates into the Strava UI; also applies the " +
-        "accent color.",
-    default = true,
+// Resource registration and accent rewrite, called before the bytecode hooks.
+private fun configureExtraSettingsResources(
+    accent: String,
+    suConsole: Boolean,
+    unlockShare: Boolean,
 ) {
-    compatibleWith(STRAVA_COMPATIBILITY)
-
-    val accent by stringOption(
-        key = "stravaAccent",
-        title = "Accent color",
-        description = "Replaces the Strava orange brand color family app-wide.",
-        default = "Strava orange",
-        values = ACCENT_PRESETS.mapValues { it.key },
-    )
-
-    val suConsole by stringOption(
-        key = "suConsoleExport",
-        title = "Export SuperUser debug console",
-        description = "Exports Strava's hidden SuperUserToolsActivity for adb access "
-            + "(feature-switch console, modular-UI tools, network settings). "
-            + "DEBUG-ONLY: any on-device app could then launch it. Off by default.",
-        default = "false",
-        values = mapOf("true" to "true", "false" to "false"),
-    )
-
-    val unlockShare by stringOption(
-        key = "unlockShareOverlays",
-        title = "Unlock share overlay designs",
-        description = "Removes the subscriber lock from the sticker/share overlay carousel (all client-rendered designs become selectable).",
-        default = "true",
-        values = mapOf("true" to "true", "false" to "false"),
-    )
-
-    execute {
         // ── Register the activity ──────────────────────────────────────────
         document("AndroidManifest.xml").use { doc ->
             val application = doc.getElementsByTagName("application").item(0) as Element
@@ -148,7 +123,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
             // (feature-switch console) for adb access — a DEBUG tool. Off
             // by default: exported + finish-check removed is a security
             // surface any on-device app could poke.
-            if (suConsole == "true") {
+            if (suConsole == true) {
                 val nodes = application.getElementsByTagName("activity")
                 for (i in 0 until nodes.length) {
                     val el = nodes.item(i) as Element
@@ -172,8 +147,8 @@ internal val extraSettingsResourcePatch = resourcePatch(
         // Hand the resolved selection to the bytecode patch (which dependsOn
         // this one, so it runs after) for the ARGB literal swap.
         morpheAccentSelection = chosen.key
-        morpheUnlockShareOverlays = unlockShare == "true"
-        morpheSuConsole = suConsole == "true"
+        morpheUnlockShareOverlays = unlockShare == true
+        morpheSuConsole = suConsole == true
         val newRgb = chosen.value.uppercase().takeIf { it != "MATERIAL_YOU" }
         val brandRgb = "FC5200"
 
@@ -225,7 +200,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
         // Overlay writer: append-or-replace <color> entries in a v31 table.
         // `dir` is the decoded-res-relative path, e.g. "res/values-v31".
         fun writeOverlay(dir: String, entries: Map<String, String>) {
-            val target = File(get("res"), dir.removePrefix("res/")).apply { mkdirs() }
+            val target = File(resourceFile("res"), dir.removePrefix("res/")).apply { mkdirs() }
             val xml = File(target, "colors.xml")
             if (!xml.exists()) {
                 xml.writeText("""<?xml version="1.0" encoding="utf-8"?>${System.lineSeparator()}<resources />""")
@@ -257,7 +232,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
         // the accent / Material You palette). Covers streak flame, map pins,
         // badges — the hardcoded-drawable orange stragglers.
         var drawablesChanged = 0
-        val resDirectory = get("res")
+        val resDirectory = resourceFile("res")
         resDirectory.walkTopDown()
             .filter {
                 it.isFile && it.name.endsWith(".xml") &&
@@ -387,11 +362,10 @@ internal val extraSettingsResourcePatch = resourcePatch(
                     "${lightOverlay.size} v31 overrides",
             )
         }
-    }
 }
 
 @Suppress("unused")
-val extraSettingsPatch = bytecodePatch(
+val extraSettingsPatch = patch(
     name = "Extra settings screen",
     description = "Adds a dedicated 'Extra Settings' menu at the top of the app Settings " +
         "to toggle patch features on or off — theme mode switching, patch toggles and " +
@@ -399,12 +373,37 @@ val extraSettingsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
-
-    dependsOn(extraSettingsResourcePatch)
+    category("Interface")
 
     extendWith("extensions/extension.mpe")
 
+    val accent by stringOption(
+        key = "stravaAccent",
+        title = "Accent color",
+        description = "Replaces the Strava orange brand color family app-wide.",
+        default = "Strava orange",
+        values = ACCENT_PRESETS.mapValues { it.key },
+    )
+
+    val suConsole by booleanOption(
+        key = "suConsoleExport",
+        title = "Export SuperUser debug console",
+        description = "Exports Strava's hidden SuperUserToolsActivity for adb access "
+            + "(feature-switch console, modular-UI tools, network settings). "
+            + "DEBUG-ONLY: any on-device app could then launch it. Off by default.",
+        default = false,
+    )
+
+    val unlockShare by booleanOption(
+        key = "unlockShareOverlays",
+        title = "Unlock share overlay designs",
+        description = "Removes the subscriber lock from the sticker/share overlay carousel (all client-rendered designs become selectable).",
+        default = true,
+    )
+
     execute {
+        configureExtraSettingsResources(accent ?: "Strava orange", suConsole == true, unlockShare == true)
+
         // Local helper: in-place const-wide ARGB literal swap (shape-identical,
         // ART-safe). Returns the number of sites rewritten.
         fun swapBrandLiterals(replacements: Map<Long, Long>): Int {

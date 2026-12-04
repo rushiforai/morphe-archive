@@ -1,3 +1,33 @@
+## [1.11.1](https://github.com/HaoDH/vbook-patche/compare/v1.11.0...v1.11.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* match native offscreen result constructor on vBook 1.3.3 ([dc60af5](https://github.com/HaoDH/vbook-patche/commit/dc60af5b0bfa33799d37b6a37ad70d6c5eddd9c6))
+
+## [1.11.0](https://github.com/HaoDH/vbook-patche/compare/v1.10.2...v1.11.0) (2026-12-04)
+
+### ✨ New Features
+
+* preload TTS segments and prepare next chapter earlier ([f95ee59](https://github.com/HaoDH/vbook-patche/commit/f95ee597a08d30b239d64ddf3469a4ae01030bf3))
+
+## [1.10.2](https://github.com/HaoDH/vbook-patche/compare/v1.10.1...v1.10.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* restore Premium and source compatibility on vBook 1.3.3 ([1d35262](https://github.com/HaoDH/vbook-patche/commit/1d35262db0a02a37574ed4e0ba1f59388b9b0eea))
+
+## [1.10.1](https://github.com/HaoDH/vbook-patche/compare/v1.10.0...v1.10.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* isolate editing language gate from discovery state ([8969610](https://github.com/HaoDH/vbook-patche/commit/8969610057ed107834044e6ea0d2cbe1964c7fca))
+
+## [1.10.0](https://github.com/HaoDH/vbook-patche/compare/v1.9.0...v1.10.0) (2026-12-04)
+
+### ✨ New Features
+
+* support vBook 1.3.3 ARM64 with AI12 ([890f32c](https://github.com/HaoDH/vbook-patche/commit/890f32c28a4d686307e61642bd8f252d9bc74b6c))
+
 ## [1.9.0](https://github.com/HaoDH/vbook-patche/compare/v1.8.0...v1.9.0) (2026-12-03)
 
 ### ✨ New Features

@@ -1,7 +1,7 @@
 package app.stylus.patches.chatgpt.font
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.decode
@@ -37,7 +37,7 @@ internal val chatGptFontHooksPatch = patch {
         val applicationBase = application.superclass
             ?: throw PatchException("Could not find ChatGPT's application base class.")
         method(applicationBase, "attachBaseContext", "(Landroid/content/Context;)V")
-            .addInstructionsWithLabels(0, "invoke-static {p1}, $EXTENSION->initialize(Landroid/content/Context;)V")
+            .addInstructions(0, "invoke-static {p1}, $EXTENSION->initialize(Landroid/content/Context;)V")
 
         patchComposeTypeface()
         patchValdiTypeface()
@@ -50,8 +50,8 @@ private fun patchComposeTypeface() {
     for ((owner, name) in listOf("Lf9i0;" to "b", "Ljib0;" to "o")) {
         method(owner, name, "(${STRING}Lora0;I)$TYPEFACE").returnCustomTypeface(
             """
-                iget v0, p1, Lora0;->a:I
-                invoke-static {p0, v0, p2}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
+                iget t0, p1, Lora0;->a:I
+                invoke-static {p0, t0, p2}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
             """.trimIndent(),
         )
     }
@@ -59,9 +59,9 @@ private fun patchComposeTypeface() {
     // The legacy generic-family branch specializes sans-serif before reaching its helper.
     method("Ljib0;", "e", "(Lecb0;Lora0;I)$TYPEFACE").returnCustomTypeface(
         """
-            iget-object v0, p1, Lecb0;->f:$STRING
-            iget v1, p2, Lora0;->a:I
-            invoke-static {v0, v1, p3}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
+            iget-object t0, p1, Lecb0;->f:$STRING
+            iget t1, p2, Lora0;->a:I
+            invoke-static {t0, t1, p3}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
         """.trimIndent(),
     )
 }
@@ -80,21 +80,21 @@ private fun patchValdiTypeface() {
     // The registered-family path covers the C++ text renderer and weighted Android spans.
     method("Lypa0;", "a", "(FZ)$TYPEFACE").returnCustomTypeface(
         """
-            iget-object v0, p0, Lypa0;->a:Lkpa0;
-            iget-object v1, v0, Lkpa0;->b:$STRING
-            iget-object v0, v0, Lkpa0;->a:$STRING
-            invoke-static {v0, v1, p1, p2}, $EXTENSION->valdiTypeface($STRING${STRING}FZ)$TYPEFACE
+            iget-object t0, p0, Lypa0;->a:Lkpa0;
+            iget-object t1, t0, Lkpa0;->b:$STRING
+            iget-object t0, t0, Lkpa0;->a:$STRING
+            invoke-static {t0, t1, p1, p2}, $EXTENSION->valdiTypeface($STRING${STRING}FZ)$TYPEFACE
         """.trimIndent(),
     )
 
     // The named lookup is also used directly by Valdi's Android text views.
     method("Lgqa0;", "d", "(Lkpa0;)$TYPEFACE").returnCustomTypeface(
         """
-            iget-object v0, p1, Lkpa0;->a:$STRING
-            iget-object v1, p1, Lkpa0;->c:Lnra0;
-            iget-short v1, v1, Lnra0;->a:S
-            iget v2, p1, Lkpa0;->d:I
-            invoke-static {v0, v1, v2}, $EXTENSION->valdiNamedTypeface(${STRING}II)$TYPEFACE
+            iget-object t0, p1, Lkpa0;->a:$STRING
+            iget-object t1, p1, Lkpa0;->c:Lnra0;
+            iget-short t1, t1, Lnra0;->a:S
+            iget t2, p1, Lkpa0;->d:I
+            invoke-static {t0, t1, t2}, $EXTENSION->valdiNamedTypeface(${STRING}II)$TYPEFACE
         """.trimIndent(),
     )
 }
@@ -198,13 +198,13 @@ private fun MutableMethod.replacePaintCalls(): Int {
 }
 
 private fun MutableMethod.returnCustomTypeface(loadTypeface: String) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             $loadTypeface
-            move-result-object v0
-            if-eqz v0, :original
-            return-object v0
+            move-result-object t0
+            if-eqz t0, :original
+            return-object t0
             :original
             nop
         """.trimIndent(),

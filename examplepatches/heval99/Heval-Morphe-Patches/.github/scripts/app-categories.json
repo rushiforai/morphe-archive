@@ -1,6 +1,6 @@
 {
   "_comment": "README app categories, in display order. generate_patches_readme.py groups apps by package name; an app missing here is listed under 'Other' and the script prints a warning, so add every new app to one category. Every app gets a Google Play link in the README unless its package is in notOnGooglePlay (no Play listing in any region; checked 2026-10-22 for AL, US, DE, GB and IN - some apps, e.g. Flashscore, are region-locked and still count as on Play).",
-  "notOnGooglePlay": [],
+  "notOnGooglePlay": ["com.adguard.android"],
   "categories": [
     {
       "name": "Sports & scores",
@@ -62,7 +62,7 @@
         "me.bluemail.mail",
         "eu.faircode.email",
         "com.truecaller",
-        "com.beeper.android",
+        "com.eyecon.global",
         "com.mail.mobile.android.mail"
       ]
     },
@@ -76,7 +76,9 @@
         "com.podcast.podcasts",
         "com.shazam.android",
         "com.streema.simpleradio",
-        "com.melodis.midomiMusicIdentifier.freemium"
+        "com.melodis.midomiMusicIdentifier.freemium",
+        "com.fillobotto.mp3tagger",
+        "com.jazibkhan.equalizer"
       ]
     },
     {
@@ -88,7 +90,8 @@
         "com.viaplay.android",
         "yiuo.mobile.tv",
         "kgs.com.addmusictovideos",
-        "com.camerasideas.trimmer"
+        "com.camerasideas.trimmer",
+        "com.meitu.wink"
       ]
     },
     {
@@ -133,7 +136,9 @@
         "easynotes.notes.notepad.notebook.privatenotes.note",
         "com.appgenix.bizcal",
         "com.alarmclock.xtreme.free",
-        "com.gmail.jmartindev.timetune"
+        "com.gmail.jmartindev.timetune",
+        "com.intsig.camscanner",
+        "com.l"
       ]
     },
     {
@@ -177,7 +182,17 @@
         "com.dev47apps.obsdroidcam",
         "com.soosu.notialarm",
         "com.ace.ex.file.manager",
-        "com.samsung.android.honeyboard"
+        "com.samsung.android.honeyboard",
+        "com.adguard.android"
+      ]
+    },
+    {
+      "name": "Games",
+      "emoji": "🎮",
+      "packages": [
+        "com.outfit7.mytalkingtomfree",
+        "com.outfit7.mytalkingtom2",
+        "com.yarakids.game_learning_kids"
       ]
     }
   ]

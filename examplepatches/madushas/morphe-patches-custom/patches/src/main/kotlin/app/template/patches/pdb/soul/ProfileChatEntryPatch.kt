@@ -2,8 +2,9 @@ package app.template.patches.pdb.soul
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import app.template.patches.shared.indexOfFirstInstruction
@@ -11,6 +12,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+
 
 /**
  * The profile screen (`scf` — route /user/profile/detail) has no chat entry in
@@ -33,7 +35,7 @@ private const val GRAY_01 = "0x7f0600c4"
 private const val FLAGS = "0x1fe0" // same cra flags as the other menu items
 
 @Suppress("unused")
-val pdbProfileChatEntryPatch = bytecodePatch(
+val pdbProfileChatEntryPatch = patch(
     name = "Chat button on profiles",
     description = "Adds a 'Chat' entry to the profile screen's ⋯ menu: opens " +
         "your conversation with that user when one exists, otherwise their " +
@@ -41,6 +43,7 @@ val pdbProfileChatEntryPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Features")
 
     execute {
         // ── 1. menu item in scf.onClick ──
@@ -113,7 +116,7 @@ val pdbProfileChatEntryPatch = bytecodePatch(
         }
         if (idMove < 0) throw IllegalStateException("m9f.onClick: id load not found")
 
-        dispatch.addInstructionsWithLabels(
+        dispatch.addInstructions(
             idMove,
             """
             const v3, $MENU_ID

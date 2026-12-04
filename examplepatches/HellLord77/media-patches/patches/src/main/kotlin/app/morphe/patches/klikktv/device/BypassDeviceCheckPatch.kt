@@ -1,17 +1,23 @@
 package app.morphe.patches.klikktv.device
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.returnBoxedBooleanEarly
 import app.morphe.patches.klikktv.shared.Constants.COMPATIBILITY_KLIKKTV
-import app.morphe.patches.klikktv.shared.patches.retrofit.response.deviceCheckResponse.getResultPatch
+import app.morphe.patches.klikktv.shared.morphe.com.angel.klikk.tv.retrofit.response.DeviceCheckResponse
 
 @Suppress("unused")
 val bypassDeviceCheckPatch =
-    bytecodePatch(
+    patch(
         name = "Bypass device check",
         description = "Force device check to succeed.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_KLIKKTV)
 
-        dependsOn(getResultPatch)
+        execute {
+            DeviceCheckResponse.GetResultFingerprint.matchSingle().method.returnBoxedBooleanEarly(
+                true,
+            )
+        }
     }

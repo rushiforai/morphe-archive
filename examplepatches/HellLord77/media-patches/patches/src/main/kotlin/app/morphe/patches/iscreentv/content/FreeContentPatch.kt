@@ -1,12 +1,11 @@
 package app.morphe.patches.iscreentv.content
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.iscreentv.shared.Constants.COMPATIBILITY_ISCREENTV
-import app.morphe.util.returnEarly
 
-@Suppress("unused")
 val freeContentPatch =
-    bytecodePatch(
+    patch(
         name = "Free content",
         description = "Marks content as free.",
         default = false,

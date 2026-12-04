@@ -164,6 +164,166 @@ object Constants {
     // "PREF_FEED_UPDATE_ON_VERSION") return false. All three fingerprints OK-unique in FingerprintProbe;
     // smoke test, a CLI run without -f (the four patches + Patch settings: 5 Applied) and apkanalyzer
     // dumps of the three changed methods pass.
+    // 2026-11-23 Spoiler-free mode phase 3, same target 26.11.09 (static only, runtime NOT run: no
+    // emulator). Match page surfaces ask one page decision, SpoilerFree.pageHides(Context) (unwrapped
+    // to the Activity, its noted match, the sofascore.spoiler_match_page rule). Tabs: the tab builder
+    // (MatchTabBuilderFingerprint: "DEV_MODE_SHORTEN_AI_RELEVANCE" / "PREF_AI_TAB_OPEN_COUNT" plus the
+    // EventHeadData component1/component2 calls, OK-unique in FingerprintProbe) notes the Event after
+    // component1() and drops Commentary, AI insights, Overs, Scorecard, Games, Lineups, Box score,
+    // Statistics, MMA statistics, Play-by-play, Graphs and Media (by enum constant name, checked
+    // against the tab enum's <clinit>) just before the pager adapter's (List)V call; navigateToTab
+    // (the shared guard's site, found with a wider window) answers Boolean.FALSE for a dropped tab.
+    // Incidents (the sports whose Details tab uses this incidents adapter and its subclasses: football,
+    // basketball, ice hockey and the adapter's other users): the adapter fill method (the one
+    // (List, ?, X, Z, Long)V calling a static (Context, Incident, X) row builder) gets a new empty
+    // list for a hidden page; both period
+    // groupings ((ArrayList, Event)LinkedHashMap reading PeriodIncident and Incident.getHomeScore$default,
+    // one method and its override) clear their input; ShareMatchDetailsModal (kept name) passes all
+    // seven reads of its only ()ArrayList method through shareIncidents. Search (spoiler_lists): the
+    // one (binding, I, Event)V method loading R.string.match_result_template hides its score TextView
+    // before its return. Class-scan finders throw unless their count is exact (no FingerprintProbe
+    // row). The smoke test finds the tab builder as the patch does; the fill, grouping, share, search
+    // and navigateToTab sites it finds by their SpoilerFree call, then checks their shape and that the
+    // rest of each method equals stock. Patch order: the CLI (which orders patches itself) ran Hide
+    // match tabs (the navigateToTab guard) before Spoiler-free mode, the smoke test applies the bundle's
+    // patch set through the same patcher (one @Test, so no reversed-order variant), and the CLI
+    // also ran Spoiler-free mode without the guard; Spoiler-free before the guard was judged by
+    // reading the finder windows (the guard looks 6 instructions on, the Spoiler-free check sits after
+    // the activity cast at +3), not run. Tabs come back at the next head refresh after full time, not
+    // at once (inferred); likewise marking a match on its open page, or a kick-off while it is open,
+    // changes tabs and incidents only at the next head data or incidents delivery, and un-marking a
+    // match whose page is open brings them back only when the page is reopened (the swipe refresh is
+    // disabled in the tab builder). The spoiler_match_page Patch settings row now reads "Hides the
+    // score, tabs and goals of a marked match's page until full time." (id, Manager name and
+    // description unchanged). Not covered: the esports Details game rows (an adapter filled through
+    // the adapter base's list setter from EsportsGamesResponse) and the other Details adapters built
+    // in EventDetailsFragment for tennis, volleyball, darts, table tennis, badminton, aussie rules and
+    // others (26.11.09: k17, zrh, bei, ot5; not traced), baseball and ice hockey period tables, the Details tab's football momentum graph (not traced,
+    // goal markers may remain), Standings / Knockout tabs, featured players and
+    // FeaturedMatchView, the volleyball collapsed score while scrolling, chat text, team form (only
+    // finished matches, matters with Keep final scores hidden), standings form, basic event data and
+    // feed cards, the ongoing match notification. Smoke test, extension unit tests and a CLI run
+    // without -f.
+    // 2026-11-23 on 26.11.09 (owner request; static only, runtime NOT run): new Patch settings switch
+    // sofascore.quick_hide ("Hide from pages", off by default, no Manager patch of its own), added by
+    // the shared list hooks, so it comes with Hide countries or Hide competitions and offers only the
+    // actions whose list patch is in. LeagueActivity's onCreateOptionsMenu and its only
+    // (UniqueTournament)V method get a gate at index 0 (chained with Spoiler-free's: the smoke test
+    // and the CLI run gave Spoiler-free's gate first; the other order is the same chain by
+    // construction, not exercised) for "Hide this competition" / "Hide country: <name>"; the Leagues
+    // tab's country row binder (the (I, I, Object)V method of the RecyclerView.ViewHolder holding the
+    // category_header_cell binding, which casts to the CollapsibleCategory model and reads its one
+    // Category field; 26.11.09: ze4.e, model af4) starts with QuickHide.onCountryRow(itemView,
+    // category) for a long press. The Leagues tab's ItemTouchHelper does not start a drag on a long
+    // press (isLongPressDragEnabled is inlined false for its callback), so the long press is free. No
+    // new Fingerprint: the sites are shape scans that fail unless exactly one matches. Smoke test,
+    // extension unit tests, CLI runs without -f (four patches; Hide competitions alone) and
+    // apkanalyzer dumps (registers 5, 5 and 22 unchanged) pass.
+    // 2026-11-24 (owner-approved, static only, runtime NOT_RUN): push notifications were failing, so
+    // "Spoof signature" is now on by default ("Needed for match notifications and Google sign-in.";
+    // Firebase sends the Play certificate as X-Android-Cert). "GmsCore support" stays off by default
+    // and its description now warns "Only for phones without Google Play services; notifications stop
+    // unless MicroG RE is installed." (it reroutes the push strings to MicroG RE). Its clone option is
+    // gone (allowClone = false): Spoof signature covers only com.sofascore.results, so a clone
+    // package breaks Firebase. Still NOT_RUN: the owner-reported "works with Spoof signature alone on
+    // real Play services" versus "needs GmsCore + MicroG RE" conflict.
+    // 2026-11-29 (owner): "Glass navigation bar" (opt-in, Patch settings sofascore.glass_navigation_bar).
+    // In a dark theme (dark or AMOLED black) the floating bottom pill and its round first-tab button get
+    // their stock colour at 90% opacity, so the list shows faintly through. Only a dark, near-grey sRGB
+    // colour changes: the light theme's white bar, saturated (world-cup team) colours and the shadow stay
+    // stock (a near-black team colour would be tinted too). Anchors: the pill composable by its
+    // "tab_bar_favorites" tag, the button by "specialHighlight" (FingerprintProbe OK-unique); inside them
+    // the colorResource (I,L)J result and the first background (L,J,L)L call are found by shape. Smoke
+    // test, CLI without -f and a stock/patched decompile pass. Emulator (owner-approved, final 90% build
+    // with AMOLED black): light bar unchanged, AMOLED dark bar faintly see-through with legible icons,
+    // the switch row and switch-off (opaque again), stock dark control, no app crash. Not seen: the plain
+    // dark theme at 90% (an 80% build was), the collapsed bar in dark mode.
+    // 2026-11-29 (owner: "do all of them"; static only on 26.11.16, runtime NOT_RUN): idea batch. (1) "Block marketing
+    // notifications" also blocks promo push alerts (Patch settings "Block promo alerts", on): the push receiver's
+    // "notification" JSON is read in PromoAlerts and a push whose open.target is a promotion (subscriptions, survey,
+    // ticket-selection, weekly-challenge-leaderboard, fantasy-competition(-create), sofascore-season, featured-tournament,
+    // historical-season, pots-*) returns before it posts; data-only messages and url/login targets pass; the local Pro
+    // offer reminder (EventAiInsightsAlarmReceiver, kept name) returns. (2) "Hide promo sections" gains the Remote
+    // Config keys featured_tournament_afcon_tab_enabled, featured_tournament_popular_players_enabled and
+    // show_world_cup_calendar (each reader reads the key through the same getBoolean and a false answer skips the
+    // section), the text key air_cash_promotion (getString answers "", the model reads it empty) and two pop-up keys,
+    // chat_translate_showDialog (false leaves the prompt to chat admins) and social_sign_in_prompt_countries (empty list).
+    // Not forced: social_enabled, maintenance and update keys, functional and ad keys. (3) "Hide TV channels" (off): the
+    // Details module adder (EventDetailsFragment's one (List, Z)V method) takes its list through DetailModules, which
+    // drops TV_CHANNELS by enum name; the quick link builder (the (Z)ArrayList method whose first call is the quick link
+    // enum's entries) drops TV_SCHEDULE. (4) "Hide predictions and challenges" (off): PREDICTIONS and PICKEM the same
+    // way, WeeklyAlarmReceiver.onReceive returns and WeeklyChallengeWorker's ()Z "notification is on" check answers
+    // false (Hide predictions does not drop the MMA_POSTMATCH_VOTING module: not confirmed as the same feature; the
+    // 2026-12-01 phase 5 below drops it on marked matches' pages only). (5) "Skip tips" (on): the reads of
+    // PREF_SHOW_LEAGUES_TOOLTIP,
+    // PREF_SHOW_WEEKLY_STREAK_TOOLTIP and TENNIS_SWITCHER_TOOLTIP_SHOWN answer false (the tennis key is misnamed: it
+    // means "tooltip pending", default true, and the app writes false after showing it)
+    // (direction read from the code after each read; each key has one reader). (6) Spoiler-free mode drops the
+    // momentum, team form, first-leg aggregate, penalty shootout, statistics summary, best-player, ice hockey incident and
+    // graph modules of a hidden match page through the same module hook (read at page open, so un-marking shows them
+    // after the page is reopened). Skipped: the in-app survey (already a "Hide promo pop-ups" switch), the Pro upgrade
+    // sheet (a paywall on tap), competition-level score push blocking (payload unknown), betting tips and motorsport odds
+    // (no gap found in Hide betting content), MMA_POSTMATCH_VOTING, LIVE_ACTION_WIDGET and the TV hide on the push side.
+    // Anchors: kept class names (FCMListenerService, EventDetailsFragment, the two alarm receivers, WeeklyChallengeWorker),
+    // the module and quick link enums by their <clinit> names, the preference keys and Remote Config keys; the
+    // FingerprintProbe found each fingerprint OK-unique. Smoke test and extension unit tests pass; a stock-versus-patched
+    // bytecode diff showed 45 changed methods, all attributed to these hooks (no jadx decompile). The Block promo alerts
+    // switch also blocks fantasy, weekly challenge and ticket alerts, which some users may want. Spoiler-free's module
+    // filter drops its modules for any marked match or competition regardless of status, read at page open (un-marking
+    // needs the page reopened).
+    // 2026-12-01 (static only on 26.11.16, runtime NOT_RUN; one target, signatures untouched): (1) Spoiler-free phase 5: the
+    // same module hook now also drops LIVE_ACTION_WIDGET (the live match tracker web view), HIGHLIGHTED_MEDIA_ITEM,
+    // STREAM_VIDEO, FEATURED_PLAYERS, FEATURED_ODDS, ODDS_BUTTON, MMA_POSTMATCH_VOTING, MMA_STRIKE_ZONES and
+    // PREMATCH_STANDINGS from a hidden page (all nine names are in the module enum's <clinit>; that they show a score is read
+    // from their names, not traced). (2) "Open links in browser" (opt-in, sofascore.open_links_in_browser): the static
+    // (Context, String)V Custom Tabs opener (anchor: its EXTRA_DISABLE_DOWNLOAD_BUTTON string plus the void return,
+    // (Context, String) parameters and static flag; the string alone also sits in an ad SDK's builder) gets a gate after its
+    // data-sharing opt-out early return (kept: an opted-out user still gets nothing) and the Custom Tab's new-instance and
+    // constructor call. ExternalLinks.open then opens an http(s) link the way the stock fallback does (the default browser of
+    // https://example.com by package, never "android" nor Sofascore, else the system browser selector), so the link cannot
+    // re-enter the app through its verified links; with NEW_TASK outside an activity; false falls back to the stock code. The other opener (u46.d, called from an ad session coroutine) is an ad SDK click-through, not one
+    // of the app's own links, and is left alone. (3) "24-hour time" (opt-in, sofascore.time_24_hour): every app call to
+    // DateFormat.is24HourFormat(Context) (35 methods) goes to HourFormat.is24HourFormat (true while on, else the framework);
+    // the date format skeletons are not touched, so a label built from a fixed 12-hour pattern stays 12-hour.
+    // 2026-12-01 (written on 26.11.16, emulator-checked on 26.11.23 below): "Accent colours" (resource patch, off by default, no fingerprints).
+    // Option `scheme` = one of 16 clubs (ClubColours.kt, hex from colour-reference sites, unverified against club guidelines),
+    // "Material You (Android 12+)" or "Custom colour" (option `customColour`, #RRGGBB). Recolours the plain @color tokens
+    // primary_default (+ _0/_10/_40/_60), primary_highlight, accent_bg_primary_tonal and primary_variant in values/colors.xml and
+    // values-night/colors.xml (each checked against its stock value, a palette rework fails the patch; the night primary_variant
+    // is a grey surface and stays). Surfaces (AMOLED black owns surface_1/surface_P), away_primary* (the same blue, the away team's
+    // colour) and every meaning colour are not touched. Club/custom: computed values with the stock alpha. Day: contrast >= 4.5:1
+    // against surface_0 (#edf1f6). Night: >= 4.5:1 against surface_P (#272c32) AND >= 3:1 for the label on the accent
+    // (on_color_primary #fcfcfe), else the best compromise of the two, see AccentColourMath.kt. Material You: values-v31 and
+    // values-night-v31 point at system_accent1_600 day / _400 night (700 for the day variant; tone 400 because tone 200 gives the
+    // label 1.7:1, at the cost of 4.46:1 against the night surface); the alpha tokens are colour state lists
+    // (res/color-v31, res/color-night-v31, android:alpha). Not followed: literal colours in drawables (73 day and 3 night
+    // drawables carry 374df5/7a84ff bytes, mostly badge/illustration art) and a few literals in code.
+    // 2026-12-01 emulator check on 26.11.23 (Android 15 x86_64 image, the arm64 build under translation, lavapipe; the emulator
+    // crashed on its own several times, so the screens come from separate boots): Material You, Chelsea, Chelsea + AMOLED black,
+    // Custom #FFFF00 and Juventus on home, Profile, Settings and Search in light and dark showed no crash, no inflate error
+    // (the colour-state-list profile gradient inflated), no unreadable text, and the live reds stayed red. Not seen: the match
+    // page, dialogs and bottom sheets, signed-in screens, a physical phone. Juventus at night is a neutral grey (#929292), so the
+    // selected tab label looks much like the unselected ones; that is the cost of a black-and-white club colour.
+    // 2026-12-02 (verified on 26.11.23, static only, runtime NOT_RUN; no AppTarget change): "Material You backgrounds" (resource
+    // patch, off by default, no options, no fingerprints; Android 12+, everything in -v31 folders so Android 8-11 keeps the stock
+    // colours). Each surface token goes to the system neutral1 palette at the same CIE L* as stock, so every contrast stays what it
+    // is in the stock app whatever the wallpaper: day surface_0 #edf1f6 -> neutral1_50 (tone 95), surface_1 and surface_P #ffffff ->
+    // neutral1_10 (tone 99), surface_2 #80e5e9ef -> colour state list neutral1_100 (lStar 92.2, alpha 0.502); night surface_1
+    // #171c1f -> neutral1_900 (tone 10), surface_P and primary_variant (the dark toolbar) #272c32 -> state list neutral1_800
+    // (lStar 17.8). Every stock value (and the kept night surface_0 #000000 and surface_2 #80000000) is checked first.
+    // Combines with "Accent colours" (disjoint tokens; both append to values-v31 and values-night-v31, shared helper
+    // ResourceColours.kt); refused together with "AMOLED black" (a night-v31 entry outranks values-night): the CLI patcher ran
+    // them in the same order whatever the flag order (Manager's order untested), so the "AMOLED ran first" refusal is the one
+    // that fired (checked end to end); the other direction (a marker file check inside "AMOLED black") is a backup checked by reading the code only. Limits:
+    // the dark page stays black and white cannot carry a tint (day cards tone 99, the page/card gap is 4 L* instead of 5, a faint
+    // day tint); the tinted tokens keep their contrast exactly, but white cards at tone 99 lose about 2.4% of their contrast
+    // (no pair falls below 4.5:1), and that assumes the system palette has the nominal Material tones (true for AOSP; OEM
+    // palettes such as One UI may differ); share cards use surface_0, so shared images get the tint; hard-coded colours (drawables
+    // #edf1f6, #e5e9ef, #171c1f, white dialog/tab/widget backgrounds) stay; MDC default sheets and pickers may stay untinted;
+    // the optional neutral_highlight is not mapped; colour state lists used as background drawables and as theme colours
+    // (colorPrimary at night) are unverified on a device (inflate paths read the default colour, the accent state lists already
+    // ran on an emulator). aapt2 stock-vs-patched diff: only the surface entries change, no string value changes; the compiled
+    // state lists carry the framework lStar (0x01010647) and alpha attribute ids.
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
@@ -186,7 +346,7 @@ object Constants {
             // universal, Android 12L+). This build shuffled a lot: the app-level premium gates
             // the old "Enable Premium" fingerprints targeted (aiInsights/removeAds/PremiumToken/
             // isPremium) are gone, FirebaseAnalytics.logEvent was removed, Adjust is no longer
-            // bundled and the Facebook/Crashlytics SDK classes are R8-renamed. The patches were
+            // bundled and the Facebook/Crashlytics SDK classes are R8-renamed (Crashlytics: superseded 2026-12-01, the public class is kept again). The patches were
             // re-anchored:
             //   - Disable ads: unchanged; UserAccount getForceAds/getForceHideAds/getHasServerAds
             //     are still unobfuscated.
@@ -399,7 +559,7 @@ object Constants {
             //   TennisPromoSheet.
             // 2026-11-06, same build, three new patches:
             //   - Disable update prompts: the in-app update helper (o7o here, built with
-            //     (ComponentActivity, I)) returns at once from its Play Core check
+            //     (ComponentActivity, I); superseded 2026-12-01: 26.11.23 takes (ComponentActivity)) returns at once from its Play Core check
             //     ((Context, launcher)V calling Task.addOnSuccessListener) and its flow
             //     ((AppUpdateInfo, launcher)V calling PendingIntent.getIntentSender). The check's
             //     listener forces an immediate update when Remote Config "force_update_to_version"
@@ -450,9 +610,51 @@ object Constants {
             // scheduler builds PeriodicWorkRequest.Builder(Class, 30, TimeUnit.MINUTES), hooked by SofascoreControls.widgetRefreshMinutes).
             // Smoke test (real matcher) green; CLI without -f, all 31 patches Applied; changed sites checked
             // with apkanalyzer; aapt2 string diff on 26.11.09 showed no changed values (checked 2026-11-18); not run on a device.
+            // 2026-11-24: updated to version 26.11.16 (versionCode 261116002, Google Play arm64-v8a, signer
+            // CN=Sofa Score unchanged). Two sites moved: Disable ads (the ad SDK start-up Thread.start is
+            // now in the invokeSuspend of the coroutine the consent method launches; found by the
+            // VunglePrivacySettings.setGDPRStatus + Thread.start calls) and Hide sports (the rows
+            // query is held by two lambda classes, the selected-sport query by one). Smoke test (real
+            // matcher) and CLI patch without -f checked on it; not run on a device.
+            // 2026-12-01: updated to version 26.11.23 (versionCode 261123002, APKPure arm64, developer signer
+            // unchanged; Play still serves 26.11.16). Re-anchored, static only, runtime NOT_RUN: (1) Disable telemetry:
+            // Crashlytics' wrapper lost its Throwable method, but the public FirebaseCrashlytics class is kept again, so
+            // recordException (both overloads), log and setCustomKey return early on it (collection getter step kept);
+            // new Crashlytics NDK (kept FirebaseCrashlyticsNdk): prepareNativeSession and installSignalHandler return early
+            // so no signal handler/Crashpad is installed (hasCrashDataForCurrentSession reads a never-set session id and
+            // answers false; Java-side safety by reading, not run). (2) Hide promo sections: the Remote Config key is now
+            // should_show_sofa_season_2026 and the patch fails when it is gone. (3) Disable update prompts: the update
+            // helper's constructor lost its int parameter (now (ComponentActivity)); the patch and the test accept that.
+            // (4) Hide sports: the lambda class that holds the names query also loads the column name "sportOrder" into
+            // the same register, so the SQL-register scan now counts only SELECT/UPDATE/DELETE/INSERT loads as reloads.
+            // (5) New opt-in "Hide Games tab" switch (sofascore.hide_main_tab_games, default off; the main-tab list gained
+            // a GAMES constant). Every other anchor survived with R8 renames only (the 51 fingerprints are unique on the
+            // real matcher, all patch tests green). Verified: CLI without -f with all 39 patches applied together and each
+            // alone, a whole-APK method diff (0 removed; the 512 changed methods all belong to patch families), the
+            // Crashlytics/NDK, update-prompt and Hide sports sites at instruction level with their callers, and an aapt2
+            // diff by resource id (only the accent tokens and AMOLED surfaces change; no string changes). Not covered: the
+            // American-football drive/field views and the "Graphics" tab (layout names only) for a marked game's score; the
+            // new Season 26 recap flow is behind the same switch as the 2026 key.
+            // 2026-12-01 on 26.11.23 (static only, runtime NOT_RUN): two new opt-in choices in Patch settings. "Start sport"
+            // (13 sports, default Normal): the home sport getter (static (Context)String holding PREF_HOME_SPORT_V2, the main
+            // screen ViewModel's start sport) gets StartSport.take() at index 0; its once-per-process answer is stored into
+            // the getter's own static String cache, only while that cache is still null (cold start; a notification, deep link or restored state wins); a sport hidden by Hide sports gets no answer; the sport chip row (sport_order.isSelected) is not runtime-checked. "Date order" (day, month or
+            // year first, default Normal): the one skeleton-to-pattern lookup (static (String, Locale)String with
+            // Locale.Builder.setScript and ConcurrentHashMap.computeIfAbsent, i26.a) is given en-GB, en-US or sv-SE ("Year first" only changes numeric dates with a year, by CLDR reasoning, untested); literal
+            // SimpleDateFormat patterns (80 sites) stay. Both fingerprints OK-unique on the real matcher. "System font" is
+            // not feasible: the app ships 9 res/font files (Sofascore Sans, Optimistic, mono) loaded from XML styles and
+            // Compose (40 Typeface.create callers, no ResourcesCompat.getFont call), with no single stable point.
+            // 2026-11-26 on 26.11.16 (issue #189, static only, runtime NOT_RUN): new opt-in Patch settings
+            // switch "Hide gambling warning pop-up" (sofascore.hide_gambling_popup, default off): the show
+            // method of the Spanish responsible-gambling dialog (kept class SpainGamblingMessageDialog) is
+            // found as the only static void(Context) holding "SpainGamblingMessageDialog" and
+            // "SPAIN_GAMBLING_MESSAGE_INDEX" and returns at index 0 while the switch is on; the smoke test
+            // (real matcher) asserts the gate and that the stock method has none. Spain only: other countries
+            // get inline footers. INFERRED, unresolved: the dialog's static flag q means once per process
+            // in the code, but the reporter sees it per match.
             AppTarget(
-                version = "26.11.09",
-                versionCode = 261109002
+                version = "26.11.23",
+                versionCode = 261123002
             )
         )
     )
@@ -633,6 +835,212 @@ object Constants {
     // MembershipActivity exists but its "No active subscriptions found" literal is gone. Verified by
     // FotMobSmokeTest, SpoilerRulesTest, FingerprintProbe and a CLI run without -f; runtime NOT run (no
     // emulator check approved).
+    // 2026-11-27 (242.18410, #106/#107): GmsCore support got the "Push via Google Play services"
+    // option (signInOnly, default off): only the Identity sign-in client (action
+    // ...identity.service.signin.START, Lwhg, bound through BaseGmsClient's 3-argument binding config)
+    // goes to MicroG RE; FCM keeps the real Google Play services. Verified by FotMobSignInOnlySmokeTest and
+    // a CLI run without -f (`-e "GmsCore support" -O signInOnly=true`; the CLI binds -O to the preceding
+    // -e); with the option off the patched APK equals the previous bundle's except the dex holding the
+    // gmscore extension class. Emulator 2026-11-27 (owner-approved; API 35 google_apis, Play services
+    // 24.23.35, MicroG RE 7.3.0): c2dm stays stock, FotMob's push check passes in ~3 s with the FCM token
+    // from Google Play services, and Sign in with Google opens MicroG RE's sheet via signin.START (the
+    // sign-in itself was not completed). Stock control: re-signed FotMob without GmsCore support passes
+    // the same push check.
+    // 2026-11-28 (242.18410, #197): "Hide cookie banners" (opt-in; Patch settings switch
+    // fotmob.hide_cookie_banners, on once patched). Anchor: HtmlWrapperActivity.onCreate(Bundle)
+    // (manifest-declared, name kept), the publisher article WebView; its only
+    // WebView.setWebViewClient call is followed by CookieBannerHider.install(webView) (extensions/
+    // fotmob). That wraps FotMob's own client (getWebViewClient, every callback forwarded; the
+    // R8-merged client class is shared with other WebViews and stays untouched) and, after
+    // onPageCommitVisible and onPageFinished, runs a script that hides the OneTrust, Didomi,
+    // Quantcast, Sourcepoint, Usercentrics, Funding Choices, Cookiebot and TrustArc containers (a
+    // style sheet plus inline !important, re-applied by a MutationObserver) and resets html/body
+    // overflow only while they carry a platform lock class (didomi-popup-open, sp-message-open,
+    // qc-cmp-ui-showing, CybotCookiebotDialogActive), so a site's own modal locks stay. The Sourcepoint
+    // container also holds its non-consent prompts (adblock or subscribe messages), which are hidden
+    // too. Cosmetic only: no consent answer, no host blocked,
+    // so consent-gated embeds may stay empty. Verified by FotMobSmokeTest, CookieBannersTest,
+    // FingerprintProbe, CLI without -f and decompile (only HtmlWrapperActivity.onCreate and the Patch
+    // settings registry change). Runtime (local emulator, US feed): with the final script (2026-11-29)
+    // the SI (OneTrust) panel is gone, the page scrolls and renders, and the switch turns off and back
+    // on. The Guardian (Sourcepoint) overlay was hidden and the page scrolled with the first version of
+    // the script (2026-11-28, which also forced the unlock); the final script was not seen on a
+    // Sourcepoint page. Switching it off brings the SI banner back without a restart. Not seen: EU-only
+    // platforms, more publishers.
+    // 2026-11-29 (242.18410, owner-approved idea batch; static analysis plus FotMobSmokeTest, FingerprintProbe
+    // OK-unique on every new anchor and extension unit tests; runtime NOT run, no emulator check approved):
+    // - Shared Remote Config hook (unnamed `remoteConfigOverridesPatch`): the static public final
+    //   (String, boolean)boolean getter (f0h.A, 24 callers; found by that shape plus its two "Got exception
+    //   while trying to get value for key [" strings) first asks RemoteConfigOverrides.get(key): -1 runs the
+    //   stock code, 0/1 is returned. A key is forced only while its Patch settings switch is on and registered.
+    // - "Disable update prompts" (on): the "app_update_android" reader (f0h.D, static no-arg Object, same
+    //   string) answers null, FotMob's own "no app update object" path (MainActivity.onCreate is its caller).
+    // - "Hide betting content" also forces Remote Config betting_insight_enabled false (i48.invokeSuspend then
+    //   answers BettingInsightState.NotApplicable).
+    // - "Disable live match notification" (off): android_enable_live_update_notifications false (5 readers; at
+    //   cai.f(Context)Z a false value jumps to the "return false" exit).
+    // - "Hide promo cards" (on, Calm mode): the CardOffer producer (n10.a, the only method constructing the
+    //   kept-name CardOfferAppMessage) gets a gate that nulls the result of NetworkResult.b() before its
+    //   if-eqz, so it takes the stock "no card offer" fallback (rating/profile messages).
+    // - "Hide social and advertising rows" (on): extension-only; ActivityHooks.onActivityResumed ->
+    //   SettingsRows hides the SettingsActivity rows layout_social and layout_advertise_with_us (resolved by name).
+    // - "Open articles in browser" (off): the static helper that builds the HtmlWrapperActivity intent (ko4.C;
+    //   static (Context, 4 Strings, Z, Z, I)V holding "registerWebviewWithGoogleAds" and one
+    //   Context.startActivity) calls ExternalArticles.start instead; an external http(s) "url" extra opens in
+    //   the browser, anything else or no browser starts the stock intent. Not covered: the TopNewsDetailsActivity
+    //   web intent builder (yi9.k), whose callers include push notification PendingIntents/back stacks.
+    //   Also not covered: the SimpleHtmlWrapperActivity launcher (ko4.B: promo cards, some buttons and
+    //   links followed inside an article page).
+    // - "Disable telemetry" also returns early from the remote debug log evaluation (aqb.a, "Remote debug
+    //   log evaluation: ..." string) and its upload enqueue (aqb.b, "remote_debug_log_flush").
+    // - "Disable ads" forces show_house_ads false at the same getter at patch time (static reading only: a10
+    //   stores the value as a flag; not seen on a device).
+    // - "Hide cookie banners" also hooks SimpleHtmlWrapperActivity.onCreate (manifest name kept, same
+    //   setWebViewClient shape).
+    // 2026-12-01 (242.18410, owner-approved batch; static analysis plus FotMobSmokeTest, FingerprintProbe
+    // OK-unique on the three new anchors and MainTabsTest; runtime NOT run, no emulator check approved):
+    // - "Hide main tabs" (opt-in, switches off): MainTabs.onResumed (from ActivityHooks) sets the
+    //   bottom bar's menu items navigation_news / navigation_leagues / navigation_favorites invisible
+    //   (resolved by name; the bar's Menu is found by return type because Material is R8-renamed).
+    //   Matches and More have no switch. A hidden tab that is selected (restored state) goes to Matches.
+    // - Unnamed tab hook: MainTabs.prepareIntent(p0) first in MainActivity's (Z)V "tab_number" method
+    //   (i0, kept class, unique by that shape; onCreate without saved state and onNewIntent call it): a
+    //   requested hidden tab becomes Matches. "Start on Following" (opt-in, off) puts tab_number 3 only on
+    //   an ACTION_MAIN start whose intent has no tab_number and when Following is not hidden.
+    // - "Hide onboarding sheets" (on): the prompt queue observer (yw7.onChanged, the "Prompt observed %s"
+    //   string) asks PromptQueue.skips(prompt tag) before the prompt call and answers the enum constant
+    //   HAS_NOT_TAKEN_TURN (found by its kept name in the enum's <clinit>) instead; tags dropped:
+    //   WearOnboardingBottomSheet, video-onboarding, onboarding-dialog, card-offer (a server offer sheet, not
+    //   onboarding: it is hidden by this switch even when "Hide promo cards" is off; the description says
+    //   "offer pop-ups"). age-gate and the FotMob+ sheets are left alone.
+    //   Follow-ups from the final review (hardening for the next FotMob build, none affects 242): the smoke
+    //   test does not assert that the scratch register is dead (true on 242, every local is written before it
+    //   is read); the HAS_NOT_TAKEN_TURN lookup takes the first sput-object after the name string (right in 242,
+    //   would need to match the sput source to the new-instance if R8 reorders the stores); the prompt tag is
+    //   read before the extension's try/catch; MainTabs returns silently when the bar id or its menu is missing
+    //   and sets the three tab items visible whenever their switch is off; the notification switch only gates
+    //   the queue prompt, not the settings toggle.
+    // - "Hide notification permission prompt" (opt-in, off): the queue prompt that checks
+    //   POST_NOTIFICATIONS and requests it (bg9.d, found by its (Context)Z + (Context, Activity)V static
+    //   calls, the check verified to read that permission) answers HAS_NOT_TAKEN_TURN at once; settings
+    //   toggles and other callers of the request helper are not touched.
+    // Not built: Team of the Week hiding (enable_totw_v4 selects a version, not a visibility flag), Pass map
+    // (client constant false; needs a live payload check), Predictor weekly reminder (user opt-in), AppStartPrompts
+    // (not found), match insights (match_insights_enabled: e48 shows insights when any of that flag, the betting
+    // flag or the server's MatchInsightsV2Config.c() is true, so the flag alone cannot be shown to hide them).
+    // 2026-12-01 (243 port, part A): R8 renamed the FIELDS of com.fotmob.models.* in 243
+    // (the class names stay), so Spoiler-free, Hide countries and Hide competitions no longer read fields by
+    // their old names. The patches resolve each field at patch time (fotmob/models/ModelFields.kt: by unique
+    // type, by toString label with outlined helpers replayed, League.parentId/countryName/isSuggested by shape,
+    // call site and position) and throw a PatchException on none or several candidates. The names are written
+    // into the extension's FotMobModels stubs (spoilerNames/filterNames). Match.MatchStatus constants are mapped
+    // by runtime name from <clinit>. Match getters are inlined in 243, so the hasAggregate flag and the winner
+    // reads are hooked at their iget sites. Known limits: League.isSuggested (the second of the four consecutive
+    // boolean fields, group flag fourth) and League.countryName (the String after parentId, cross-checked by the
+    // LocalizationMap call site) are positional anchors, not toString labels; FotMob no longer writes a ParentId
+    // into its favourites file in 243, so parent-league favourites are not picked up by Hide countries; the
+    // extension's runtime lookups of the marked-match fields fail OPEN (a failed lookup reports and shows the
+    // score), which is unreachable while the names come from the same dex but is a design limit.
+    // 2026-12-01 (243.18582 port, part B; target 243): 243 inlined
+    // four helpers, so four anchors moved (class names of MainActivity/MatchActivity are kept):
+    // - Tab hooks: the (Z)V tab method is gone. MainTabs.prepareIntent(activity, intent) is the first instruction
+    //   of the onNewIntent helper (the only MainActivity (Intent)V naming "tab_number" and "matches_time"; the
+    //   intent is a parameter there), and MainTabs.prepareOnCreate(activity, savedState) goes right after
+    //   super.onCreate (taking over that instruction's labels) and only acts without saved state. MainTabs also
+    //   hides the same items on the new navigationRailView (large screens).
+    // - Disable update prompts / Disable FotMob+ promo popup: the 242 getters are inlined. Each caller reads its
+    //   key through the shared typed Remote Config reader (invoke-static (KSerializer, String)Object, then
+    //   check-cast of the kept model class AppUpdate / PlusPromoConfig); the cast result is set to null behind
+    //   the switch's gate right before the caller's own null check (ConfigObjectGate.kt). Sites: AppUpdate in
+    //   MainActivity.onCreate (string "app_update_android"); PlusPromoConfig in the RevenueCat attribute setter
+    //   (strings "fotmobplus_promo" + "trial_popup_experiment_group") and in the eligibility coroutine (strings
+    //   "fotmobplus_promo" + "Promo not enabled in config: %s").
+    // - Slower live refresh: the limit's const/16 15 is hoisted to the start of the ticker; the fingerprint is
+    //   iget MatchActivity int, if-lt, string; the helper now scales its argument (15 -> 30) so a wrong limit
+    //   register can not become a wrong constant.
+    // - "Start on Following" now applies only to a fresh start (prepareOnCreate); the onNewIntent helper only
+    //   replaces a hidden tab (a plain launcher intent for the running app no longer jumps to Following).
+    // Signatures untouched (signer verified for 243). Open: lineup goal/card/assist events (243 adds fantasy
+    // assists to lineups) are not covered by Spoiler-free: no lineup hook exists (also true in 242), planned as a
+    // follow-up. The navigation rail and the foldable/tablet side-by-side view are not runtime-checked.
+    // 2026-12-01 (243, batch C-I; static analysis plus FotMobSmokeTest and the extension tests, runtime NOT run):
+    // - Match page tab list (dg8.invokeSuspend in 243, found by the eight tab key strings plus "Should show odds
+    //   tab, building url"): the six hideable tabs' ArrayList.add(descriptor) become MatchTabs.add(list,
+    //   descriptor, match, key), one-for-one, on the stock registers (the key register still holds the const-string
+    //   key; the Match register is the builder's MatchFact read, dominating every add). "Hide match tabs" (opt-in)
+    //   registers one switch per tab (Commentary "Ltc", Lineup, Table, Stats, Playoff, H2H; all off); Facts and Odds
+    //   are never touched. Spoiler-free leaves Ltc/Lineup/Stats/Table/Playoff out while the match page switch hides
+    //   the score. MatchActivity's tab lookups (onStart, o0, the page-selected callback) search the list by key.
+    // - League table live overlay (i1e.w in 243, found by the string "\nposition difference " and its own-class
+    //   Match field): the read of that field goes through SpoilerFree.tableOverlayMatch (lists switch), null for a
+    //   hidden match, so the stock "no live match" path runs. UNCOVERED Spoiler-free surface: the table's own
+    //   points, position and position-change indicator are untouched and the live table may fold the running
+    //   result into them. The auto-hide applies only once the match has started (not NotStarted, Postponed,
+    //   KickOffDelayed, Cancelled; ToBeFinished, a match stopped mid-game, counts as started; SpoilerRules.hidesTabs).
+    //   An unreadable match status keeps the tabs (fail-open, unlike the score surfaces). Un-marking on the open
+    //   page does not restore the tabs until the data changes or the page is reopened.
+    // - "Keep screen on in matches" (opt-in, off): the activity hooks add FLAG_KEEP_SCREEN_ON on MatchActivity
+    //   (the tablet/foldable two-pane match view inside MainActivity is not covered).
+    // - Not hooked on purpose: the status text yf8.f (Context, Match, Z) returns the minute or a status word for a
+    //   marked live match and no score, and the design keeps the minute.
+    // 2026-12-01 (243, batch C-II; static analysis plus FotMobSmokeTest, real-matcher probe OK-unique, runtime NOT run):
+    // Spoiler-free coverage, no new switch (the existing match page, widget and lists switches decide):
+    // - Facts tab card builder (aa8.invokeSuspend, found by its "Should show new insight card" log line; its data
+    //   classes by the toString texts "MatchCards(match=", "OddsAdapterItems(matchOdds=", "OneTimeDownloadCards(
+    //   matchTvCard=" and their labels): for a started marked match with hidden score Match's started check answers
+    //   false, so the builder takes its pre-match path (no events/penalties cards = the goal lines with the running
+    //   score, no top stats, top rated, player of the match); the highlight clips, stories, review article and odds
+    //   item are null and the related news and betting insight list are empty. Facts is never hidden as a tab. The
+    //   betting insight list (the continuation's List input) is masked as a precaution: it is odds-derived and not
+    //   verified to leak. One rule for the whole hook (SpoilerFree.hidesFacts: started and hidden; an unreadable
+    //   status keeps the tab, fail-open like the tabs). The pvp (p88.k) and preview articles (p88.l) are added only on
+    //   the pre-match path, so they newly appear for a hidden live match. UNCOVERED: the pre-match cards that also
+    //   show during play (match info, team form, insights card) and ga8.a0(Match) (an unidentified card added on both
+    //   paths) were not checked for in-play text.
+    // - Team widget (z9e.m builds ty9, "OngoingMatchUiModel(matchId="): both score strings go through
+    //   SpoilerFree.maskScoreInTeamWidget ("?" while hidden, widget switch; no Activity needed). z9e.s (large layout)
+    //   shows the previous FINISHED match of the TeamInfo list ("h - i" via StringBuilder.append(I) and a W/D/L result),
+    //   a different match than the live one, so it leaks only with "Keep final scores hidden" on: UNCOVERED. z9e also
+    //   keeps a serialised model_json of the widget model: a ty9 cached before the match was marked may show the real
+    //   score until the next update if rendered without passing z9e.m (unverified).
+    // - Probe coverage: the four toString lookups (MatchCards(match=, OddsAdapterItems(matchOdds=,
+    //   OneTimeDownloadCards(matchTvCard=, OngoingMatchUiModel(matchId=) are not Fingerprint objects, so the probe
+    //   cannot list them; the patcher's own single-match requirement in the smoke test (a real patcher run) proves
+    //   them. The probe covers the other fingerprints (42/42 OK-unique).
+    // - League bracket node (PlayOffBracketsMatchView, bind method by its (PlayOffMatchups, I, Z, Z, I, Z)V shape): both
+    //   score boxes go through maskBracketScore (lists switch), asking the tie's legs (the rebuilt two-leg Match has no
+    //   id). UNCOVERED: the Compose bracket (q6g.p / oh1.i, used by the match page Playoff tab, which is hidden for a
+    //   marked live match) and the winner colouring.
+    // - Share lineup (menu_share_lineup): visible only for expected (pre-match) lineups and the sheet gets only the
+    //   teams and the match id, so no switch. Lineup goal/card/assist markers elsewhere (header, team and player
+    //   pages, the event share text hxc.e, team-vs-team rows) are UNCOVERED and unverified.
+    // 2026-12-02 "Accent colours" (opt-in, issue #205) on 243.18582.20261126, static only, runtime NOT_RUN. FotMob's
+    //   green is not one token. Views: only the brand attributes of Base.Theme.FotMob.DayNight (values and
+    //   values-night), ThemeOverlay.FotMob.Dialog.Legacy and Widget.FotMob.Toolbar are repointed to new
+    //   heval_accent / heval_accent_on_dark / heval_accent_variant colours (each stock reference is checked first); the
+    //   shared greens fot_mob_green, accent_green and ufo_green are NOT edited because win/loss, live, rating, odds,
+    //   home-stat, substitution and pitch attributes use them. Compose: the app theme holder's <clinit> (found by
+    //   shape: three own-type static instances, loads both pool fields) gets the computed colours in place of the two
+    //   pool loads, through the pool's own Color(long) converter (all read from the pool <clinit>, found by its two
+    //   literals 0xff00985f and 0xff61df6e; FingerprintProbe OK-unique). Clubs: the 16 of Sofascore (shared table and
+    //   math in shared/misc/theme); surfaces #e8e8e8 day, #333333 night, black night label (FotMob's night button text).
+    //   Night keeps the stock two-green distinction: accent_green / ufo_green refs read heval_accent (night accent),
+    //   fot_mob_green refs (not-selected state, switch track, onboarding fill) read heval_accent_variant (80% lightness,
+    //   raised to >= 3:1 on #333333). In the dark Compose palette the switch-track slot that held #00985f gets the night
+    //   variant (a const-wide + converter before its constructor call, the day accent restored right after), so dark clubs
+    //   (Chelsea, Aston Villa, Newcastle) keep a visible track. KNOWN LIMIT: the Compose match row (jb8.a in 243, a
+    //   general match row used for live, finished and postponed games) has ONE read of the theme's primary slot, in the branch
+    //   that draws the highlighted minute/status label (the plain label reads a grey slot), so that label follows the club
+    //   colour while the View live indicator stays green; it stays readable. Not hooked: the active palette comes from a
+    //   CompositionLocal and cannot be checked without a device, and the hook would add branches to a 1,368-line composable. Compose slots k/lh5/mf5/ai5 of the dark
+    //   palette follow the night accent. Release only whole apps with all planned patches done.
+    //   LIMITS: Material You is deferred, not offered (the Compose holder is built in a Context-less static initializer and a runtime read cannot be verified without an emulator);
+    //   the pool fields stay green for the lineup pitch, referee comparison, match difficulty and bracket; direct
+    //   @color uses in layouts and drawables (contact and legal buttons, support header, new-updates fab, AI link icon,
+    //   top-player card, coach win bar, attendance bar, h2h bar, pause circle, app-icon glyph) and the alpha tints
+    //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
+    //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
+    //   (register moves), not observed on a device.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -723,9 +1131,21 @@ object Constants {
             // Verified: FotMobSmokeTest (all 18 patches), a CLI run without -f (all 18 Applied), apkanalyzer
             // on the picker call, the widget state builder and the logo observer, and an aapt2 string-pool
             // diff stock vs patched (identical). Runtime NOT_RUN (no emulator approved).
+            // 2026-12-01: updated to version 243.18582.20261126 (versionCode 18582, Play arm64, same
+            // CN=Christer Nordvik cert; replaces 242.18410.20261117). The real Morphe matcher on 243 first found
+            // 32 of 36 fingerprints unique; the four it could not find (FotMob+ promo config getter, app update
+            // config getter, MatchFacts refresh literal, the tab-from-intent method) were re-anchored, and R8 now
+            // obfuscates the com.fotmob.models.* field names (see the part A note above). Verified: the full
+            // FotMobSmokeTest on 243 and :extensions:fotmob:testDebugUnitTest (fresh runs through the guard), the
+            // real matcher 38 of 38 fingerprints OK-unique, a CLI run without -f with every one of the 29 patches
+            // Applied alone and together (271 methods changed, 0 removed), a register-liveness and cfg check of every
+            // hand-written hook (scratch registers dead on every path), the resolved Spoiler-free/filter names checked
+            // against the real 243 classes, and an aapt2 diff by resource id (no string value changed; only the
+            // Windows case-duplicate id renames and AMOLED/font additions). Per-patch attribution was done for
+            // patches 1-8 only. Runtime NOT_RUN (no emulator approved).
             AppTarget(
-                version = "242.18410.20261117",
-                versionCode = 18410
+                version = "243.18582.20261126",
+                versionCode = 18582
             )
         )
     )
@@ -775,7 +1195,39 @@ object Constants {
         // Inc.) and its v3 block also carries the old MyFitnessPal LLC cert (rotation lineage), so both are
         // listed. Smoke test passes, no anchor changes. APK from Play. apksigner lineage confirms Signer #1 e2f39185 then #2 e391b849.
         // Smoke test, CLI 2.1.1 without -f and a 3-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "26.46.0", versionCode = 51691))
+        // 2026-12-03: updated to 26.47.0 (versionCode 51732, same signer cert). 26.47.0 removed the Datadog
+        // SDK entirely (no com/datadog classes, no datadog strings), so the Disable Datadog telemetry patch
+        // was dropped. Enable Premium+ anchors (Entitlement/Tier companion parsers) are unchanged and
+        // OK-unique on the real matcher. Runtime not run.
+        // 2026-12-03: new Disable telemetry on 26.47.0. Firebase Analytics/ad ID, Sessions, Performance and the
+        // Crashlytics arbiter (library key strings; the arbiter getter is the ()Z call after the registrar
+        // lambda's monitor-enter, its log line is stripped), Amplitude (Amplitude.process, "Logged event with
+        // type: "), the Facebook SDK event funnel ("KillSwitch is enabled..." string) and every concrete
+        // AppsFlyerLib start, logEvent, setCustomerIdAndLogSession, logSession, logAdRevenue and
+        // updateServerUninstallToken override (9 methods, found by superclass; deep link calls untouched, so
+        // OneLink deep-link resolution after the patch is UNTESTED at runtime). Left alone: Braze (renamed, no stable API anchor; its custom events are in-app message
+        // triggers and its pipeline carries campaign delivery, so analytics is not cleanly separable) and
+        // Firebase Remote Config / Installations / Messaging, Split feature flags. Ads (not patched): Google
+        // Mobile Ads with Fyber, Vungle, Amazon APS and IMA mediation, no UMP.
+        // Verified 2026-12-03 on 26.47.0: fresh smoke test, CLI without -f accepted, 19-method whole-APK diff
+        // (2 entitlement parsers + 8 Disable telemetry methods outside AppsFlyer + 9 AppsFlyer) equals the expected set. Runtime NOT_RUN.
+        // 2026-12-03: new Disable ads on 26.47.0. R8 renamed most of the Google Mobile Ads classes, so the
+        // shared GMA load hooks do not fit; instead the app's own ad gate is forced. Every ad decision asks the
+        // local entitlement check `hasFeature(Feature.AdFree)` (shape: returns Boolean, takes the queryenvoy
+        // Feature enum, compares the lookup with Entitlement.Entitled via if-ne; the sibling check compares with
+        // Hidden). It is moved into a static helper that answers true for Feature.AdFree and runs the stock lookup
+        // for every other feature (the check method has no free register for an inline test). Second, the Flow
+        // collector that maps the server feature map to the ad-free Boolean (anchor: emit() reading
+        // Feature.AdFree then Entitlement.Entitled, unique) emits true on its not-entitled branch; that state
+        // feeds the MfpActivity banner gate, the ad view models and the food editor banner. Works without
+        // Enable Premium+: only the ad gate (and its upsell entry points) reads as ad-free, no other feature
+        // check or server state changes. Both fingerprints OK-unique on the real matcher. Left alone:
+        // MobileAds.initialize (classic GMA loads without it), the AdView load calls (they sit behind the gate;
+        // not run on a device), Entitlement.Hidden visibility. Known residual: the ad-free flow is a stateIn
+        // with an initial false, so a cold start may attempt one ad before the feature map first arrives.
+        // Verified 2026-12-03: fresh smoke test (all three patches together), CLI without -f (alone and combined),
+        // whole-APK method diff alone = 3 entries (the check, the new helper, the collector's emit). Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.47.0", versionCode = 51732))
     )
 
     // Verified 2026-09-18 against club.boxbox.android 5.4.9 (versionCode 251, the current
@@ -939,8 +1391,9 @@ object Constants {
         // 2026-11-12: updated to 15.0.1 (versionCode 1501, Play arm64 merged, same signer). Probe: all nine
         // fingerprints OK-unique, all patches apply unchanged; smoke + CLI without -f; not run on a device.
         // 2026-11-22: updated to 15.0.2 (versionCode 1502, Play, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 277-method whole-APK diff (mapped to the intended and rebuilt methods) done; not run on a device.
+        // 2026-11-27: updated to 15.0.3 (versionCode 1503, Play, same signer). Scores365 + clone smoke tests and CLI without -f done; not run on a device.
         targets = listOf(
-            AppTarget(version = "15.0.2", versionCode = 1502)
+            AppTarget(version = "15.0.3", versionCode = 1503)
         )
     )
 
@@ -999,7 +1452,7 @@ object Constants {
         targets = listOf(AppTarget(version = "10.5.1", versionCode = 2280))
     )
 
-    // Verified 2026-08-20 against FishBuddy v11.0.84 (universal, Android 7.0+).
+    // Verified 2026-08-20 against FishBuddy v11.0.84 (Android 7.0+, split bundle).
     // Premium gate is User.hasPremium()Z (no.fishbuddy.app.data.models.User),
     // reads the server-populated `roles` HashMap for the "premium" entitlement.
     // Subscription managed via RevenueCat (no ad SDKs). Class + method names
@@ -1008,11 +1461,30 @@ object Constants {
     // Verified 2026-10-07 against 11.0.125 (versionCode 110125, APKPure): Enable Premium
     // applies unchanged; FishBuddySmokeTest passes.
     // 2026-10-12 APK-finder audit: only distributed as a split bundle (APKMirror BUNDLE /
-    // APKPure-Uptodown XAPK), so apkFileType is APKM; any "universal APK" note below is outdated.
+    // APKPure-Uptodown XAPK), so apkFileType is APKM.
     // 2026-10-19: older target 11.0.101 dropped (latest version only, owner); FishBuddySmokeTest
     // runs against 11.0.125.
     // 2026-10-25: updated to version 11.0.137 (versionCode 110137; APKPure XAPK merged, same
     // signer); FishBuddySmokeTest passes on patcher 2.0.0; anchors unchanged.
+    // 2026-11-25: updated to version 11.0.153 (versionCode 110153; Google Play via gplaydl, arm64-v8a,
+    // same signer). User.hasPremium() bytecode is identical to 11.0.137 (roles HashMap "premium" read).
+    // The app ships as a split bundle (APKM), not a universal APK.
+    // 2026-11-28: updated to 11.0.156 (110156), Play, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+    // 2026-12-03: updated to 11.0.158 (110158), Play, same signer; User.hasPremium()Z identical to 11.0.156 (dexindex similarity 1.0,
+    // class and method names are not obfuscated). OK-unique on the real matcher; smoke test and CLI without -f verified (one changed method); runtime not run. The only com.google.android.gms.ads code
+    // is the advertising-ID client the Firebase SDKs use; no ad-serving SDK (no MobileAds, no ca-app-pub id) was found.
+    // 2026-12-03: Disable telemetry added (anchors on 11.0.158): LogRocket session replay (com.logrocket.core, kept package; the init is the
+    // one static void calling LogRocketCore.<init>, which FishBuddyApplication.attachBaseContext reaches through the SDK start helper only
+    // when the user has not opted out, so a skipped init is a state the app handles); Firebase Analytics/ad ID, Crashlytics and Sessions
+    // through the shared manifest-switch helper (Performance is not bundled; Messaging, Installations, Remote Config, Auth, Firestore
+    // and App Check untouched); Mapbox Maps' Java telemetry (MapTelemetryImpl senders; the native Mapbox layer is not covered).
+    // Left alone: Adjust (com.adjust.sdk is bundled but Adjust.initSdk and every AdjustConfig constructor have no callers in the app, so it
+    // never starts; the app only calls enable/endFirstSessionDelay/getAdid after consent, which stay queued without init) and RevenueCat
+    // (entitlement and billing, Enable Premium relies on User.hasPremium). Runtime not run.
+    // Disable telemetry also stops LogRocket's startup provider (com.logrocket.core.ApplicationInitProvider.onCreate()Z returns true
+    // at once: no uncaught-exception wrapper, no upload of leftover crash files; nothing depends on it while the core never initialises).
+    // Verified 2026-12-03 on 11.0.158: fresh smoke test, CLI without -f accepted, whole-APK diff equals the expected set (13 methods
+    // plus the provider onCreate); the native Mapbox layer is not covered. Runtime NOT_RUN.
     val COMPATIBILITY_FISHBUDDY = Compatibility(
         name = "FishBuddy",
         packageName = "no.fishbuddy_playground.app",
@@ -1020,7 +1492,7 @@ object Constants {
         appIconColor = 0x0288D1,
         signatures = setOf("dad0c2bd5066aeaf984967fd562e98ec7b4cced799ec9aab2a256d930eff389a"), // Google Play app signing key
         targets = listOf(
-            AppTarget(version = "11.0.137", versionCode = 110137)
+            AppTarget(version = "11.0.158", versionCode = 110158)
         )
     )
 
@@ -1113,12 +1585,24 @@ object Constants {
             // unchanged; smoke + CLI without -f; not run on a device.
             // 2026-11-16: updated to 1.99.57 (versionCode 429905704, same signer); smoke test + CLI verified.
             // 2026-11-22: updated to 1.100.58 (versionCode 430005804, APKMirror arm64-v8a bundle merged, same signer); BraveSmokeTest passes.
-            AppTarget(version = "1.100.58"),
+            // 2026-11-27: updated to 1.100.59 (versionCode 430005904, same signer, Play split merge base + chrome + on_demand + config.en).
+            // Brave/BravePortA/BravePortB/Userscripts smoke tests and the CLI without -f verified; not run on a device.
+            AppTarget(version = "1.100.59"),
         )
     )
 
-    // Same app, used only by the experimental Brave patches (Disable telemetry, Disable ads,
-    // Hide promotional prompts), so Morphe Manager flags them as experimental. Researched
+    // Same app, used by the experimental Brave patches (Disable telemetry, Disable ads, Userscripts,
+    // Hide promotional prompts, Stop promo notifications, Turn off Brave News, Block motion sensors, Stop background
+    // sync wakeups, Preserve last active tab, Strip tracking parameters, Force copy and paste, Force picture-in-picture,
+    // Force max refresh rate, Strip menu and settings bloat, AMOLED black theme, Bookmark speed dial), so Morphe Manager
+    // flags them as experimental.
+    // 2026-11-27 (Brave batch A): Stop promo notifications .. Preserve last active tab are new on 1.100.58, all opt-in. Anchors: the retention alarm scheduler by
+    // its strings ("dormant_users_days_14", "notification_type") and shape with any-object parameters (R8 narrows Context
+    // on some builds), the tips opt-in promo by "Chrome.TipsNotifications.OptInShowCount", the News check by
+    // "brave.news.disabled_by_policy", the kept Chromium classes PlatformSensorProvider and
+    // BackgroundSyncBackgroundTaskScheduler, and ChromeTabbedActivity ()Z by "brave_new_tab_page_opening_screen".
+    // Verified: BravePortASmokeTest and the CLI without -f; NOT run on a device.
+    // Original Brave patches: researched
     // 2026-10-07 against 1.96.61 (versionCode 429606104): smoke-tested, CLI-applied and
     // decompile-checked, and runtime-checked on the emulator with the x86_64 1.96.61 build
     // (no crashes; P3A/usage ping off, crash consent false, no promoCode, normal NTP). Anchors
@@ -1126,6 +1610,77 @@ object Constants {
     // field-tested by users.
     // 2026-11-07: updated to 1.99.55 together with the stable entry; all patches apply unchanged; smoke + CLI without -f.
     // 2026-11-12: updated to 1.99.56 together with the stable entry; all patches apply unchanged; smoke + CLI without -f.
+    // 2026-11-23: "Userscripts" (opt-in, extensions/bravemonkey; fixed menu id 0x0b3a1001, title looked up by name at runtime) added on 1.100.58. Anchors, all matched by shape or
+    // kept strings: SplitChromeApplication.onCreate (install); the TabWebContentsObserver primary-main-frame load
+    // callback, (Page, L, GURL, Z, I)V with the (Tab, GURL)V observer dispatch and a TabImpl field read (page loaded,
+    // the TabImpl register is read, not overwritten); the page menu builder ("add_to_playlist_button" +
+    // "customizable_brave_menu_item_id_"), whose Exit row is cloned for the new row; the menu row factory
+    // (Context, L, I, I, I, Z)PropertyModel; BraveActivity.onMenuOrKeyboardAction (TimerDialogFragment string).
+    // Verified: BraveUserscriptsSmokeTest on 1.100.58 and the CLI without -f. NOT verified: runtime on a device or
+    // emulator (menu row look without an icon, click, script injection, install links) - pending.
+    // 2026-11-27 (Brave batch B): six opt-in patches added on 1.100.58, all anchored on kept
+    // names, strings or method shape (no R8 names), extension extensions/brave. "Strip tracking parameters": the
+    // (ClipData)V that calls ClipboardManager.setPrimaryClip, the static Intent builder with the kept
+    // "org.chromium.chrome.browser.share_origin" extra (every return-object) and the two static (Context, String)V
+    // ACTION_SEND text helpers. "Force copy and paste" and "Force picture-in-picture": built-in page scripts run through
+    // the Userscripts load path (the primary-main-frame load callback by shape, one shared hook; enabled from
+    // SplitChromeApplication.onCreate). "Force max refresh rate": WindowAndroid (F)V with the "Refresh rate not
+    // supported" string; the modes list and Window getter are read from its code. "Strip menu and settings bloat": the page
+    // menu builder (Userscripts' anchor) calls its own static (model, int[])V row remover with ids looked up by name
+    // (id/brave_wallet_id ...), and BraveMainPreferencesBase's update method ("features_section") removes the bloat rows
+    // with Brave's own (String)V remover before each return. "AMOLED black theme": the (Context, TypedValue)I color
+    // resolver (code only: color resource names are collapsed in this build, so no resource patch and rule 12 does not
+    // apply). Verified: BravePortBSmokeTest (all six together with Userscripts), extension unit tests and the CLI without
+    // -f. NOT verified at runtime on a device or emulator.
+    // 2026-11-30 (#201): "Bookmark speed dial" (opt-in, extensions/brave SpeedDial*) on 1.100.59: a grid of the Mobile
+    // bookmarks folder below the Most Visited tiles; at the top level the non-empty Bookmarks bar and Other bookmarks
+    // follow as folder tiles. Hook: BraveNewTabPageLayout.onFinishInflate, right BEFORE the Most Visited ViewStub
+    // result is stored in the layout's ViewGroup field: SpeedDial.wrapTiles(layout, view) returns a vertical wrapper
+    // (tiles + grid) and the field stores it, because Brave's NTP adapter moves that field's view out of the hidden
+    // ntp_main_layout into its RecyclerView as an item (a grid added beside the tiles stayed hidden). The patch fails
+    // unless the field is a ViewGroup/View (a narrower type would crash the NTP on the injected cast); background
+    // handling changed later the same day (see below). Renamed members are written into
+    // the SpeedDialHost stubs at patch time: the layout's only Profile/TabImpl fields; BookmarkModel's static
+    // (Profile)BookmarkModel; BookmarkBridge's unique (BookmarkId)BookmarkItem, (BookmarkId)ArrayList, (BookmarkId)V,
+    // (Runnable)V; the Mobile folder getters = the 6th/7th (Bookmarks bar = 1st, account bar 2nd as fallback, Other = 3rd) of the 7 ()BookmarkId calls in the static
+    // (BookmarkModel, BookmarkId)I classifier next to the add-bookmark helper ("enhanced_bookmark_last_used_parent_folder"
+    // + "Bookmarks.AddBookmarkType"), i.e. getMobileFolderId / getAccountMobileFolderId (JNI switch order matches);
+    // BookmarkItem title/url/isFolder fields via the kept createBookmarkItem; the GURL spec field via the kept
+    // GURL.init; LargeIconBridge by its (GURL, I, I, LargeIconCallback)Z method and (BrowserContextHandle) ctor.
+    // Tab load reuses TabBridge (Tab method taking LoadUrlParams, transition AUTO_BOOKMARK). Verified on arm64
+    // 1.100.59: BraveSpeedDialSmokeTest, extension unit tests, FingerprintProbe (11 new fingerprints, 1 match each),
+    // CLI without -f and a full stock/patched method diff (only onFinishInflate changed outside the extension).
+    // Runtime on the morphe-test emulator with the x86_64 1.100.59 build: bookmarks saved to Mobile show as tiles
+    // (Mobile getter confirmed), tap loads in the same tab, long-press Open in new tab / Delete / Edit in bookmark
+    // manager (opens in Mobile bookmarks) work, dark mode readable, no crash. NOT exercised at runtime: folder
+    // navigation and the back row, the Bookmarks bar / Other bookmarks tiles, deleting a folder. Limitation at the
+    // time: with Brave's "Show top sites" off the Most Visited item, and so the grid, was not shown (lifted below).
+    // 2026-11-30 (#201 feedback, dark bar behind the whole grid): the NTP adapter's bind (onBindViewHolder, Top Sites
+    // item) calls setBackgroundResource(#66000000 card, 12dp corners, one config) on the item view every bind, in
+    // every theme and wallpaper mode, and onFinishInflate calls setPadding(0,0,0,0) on it; with the wrapper as item
+    // view both hit the wrapper. The wrapper is now SpeedDial$Wrapper, which hands setBackgroundResource,
+    // setBackgroundDrawable (where setBackground/Color end) and setPadding to the tiles row, so the card covers the tiles as in stock
+    // and the grid sits on the NTP background; the earlier background move in wrapTiles is gone. Grid labels, hint
+    // and back row copy the tile titles' shadow at render (Brave sets one only with a background image). Verified: smoke test, CLI without -f
+    // (only onFinishInflate changed outside the extension), and morphe-test with the x86_64 1.100.59 build against a
+    // stock control: the card sits behind the tiles row only in light/dark with background image on/off, grid text
+    // readable, no crash. Then the "Show top sites" note above was confirmed at runtime (item and grid both went);
+    // lifted by the next note.
+    // 2026-11-30 (#201, speed dial without "Show top sites"): the NTP's two reads of the default SharedPreferences
+    // key "show_top_sites" (the setup runnable he2.run, strings show_top_sites/show_brave_stats/recyclerview_*; and
+    // the pref listener ne2.onSharedPreferenceChanged, strings brave_news_change_source/kNewTabPageShowToday/...;
+    // anchor = const-string then SharedPreferences.getBoolean(String, Z) within 2 resp. 8 instructions) get
+    // `const/16 <result>, 1` after the move-result, so the adapter always keeps the Most Visited item. The tiles
+    // row sits in its own FrameLayout holder inside SpeedDial$Wrapper, which reads the real key (PreferenceManager
+    // default file, same as Brave's) and listens for changes while attached. The settings switch, its read, and
+    // Brave's "Hide widget" writer are unchanged. Verified: smoke test, FingerprintProbe (13 OK-unique), CLI without
+    // -f (only those two methods and onFinishInflate changed outside the extension), and morphe-test x86_64 1.100.59
+    // vs stock: OFF hides the tiles row and card and keeps the grid (settings switch and Hide widget, live on an
+    // open NTP and on a new tab), ON brings it back, light/dark, scroll and landscape fine, no crash. Brave News
+    // feed with top sites off not exercised (the feed did not load on the emulator). Known edges: with top sites
+    // off and no Mobile bookmarks the item shows the grid's empty hint (stock shows nothing); if wrapTiles ever
+    // fails (it falls back to the bare tiles view) the forced reads would leave the tiles row shown with the
+    // setting off. Static: yh2.J returns early on an unchanged value, so the forced true on pref changes is a no-op.
     val COMPATIBILITY_BRAVE_EXPERIMENTAL = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",
@@ -1165,7 +1720,11 @@ object Constants {
             // 2026-11-16: updated to 1.99.57 (versionCode 429905704, same signer); smoke test + CLI verified.
             // 2026-11-22: updated to 1.100.58 (versionCode 430005804, same signer) together with the stable entry (APKMirror arm64-v8a bundle merged); BraveSmokeTest passes.
             AppTarget(
-                version = "1.100.58",
+                // 2026-11-27: updated to 1.100.59 (versionCode 430005904, same signer) together with the stable entry; all 11 new experimental
+                // patches, Userscripts and the older ones verified by the four Brave smoke tests and the CLI without -f; not run on a device.
+                // Combined run: all 18 Brave patches enabled at once (incl. Brave Origin) apply in one CLI run without -f, no conflicts.
+                // Brave Origin and Turn off Brave News share BraveNewsPolicyFingerprint (News forces true in finalize); BraveNewsOriginSmokeTest.
+                version = "1.100.59",
                 isExperimental = true,
             ),
         )
@@ -1235,6 +1794,12 @@ object Constants {
     // as the version-diff fixture.
     // 2026-11-13: updated to version 1.2341 (versionCode 2341, same signer, cert SHA-256 unchanged);
     // Enable Pro anchor (ActivityBilling.isPro(Context)) re-verified by the smoke test and a CLI run without -f.
+    // 2026-11-27: updated to version 1.2342 (versionCode 2342, same signer, cert SHA-256 unchanged); smoke test and CLI without -f verified.
+    // 2026-12-03: updated to version 1.2343 (versionCode 2343, GitHub release, same signer, cert SHA-256 unchanged).
+    // ActivityBilling.isPro(Context) is unchanged (dexindex similarity 1.0). The real matcher found it unique on the Google Play
+    // build of this version (R8-minified, bundles the Play Billing client, same signer); the verified GitHub release build passed
+    // the smoke test and a CLI run without -f (one changed method). The patch forces the getter, so the billing client rewriting
+    // the "pro" pref does not matter. Runtime not run.
     val COMPATIBILITY_FAIREMAIL = Compatibility(
         name = "FairEmail",
         packageName = "eu.faircode.email",
@@ -1242,7 +1807,7 @@ object Constants {
         appIconColor = 0x2196F3,
         signatures = setOf("e02067249f5a350e0ec703fe9df4dd682e0291a09f0c2e041050bbe7c064f5c9"), // O=FairCode
         targets = listOf(
-            AppTarget(version = "1.2341", versionCode = 2341)
+            AppTarget(version = "1.2343", versionCode = 2343)
         )
     )
 
@@ -1260,14 +1825,20 @@ object Constants {
     // themselves). Re-verified against the same APK on 2026-10-06 - AquaMailSmokeTest
     // asserts the snapshot prefix in the emitted bytecode.
     // 2026-10-12 APK-finder audit: only distributed as a split bundle (APKMirror BUNDLE /
-    // APKPure-Uptodown XAPK), so apkFileType is APKM; any "universal APK" note below is outdated.
+    // APKPure-Uptodown XAPK), so apkFileType is APKM.
+    // 2026-10-29: updated to version 2.8.1 (versionCode 200801029, arm64 Play build via gplaydl,
+    // merged split bundle, same signer O=Hypnotica). Enable Premium applies unchanged: smoke test
+    // green and CLI without -f applied it.
+    // 2026-11-25: updated to version 2.8.2 (versionCode 200802033, arm64 Play build via gplaydl, same
+    // signer O=Hypnotica). Disassembled LicenseManager, LicenseData and LockFeatures in 2.8.1 and 2.8.2:
+    // LicenseData and LockFeatures are identical and LicenseManager differs in 56 of 3507 lines (the first 20 read were R8-renamed call sites; the rest were not read).
     val COMPATIBILITY_AQUAMAIL = Compatibility(
         name = "Aqua Mail",
         packageName = "org.kman.AquaMail",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00B0FF,
         signatures = setOf("da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"), // CN=Kostya Vasilyev, O="Hypnotica, Inc."
-        targets = listOf(AppTarget(version = "2.8.1", versionCode = 200801029))
+        targets = listOf(AppTarget(version = "2.8.2", versionCode = 200802033))
     )
 
     // Verified 2026-09-17 against com.wunderground.android.weather 6.20.1
@@ -1306,7 +1877,16 @@ object Constants {
         signatures = setOf("1648cbbe1517389ffbf1d6e0dd911dab52656d53ed01be670f9caf112dbeb85e"), // CN=Monefy App, O=www.monefy.me
         // 2026-11-16: updated to version 1.23.0 (versionCode 2230, same signer); smoke test + CLI verified.
         // Source changed from APKPure (armeabi-v7a only) to the Google Play arm64 build.
-        targets = listOf(AppTarget(version = "1.23.0", versionCode = 2230))
+        // 2026-11-29: updated to 1.23.2 (2232), Play arm64-v8a, same signer; anchors unchanged (dexindex diff: the master
+        // check and subscription getter were renamed by R8, all still 1 match), smoke-tested and CLI without -f; runtime NOT_RUN.
+        // 2026-12-03: updated to 1.23.4 (2234), owner-supplied XAPK merged (arm64-v8a), same signer. R8 renamed the master check (o -> t) and the
+        // subscription getter (pt -> lu); the three premium fingerprints are OK-unique on the real matcher (1 match each). No ad SDK is bundled
+        // (only the GMS-internal AdvertisingIdClient), so there is no Disable ads. Disable telemetry added: Firebase Analytics, Sessions and
+        // Performance forced off through the shared manifest-switch helper (no Crashlytics; the Performance reader here is ConfigResolver.j(), which
+        // calls the separate deactivated reader, so the helper gained that shape), plus an early return of SentryAndroid.init anchored on its
+        // "Fatal error during SentryAndroid.init(...)" log string (only SentryInitProvider calls it; the app's own Sentry.capture* calls hit the
+        // no-op hub). Smoke test and CLI without -f passed on 1.23.4 (whole-APK method diff = the 3 premium methods + 5 telemetry methods); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.23.4", versionCode = 2234))
     )
 
     // Verified 2026-09-18 against Flashscore 26.9.2 (versionCode 517) supplied from
@@ -1541,6 +2121,48 @@ object Constants {
     // 2026-11-14 emulator run (it saved "1_8bP2bXmH" as its own label because the feed's NAME, mhc.b, is empty for
     // list leagues): NAME_PART_1 · NAME_PART_2 (mhc.h · mhc.j, the header's prefix and name), resolved via the
     // feed-key enum's constant ordinals (ohc) and the holder's key switch (o9c.a); the toast shows NAME_PART_2.
+    // 2026-12-03 (26.11.6, issue #214; no AppTarget change; smoke test + real matcher OK-unique; runtime NOT_RUN):
+    // All Games and LIVE use the Compose "new updater" lists (eventlist.* fragments), which the row binder hook never
+    // reaches, so the long press and the masks did nothing there. Spoiler-free mode and Hide competitions now route
+    // every sport to the legacy lists by making the new-updater gate (public final (I)Z; shape: Boolean.FALSE,
+    // an Intrinsics call, Boolean.TRUE, ArrayList.contains x2, List.contains; stock s7h.a in 26.11.6, qeh.a in 26.12.1) return false at entry through
+    // SpoilerFree.legacyListsWanted. Stock logic: built-in sport AND NOT in the remote list
+    // NEW_UPDATER_DISABLED_SPORT_IDS (the two debug keys default to off and only the debug-options setters write
+    // them; read statically, not on a device). Takes effect on the next app start or sport
+    // change. Unverified: that the legacy lists render for every sport, the o45 navigation event, team and
+    // competition pages (Compose rows).
+    // 2026-12-03: updated to version 26.12.1 (versionCode 530, same signer; FlashscoreSmokeTest + real matcher;
+    // runtime NOT_RUN). Re-anchored: Disable ads' AdvertZone load (the class moved to eu/livesport/ads; found by
+    // "Unsupported ad provider: " alone, no package pin; the interstitial unit-id getter is still the manager's
+    // only ()String and its load entry still checks its length; the new klb.a()Z gate is true only with a
+    // non-empty variant id and no baseline, and is left alone); Hide betting content's league summary flag (the
+    // toString label is now ", isGamblingContentEnabled=", same field; true creates the Winner Odds widget, the
+    // forced false hides it, as isAgeVerified did); Disable rating prompts' getBool (the old method split: the
+    // public final instance (key)Z that logs " using getBool!" is hooked, the static "Undefined default value for "
+    // helper is not; it is also the only caller of that helper and of Sh4.getBoolean for the settings keys).
+    // Disable update prompts: the old SOFT/HARD dialog anchors are gone in 26.12.1 (strings
+    // "unssupported_version_reporter" and "last_notify_"); the remaining SOFT_DIALOG_TRIGGER is the remote
+    // marketing dialog covered by Block marketing popups.
+    // 2026-12-03 (26.12.1, three new items; smoke test + real matcher; runtime NOT_RUN):
+    //   - Disable ads step 5: the manifest-declared Meta Audience Network provider
+    //     (com.facebook.ads.AudienceNetworkContentProvider, kept name, new in 26.12.1) onCreate()Z returns true
+    //     at index 0 so the SDK is not started at process start. The Vungle provider is not touched.
+    //   - Disable update prompts (new, replaces the removed one): the app now uses the Play in-app update API.
+    //     EventListActivity.onCreate/onResume call the update manager's getAppUpdateInfo() (lys.a in 26.12.1) and
+    //     attach only a success listener that starts an IMMEDIATE or FLEXIBLE flow. Anchor: the ()Task method
+    //     with a "requestUpdateInfo(%s)" CONTAINS string (the same text is in a void Runnable, ruled out by the
+    //     return type). It returns Tasks.forException(new Exception()) at index 0, so no listener runs.
+    //   - Enable Premium (new, Flashscore Plus): the app stores the Play purchase check ('flashscore_plus' or
+    //     a debug flag) under the DataStore key HAS_ACTIVE_SUBSCRIPTION (enum fyn; found by that string in its
+    //     <clinit>). The only (Z, Continuation)Object method that loads the key constant (h9l.b) gets
+    //     `const/4 p1, 0x1` at index 0, so every write stores true; readers include the ads-enabled interface
+    //     (ads on only without a subscription), Ldtm and Lhha. Unverified: the only proven effect is ads off
+    //     (it overlaps Disable ads) and possibly hidden Plus offers; other Plus benefits, the Lso/DI banner
+    //     route and whether the paywall screens react are not checked; the analytics user property now reports
+    //     true. Server-side Plus content (if any) stays locked. Precondition: the hook only forces writes; h9l.a
+    //     writes after the Play purchases query (or the debug flag), so if that query never answers on a device
+    //     (no Play Store) the flag may never be written; not checked on a device. All fingerprints OK-unique on
+    //     the real matcher (FingerprintProbe: flashscore.ads, .misc.update, .premium).
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
@@ -1551,7 +2173,7 @@ object Constants {
         appIconColor = 0x1E88E5,
         signatures = setOf("2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"), // CN=Pavel Cvetler, O=LiveSport s.r.o.
         targets = listOf(
-            AppTarget(version = "26.11.6", versionCode = 527, description = FLASHSCORE_SOURCE_NOTE),
+            AppTarget(version = "26.12.1", versionCode = 530, description = FLASHSCORE_SOURCE_NOTE),
         )
     )
 
@@ -1645,7 +2267,11 @@ object Constants {
             // (Flutter) and AbstractFeatureFlag.getValue (native); the visible effect is unproven at
             // runtime. Runtime NOT_RUN (owner declined emulator run 2026-11-14).
             // 2026-11-18: updated to version 15.151.0 (versionCode 1045059947, same signer).
-            AppTarget(version = "15.151.0", versionCode = 1045059947)
+            // 2026-11-25: updated to version 15.152.0 (versionCode 1045068677; Google Play, arm64-v8a
+            // split bundle merged; signer CN=Appsolute OU=SD, cert SHA-256 5099231f...56ab, matches).
+            // Disable ads, Disable telemetry and Hide betting content apply with no patch code change (smoke test plus a per-class stock-vs-patched apkanalyzer diff of the 45 changed classes);
+            // 15.151.0 dropped (latest verified version only). Runtime NOT_RUN.
+            AppTarget(version = "15.152.0", versionCode = 1045068677)
         )
     )
 
@@ -1761,7 +2387,8 @@ object Constants {
         signatures = setOf("1cf7ff75f2e364c2e671321af98f86d35979fe8f3575da508b90d530df75e904"), // CN=Dirk Duncan, O=FUTBIN
         // 2026-11-18: updated to version 27.14 (versionCode 7014, same O=FUTBIN signer).
         // 2026-11-22: updated to version 27.15 (versionCode 7015, same signer). Smoke test passed; CLI 2.1.1 without -f applied every patch; whole-APK method diff: only the intended methods changed. Runtime not run.
-        targets = listOf(AppTarget(version = "27.15", versionCode = 7015))
+        // 2026-11-25: updated to version 27.17 (versionCode 7017, Play via gplaydl, same signer). no patch code changed (only R8 names rotated, anchors are strings and shapes); smoke test passed; CLI 2.1.1 without -f applied Disable ads. Runtime not run.
+        targets = listOf(AppTarget(version = "27.17", versionCode = 7017))
     )
 
     // Verified 2026-09-27 against com.pocketcolorwheel.PCW 3.26 (versionCode 57,
@@ -1775,13 +2402,22 @@ object Constants {
     // 2026-10-12 APK-finder audit: only distributed as a split bundle (APKMirror BUNDLE /
     // APKPure-Uptodown XAPK), so apkFileType is APKM; any "universal APK" note below is outdated.
     // 2026-10-14: Disable ads also neutralises the other MobileAds statics (rule 9).
+    // 2026-12-03: updated to version 3.27 (versionCode 58, Play split set merged; signer is Play app signing, same
+    // cert hash as before). Disable ads has no Fingerprint objects: every GMA library class and method it hooks is
+    // unchanged by dexindex diff, and the smoke test passed on 3.27. No new ad, telemetry or billing SDK; Firebase,
+    // Google Analytics and UMP were already there; UMP consent is left alone. Runtime not run.
+    // 2026-12-03: added Disable telemetry (Firebase Analytics + ad id via forceFirebaseManifestSwitches, keyed on the SDK's
+    // manifest-flag strings, so R8 renames don't matter): 1 deactivated reader and 2 ad-id readers forced. The only telemetry SDK:
+    // no Crashlytics, Sessions, Performance, Sentry, AppsFlyer, Facebook, Adjust etc. strings; the helper fails the patch if
+    // Crashlytics, Sessions or Performance appears (requireAbsent guards only those). Smoke test (fresh) and CLI without -f
+    // verified; whole-APK method diff: 31 changed methods (28 ads, 3 telemetry), all intended; runtime not run.
     val COMPATIBILITY_PCW = Compatibility(
         name = "Pocket Color Wheel",
         packageName = "com.pocketcolorwheel.PCW",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x9C27B0,
         signatures = setOf("fb2ba2a7e820705bd774b02f9c34b36a51bb6d0ebdbc81ff2d67b97ad39fd46c"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "3.26", versionCode = 57))
+        targets = listOf(AppTarget(version = "3.27", versionCode = 58))
     )
 
     // Checked 2026-11-13 against com.camerasideas.trimmer 1.722.1225 (versionCode 1225, Google
@@ -1793,7 +2429,7 @@ object Constants {
     //     signing certificate and checks for a debugger at load time and calls
     //     kill(getpid(), SIGKILL) when either fails. The single "mov w1, #9; bl kill@plt" call
     //     (unique in the library) is replaced with a NOP, so the gate returns 1 instead of
-    //     killing the process. arm64 only; an APK carrying armeabi-v7a is rejected.
+    //     killing the process. Only the arm64 library is patched (see the 2026-11-26 note).
     //   - Enable Premium: client-side. store/billing/d.d(Context)Z reads the "SubscribePro" /
     //     "com.camerasideas.trimmer.vip" preferences, User.expireType and the fup/redeem package
     //     flags; 82 call sites use it (editor gates, export watermark, template locks, ads). It
@@ -1811,13 +2447,22 @@ object Constants {
     //     referenced by any dex class.
     // Smoke-tested and bytecode-verified; the native kill site is asserted in the emitted APK.
     // NOT run on a device.
+    // 2026-11-25: updated to version 1.730.1226 (versionCode 1226; Google Play arm64-v8a merge,
+    // same signer). All four patches' anchors re-verified by YouCutSmokeTest, including the single
+    // "mov w1, #9; bl kill" site in libisvideoengine.so. The Pro gate moved from store/billing/d
+    // to store/billing/c (same d(Context)Z, 82 callers); the Disable ads anchor now matches any
+    // static boolean(Context) in the billing package instead of the class name.
+    // 2026-11-26 (#190): multi-ABI APKs (APKMirror bundle with armeabi-v7a copies) are now
+    // accepted; only the arm64 library is patched and the v7a copy is left as is (a 64-bit device
+    // never loads it). 32-bit-only devices are unsupported. Runtime NOT_RUN; the multi-ABI case
+    // is verified with a synthetic APK (arm64 base + dummy v7a entry), not the real APKMirror bundle.
     val COMPATIBILITY_YOUCUT = Compatibility(
         name = "YouCut",
         packageName = "com.camerasideas.trimmer",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE91E63,
         signatures = setOf("0920a10484a7528eb20e8662b91c01f7263cbf725a06dc507c99e3267eb38d74"),
-        targets = listOf(AppTarget(version = "1.722.1225", versionCode = 1225))
+        targets = listOf(AppTarget(version = "1.730.1226", versionCode = 1226))
     )
 
     // Verified 2026-10-06 against com.flyersoft.moonreader 10.7 (versionCode 1007000,
@@ -1864,8 +2509,16 @@ object Constants {
         appIconColor = 0x1E88E5,
         signatures = setOf("cdf4e1c31c41a55ed72896bf443ce56d50fb34bb933e3189b3ddc2609c90d8f9"), // CN=Ivan Ivanenko
         // 2026-11-11: updated to 10.0.31 (versionCode 7572): all fingerprints unique on the real matcher; smoke test passed.
-        // 2026-11-13: updated to 10.0.35 (versionCode 7588): signer unchanged (CN=Ivan Ivanenko); smoke test and CLI patch verified.
-        targets = listOf(AppTarget(version = "10.0.35", versionCode = 7588))
+        // 2026-11-25: updated to version 10.1.18 (versionCode 7688, Play via gplaydl, arm64 APK): signer unchanged
+        // (CN=Ivan Ivanenko). dexindex scan vs 10.0.35: "no-ads old device" still one (Context)Z, the
+        // "isRewardActivated" ()Z still two (obfuscated names rotated; the isShowAdsInApp body differs only
+        // in branch polarity); LibreraSmokeTest passed, CLI patch without -f applied and the three changed
+        // methods were disassembled (apkanalyzer). Not runtime-tested.
+        // 2026-12-03: updated to version 10.2.23 (versionCode 7796, Play, arm64 APK, same signer). Both fingerprints
+        // were renamed by R8 only (bodies identical): "no-ads old device" OK-unique on the real matcher, "isRewardActivated"
+        // two matches as designed (ADS copy + the copy inlined into AdsFragmentActivity). No new ad, billing or
+        // telemetry SDK (dexindex xrefs). Smoke test; runtime not run.
+        targets = listOf(AppTarget(version = "10.2.23", versionCode = 7796))
     )
 
     // Verified 2026-10-10 against com.alarmclock.xtreme.free 26.06.0 (versionCode 70004221) from
@@ -2119,6 +2772,22 @@ object Constants {
     // Custom Tab on accounts.spotify.com, Back clears the tab and LoginActivity with Shazam's
     // "Connection failed" toast, an ?error= redirect clears the task back to MainActivity; no
     // crash. A real login (code exchange) was not tested: it needs a Spotify account.
+    // 2026-11-27 (issue #48): "Open in Morphe YouTube apps" gained a third option, "Spotify package"
+    // (empty = stock Spotify), so "Open in Spotify" can open a modified Spotify client. Spotify is one
+    // of the server-config StreamingProviders (id "spotify", next to applemusic in the provider config's
+    // syncable set) built through the
+    // same hooked constructor, so the hook's remap() also swaps com.spotify.music (bare package or
+    // `package=com.spotify.music;` in the intent URIs) when the target is installed; the Spotify auth
+    // SDK, the login patch and the "Connect to Spotify" sheet item (which checks for the stock
+    // package) still talk to the real Spotify. Package options are now trimmed and
+    // checked in execute with a clear PatchException (the old validator made the CLI log a warning and
+    // silently keep the default, and rejected a value with a stray space); one shared resolver feeds
+    // the extension getters and the <queries> entries so blank values agree. Verified statically
+    // (smoke test with non-default and blank options, CLI no -f); the Spotify provider strings come
+    // from the server config, which was not seen at runtime, so the Spotify remap is unproven there.
+    // 2026-11-28 (#48 follow-up): Manager handed one option the package twice on two lines; a value
+    // that repeats one package across spaces or line breaks (no-break spaces included) now counts as
+    // that package, and different values are rejected naming both (ShazamPackageOptionTest).
     val COMPATIBILITY_SHAZAM = Compatibility(
         name = "Shazam",
         packageName = "com.shazam.android",
@@ -2137,7 +2806,17 @@ object Constants {
             // without -f applied them.
             // 2026-11-11: updated to 16.67.0-261105 (versionCode 1606700): all fingerprints unique on the real matcher; smoke test passed.
             // 2026-11-18: updated to version 16.68.0-261112 (versionCode 1606800, same signer).
-            AppTarget(version = "16.68.0-261112", versionCode = 1606800),
+            // 2026-11-27: updated to version 17.0.3-261124 (versionCode 1700030, Play arm64 split bundle
+            // merged, same signer). The provider toString/constructor anchors are unchanged in shape
+            // (R8 renames only). The old config-parser cross-check string anchor ("packageName(...)"
+            // etc.) is gone, so the check now finds the parser structurally (the one no-arg method
+            // returning List that does new-instance + <init> of the provider class; exactly one or the
+            // patch fails). Smoke test (default, custom and blank options) + CLI without -f verified.
+            // 2026-12-03: updated to version 17.2.0-261126 (versionCode 1700200, Play arm64 split bundle merged, same
+            // signer). dexindex vs 17.0.3: every anchor survives (R8 renames of the sign-in and provider classes
+            // only; the Spotify/Firebase library anchors are unchanged). No new ad, billing or analytics SDK beyond
+            // the Firebase already patched. All 10 fingerprints OK-unique on the real matcher; smoke test and CLI without -f (all four patches, plus Open in with custom options) verified; runtime not run.
+            AppTarget(version = "17.2.0-261126", versionCode = 1700200),
         )
     )
 
@@ -2177,7 +2856,7 @@ object Constants {
     // from the account backend) and local purchases are RSA-verified in
     // BillingRepository, so there is no client-side gate to force.
     // 2026-10-12 APK-finder audit: only distributed as a split bundle (APKMirror BUNDLE /
-    // APKPure-Uptodown XAPK), so apkFileType is APKM; any "universal APK" note below is outdated.
+    // APKPure-Uptodown XAPK), so apkFileType is APKM.
     // 2026-10-12: the real versionName carries a build suffix; the bare version made
     // Manager/CLI treat the patches as incompatible.
     // 2026-10-14: Disable ads also neutralises the other MobileAds statics (rule 9).
@@ -2255,6 +2934,26 @@ object Constants {
     // FishingPointsSmokeTest passes on patcher 2.0.0; anchors unchanged.
     // 2026-11-11: updated to version 4.8.1 (versionCode 412; Play build via gplaydl, same signer);
     // anchors unchanged; FishingPointsSmokeTest passes.
+    // 2026-12-02, 4.8.2: added "Spoof signature" (on by default) and "GmsCore support" (opt-in, no
+    // clone) for the blank map after re-signing (issue #212). The map key
+    // (com.google.android.geo.API_KEY) is validated by Google Play services against the real signing
+    // certificate, so only MicroG RE's Maps module draws it; same recipe as GPS Map Camera. Anchors:
+    // the manifest-kept launcher com.gregacucnik.fishingpoints.onboarding.WelcomeActivity.onCreate
+    // (name + Bundle parameter), every PackageManager.getPackageInfo call, and the GmsCore string
+    // constants; the spoofed certificate is the developer's (SHA-1 0e6e3acf...fe42) read from the
+    // APK's v2 block. No other certificate path exists in the dex (no hasSigningCertificate,
+    // checkSignatures or getPackageArchiveInfo; getInstallSourceInfo/getInstallerPackageName only
+    // read the installer). Verified 2026-12-02: smoke test (all three patches together);
+    // WelcomeActivityOnCreateFingerprint OK-unique on the real matcher (FingerprintProbe); the shared
+    // GooglePlayUtility/ServiceCheck fingerprints are proven by the smoke test's exactly-one asserts
+    // (GmsTestSupport), not by a probe row; CLI without -f Applied for each patch and both; the resource table keeps
+    // every string value (aapt2 dump) with only the expected manifest additions (meta-data,
+    // <queries>, c2dm renames); decompile check of the changed methods (all 112 stock getPackageInfo
+    // callers redirected or returned early, credential routing, manifest, string values identical).
+    // GmsCore support also moves push (FCM) to MicroG RE, so push needs
+    // MicroG RE. NOT verified (no runtime): the base map under MicroG RE (expected from GPS Map
+    // Camera), satellite/hybrid, the chart TileOverlay, radar, Play Billing/RevenueCat restore and
+    // Google sign-in under MicroG. "Enable Premium" is unaffected.
     val COMPATIBILITY_FISHINGPOINTS = Compatibility(
         name = "Fishing Points",
         packageName = "com.gregacucnik.fishingpoints",
@@ -2408,6 +3107,8 @@ object Constants {
         targets = listOf(AppTarget(version = "5.4.4.19080", versionCode = 19080))
     )
 
+    // Superseded 2026-12-03: the hooks and the "Enable Premium" description below are the 1.46.9 state;
+    // 1.48.3 ships Disable ads (RN module surface) + Disable telemetry only, see the target notes.
     // Verified 2026-10-12 against net.smartwod.timer 1.46.9 (versionCode 10000399, APKMirror
     // bundle merged, all four ABIs). React Native + Hermes; no PairIP or packer. Ads are Google
     // Mobile Ads 23.6.0 only, driven from JS through react-native-google-mobile-ads. "Disable
@@ -2438,7 +3139,26 @@ object Constants {
         // Play signer), both patches apply unchanged; smoke + CLI without -f. Its newer GMA has one
         // AppOpenAd.load overload instead of three (the patch already neuters every overload; only
         // the smoke test's expected count changed).
-        targets = listOf(AppTarget(version = "1.47.1", versionCode = 10000403))
+        // 2026-12-03: "Disable ads" re-anchored for 1.48.3 (versionCode 10000419, same signer),
+        // where R8 renames the Google Mobile Ads SDK classes (MobileAds statics, AdLoader,
+        // InterstitialAd, ... lose their com.google.android.gms.ads names). The patch now hooks
+        // the react-native-google-mobile-ads module surface (io.invertase.googlemobileads, kept
+        // for RN reflection): initialize(Promise) resolves, the shared full-screen module's
+        // load() sends the library's own "error" ad event and show() rejects, native load()
+        // rejects, banner requestAd() returns, and the MobileAds-forwarding setters settle.
+        // 2026-12-03: target moved to 1.48.3. Enable Premium (and its smartwod extension) was
+        // dropped: 1.48.3 replaced react-native-iap with RevenueCat, so the old anchor has no
+        // successor. The RevenueCat entitlement investigation was stopped by the safety filter and
+        // not completed; the owner (2026-12-03, "you decide") chose to ship 1.48.3 with Disable ads
+        // + Disable telemetry only, so the billing path is untouched because the work was not
+        // finished, not because that is a design choice. Smoke test (fresh, 2026-12-03) + CLI
+        // without -f + whole-APK method diff verified; runtime not run. New "Disable telemetry":
+        // Firebase Analytics (+ ad ID), Crashlytics and Sessions are forced off through the shared
+        // Firebase switches (library strings as anchors; the io.invertase analytics/crashlytics RN
+        // modules sit on those SDKs, so their promises still resolve; the RN Crashlytics
+        // sendUnsentReports() returns early so queued reports are never uploaded); Firebase Performance is not
+        // bundled; RevenueCat's own reporting is the billing path and is left alone. Runtime NOT run.
+        targets = listOf(AppTarget(version = "1.48.3", versionCode = 10000419))
     )
 
     // Verified 2026-10-12 against me.bluemail.mail 2.2.408 (versionCode 47587, APKMirror bundle
@@ -2467,7 +3187,16 @@ object Constants {
         // 2026-11-11: updated to 2.2.426 (versionCode 48449): all fingerprints unique on the real matcher; smoke test passed.
         // 2026-11-16: updated to version 2.2.432 (versionCode 48659, same signer); smoke test + CLI verified.
         // 2026-11-20: updated to version 2.2.436 (versionCode 48765, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
-        targets = listOf(AppTarget(version = "2.2.436", versionCode = 48765))
+        // 2026-11-27: updated to version 2.2.440 (versionCode 48923, same signer). Smoke test + CLI without -f done; runtime not run.
+        // 2026-12-03: updated to version 2.2.448 (versionCode 49135, Play arm64 split bundle merged, same signer). The RN initialize
+        // fingerprint is OK-unique on the real matcher and every GMA overload count equals the smoke test's expectation (dexindex diff);
+        // no new ad SDK. Smoke test and CLI without -f verified (15 changed methods, all intended); runtime not run.
+        // 2026-12-03: added Disable telemetry: Firebase Analytics + ad id, Crashlytics, Sessions and Performance forced off in the SDK
+        // readers (forceFirebaseManifestSwitches, anchored on manifest-flag strings). No RN analytics/crashlytics module is bundled
+        // (io.invertase.firebase has only the app preferences), so no Promise hooks; no other analytics SDK strings; mail sync/push untouched.
+        // Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 20 changed methods (15 ads, 5 telemetry), all
+        // intended; runtime not run.
+        targets = listOf(AppTarget(version = "2.2.448", versionCode = 49135))
     )
 
     // Verified 2026-10-12 against com.truecaller 26.39.6 (versionCode 2639006, APKMirror bundle
@@ -3023,13 +3752,93 @@ object Constants {
     //   apkFileType stays APKM and the signatures hash is kept. Probe: every fingerprint as before except
     //   the call log filter row, which gained a selected FilterType (kept type) and a click lambda and
     //   now has 14 parameters (ya.e). Smoke test + CLI without -f (36 patches Applied); runtime NOT_RUN.
+    // 2026-11-24 (#181, 26.45.5): "Hide after-call screen for contacts" also covers the server-driven
+    //   FullscreenAcsConfig (Firebase fullscreenAcsConfig_26137; kept class and getter names, class
+    //   com.truecaller.incallui.utils.FullscreenAcsConfig). Its phonebook getters (Unlocked: IncomingAccept,
+    //   IncomingDismiss, IncomingDismissNotification, Outgoing; Locked: IncomingAccept, IncomingDismiss,
+    //   Outgoing) are the answer for a saved contact that the callers act on without ever reaching the
+    //   rules the two featureShowACS* toggles gate. While the feature is on they answer FacsBehavior.DO_NOTHING
+    //   through a static helper added to the config class (the getters have no free register). *PbMissed and
+    //   the non-phonebook getters are untouched. Not covered: the WhatsApp after-call and the PACS
+    //   reminder notifications (not traced). Smoke test + CLI without -f verified; runtime NOT_RUN.
+    // 2026-11-25 (#181, 26.45.5): the same feature now also counts a number that Android's contacts lookup
+    //   finds as a saved contact, because Contact.k0() (a phonebook id on Truecaller's own store) is false
+    //   for a contact saved without a country code. Found by shape and log text: the caller-ID rules method
+    //   ("ACS for phonebook contacts is disabled or ACS for all incoming ..." log text, HistoryEvent,
+    //   FilterMatch, Z, Z -> Z) and the FacsBehavior method (string afterCallForPbContacts + a
+    //   FullscreenAcsConfig getter call). Three of the four Contact no-arg boolean tests (both in the rules method, the first in the behaviour method) get their result
+    //   passed through a helper added to HistoryEvent at the join where the null-contact path meets it
+    //   (rules: both tests; behaviour: the first, the isPhonebook flag); the helper calls the extension
+    //   AfterCallSavedContacts.isSaved(normalizedNumber, rawNumber) (HistoryEvent fields found through its
+    //   toString labels), which needs READ_CONTACTS. Verified: bytecode only (smoke test + CLI without -f);
+    //   runtime NOT_RUN.
+    // 2026-11-27 (#181, 26.45.5): entry hook in the same rules method: HistoryEvent.morpheSuppressAcs (added;
+    //   reads type/contact/normalizedNumber/rawNumber by toString labels, Contact test found in the rules)
+    //   -> AfterCallSavedContacts.shouldSuppress returns false early for a saved contact; missed calls (type 3)
+    //   only with the opt-in switch "Also hide after-call for missed calls from contacts". Log.d tag
+    //   Morphe-Truecaller, no numbers. The default-dialer full-screen path (FullscreenAcsConfig getUnlockedPbMissed /
+    //   getLockedPbMissed) answers DO_NOTHING through a second config helper only while both switches are on
+    //   (AfterCallSavedContacts.hideMissedBehavior). On that default-dialer path the config picks its
+    //   phonebook branch from Truecaller's own contact match only, so a contact found only by Android's
+    //   lookup can still get the full-screen screen there. Verified: bytecode only; runtime NOT_RUN.
+    // 2026-11-27 (#153, 26.45.5): Disable nags also skips the call-log promo cards "Missed Call Notifications" and
+    //   "Ring silent": the three cooldown reads (const-string key_missed_call_notif_promo_last_time x2 /
+    //   key_dnd_promo_last_time x1 + (String)Z call + move-result, found by shape; the (String)V writers are left)
+    //   pass their result through NagPromos.hideCooldownPromo. Bytecode only; runtime NOT_RUN.
+    // 2026-11-26 (#166, #153, 26.45.5): Disable nags also hides the Settings banner "Set Truecaller as your
+    //   default caller ID app": the banner picker (the only method returning the kept BannerType enum; its
+    //   first ()Z call before the CALLER_ID constant) asks a check of its own class (SDK 30+, CALL_SCREENING
+    //   role available and not held) that now answers false behind the Disable nags gate, so the picker
+    //   falls through to the other banners; role state and call handling are untouched. Hide promotions
+    //   also overrides "featureVerifiedBusinessAwareness" and "featureBizPriorityCallAwareness" (the
+    //   "Introducing Verified Business Caller ID" bottom sheet and its call log card) to off through the
+    //   toggle resolvers. Verified: bytecode only (smoke test + CLI without -f); runtime NOT_RUN.
+    // 2026-11-26 (#187, 26.45.5): GmsCore support no longer rewrites the Google account type in the
+    //   contact editor. The shared string rewrite turns every exact "com.google" into "app.revanced", which
+    //   made the editor's "Save to" list (AccountManager.getAccountsByType("com.google") in an
+    //   ArrayList-returning no-arg method, uc.B) find no real Google account and broke its default-account
+    //   mapper (the method comparing "phoneAccount" and "com.google", uc.D), so "Save to Google account"
+    //   vanished and saving could fail ("Error while inserting contact"). A third site, the contact details
+    //   loader (vi1.invokeSuspend: reads the contacts provider's account_type/account_name and compares with
+    //   "com.google"), keeps it too. All three are found by shape (strings, plus the getAccountsByType call
+    //   for the list) and keep "com.google"; the sign-in/backup lookups (fsd.I, ksd.f5: GET_ACCOUNTS check,
+    //   then getAccountsByType) and library sites stay rewritten. Verified: smoke test (each site found in
+    //   the emitted dex; 365Scores smoke test unchanged) + CLI without -f and a dexindex check of the
+    //   patched APK: exactly those three methods still hold "com.google". INFERRED, not proven: the
+    //   Android 16 failure path (list falling back to Phone only while a cloud default account exists).
+    //   Runtime NOT_RUN.
+    // 2026-11-28 (#171, 26.45.5): new "Hide subscription offers" (a Patch settings switch, default on, no restart).
+    //   Anchor: toString() of the Settings > Premium screen's state data class (string prefix
+    //   "PremiumSettingsState(", p2y). R8 outlines the toString, so the toStringFields helper maps the labels
+    //   "shouldHideUpgradeCategory=" and "isUpgradeButtonEnabled=" to their boolean fields. Every constructor
+    //   store of the first goes through a helper that answers true and of the second one that answers false
+    //   while the switch is on, so the fragment hides the Upgrade category (plan purchase buttons) and the
+    //   status card's Upgrade button. Manage subscription in Google Play, Cancel web subscription, Refund
+    //   policy, support, Redeem promo and plan details stay. The Premium tab paywall and
+    //   "featureHidePlanCardsInPaywall" are untouched. Verified: real matcher probe (OK-unique), smoke test,
+    //   CLI without -f and decompile (only the state's constructor and the Patch settings registry change).
+    //   Runtime NOT_RUN (Settings > Premium needs a phone-verified account).
+    // 2026-11-28: updated to version 26.46.7 (versionCode 2646007). Source: Play bundle merged with APKEditor;
+    //   signer unchanged (CN=truecaller, same SHA-256), apkFileType and signatures kept. Real matcher probe:
+    //   63 fingerprints OK-unique after two fingerprints and two shape checks were re-anchored: Hide business media (R8 narrowed the
+    //   screen's video slot parameter from Function2 to an implementor, so that parameter is now matched as
+    //   any object type; the strings "BusinessDetailsScreen"/"BusinessDesTitle" are unchanged), Show caller
+    //   number in call log (the row mapper became public final, so the access flags are no longer pinned) and
+    //   Hide important senders (R8 added an if-nez on List.isEmpty() of the same list between the
+    //   `if-lt size, 6` guard and the item; the guard check now walks back past branches that share the
+    //   skip target to the if-lt and verifies the extra branch is that isEmpty test). "Tap call history to
+    //   call" was re-anchored (the selection branch may face either way; the exit is the selection-true
+    //   target, checked against the ViewProfile path's exit) and passes the smoke test. Disable nags also
+    //   skips the call-log card "Identify WhatsApp Calls" (#153): the ()Z check holding
+    //   "key_whats_app_in_call_log_notif_promo_last_time" plus SharedPreferences.getLong answers false.
+    //   Runtime NOT_RUN.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0087FF,
         signatures = setOf("7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"), // CN=truecaller
-        targets = listOf(AppTarget(version = "26.45.5", versionCode = 2645005))
+        targets = listOf(AppTarget(version = "26.46.7", versionCode = 2646007))
     )
 
     // Verified 2026-10-13 against com.hevy 3.1.16 (versionCode 3325935, XAPK base + arm64 + en +
@@ -3100,7 +3909,9 @@ object Constants {
         // longer turn tracking back on after the app goes to the background. Verified: FingerprintProbe on
         // the real matcher, smoke test, CLI without -f, apkanalyzer disassembly.
         // 2026-11-22: updated to version 3.2.8 (versionCode 3461877, same signer). Smoke test passed; CLI 2.1.1 without -f applied every patch; whole-APK method diff: only the intended methods changed (Hermes bundle isPro getter, two Sentry manifest providers, dex hooks); aapt2 string values unchanged. Runtime not run.
-        targets = listOf(AppTarget(version = "3.2.8", versionCode = 3461877))
+        // 2026-11-27: updated to version 3.3.0 (versionCode 3474951). The Facebook SDK is gone from 3.3.0, so step 3 of
+        // "Block telemetry & trackers" was removed. Smoke test passed; CLI without -f applied every patch. Runtime not run. 3.2.8 dropped.
+        targets = listOf(AppTarget(version = "3.3.0", versionCode = 3474951))
     )
 
     // Verified 2026-10-13 against easy.launcher 1.10.28 (versionCode 11028, the owner's APKMirror
@@ -3165,7 +3976,8 @@ object Constants {
         // EasyLauncherSmokeTest green on the new APK and the CLI without -f applied all six patches
         // (28 changed classes). Spot-disassembled: ads gate returns false, rating prompt gates
         // return false, promo configs and sponsored getters forced. Runtime not run.
-        targets = listOf(AppTarget(version = "1.10.33", versionCode = 11033))
+        // 2026-11-27: updated to 1.10.35 (versionCode 11035, same Play signer); smoke test and CLI without -f verified.
+        targets = listOf(AppTarget(version = "1.10.35", versionCode = 11035))
     )
 
     // Verified 2026-10-13 against in.cricketexchange.app.cricketexchange 26.10.06 (versionCode
@@ -3219,10 +4031,11 @@ object Constants {
         // getAdForAdUnit); they are the only constructors of com.parth.ads.a (dexindex xrefs) and are
         // now neutered too. Smoke test + CLI without -f + whole-APK method diff of the real APK; runtime not run.
         // 2026-11-22: updated to 26.11.07 (versionCode 682, APKPure because Play only has 26.11.04, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 23-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "26.11.07", versionCode = 682))
+        // 2026-11-25: updated to version 26.11.08 (versionCode 684, Play arm64 via gplaydl, same signer). Smoke test and CLI without -f; not run on a device.
+        targets = listOf(AppTarget(version = "26.11.08", versionCode = 684))
     )
 
-    // Added 2026-10-14 from the request queue ("the ads mess with the UI"). Verified
+    // Added 2026-10-14 on owner request ("the ads mess with the UI"). Verified
     // against cc.dreamspark.intervaltimer 2.3.30 (versionCode 239030, single APK, no native code,
     // signer CN=Su-Au Hwang O=dreamspark.cc). The only entitlement is "ad-free" (adbuster), synced
     // from the server into two R8-renamed JSON models, AppInstallation and User. Disable ads forces
@@ -3250,7 +4063,7 @@ object Constants {
         targets = listOf(AppTarget(version = "2.3.31", versionCode = 239031))
     )
 
-    // Added 2026-10-14 from the request queue (ads only: premium is an account role from
+    // Added 2026-10-14 on owner request (ads only: premium is an account role from
     // the server's /api/mv4, so it cannot be unlocked locally). Verified against
     // com.astrapaging.vff 6.7.8 (versionCode 678, APKPure XAPK merged, arm64-v8a only, signer
     // CN=Astra Paging Ltd.). Capacitor/Angular hybrid; PairIP license check only (no VMRunner /
@@ -3265,17 +4078,22 @@ object Constants {
     // the map with no paywall, no consent form, no banner or bottom strip; panning, a vessel page and
     // the login form work; 3 cold starts, no crash.
     // Disable license check is a pre-rule licence bypass the owner kept (2026-10-19).
+    // Updated to version 6.8.0 (680) 2026-11-25: Google Play arm64 build, signer matches the hash
+    // below; the same anchors (LicenseClient.checkLicense, AdvertPlugin handlers, MobileAds statics)
+    // are asserted by VesselFinderSmokeTest. Runtime not re-run on 6.8.0.
     val COMPATIBILITY_VESSELFINDER = Compatibility(
         name = "VesselFinder",
         packageName = "com.astrapaging.vff",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x112D5A,
         signatures = setOf("d24b40de530cd622a604740c9dd036475ee6acfb326d29e34a06adcd1f6c6a1f"), // CN=Astra Paging Ltd., O=Astra Paging Ltd.
-        targets = listOf(AppTarget(version = "6.7.8", versionCode = 678))
+        targets = listOf(AppTarget(version = "6.8.0", versionCode = 680))
     )
 
-    // Added 2026-10-14 from a user request (ads only: subscribers see ads too, and the paywall
-    // is decided server-side, so it is out of scope). Verified against wsj.reader_sp 6.43.0.33886
+    // Current verified target: see `targets` below and its dated update notes. The notes up to
+    // 2026-10-25 are history.
+    // History: added 2026-10-14 from a user request (ads only: subscribers see ads too, and the paywall
+    // is decided server-side, so it is out of scope). Verified then against wsj.reader_sp 6.43.0.33886
     // (versionCode 643003886, universal APK, signer CN=Wall Street Journal Digital Network, no
     // packer or PairIP). Disable ads anchors on kept class names and method shape only, never on
     // the hashed Compose / value-class suffixes: every SectionAdPlacementStrategy implementation
@@ -3322,7 +4140,10 @@ object Constants {
         // patch has no Fingerprint objects, so WsjSmokeTest and a CLI run (no -f) are the evidence;
         // bytecode only. Step 1 needed a fix: SectionAdPlacementStrategyContract.getAdSlotConfigList
         // gained a leading String sectionId, so it is now matched by its (I, Z, model) tail.
-        targets = listOf(AppTarget(version = "15.13.0.44249", versionCode = 710044249))
+        // 2026-12-03: updated to version 15.14.0.44975 (versionCode 710044975, Play, same signer). Disable ads has no
+        // Fingerprint objects and every step is mandatory and loud; only Urban Airship (push) was upgraded, no new ad SDK.
+        // Smoke test and CLI without -f verified (17 classes, 38 changed methods, all intended ad targets); runtime not run.
+        targets = listOf(AppTarget(version = "15.14.0.44975", versionCode = 710044975))
     )
 
     // Verified 2026-10-14 against me.piebridge.brevent 4.2.31.1 (versionCode 539, APKPure).
@@ -3351,7 +4172,7 @@ object Constants {
         targets = listOf(AppTarget(version = "4.2.31.1", versionCode = 539))
     )
 
-    // Added 2026-10-14 from the request queue (ads, analytics, upgrade banners); restored
+    // Added 2026-10-14 on owner request (ads, analytics, upgrade banners); restored
     // 2026-10-19 with a native-encryption bypass. Verified against com.fyxtech.muslim 3.5.4
     // (versionCode 149, apkcube bundle merged, arm64-v8a only, developer signer CN=athan O=yalla,
     // SHA-256 5d8c442d...ee0c; first written for 3.5.0). Premium membership is server-side
@@ -3439,6 +4260,36 @@ object Constants {
     // the Ummah page and MainBottomNavigationLayout hides its nav item (tabs are matched by type, not
     // index). Smoke test, CLI without -f and the patched bytecode verified; on the emulator (vs a control
     // with only the encryption fix) the patched build launches, the Ummah tab is gone, no crash.
+    // 2026-11-26 (#135, same 3.5.5 build): new opt-in "Hide Messages tab" and "Hide Me tab extras";
+    // bytecode only (smoke test, CLI without -f, apkanalyzer of each changed method), runtime NOT_RUN.
+    // Messages: the bottom-bar tab model (R8 name ecc; found by its type-to-string method returning
+    // "home"/"worship"/"ummah"/"message"/"me") has its visible flag stored false for type 3 at the end of
+    // <init>(I)V; the layout then numbers pages by visible tabs and ignores a hidden tab's select, and the
+    // MainActivity pager builder (anchored by the string "messageTab") no longer adds the message page
+    // (the ArrayList.add after that string is removed), so Me keeps its index (pages are looked up by type
+    // string). The unread dot (msgMainTabRedDotView) is forced GONE in the count setter (inline smali)
+    // and once in the layout's binding step (extensions/wemuslim ViewHider.gone right after the dot is
+    // read; both Messages and Me extras patches merge extensions/wemuslim). The tab-click lambda's `list.size() > 5` check only rebuilds a list that is
+    // too long, so a four-tab list never reaches it. Me extras: FriendsNumberView, MeMainBadgeCardView and
+    // ImportantFuncView (kept custom views of me_fragment_main) are forced GONE like VipCardView (shared
+    // forceViewGone; MeMainBadgeCardView's constructor reuses p0, so it is hidden through ViewHider.gone
+    // right after its super call; whether anything is constrained to vBadgeCard was not checked); the settings row, the RecyclerView menu rows, login header, prayer reminder check and
+    // FAQ stay. New opt-in "Hide Ad-Free button": DailyGoldsView (kept FrameLayout, @id/daily_golds_view in the
+    // Home and Prayer layouts, no branch ever hides it) is forced GONE with the same forceViewGone helper;
+    // cost: for paying members the crown, member-detail link and Giving Box claim chip go too (the Giving Box
+    // stays reachable through the Me row). New opt-in "Hide Me tab rows" (#135, 2026-11-27, 3.5.5 static): the Me
+    // tab's menu rows come from one list built in the Me view model constructor (found by its router paths
+    // me/setting + miniapp/list + wallet/donation, one ArrayList.add per row; the list is only searched by row
+    // type; the Me binding has no Messages row); every add to the list stored in the view model's ArrayList field
+    // except the one after "me/setting" is removed, and the login / profile header container
+    // (CollapsingMeasureHeightConstraintLayout, only used by me_fragment_main) is forced GONE with forceViewGone, which
+    // also keeps the collapsed header (collapsedUserLoginContainer) from ever showing. The "Log in" prompt card
+    // (cvLoginPrompt, re-shown by account-state code) is removed from its parent in MeFragmentMainBinding's constructor
+    // through extensions/wemuslim ViewHider.remove. It also pulls in "Hide Me tab extras". It does NOT hide VipCardView
+    // (only "Hide premium banners" does). Cost: the toolbar keeps a status bar + 44dp spacer. A "Me tab opens
+    // Settings" variant was assessed and not built: Settings is an Activity, tab clicks and programmatic
+    // selection (deep link, state restore) share one MainBottomNavigationLayout dispatch method, and the label
+    // sits in the obfuscated tab model. NOT examined: the runtime.
     val COMPATIBILITY_WEMUSLIM = Compatibility(
         name = "WeMuslim",
         packageName = "com.fyxtech.muslim",
@@ -3448,7 +4299,7 @@ object Constants {
         targets = listOf(AppTarget(version = "3.5.5", versionCode = 151))
     )
 
-    // Added 2026-10-14 from the request queue: ads only. Pro and paywalled content are
+    // Added 2026-10-14 on owner request: ads only. Pro and paywalled content are
     // server-side (entitlements and isPremium arrive from the server). Verified against
     // com.divum.MoneyControl 14.6.2 (versionCode 637, APKMirror bundle merged, arm64-v8a only,
     // signer CN=Ganapathy, O=Divum Corporate Services). App classes keep their names, members
@@ -3532,8 +4383,8 @@ object Constants {
     // for the default and the fetched config) gets isRatingActivityEnabled,
     // isScheduledPromoEnabled, isSeasonalPromoEnabled, showSurveyTip and enableProBanner set to
     // false and periodicPromoSchedule set to "" at entry. The property-to-parameter map is derived
-    // at patch time from the toString labels and checked against the constructor types (this build:
-    // p6, p12, p13, p25, p28 and p16). The schedule reader tests length() > 0 before parsing, so ""
+    // at patch time from the toString labels and checked against the constructor types (026 and 029,
+    // checked in the 029 decompile: p6, p12, p13, p25, p28 and p16). The schedule reader tests length() > 0 before parsing, so ""
     // is safe. The Play review prompt is gated by isRatingActivityEnabled (its guard returns false when the flag is false), so it needs no hook.
     // Spoof signature (a dependency of both patches): App.onCreate starts a coroutine that reads
     // getPackageInfo(pkg, GET_SIGNATURES).signatures[0], takes its SHA-1 and, when it equals neither
@@ -3560,13 +4411,22 @@ object Constants {
     // No ad SDK in dex (only the gms ads-identifier from Firebase measurement; no
     // MobileAds/AdView/MAX); Disable ads not applicable and not shipped.
     // Runtime not run (NOT_RUN); smoke test, CLI without -f and apkanalyzer only.
+    // 2026-11-30: updated to 6.6 build 029 (versionCode 660290), the build issue #196 asked for, now
+    // served by Google Play (fetched with goopdl, device profile B1 = Galaxy S25 Ultra; Play split set
+    // merged with APKEditor, same signer dbc3effb...2de60). Telemetry, promotions and the signature
+    // spoof apply unchanged. The ported Enable Premium and Buds widget fingerprints pinned R8 names
+    // (Lk19;, Lhec;, Laz4;, Laac;) that 029 renamed; they now match by shape plus stable strings
+    // ("billing_legacy_grants", "Cannot update widget size", "appWidgetSizes" in invokeSuspend), each
+    // unique in 029. The licence refresh's revoke flag is now v18, which const/4 cannot address (rule
+    // 11; the one-instruction snippet failed with "Collection is empty"), so const/16 is used through
+    // the checked helper. Smoke test, CLI without -f and decompile pass on 029; runtime NOT_RUN.
     val COMPATIBILITY_SMARTLAUNCHER = Compatibility(
         name = "Smart Launcher",
         packageName = "ginlemon.flowerfree",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2196F3, // Smart Launcher's blue
         signatures = setOf("dbc3effb13da2f7447a07f29b9e9c605e301d001196301897a1656c75b22de60"), // CN=vincenzo colucci
-        targets = listOf(AppTarget(version = "6.6 build 026", versionCode = 660260))
+        targets = listOf(AppTarget(version = "6.6 build 029", versionCode = 660290))
     )
 
     // Written 2026-10-15/16 against com.guardian 6.238.23405 (versionCode 23405), the STABLE
@@ -3644,13 +4504,22 @@ object Constants {
     // pushes stay off while Disable telemetry is on. The shared builder routes every getPackageInfo call through the signature
     // extension with the original Guardian cert (SHA-256 4965429e...a9e7d, matches signatures above).
     // Cause analysis is static; runtime is NOT_RUN (no owner-approved emulator run).
+    // 2026-11-25: updated to version 6.242.23548 (versionCode 23548; Play download via gplaydl,
+    // arm64 merge, same signer 4965429e...). GuardianSmokeTest passes (no separate old-vs-new dexindex diff was run; only obfuscated names rotated);
+    // CLI (no -f) applies all 3 patches + Spoof signature. Emulator not run.
+    // 2026-12-03: updated to version 6.243.23599 (versionCode 23599, same signer cert 4965429e...).
+    // FingerprintProbe: all ten guardian fingerprints OK-unique (R8 renames only; PushReceivedBeacon
+    // body changed but is still unique). Disable article limit step 2 re-anchored: GetMeteringStateImpl
+    // gained a List parameter, (String, ContinuationImpl) -> (String, ArrayList, ContinuationImpl), so
+    // its shape check is now String first, continuation last, two or more parameters (GetMeterApiState
+    // stays two). GuardianSmokeTest passes. Runtime NOT run.
     val COMPATIBILITY_GUARDIAN = Compatibility(
         name = "The Guardian",
         packageName = "com.guardian",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x052962, // Guardian navy.
         signatures = setOf("4965429ead99251c84c2d557d4e6f36c7bc3b35c1ea18e1996bcca13e55a9e7d"), // CN=Android, O=Guardian News and Media
-        targets = listOf(AppTarget(version = "6.241.23504", versionCode = 23504))
+        targets = listOf(AppTarget(version = "6.243.23599", versionCode = 23599))
     )
 
     // Updated 2026-10-23 to com.yahoo.mobile.client.android.sportacular 12.26.1 (versionCode
@@ -3830,8 +4699,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x111111, // The icon's near-black background (white glyph).
         signatures = setOf("07fd559fb0d1e34ee71433f11e1ca05945a069f8009d7214f74c3770a6bd6da7"), // Google Play app signing key
-        // 2026-11-16: updated to version v2.4.4 (versionCode 273, same signer); smoke test + CLI verified.
-        targets = listOf(AppTarget(version = "v2.4.4", versionCode = 273))
+        // 2026-11-25: updated to version v2.4.5 (versionCode 276, Play via gplaydl, same signer); smoke test + CLI verified. The IS_PRO prefs getter class rotated (4 readers, plus a fifth read in MyApp.onCreate that the patch does not touch); the fingerprint still matches once and the three changed methods were disassembled.
+        targets = listOf(AppTarget(version = "v2.4.5", versionCode = 276))
     )
 
     // Verified 2026-10-26 against bitpit.launcher 1.16.33 (versionCode 1639, owner-supplied
@@ -3919,7 +4788,9 @@ object Constants {
         signatures = setOf("ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"), // CN=Peter Huber
         // 2026-11-11: updated to 1.16.36 (versionCode 1642): all fingerprints unique on the real matcher; smoke test passed.
         // 2026-11-20: updated to version 1.16.37 (versionCode 1643, same signer). Smoke test + CLI without -f + whole-APK method diff; runtime not run.
-        targets = listOf(AppTarget(version = "1.16.37", versionCode = 1643))
+        // 2026-12-02: updated to version 1.16.39 (versionCode 1645, same signer, Play universal APK). The 6 Fingerprint objects are unique on the real matcher (FingerprintProbe); the class-scoped widget stack-full fingerprint and the numbers-tile handler/manager/builder (found by shape inside the patches) are covered by NiagaraSmokeTest, not by the probe. Smoke test + CLI without -f + decompile check; runtime not run.
+        // 2026-12-03: updated to version 1.16.40 (versionCode 1646, same CN=Peter Huber signer; APK from the developer's GitHub release, Play still listed 1.16.39). R8 renamed most targets but the shape fingerprints still match. Enable Premium re-anchored: the account record constructor changed (4 params now), so the patch anchors on the static JWT parse method (strings "pro", "flg", "eml", "sid") and reads the flags class from its invoke-direct <init>(Z,Z,Z)V call. NiagaraSmokeTest asserts the flags constructor starts with const/4 p1/p2 = 1 and is otherwise stock. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.16.40", versionCode = 1646))
     )
 
     // Verified 2026-10-15 against mark.via.gp 7.3.3 (versionCode 20260823, single universal
@@ -3948,7 +4819,8 @@ object Constants {
         appIconColor = 0xFFB700, // The icon's largest stroke (amber; with red and blue, on white).
         signatures = setOf("3df7f89d3b8d1315f05710c914fccbcf3a4e24980afddccb8dcebde90836a390"), // CN=Various Tu
         // 2026-11-13: updated to 7.4.1 (versionCode 20261113); signer unchanged; smoke test passed.
-        targets = listOf(AppTarget(version = "7.4.1", versionCode = 20261113))
+        // 2026-11-27: updated to 7.5.0 (versionCode 20261125); signer unchanged. Smoke test passed; CLI without -f applied every patch. Runtime not run. 7.4.1 dropped.
+        targets = listOf(AppTarget(version = "7.5.0", versionCode = 20261125))
     )
 
     // Added 2026-10-16 against ro.rcsrds.digisport 1.1.15 (versionCode 75, single universal APK;
@@ -4093,13 +4965,17 @@ object Constants {
     // 2026-11-07: updated to 2.3.608 (Play arm64 build via gplaydl, versionCode 928, same signer;
     // the fixture is now arm64 instead of the old armeabi-v7a APKPure XAPK), all patches apply unchanged; smoke + CLI without -f.
     // Runtime not run yet; smoke test and CLI run only.
+    // 2026-11-25: updated to 2.3.646 (Play arm64 build via gplaydl, versionCode 966, same signer 87a49808...b2d0).
+    // Anchor diff against 2.3.608: every string anchor is still OK-unique; only R8 renames (plugin w9 -> zj, UXCam
+    // handler T7/g.u -> wg/c.m, Branch n3/x -> q7/z); the Branch fingerprint still matches its two readers. Smoke test
+    // passes; CLI without -f changed 14 classes (helper, 8 load prologues, UXCam, Airship, Branch, manifest).
     val COMPATIBILITY_FOOTBALL433 = Compatibility(
         name = "433",
         packageName = "com.football433",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF1FF00, // The adaptive icon's neon yellow background.
         signatures = setOf("87a49808a3bbed73e6af698a594f2ef984d35a36bda298eb400a5b2ed29fb2d0"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "2.3.608", versionCode = 928))
+        targets = listOf(AppTarget(version = "2.3.646", versionCode = 966))
     )
 
     // Same app, used only by "Disable telemetry", so Morphe Manager flags it as experimental
@@ -4123,13 +4999,14 @@ object Constants {
     // apart there; Airship push work still runs, as intended. Stays experimental.
     // 2026-10-23: moved to 2.3.585 with the main entry (telemetry anchors unchanged apart from R8 renames).
     // 2026-11-07: updated to 2.3.608 together with the main entry; all patches apply unchanged; smoke + CLI without -f.
+    // 2026-11-25: updated to 2.3.646 together with the main entry (see there for the anchor diff).
     val COMPATIBILITY_FOOTBALL433_EXPERIMENTAL = Compatibility(
         name = "433",
         packageName = "com.football433",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF1FF00,
         signatures = setOf("87a49808a3bbed73e6af698a594f2ef984d35a36bda298eb400a5b2ed29fb2d0"), // Google Play app signing key
-        targets = listOf(AppTarget(version = "2.3.608", versionCode = 928, isExperimental = true))
+        targets = listOf(AppTarget(version = "2.3.646", versionCode = 966, isExperimental = true))
     )
 
     // Written 2026-10-17 against com.mail.mobile.android.mail 9.18.3 (versionCode
@@ -4186,7 +5063,11 @@ object Constants {
         // Side effect: every CrashTrackingConfig now reads off, so the About screen's crash-report switch
         // always shows off and snaps back if turned on. Smoke test (real matcher) green; CLI without -f, all
         // 5 patches Applied; changed sites checked with apkanalyzer; not run on a device.
-        targets = listOf(AppTarget(version = "9.21.2", versionCode = 405222))
+        // 2026-12-03: updated to version 9.22.1 (versionCode 405224, Play arm64 merged, same signer). All 9 fingerprints OK-unique on the
+        // real matcher; smoke test (fresh) and CLI without -f verified; whole-APK method diff: 17 changed methods (ads 11, rating 1,
+        // upsell 1, telemetry 4), all intended; runtime not run. The ad-free entitlement (Play Billing, not investigated whether it is
+        // also checked server-side) is left alone on purpose.
+        targets = listOf(AppTarget(version = "9.22.1", versionCode = 405224))
     )
 
     // Updated 2026-10-23 to com.eurosport 8.34.1 (versionCode 113929; replaces 8.33.0 /
@@ -4347,7 +5228,13 @@ object Constants {
         // 2026-10-28: updated to 4.3.3 (versionCode 2078, arm64-v8a, same Play signer).
         // Disable ads and Disable telemetry apply unchanged: smoke test green and CLI without -f
         // applied both.
-        targets = listOf(AppTarget(version = "4.3.3", versionCode = 2078))
+        // 2026-11-27: updated to 4.4.0 (versionCode 2080, same Play signer). R8 now renames Cordova's CallbackContext
+        // (org.apache.cordova.d, success(JSONObject) -> f), moved the AdvertisingIdClient call into a wrapper and reshaped the
+        // WebView ad-integration guard, so: Disable ads forces that guard false, neutralises MobileAds.setPlugin and finds the
+        // SystemWebViewClient / Ionic ServerClient by shape; Disable telemetry anchors IdfaPlugin.getInfo by class + name + one
+        // parameter + the "aaid"/"trackingLimited" strings and reads the callback type and success() from the original body.
+        // Smoke test passed; CLI without -f applied both patches. Runtime not run. 4.3.3 dropped.
+        targets = listOf(AppTarget(version = "4.4.0", versionCode = 2080))
     )
 
     // Written 2026-10-18 against org.mozilla.focus 158.0 (versionCode 402802337 for both the
@@ -4431,7 +5318,8 @@ object Constants {
         appIconColor = 0x7542E5, // The icon's purple.
         signatures = setOf("6203a473be36d64ee37f87fa500edbc79eab930610ab9b9fa4ca7d5c1f1b4ffc"), // CN=Release Engineering, O=Mozilla Corporation
         // 2026-11-18: updated to version 160.0.1 (versionCode 403201659, same signer).
-        targets = listOf(AppTarget(version = "160.0.1", versionCode = 403201659))
+        // 2026-11-27: updated to version 161.0 (arm64 versionCode 403222205, same signer); smoke tests and CLI without -f verified.
+        targets = listOf(AppTarget(version = "161.0", versionCode = 403222205))
     )
 
     // Written 2026-10-18 against org.mozilla.firefox 158.0 (versionCode 2016189054 for x86_64 and
@@ -4502,11 +5390,16 @@ object Constants {
         appIconColor = 0xFF7139, // The icon's orange.
         signatures = setOf("a78b62a5165b4494b2fead9e76a280d22d937fee6251aece599446b2ea319b04"), // O=Mozilla Corporation
         targets = listOf(
-            // 2026-11-18: updated to version 160.0.1 (Play arm64 build, versionCode 2016196679; x86_64
-            // 2016196678 read from Mozilla's archive x86_64 build, same Mozilla signer).
+            // 2026-11-25: updated to version 161.0 (Play arm64 build, versionCode 2016197111, Mozilla
+            // Release Engineering signer a78b62a5...9b04). Only the arm64 code was seen; the x86_64 code
+            // was not checked, so it is not declared.
+            // 2026-12-03: updated to version 161.0.1 (Play arm64 build, versionCode 2016199487, same signer). All seven patches
+            // apply (the Fenix code is not obfuscated: the patches find targets by name or shape; only the DNS filter uses Fingerprint
+            // objects, the four shared GeckoView API fingerprints in shared/misc/dns); smoke test and CLI without -f verified; whole-APK
+            // method diff: 43 changed methods + 1 added helper, all intended; runtime not run.
             AppTarget(
-                version = "160.0.1",
-                versionCodes = mapOf(SupportedAbi.X86_64 to 2016196678, SupportedAbi.ARM64_V8A to 2016196679),
+                version = "161.0.1",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2016199487),
             )
         )
     )
@@ -4610,10 +5503,18 @@ object Constants {
         // 2026-11-03: updated to 3.9.6 build 30537 (versionCode 30533 -> 30537, Play arm64 build
         // via gplaydl, same Play signer), both patches apply unchanged; smoke + CLI without -f.
         // 2026-11-03 emulator: patched cold starts reach MainActivity (stock stops at the PairIP licence screen), no crash.
-        targets = listOf(AppTarget(version = "3.9.6", versionCode = 30537))
+        // 2026-12-03: updated to version 4.1.0 (versionCode 41040, Play arm64 merged, same signer). The entitlement method is unchanged
+        // (R8 rename and state-class rename only; OK-unique on the real matcher), the inline "pro" finder and LicenseClient.checkLicense
+        // are unchanged. Firebase Analytics is new in 4.1.0. Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: Disable telemetry added (4.1.0). Firebase Analytics via forceFirebaseManifestSwitches (no Crashlytics/Sessions/
+        // Performance in the build); PostHog ("posthog-java" 6.6.2, host us.i.posthog.com): the two void(ArrayList) uploads (/batch
+        // events and /s/ replay snapshots) in the class holding the "/batch" string return early, the flags and remote-config
+        // reads are kept; Sentry: SentryAndroid.init (found by "Fatal error during SentryAndroid.init(...)") returns early, the one
+        // entry for both SentryInitProvider and Application.onCreate, no manifest edit. RevenueCat and FCM untouched.
+        targets = listOf(AppTarget(version = "4.1.0", versionCode = 41040))
     )
 
-    // Verified 2026-10-27 against com.twodoor.bookly 2.4.2 (versionCode 505, APKPure XAPK merged with
+    // Current verified target: see `targets` below (2.4.5). History: first verified 2026-10-27 against com.twodoor.bookly 2.4.2 (versionCode 505, APKPure XAPK merged with
     // APKEditor; signer CN=Iancu Tudor, OU=TwoDoor, O=TwoDoor, cert SHA-256 abe821f2...2255). Kotlin
     // app with readable app packages, RevenueCat for the lifetime entitlement (active product id
     // "chest_of_diamonds_3000") and Superwall for the paywall UI. The billing client's RevenueCat
@@ -4650,7 +5551,8 @@ object Constants {
         appIconColor = 0x1B1B1B,
         signatures = setOf("30ab0a6a032881270eed4c161fc304d3d5c22f5822dcf4505708f97e6fb6a47a"),
         // 2026-11-22: updated to 1.22.10v238 (versionCode 238, same signer); MinimalistSmokeTest passes, anchors unchanged. APK from APKPure (Play only has 1.22.8v236); smoke test, CLI 2.1.1 without -f and a 2-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "1.22.10v238", versionCode = 238))
+        // 2026-11-27: updated to 2.0.1v242 (versionCode 242, same signer); FullVersion getter/setter anchors unchanged (bump only); smoke test + CLI without -f verified.
+        targets = listOf(AppTarget(version = "2.0.1v242", versionCode = 242))
     )
 
     // Updated 2026-11-13 to 10.0 (versionCode 83; the old 575 was a typo, 8.2 was really 75). Signer
@@ -4712,7 +5614,17 @@ object Constants {
         // valueOf result to still be in the register handed to the flow's (Object, Object)Z setter.
         // The site must follow the read, its setter receiver must be the register the read loaded, and neither register may be rewritten before the setter.
         // MangoSmokeTest passes. APK from Play via gplay (1.64 was APKPure); smoke test, CLI 2.1.1 without -f and a 3-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "1.70", versionCode = 70))
+        // 2026-11-25: updated to 1.71 (versionCode 71, same signer, Play via gplay arm64). No patch code changed (the Enable Premium constructor and writer shapes were not diffed between versions; the smoke test covers them): the billing client is still found by "billing_cached_is_pro" + "billing_had_pro" (unique in 1.70 and 1.71), LicenseClient.checkLicense unchanged. MangoSmokeTest passes, CLI 2.1.1 without -f applied both patches (2 changed classes); disassembly of the patched APK shows const/4 1 after the Set.contains result, a Boolean.TRUE store after the Boolean.valueOf write into the Pro flow, and checkLicense starting with return-void. Not run on a device.
+        // 2026-11-28: updated to 1.72 (72), Play, same signer; string anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN. R8 renamed the billing class; the patch finds it by the "billing_cached_is_pro" + "billing_had_pro" strings, so no code change.
+        // 2026-12-03: updated to version 1.74 (versionCode 74, Play arm64 merged, same signer). R8 renamed the billing class
+        // (ve0 -> dj0); the string anchors are unchanged and the billing-client fingerprint is OK-unique on the real matcher; the
+        // shape-found premium steps and LicenseClient.checkLicense are unchanged. Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: added Disable telemetry (forceFirebaseManifestSwitches: Analytics deactivated flag TRUE + ad id FALSE, Crashlytics
+        // arbiter getter false, Sessions local override FALSE; Performance is not bundled and the helper fails if it appears). Anchors are the
+        // Firebase library keys ("firebase_analytics_collection_deactivated" etc. and the "Crashlytics automatic data collection " log).
+        // No AppsFlyer/Adjust/Sentry; Remote Config, Installations and Play Billing are untouched, so the Pro flow does not depend on it.
+        // MangoSmokeTest asserts the forced reads register-matched (fresh run passed); CLI without -f + whole-APK method diff verified; runtime not run.
+        targets = listOf(AppTarget(version = "1.74", versionCode = 74))
     )
 
     // Verified 2026-10-27 against ie.rte.news 10.0.2 (versionCode 440, APKPure XAPK merged with
@@ -4826,7 +5738,32 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE94122, // The adaptive icon's background colour (ic_launcher_background).
         signatures = setOf("f84527d66a38d0b79dc2a329d9d351bd28fae6efb58d5862a28d08f5c973f3cd"), // CN=Android, O=Google Inc. (Play app-signing key)
-        targets = listOf(AppTarget(version = "9.6", versionCode = 122))
+        // 2026-11-27: updated to version 9.7 (versionCode 123, Google Play arm64 merged, same signer). AddMusicSmokeTest + CLI patch run (no -f) done; bytecode only.
+        // 2026-12-03: updated to version 9.8 (versionCode 124, Google Play arm64 merged, same signer). The patch has no Fingerprint objects
+        // (shape lookups in execute): the CLI applied Enable Premium on 9.8 (-f, only because the target was still 9.7; 2 classes), the
+        // entitlement manager body is identical (R8 rename only). Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run. Ads: see the Disable ads
+        // note below.
+        // 2026-12-03: added Disable telemetry (forceFirebaseManifestSwitches: Analytics deactivated TRUE + ad id FALSE, Crashlytics getter false,
+        // Sessions override FALSE, Performance off). R8 stripped the Crashlytics log line, so the arbiter's synchronized isAutomaticDataCollectionEnabled()
+        // is found by its shape (CrashlyticsDataCollectionFingerprint, OK-unique on the real matcher, 1 match). Remote Config, Messaging and
+        // Qonversion (the Premium entitlement source and its attribution) are left alone. AppMetrica (Yandex) is left alone: the app never calls
+        // AppMetrica.activate or the Varioqub config API; the 19 call sites are the AppMetrica library itself, its Varioqub adapter and the Yandex Mobile
+        // Ads reporter (yads, AppMetrica.activateReporter), i.e. an ads-SDK internal, so it is covered by the Disable ads patch below (Yandex never starts). AddMusicSmokeTest asserts
+        // the forced reads register-matched (fresh run passed); CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: added Disable ads (owner decision: includes the rewarded ads, like Mp3Tagger). Google's next-gen SDK is R8-renamed and started
+        // by one merged Runnable (found by the "APPLICATION_ID missing from the manifest" text; return-void goes in front of the exact
+        // "com.google.android.gms.ads.APPLICATION_ID" read, so MobileAds.initialize and the app's own "initialized" flag never run; the only writer of
+        // that flag). Every preload/show reads that flag, and the loads that do not (banner, native, the preload runnables) go through the static
+        // (Context, Runnable)V "run when ready" queue, which the patch ends (shape: static, AtomicBoolean + ArrayList in its class, "context" string),
+        // so nothing is parked in a list that nothing drains. Yandex Mobile Ads keeps its names: YandexAds.initialize, the manifest provider's
+        // onCreate (returns true) and RewardedAdLoader.loadAd(AdRequest, listener) end at once (both init listeners are empty). The suspend loadAd overload
+        // has no app caller. All five fingerprints OK-unique on the real matcher. AddMusicSmokeTest (fresh) asserts each cut; CLI without -f and the
+        // whole-APK method diff change exactly those 5 methods (also together with Enable Premium + Disable telemetry); runtime not run.
+        // Side effects: a free user without Enable Premium never gets a rewarded ad. The rewarded check (V4/p.a) reports "not available", so the
+        // callers take their own no-ad branch (the audio picker raises NO_AD_OPEN_PURCHASE_ACTIVITY, which opens the purchase screen) and the
+        // reward callback is not called with true; a few screens have their own fallback (e.g. DenoisePreview "ad_vanished_fallback"), not
+        // checked per screen. Banner slots keep their reserved height but stay empty. The UMP consent form is not an ad and is left alone.
+        targets = listOf(AppTarget(version = "9.8", versionCode = 124))
     )
 
     // Verified 2026-11-05 against com.soosu.notialarm 1.3.29 (versionCode 350103236; Google Play
@@ -4858,8 +5795,29 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFAF5FF, // The adaptive icon's background colour (ic_launcher_background).
         signatures = setOf("5848c2237e07f41aa409ca5ff5076f5a46cc74170330aa5b34d51c720ac62df3"), // CN=soosu, OU=soosu studio, O=soosu studio
-        // 2026-11-11: updated to 1.3.31 (versionCode 350103238): all fingerprints unique on the real matcher; smoke test passed.
-        targets = listOf(AppTarget(version = "1.3.31", versionCode = 350103238))
+        // 2026-11-25: updated to version 1.3.35 (versionCode 350103242, Play arm64, same signer). The two anchors
+        // (LicenseClient.checkLicense(Context), AppPreference.isPremiumUser()) were looked up in 1.3.31 and 1.3.35
+        // with dexindex; smoke test passed; CLI patched without -f.
+        // 2026-11-27: updated to version 1.3.37 (versionCode 350103244). Smoke test passed; CLI without -f applied every patch. Runtime not run. 1.3.35 dropped.
+        // 2026-11-29: updated to 1.3.40 (350103247), Play arm64-v8a, same signer; anchors unchanged (dexindex diff), smoke-tested
+        // and CLI without -f; runtime NOT_RUN. 1.3.37 dropped.
+        // 2026-12-03: updated to version 1.3.44 (versionCode 350103251, Play arm64 merged, same signer). IsPremiumUserFingerprint
+        // OK-unique on the real matcher; LicenseClient.checkLicense unchanged. Smoke test (fresh, 2026-12-03) + CLI without -f + whole-APK method diff verified; runtime not run.
+        // 2026-12-03: Disable telemetry added (forceFirebaseManifestSwitches): the unshrunk Firebase Analytics (+ad id), Crashlytics
+        // (arbiter log line present), Sessions and Performance (ConfigurationConstants flags) SDKs are all bundled and read as off.
+        // Remote Config / ABT (shared analytics connector), Play Integrity, Play Billing and isPremiumUser are not touched.
+        // 2026-12-03: Disable ads added. Ads are only Google's next-generation Mobile Ads SDK (+ UMP) through the developer's wrapper
+        // com.soosu.nextgen.admobnative (all names kept); no mediation adapters are bundled (the "com.google.ads.mediation.*" strings
+        // are the SDK's adapter-name registry). Every surface (splash and foreground app-open, detail interstitial, native alert ad,
+        // exit banner) is gated by AdmobConsentManager.getCanRequestAds (ow2.a()/b(), AppApplication.d()), and the SDK is only
+        // initialized from ow2.c() when it is true. The patch makes getCanRequestAds return false and gatherConsent (suspend,
+        // resolves to Boolean) return Boolean.FALSE at once, so the SDK is never initialized, no ad loads and the UMP consent form is
+        // not shown (the user-opened privacy options form is untouched). Every other MobileAds static the wrapper calls
+        // (setUserMutedApp, setRequestConfiguration) is only reached after initialize, so none can throw. Side effects: the consent
+        // answer reads false for the whole session (analytics event field), MainActivity runs the instant consent coroutine on each
+        // resume, and FullAlertActivity sends one UMP consent-info request (no form) per alert. Both anchors OK-unique on the real
+        // matcher; bytecode checked by a whole-APK method diff (2 changed methods); runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.3.44", versionCode = 350103251))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
@@ -4923,7 +5881,11 @@ object Constants {
         appIconColor = 0x2E7D32, // The green of the icon's background.
         signatures = setOf("5ab419834c1f5279b1ccaf262d75a6db2c2dcd9e8c1dab9bead92a640cf26727"), // CN=Jay Rambhia
         // 2026-11-18: updated to build 1341 of 1.3.4 (versionCode 1341, same signer).
-        targets = listOf(AppTarget(version = "1.3.4", versionCode = 1341))
+        // 2026-11-28: updated to 26.11.2 (versionCode 261102, Play build via gplaydl, single base APK,
+        // same CN=Jay Rambhia signer; the Play listing now shows developer "Studio Zeli" and the
+        // version scheme changed to date-style). Real matcher: both fingerprints OK-unique, nothing
+        // re-anchored; smoke test and CLI without -f. Runtime not run.
+        targets = listOf(AppTarget(version = "26.11.2", versionCode = 261102))
     )
 
     // Verified 2026-10-28 against com.gmail.jmartindev.timetune 5.6.3 (versionCode 584, APKPure
@@ -4967,13 +5929,19 @@ object Constants {
     // through the signature extension with the original BBC Worldwide cert (SHA-256 fd76b3b8...065dc7,
     // matches the signatures hash above). Cause analysis is static; runtime is NOT_RUN (no owner-approved
     // emulator run).
+    // 2026-11-27: updated to version 2026.11.0 (versionCode 10007114, same signer). R8 now renames and
+    // inlines the Google Mobile Ads SDK (BaseAdView, AdLoader, InterstitialAd, RewardedAd,
+    // RewardedInterstitialAd and AppOpenAd are gone by name), so Disable ads anchors on the kept
+    // AdManagerAdView (its superclass is BaseAdView, loadAd) and on the react-native-google-mobile-ads
+    // modules ReactNativeGoogleMobileAdsFullScreenAdModule.load and ReactNativeGoogleMobileAdsNativeModule.load,
+    // which report no-fill to JS. Smoke test and CLI patch (no -f) checked; bytecode only, no runtime check.
     val COMPATIBILITY_BBCNEWS = Compatibility(
         name = "BBC News",
         packageName = "bbc.mobile.news.ww",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xBB1919, // BBC News red.
         signatures = setOf("fd76b3b8df5fe8fd590957eb0f78a996967dd3c8bd87aff41f47e7799d065dc7"), // O=BBC Worldwide Limited
-        targets = listOf(AppTarget(version = "2026.10.0", versionCode = 10007113))
+        targets = listOf(AppTarget(version = "2026.11.0", versionCode = 10007114))
     )
 
     // Verified 2026-10-29 against dk.dr.webplayer 4.39.0 (versionCode 439000, APKMirror bundle
@@ -5019,7 +5987,21 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFD001E,
         signatures = setOf("0f5de4c316dc42f22ed62dd9b442b19902005e005c169cf146180a03998d3743"), // CN=DR TV, O=DR TV
-        targets = listOf(AppTarget(version = "4.40.4", versionCode = 440400))
+        // 2026-12-03: updated to version 4.40.5 (versionCode 440500, Play merged, same signer). All 8 fingerprints OK-unique on the real
+        // matcher, the inline NPAW/skip-button bodies are identical. Smoke test (fresh) and CLI without -f verified; whole-APK method diff: 8 changed methods, all intended; runtime not run.
+        // 2026-12-03 Disable ads (new, bytecode only, runtime not run): the only ad surface is a Smart AdServer banner row, the
+        // 'DRX11' page-entry template (front and sports pages; its click handler only opens DR's own pages, so the banners look like
+        // DR's own promos and sign-in nags, inferred from code, not seen at runtime). Anchors, both OK-unique on the real matcher and
+        // kept by R8: DRX11ViewHolder.registerViewItems()V (patch takes the app's own catch path first: binding = null, itemView GONE,
+        // return, so the layout is never inflated and populate() never loads) and SASConfiguration.configure(Context, int) (returns at
+        // entry; the 3-arg overload delegates to it). Step 2 is only safe with step 1: an unconfigured SDK throws on loadAd, and
+        // populate() is the only loadAd caller in the APK (uncapped scan). The sports path still inflates the banner view itself
+        // (AppLargeListHolderFactory / DRX11LegacyViewHolderFactory); the SAS view constructors and lifecycle callbacks read no
+        // state configure() writes (static scan). Whole-APK method diff: exactly 2 changed methods. Side effect (sports path only):
+        // the hidden inner holder reports an empty entry at adapter position -1, so the analytics row position of that page can be
+        // off by one (no functional impact). A blank margin may remain on some pages (runtime not run). Not covered: the entitlement
+        // code is DR's server-side account/offer model.
+        targets = listOf(AppTarget(version = "4.40.5", versionCode = 440500))
     )
 
     // Verified 2026-10-29 against com.viaplay.android 26.42.1 (versionCode 2642010, user-supplied
@@ -5055,7 +6037,10 @@ object Constants {
         // All six Disable telemetry steps (Crashlytics gate, Firebase Performance check, Firebase
         // Analytics manifest flag, NPAW and Nielsen initializers, Cronos dispatcher) match
         // uniquely; ViaplaySmokeTest passes. 26.44.0 dropped (latest verified version only).
-        targets = listOf(AppTarget(version = "26.45.0", versionCode = 2645000))
+        // 2026-11-25: updated to version 26.46.0 (versionCode 2646000; Google Play, arm64-v8a, same
+        // signer); no patch code changed (no separate old-vs-new anchor diff was run: the smoke test and a CLI run without -f matched every anchor). 26.45.0 dropped.
+        // 2026-11-27: updated to version 26.47.0 (versionCode 2647000), no patch code changed. Smoke test passed; CLI without -f applied every patch. Runtime not run. 26.46.0 dropped.
+        targets = listOf(AppTarget(version = "26.47.0", versionCode = 2647000))
     )
 
     // Same app, used only by "Skip ads", so Morphe Manager flags it as experimental (2026-10-29,
@@ -5093,7 +6078,10 @@ object Constants {
         // and disassembled from the CLI-patched APK; no ad break has been watched at runtime, so it
         // stays experimental. 2026-11-13: updated to version 26.45.0 (versionCode 2645000), anchors
         // unchanged; smoke-verified. 26.44.0 dropped (latest verified version only).
-        targets = listOf(AppTarget(version = "26.45.0", versionCode = 2645000, isExperimental = true))
+        // 2026-11-25: updated to version 26.46.0 (versionCode 2646000), no patch code changed (no separate anchor diff; see the main entry);
+        // smoke-verified. 26.45.0 dropped.
+        // 2026-11-27: updated to version 26.47.0 (versionCode 2647000), no patch code changed; smoke-verified and CLI without -f applied "Skip ads". 26.46.0 dropped.
+        targets = listOf(AppTarget(version = "26.47.0", versionCode = 2647000, isExperimental = true))
     )
 
     // Verified 2026-10-29 against dk.bold 6.5.2 (versionCode 261, owner-supplied APKCube .apks
@@ -5353,9 +6341,9 @@ object Constants {
     // arm64-v8a split set merged with APKEditor; signer CN=Bjarne Lundgren, OU=Digital, O=TV 2,
     // cert SHA-256 ed472cfc...e819 - the same key as TV 2 Nyheder). Native Kotlin app.
     //   - Disable telemetry: Google Analytics for Firebase (the full measurement SDK is bundled) is
-    //     switched off through the manifest switches, and the Bugsnag start call inside
-    //     BugsnagContentProvider.onCreate is dropped through the shared helper. Firebase Messaging
-    //     (push) is left alone.
+    //     switched off through the manifest switches. Bugsnag stays on: this app builds the Client
+    //     inline in PlayApplication.onCreate, so there is no start call to drop (unlike TV 2
+    //     Nyheder). Firebase Messaging (push) is left alone.
     //   - No ads and no billing client: the only play-services-ads classes are the advertising-ID
     //     client pulled in by Analytics, and the subscription is a TV 2 account state, so there is
     //     nothing for Disable ads or Enable Premium to hook.
@@ -5367,7 +6355,8 @@ object Constants {
         appIconColor = 0xE30613, // TV 2 red.
         signatures = setOf("ed472cfc59a2e354adafd9198e72ab1ada44ce088d77c5d0b58fbe8c233ee819"), // O=TV 2
         // 2026-11-22: updated to 2026.11 (versionCode 90852, Play arm64, same signer). Smoke test passes, no anchor changes. Smoke test, CLI 2.1.1 without -f and a 1-method whole-APK diff done; not run on a device.
-        targets = listOf(AppTarget(version = "2026.11", versionCode = 90852))
+        // 2026-11-28: updated to 2026.12 (90853), Play, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2026.12", versionCode = 90853))
     )
 
     // Verified 2026-11-08 against dk.tdc.blockbuster.nordic 7.1.27 (versionCode 610000900, Google
@@ -5426,7 +6415,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0096D6, // Allente blue.
         signatures = setOf("2497860f6d690d0178f76d9ee637c9ae7a38e03c7dd790fd8645850c74d0d39d"), // O=Canal Digital AS
-        targets = listOf(AppTarget(version = "6.2.1.0", versionCode = 1000006031))
+        // 2026-11-28: updated to 6.3.0.0 (1000006076), Play arm64-v8a split set as before, same signer; anchors unchanged (FingerprintProbe OK-unique), smoke-tested and CLI without -f; runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "6.3.0.0", versionCode = 1000006076))
     )
 
     // Verified 2026-11-03 against com.gkfriend.gpsmapcameraeditor 1.0.31 (versionCode 89, Google
@@ -5456,13 +6446,17 @@ object Constants {
     // GpsMapCameraSmokeTest asserts every hook.
     // 2026-11-12: updated to version 1.0.32 (versionCode 90; same signer). All four fingerprints are
     // OK-unique on the real matcher; bytecode only, the emulator checks above were run on 1.0.31.
+    // 2026-11-25: updated to version 1.0.34 (versionCode 92; Play arm64-v8a, same signer). The five
+    // anchor methods (both canShowAds, isSubscribed, LicenseClient.checkLicense, SplashActivity.onCreate)
+    // were diffed against 1.0.32 with dexindex: same kept names and shape, only obfuscated or synthetic
+    // references inside them changed. GpsMapCameraSmokeTest passes; bytecode only, no runtime check.
     val COMPATIBILITY_GPSMAPCAMERA = Compatibility(
         name = "GPS Map Camera Editor",
         packageName = "com.gkfriend.gpsmapcameraeditor",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x3FA9E0,
         signatures = setOf("ad0e198835238d37a5519b4cc50173c2a28a556b8806c3ab963fcbd516238d37"),
-        targets = listOf(AppTarget(version = "1.0.32", versionCode = 90))
+        targets = listOf(AppTarget(version = "1.0.34", versionCode = 92))
     )
 
     // 2026-11-13: new app, ported from bearinmindcat/morphe-patches (GPL-3.0) commit 5f79152
@@ -5531,6 +6525,25 @@ object Constants {
     // patcher's decoder writes its 48 format="float" items (the *_fraction, dead_zone_*, grip_zone* values) back as
     // plain strings. Harmless: the keyboard reads all 48 with getString + parseFloat (or appends them as text), and
     // the text equals what stock getString returned.
+    // 2026-11-24 (owner delegated, audit): "Stop remote updates" (drops Samsung policy/blocklist pushes) and "Always use
+    // GIPHY" (changes where typed GIF searches go) are now opt-in (default = false): they change behaviour, not only
+    // privacy, and no runtime evidence exists. Non-One UI support, Change package name, Change app name and Disable
+    // telemetry stay on. Runtime NOT_RUN.
+    // 2026-11-25 (GitHub #176): Change package name now carries, on its own, the fixes the renamed keyboard needs on any
+    // ROM (shared patch renamedPackageFixesPatch, also a dependency of the non-One UI patch, so that one is unchanged):
+    // the clipboard caller allow-list and the two provider Samsung-signer checks (found by their log strings), the
+    // dialogs' window type and flags (Window.setType/setFlags through OneUi), the onCreate keyboardCreated hook and the
+    // Resources.getIdentifier stock-package retry. Verified on 5.9.40.75 by the smoke test (rename alone, non-One UI
+    // off; stock APK asserted to lack them) and a CLI patch without -f. Runtime NOT_RUN.
+    // 2026-11-30 (GitHub #199, empty clipboard on One UI 7): on a Galaxy phone the real semclipboard service exists, so
+    // Services never created LocalClipboard and nothing fed the renamed keyboard's clipboard history (static analysis:
+    // the keyboard's SemClipboardManager listener is empty, copies arrive only through inserts into its
+    // RichcontentProvider, and Samsung's service fills the stock authority). The feed and the two self checks moved to
+    // the extension's ClipboardHistory (plain Object subclass, so nothing loads the system's SemClipboardManager through
+    // LocalClipboard on One UI); OneUi.keyboardCreated starts it under a non-stock package, LocalClipboard still starts
+    // it off One UI (one feed per process). Smoke test asserts both calls. Translation (only English) comes from
+    // com.samsung.android.intellivoiceservice, most likely refused to a re-signed app: not changed. Runtime NOT_RUN (no
+    // One UI device).
     val COMPATIBILITY_SAMSUNG_KEYBOARD = Compatibility(
         name = "Samsung Keyboard",
         packageName = "com.samsung.android.honeyboard",
@@ -5611,40 +6624,484 @@ object Constants {
         targets = listOf(AppTarget(version = "9.1.0.8", versionCode = 9108))
     )
 
-    // Checked 2026-11-13 against com.beeper.android 4.64.0 (versionCode 1744163566, Google Play
-    // arm64-v8a split set merged with APKEditor; signer CN=Eric Migicovsky, O=Beeper, cert SHA-256
-    // 786f42f5...31f8; Play download). Native Kotlin/Compose app on the Beeper SDK.
-    //   - Enable Premium: the account caps come from the backend. The SDK class holding the
-    //     "max-accounts" / "max-accounts-per-bridge" JSON keys parses them into two Integer flows that
-    //     ChatAccountList turns into ChatAccountListState.canAddAccount and maxAccountsPerBridge, and
-    //     ChatAccountsRepo.chatAccountsState derives the remaining-accounts counters from the same
-    //     "max-accounts" value. Each parsed Integer is replaced by -1, the app's own "unlimited" value
-    //     (anchors: the two JSON keys and the kept coroutine class name). The BeeperPlan getters are
-    //     left alone (they only feed the upgrade-suggestion text). The single freebie consumer
-    //     (incognito / remind-later / scheduled-message / voice-transcription / labels / blasts)
-    //     returns at once, so its local counter never advances: the app does not pre-block a
-    //     free-tier feature and sends no consume request.    //   - Disable telemetry: Sentry's internals are R8-renamed but SentryInitProvider keeps its
-    //     class name and holds the same init call the app's own crash logging uses; that shared
-    //     init returns at once. The stock manifest already sets io.sentry.auto-init=false.
-    //   - Ads/telemetry scan (2026-11-13): no ad SDK at all, and the bundled Firebase is
-    //     Messaging + Installations only (push) - no Analytics, Crashlytics, Sessions or
-    //     measurement - so Sentry is the whole telemetry surface and there is nothing for a
-    //     Disable ads patch to hook.
-    //   - GmsCore support (opt-in, added 2026-11-13): the shared builder with the MicroG RE check
-    //     at the start of MainActivity.onCreate, so push (FCM, BooperFirebaseMessagingService) can
-    //     register through MicroG RE on a re-signed build. The aapt2 string diff against stock is
-    //     empty (4832 string lines, 0 changed).
-    //   Server-side caveat: the backend still owns the plan and the per-feature allowances, so
-    //     operations it validates itself (bridge provisioning, AI transcription) may still be
-    //     refused. Smoke-tested and bytecode-verified; NOT run on a device.
-    val COMPATIBILITY_BEEPER = Compatibility(
-        name = "Beeper",
-        packageName = "com.beeper.android",
+    // Checked 2026-11-23 against Listonic 9.25.2 (versionCode 240092502; Google Play arm64-v8a split
+    // set merged with APKEditor, unsigned). Signer of the original base split: CN=Listonic, cert
+    // SHA-256 a466547928e0...a859d9b (agrees between Play and APKPure; there is no published developer
+    // certificate to compare it with). Native Kotlin/Compose app, R8; no PairIP, Play Integrity or
+    // root checks.
+    //   - Disable ads: the app's own ad layer is Listonic's AdCompanion library
+    //     (com.listonic.adcompanion.*, class names kept). AdCompanion.getLocks() holds a lock set;
+    //     ListonicApplication.onCreate engages the PREMIUM lock (and REWARDED), and a collector
+    //     releases PREMIUM only when RevenueCat reports no premium. While PREMIUM is held every ad
+    //     type is filtered out of the display, fullscreen and text-ad paths. The release method is
+    //     found by its shape (non-static (L)V that tests Set.contains with if-nez, then logs the
+    //     lock event through AdCompanion.logEvent$AdCompanion_core) and returns at once, so the
+    //     startup lock stays; the engage method is left alone. The PREMIUM lock blocks every ad type, rewarded ones included (the REWARDED lock blocks every format except REWARDED), so a "watch an ad to earn" offer (the RewardedAdOffer composable) may still show but its ad never loads.
+    //     AdProviderRegistry.initializeEager (kept name) only warms provider init up in launched
+    //     coroutines (AppLovin MAX, next-gen Google Mobile Ads, Amazon APS); every real load calls
+    //     AdProviderCore.ensureInitialized itself, so skipping it hangs nothing and no ad SDK or
+    //     its network traffic starts. The AppConfiguration constructor (toString holds
+    //     "AppConfiguration(theme=") gets isAdsEnabled forced to false: the only reader feeds the
+    //     BottomAdBanner composable's "hidden" flag, so the bottom banner slot is not reserved.
+    //   - Enable Premium: not shipped. Entitlement is RevenueCat CustomerInfo cached in DataStore,
+    //     which RevenueCat validates against its server, so the gate is server-side.
+    //   - Disable telemetry (2026-11-24): no manifest edit (rule 12), the values are forced in the SDKs:
+    //     Firebase Analytics (deactivated, adid off), Crashlytics, Sessions and Performance through the
+    //     shared helper; the TikTok Business SDK wrapper (start, beginTracking, track, setConsent);
+    //     the AdShift attribution wrapper (initialize, start, stop, handleAppLinkIntent; the device id
+    //     reads null, which its one caller checks; the app's deep-link callback is a no-op default, so
+    //     app links still open normally); Microsoft Clarity (both initialize overloads return FALSE,
+    //     sendCustomEvent false, setCurrentScreenName FALSE); Gemius (GemiusSdk.init,
+    //     AudienceEvent.sendEvent); Facebook SDK auto-logged events and advertiser id off (it stays for
+    //     login). Anchors: kept app wrapper and library class names plus the Firebase key strings.
+    //     Deliberately left: push (Firebase Messaging), consent/UMP, RevenueCat purchases, the AdShift
+    //     ActivityTrackerInitializer (androidx.startup entry; only tracks the current activity locally,
+    //     no traffic once AdShift is never initialised) and PromotionsEventWorker (first-party promotion
+    //     view/click events posted to Listonic's own API; its Result type is obfuscated, so not hooked).
+    // Smoke-tested and bytecode-verified; NOT run on a device.
+    val COMPATIBILITY_LISTONIC = Compatibility(
+        name = "Listonic",
+        packageName = "com.l",
         apkFileType = ApkFileType.APKM,
-        appIconColor = 0x1F6FEB,
-        signatures = setOf("786f42f5e93e8a7c111fde4eab018ab490666dedcda7cce4bc7006f52a6f31f8"), // O=Beeper
-        // 2026-11-18: updated to version 4.65.0 (versionCode 1744164584, same signer).
-        // 2026-11-22: updated to version 4.66.2 (versionCode 1744165592, same signer); BeeperSmokeTest passes, anchors unchanged. APK from Play; smoke test, CLI 2.1.1 without -f and a 58-method whole-APK diff (incl. GmsCore support) done; not run on a device.
-        targets = listOf(AppTarget(version = "4.66.2", versionCode = 1744165592))
+        appIconColor = 0xE8472C,
+        signatures = setOf("a466547928e013613e4d99bb06743c45a45bc4dfdeb51aee8974e9d99a859d9b"), // CN=Listonic
+        targets = listOf(AppTarget(version = "9.25.2", versionCode = 240092502))
+    )
+
+    // 2026-11-26 (GitHub #180): My Talking Tom 26.5.4.9664 (merged Play splits, arm64; signer
+    // CN=Marko Stamcar, O=Outfit7 Ltd., checked against the original base split). Disable ads
+    // anchors: the kept interface com.outfit7.engine.inventory.InventoryBinding (its one concrete
+    // implementer is R8-renamed, Af.n here) for isAdsEnabled (false), loadInterstitialAd and
+    // showInterstitialAd (return-void) and setBannerAdVisible(Z) (return-void); and the kept log
+    // literal "Load splash ad" (splash loader coroutine; its "ads removed" billing check is forced
+    // true so no splash is requested). Deliberately untouched: rewarded video (opt-in "watch for
+    // coins"), promo news, dream bubble, and Outfit7's own cross-promotion (CrossPromoBindingImpl
+    // game wall / hub) and video gallery, which are first-party features that were not
+    // patched. Rewarded ads are untouched on the Java side, but Unity is told _OnAdsEnabled=false
+    // (through the ads-free listener), so rewarded availability could change at runtime:
+    // INFERRED, runtime NOT_RUN. startFetchingNativeAd is already an empty stub in both apps.
+    // Facts: no PairIP; the LVL string belongs to the Singular attribution SDK; the
+    // remove-ads entitlement is a Java preference (PaidUser.isAdsFreeUser) mirrored natively and is
+    // NOT touched by Disable ads (the opt-in cheats below are native byte patches).
+    // Telemetry: present, deferred ("Disable telemetry" is not shipped yet; ads is the primary
+    // value, owner to accept ads-only). Present: Bugsnag (Java/NDK/ANR) started from
+    // ErrorReportingInitProvider, whose Felis wrapper (FelisErrorReporting) calls the client from
+    // many places, so skipping start looks unsafe; Singular; apminsight (Pangle); Tom 2 also has
+    // an AppLovin native crash reporter. Candidate anchors exist (the Singular endpoint string
+    // "singular.net", the Bugsnag endpoint strings "sessions.bugsnag" / "bugsnag.com"), but
+    // redirecting or neutering them was not attempted or verified (needs a runtime run). Firebase
+    // Analytics is already off by manifest. Ads verified by MyTalkingTomSmokeTest and a CLI run
+    // without -f; runtime NOT_RUN (no emulator check approved).
+    // 2026-11-26 owner-requested local cheats, both OPT-IN (default off), Tom 1 only (Tom 2 is not
+    // covered): byte patches to lib/arm64-v8a/libil2cpp.so (rawResourcePatch, 48,897,552 bytes, sha256
+    // d783a253...afd1), found by static analysis only (capstone + REA). "Free purchases": the
+    // non-generic CurrencyAccount.Debit (RVA 0x21ef45c, file offset 0x21eb45c) becomes `ret` and
+    // CanDebit (RVA 0x21ef478) always answers true (`cbz x1` -> `b` to its `mov w0,#1; ret` tail), so
+    // coin/diamond/ticket spending costs 0. Debit has two direct callers (the spend function 0x17a7c30
+    // and the signed adjust 0x17a7cdc, which calls Debit(-amount) for a negative amount), so any
+    // negative adjustment (e.g. a backend correction) is skipped too. "Freeze pet meters":
+    // MainGameLogic.RecalculateMeters (RVA 0x23bccf8, offset 0x23b8cf8; calls CalculateDeltaTime
+    // 0x23bd8a0, early exits return false) returns false at once. Its callees (0x23bda30, 0x23bdcf8,
+    // 0x23bddcc, 0x23bdfac) are only called from it and also do the time-based recovery and auto-wake,
+    // so the freeze means: no recovery over time while asleep or on the toilet, Tom never wakes by
+    // himself, away time is ignored, must-eat/must-sleep events never fire, and a later unpatched
+    // build applies the whole frozen gap at once (SetLastTimeCalculation is never advanced). The
+    // meter names food/fun/sleep/toilet are INFERRED from the four meter fields 0xac/0xb0/0xb4/0xb8
+    // (structure verified); what the player sees is INFERRED. Build pin: the library must have the
+    // stock length, each window must hit exactly once (the meters one is a 60-byte window with the
+    // adrp/ldr-offset/tbnz/bl fields masked, since its 16-byte prologue is shared by 135 functions) and
+    // the hit must sit at the documented file offset, else the patch throws before writing anything;
+    // the offset check is what makes -f safe. Local single-player values only: purchase receipts,
+    // Play billing, BackendUserEntity.Purchase/ReceiptData, video rewards and Play Games rewards are
+    // untouched. UNVERIFIED: runtime NOT_RUN; the backend may detect or reset cheated state
+    // (BackendStateManager ApplyAdjustment, ForcingOverwriteAsRestored and cloud restore were not
+    // disassembled); the analytics currency event still reports negative amounts; shop buttons that
+    // read the balance directly may still grey out at a zero balance; offsets and codegen change
+    // every release.
+    val COMPATIBILITY_MY_TALKING_TOM = Compatibility(
+        name = "My Talking Tom",
+        packageName = "com.outfit7.mytalkingtomfree",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xF5A623,
+        signatures = setOf("64d775b87675e4fcb9e6466efa2e38d6fe1c9dc75d74967880c48763c89f83d3"), // CN=Marko Stamcar, O=Outfit7 Ltd.
+        targets = listOf(AppTarget(version = "26.5.4.9664", versionCode = 202605042))
+    )
+
+    // 2026-11-26 (GitHub #180): My Talking Tom 2 26.5.2.29411 (merged Play splits, arm64; signer
+    // O=Outfit7 Limited). Same Felis layer and the same Disable ads steps as My Talking Tom (the
+    // InventoryBinding implementer is Jf.m here; isAdsEnabled is `ads.k != null && !billing.U()`);
+    // see COMPATIBILITY_MY_TALKING_TOM for the anchors, what is left untouched and the telemetry
+    // finding (Tom 2 adds an AppLovin native crash reporter; telemetry is deferred). Verified by
+    // MyTalkingTom2SmokeTest and a CLI run without -f; runtime NOT_RUN.
+    // 2026-12-02: updated to 26.6.0.30070 (versionCode 202606000, arm64, same signer). The Google
+    // Mobile Ads SDK was cut from 647 to 90 classes (internal/nonagon removed, only API types
+    // left); AppLovin, ironSource, Unity, InMobi, Vungle, Fyber and Bytedance counts are unchanged.
+    // The patch anchors on the Felis InventoryBinding interface (still one implementer) and the
+    // "Load splash ad" string (probe OK-unique), above every ad SDK, so no step changed: same anchors
+    // as 26.5.2; other ad entry points and the provider that serves the ads were NOT re-audited. The
+    // InventoryBinding method list is unchanged except that getDreamBubble (DreamBubbleBinding) is gone
+    // (the "left alone" list above still names it; the smoke helper skips it when absent) and the
+    // implementer is now a different R8 class. MyTalkingTom2SmokeTest and MyTalkingTomSmokeTest passed
+    // fresh, CLI without -f Applied, decompile check of the changed methods (5 methods, nothing else changed);
+    // runtime NOT_RUN. Known uncovered surface: the video-gallery interstitial (Hi/e in 26.6.0) loads and shows
+    // a full-screen ad behind its own paid-user check and is not touched (reachability unchecked).
+    val COMPATIBILITY_MY_TALKING_TOM_2 = Compatibility(
+        name = "My Talking Tom 2",
+        packageName = "com.outfit7.mytalkingtom2",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xF5A623,
+        signatures = setOf("45307b7ee00c3bd28f9c30b01a5bb446ba569bd3993831db8c053edb2227e7ce"), // O=Outfit7 Limited
+        targets = listOf(AppTarget(version = "26.6.0.30070", versionCode = 202606000))
+    )
+
+    // Verified 2026-11-28 against com.adguard.android 4.16.1 (versionCode 42421001), the official
+    // CDN APK supplied by the owner: 81 MB, all four ABIs, signer CN=Adguard, O=Adguard, cert
+    // SHA-256 bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7. AdGuard is not
+    // distributed on Google Play. R8 rotates the class names every release; the patch anchors on
+    // stable strings and shapes instead:
+    //   PlusManager        LK0/b    ("Failed to get state from backend. Remaining retry count: ")
+    //   PaidLicense        LN0/i$n  ("PaidLicense(licenseKey=")
+    //   LicenseDuration    LN0/i$l$a ("Lifetime")
+    //   Backend supporter  LN0/f    ("The Backend response is null, let's provide the Unknown Plus state")
+    // Enable Premium injects a lifetime Family PaidLicense and forces the cached/set/fetch/promo
+    // paths to it; activateLicenseKey, when present, returns early. Verified by AdGuardSmokeTest
+    // (helper, three returning callers, setPlusState overwrite), a CLI run without -f and a
+    // decompile of LK0/b. Runtime NOT_RUN.
+    // No ad SDK (it is an ad blocker) and no third-party telemetry SDK classes (the package scan
+    // found no Firebase, AppsFlyer, Crashlytics, Braze, Segment, Adjust, Amplitude or Mixpanel
+    // classes), so this app ships the premium patch only.
+    val COMPATIBILITY_ADGUARD = Compatibility(
+        name = "AdGuard",
+        packageName = "com.adguard.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x68BC71, // AdGuard green
+        signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
+        targets = listOf(AppTarget(version = "4.16.1", versionCode = 42421001))
+    )
+
+    // Verified 2026-11-28 against com.intsig.camscanner 7.29.6.2611250000 (versionCode 72961),
+    // merged Play split set (base + arm64 + en, 174 MB). Signer CN=IntSig, OU=IntSig Information
+    // Co.,Ltd, cert SHA-256 7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f.
+    // CamScanner is a split-only APKM; the merged base is used for the smoke test.
+    //   Disable ads:       AppInterceptor / PositionInterceptor / ItemHolderInterceptor /
+    //                      SourceInterceptor, the (Context, Object, Object)Z bridge that every
+    //                      ad request checks.
+    //   Enable Premium:    AccountPreference reads the local vip status "qp3sdjd79xhdas02sd",
+    //                      the vip boolean "qp3sdjd30renew02sd", the expiry
+    //                      "tkreds3sdvv22ccsx3xd3"; VipUtil reads "5c65f9ecd002f4af". The local
+    //                      subscription gates are forced; cloud credits and server-side
+    //                      conversions stay remote. (2026-11-28) The account_state getter (the
+    //                      "is an account logged in" check) and KEY_SYNC are no longer forced:
+    //                      with them true a signed-out app showed "The login information has
+    //                      expired" ~7 s after launch (emulator; the stock re-signed build did not).
+    //   Remove PDF watermark: ShareRightsUtil.checkWatermarkHidden (the
+    //                      "checkWatermarkHidden -> watermarkFreeSwitch = " log anchor).
+    //   Hide piracy warning: PirateAppControl.O8(Context, DialogDismissListener)Z and
+    //                      Oo08(Context)V; the internal pirate state is left alone so editing keeps
+    //                      its local fallback.
+    //   Disable telemetry:  LogAgent.Init overloads, CamScanner's own log agent.
+    //                      2026-12-04 (issue #204): LogAgent.record(JSONObject) also returns early.
+    //                      Without an agent it throws on every event, and the What's New dialog path
+    //                      (NewFeaturesRemindControl -> LogAgent.pageView on the main looper) did not
+    //                      catch it: uncaught crash after launch for a signed-out user (reporter's
+    //                      CustomExceptionHandler log, 7.29.6). Static analysis, runtime NOT_RUN.
+    //   GmsCore support (2026-11-28, off by default): the app signs in with the legacy Google
+    //                      sign-in (id token to CamScanner's server), which Play services ties to
+    //                      the original certificate. Anchors: MainActivity.onCreate (manifest
+    //                      launcher), the sign-in start action
+    //                      com.google.android.gms.auth.api.signin.service.START
+    //                      (getStartServiceAction) and com.google.android.gms.auth.GOOGLE_SIGN_IN
+    //                      (SignInHubActivity and its intent builder). signInOnly scope names both,
+    //                      so "Push via Google Play services" keeps FCM on real Play services.
+    //                      allowClone false: the provider authorities com.intsig.provider.* are
+    //                      outside the package, the dex hard-codes content://com.intsig.provider.*
+    //                      URIs and the Firebase config is registered for com.intsig.camscanner
+    //                      (no clone was built). No "Spoof signature" dependency; push through
+    //                      MicroG RE (whole-app mode) was not runtime-tested.
+    //   Fix cloud sync (2026-12-03, issue #207): SyncThread has a private R8-renamed ()Z guard
+    //                      (pinned by class, shape and the salt "some_entrance_hide") that md5s the
+    //                      installed signature plus the salt and returns true (= skip the document
+    //                      sync, SyncThread.O00 returns early) unless it matches one of two
+    //                      original-certificate hashes; a re-signed build never syncs. The patch
+    //                      forces it false. Static analysis only: the sync request itself was not
+    //                      found to carry the signature. Runtime NOT_RUN: if the list is still empty
+    //                      after this patch, the server or native code may validate it too, which
+    //                      needs a logcat to tell. The duplicate guards in AccountUtil and
+    //                      CaptureModeMenuFactory only hide menu entrances and are left alone.
+    // Smoke-tested, CLI without -f and decompiled. Runtime (2026-11-28, local emulator): no relogin
+    // dialog after launch, Prestige shown in Me, email login screen opens; with GmsCore support
+    // (whole-app mode) Sign in with Google opens MicroG RE's account picker (MicroG RE was installed, so the
+    // install prompt was not exercised; the account was not chosen).
+    val COMPATIBILITY_CAMSCANNER = Compatibility(
+        name = "CamScanner",
+        packageName = "com.intsig.camscanner",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x19BCAA, // CamScanner teal
+        signatures = setOf("7fb4c4f789b7258fc63d300a8e94f393a6a8ec2f29d86dd0cafd1f36347ea23f"),
+        targets = listOf(AppTarget(version = "7.29.6.2611250000", versionCode = 72961))
+    )
+
+    // Verified 2026-11-28 against com.meitu.wink 3.21.5 (versionCode 32105, merged Play split
+    // set, base + arm64 + xxhdpi; signer CN=meitu, O=meitu Inc, cert SHA-256
+    // 5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652). No PairIP, DexGuard or
+    // other shield. Ads run through Google Mobile Ads and AppLovin MAX mediation; the app's own
+    // com.meitu.business.ads wraps them. Disable ads neuters the public GMA/MAX load and show
+    // hooks and keeps MaxAdView GONE. Premium (AccountSdkLoginSsoCheckBean/AccountVipBean) is
+    // server-populated and is not patched. No third-party telemetry SDK classes were found (no
+    // Firebase, AppsFlyer, Adjust, Facebook, Sentry, Braze, Segment, Umeng, Bugly or Crashlytics);
+    // the com.meitu.*Analytics/TechReporter classes are local diagnostics. Smoke-tested, CLI
+    // without -f and decompiled; runtime NOT_RUN.
+    val COMPATIBILITY_WINK = Compatibility(
+        name = "Wink",
+        packageName = "com.meitu.wink",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xF48FB1, // Meitu pink
+        signatures = setOf("5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"),
+        targets = listOf(AppTarget(version = "3.21.5", versionCode = 32105))
+    )
+
+    // Verified 2026-11-29 against com.eyecon.global 4.2026.11.25.2040 (versionCode 809), an
+    // owner-supplied split set merged into one APK; the signer (CN=Yuval Samson, O=Eyecon Global
+    // Ltd) was confirmed against an APKPure copy. No PairIP or DexGuard; R8-obfuscated, so every
+    // anchor is a string or method shape.
+    //   - Enable Premium: the cached entitlement getter (Boolean in, Boolean out, logs
+    //     "isPremiumFromCache_ false, local cache not valid") returns Boolean.TRUE; the free-premium
+    //     check (the static ()Z beside the "SP_KEY_LAST_DATE_FOR_FREE_PREMIUM" <clinit>, which
+    //     compares a long field with currentTimeMillis) and the one-off purchase check (static
+    //     (I)Z logging "Did purchase ") return true. That unlocks the locally gated Ai chat, Talk
+    //     to me, Whatsapp Id and Custom background flags. Server-side limits: the AI replies, and
+    //     the caller-ID and reverse lookups, stay on Eyecon's servers.
+    //   - Disable ads: the ad-free phase gate ("duration_without_ads_v2") and the popup/after-call
+    //     gate ("duration_without_popup_and_aftercall") answer true; the Google Mobile Ads loads and
+    //     the app-open, interstitial and rewarded preloader starts, the Meta Audience Network loads
+    //     and the Instabridge loader ("ensureIsInitialized"/"use_IB_ad_loading", "ad_load_nativemed"),
+    //     the in-call popup entry ("showAdIfNeeded canceled, not IN_CALL_SCENE") and the house-ad
+    //     activity are neutered. MobileAds.initialize is kept (rule 9).
+    //   - Disable telemetry: Firebase Analytics (deactivated flag, ad ID), Sessions and Performance
+    //     through forceFirebaseManifestSwitches; Crashlytics through an Eyecon-local anchor (the
+    //     synchronized ()Z holding "FirebaseCrashlytics" and calling Log.isLoggable returns false,
+    //     because R8 stripped the log line the shared search needs). Singular (kept
+    //     com.singular.sdk.Singular): every init/event/eventJSON/revenue/customRevenue Z overload
+    //     returns false, the adRevenue, FCM/GCM token, user-id and lifecycle hooks return at once.
+    //     Amplitude: the static enable check ("calculateEnable result = true, countryCode") returns
+    //     false and the session replay start ("startSessionReplay:", String) returns. The call-log
+    //     upload worker (kept EyeconAnalyticsWorker): the scheduler ("scheduleTask canceled,
+    //     disabled by remote") returns and doWork() answers Result.success() first. Eyecon's own
+    //     analytics hub and the Instabridge config SDK (A/B config) are left alone: the hub fans out to
+    //     the SDKs cut above (its third sink was not identified). The TikTok Business SDK is bundled
+    //     (com.tiktok.TikTokBusinessSdk, app events, crash handler) but nothing in the app calls
+    //     initializeSdk or builds a TTConfig, so it stays dormant and is not patched. The Meta core SDK
+    //     is bundled with AutoLogAppEventsEnabled, AdvertiserIDCollectionEnabled and AutoInitEnabled
+    //     false in the manifest; an explicit app-events call path was not ruled out.
+    //   - Disable nags: the "showRateUs" dialog builder returns false; the popup entry ("showPopup
+    //     canceled, isRateUsDone true, for ") cancels on its first call, the static isRateUsDone()
+    //     ("eia_done", required by the patch), which is forced true. That in-app state also gates the
+    //     outgoing-call and page-view campaign popups (invite / cash offers), so those stop too;
+    //     nothing else reads it. The Google review listener ("loadGoogleReviewPopup,
+    //     success") returns; SmsMainFragment's promo refresh (the V,(Z) method holding
+    //     "default_sms_promo_card_enabled") reads the card and full-screen promo flags as false.
+    //   - 2026-12-01, three more patches on the same build (real Morphe probe: each fingerprint
+    //     OK-unique; smoke test on the emitted bytecode; runtime NOT_RUN):
+    //     "Disable contact upload" (off by default; same name as Truecaller's): the static (String)Z
+    //     upload gate holding
+    //     "shouldUploadContactsListToServer[%s]: not Google Play - RC ignored, allow upload" returns
+    //     false. Its two callers (DBContacts.j0, which then takes the app's own "uploads_disabled"
+    //     branch, and the single-contact add runnable "AddressBook.addNameToServer") skip the
+    //     addcontacts.jsp bulk upload. NOT blocked (checked in the code, not patched): per-contact
+    //     picapproval.jsp (the contact's phone number) from DBContacts.j0, removecontacts.jsp,
+    //     notifyaddcontact.jsp and the SMS history upload; requests queued before the patch are replayed.
+    //     Caller-ID lookups (getnames.jsp) are separate requests and untouched; the effect on
+    //     server-side results for users who never upload is unknown.
+    //     "Hide AI chat button" (off by default): in MainFragment's no-argument void method that reads
+    //     View.isFocused then View.setVisibility, the result of the first static ()Z check (the
+    //     AI-chat availability flag, which also gates Premium AI features and a deep link, so it is
+    //     not patched itself) is forced to 0 right after its move-result, so the stock GONE branch
+    //     runs; the patch fails unless that result feeds an if-eqz/if-nez on the same register.
+    //     "Disable update prompts" (on by default): the one-parameter instance V method holding
+    //     "queryForUpdate canceled, disabled by remote" returns at once, the app's own exit when
+    //     remote config turns update checks off.
+    //   - 2026-12-01, batch 2 on the same build (resource patches, all off by default; runtime NOT_RUN;
+    //     signatures untouched): "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab" add
+    //     android:visibility="gone" to EIB_sms / EIB_id / EIB_spam in res/layout/activity_main_new.xml
+    //     (the only main layout) after checking the bar LL_bottom_navigation still holds exactly
+    //     EIB_home, EIB_sms, EB_keypad, EIB_id, EIB_spam, EIB_premium. The views stay in the layout:
+    //     MainActivity looks them up by id, wires their click handlers and moves EIB_spam inside the
+    //     bar by child index. Nothing in the smali sets their visibility (checked); deep links and
+    //     the "after language / font / theme change" flow (which re-opens the settings fragment with
+    //     the Spam button as its anchor) can still open the fragments. Home and the keypad cannot be
+    //     hidden. "Start on tab" was NOT done (it would need to know which tab is hidden).
+    //     "AMOLED black": EyeconAppDarkTheme (the default dark theme, theme_id 2, DARK in the theme
+    //     enum) is an empty style on EyeconBaseDarkTheme in res/values/styles.xml; the patch checks the
+    //     stock values and gives it #000000 for bg_00, b00, bg_05, b02, activitys_bg, bg_01, bg_04 and
+    //     dialer_bg (bg_03, bar_bg, popup_bg, input_bg, info_block_bg stay grey on purpose). The
+    //     wallpaper themes (EyeconBaseDarkTheme.ImageAsBackground, its .TransparentBackground and
+    //     everything below them) and EyeconDarkGreenTheme.TransparentBackground inherit from it, so
+    //     they get their stock values back for the attributes they do not set; the patch fails unless
+    //     the children of EyeconAppDarkTheme and of its .TransparentBackground are exactly the expected
+    //     ones. Black after the patch: EyeconAppDarkTheme and EyeconAppDarkTheme.TransparentBackground
+    //     (its own transparent activitys_bg stays); Dark green, the base theme and the light theme keep
+    //     their effective values (smoke test: aapt2 table, stock vs patched, default configuration only).
+    //     Edge: on Android 8.0 (API 26) the (v26) variant of EyeconAppDarkTheme.TransparentBackground
+    //     has no activitys_bg, so the wallpaper and Dark green transparent variants take activitys_bg
+    //     from EyeconAppDarkTheme (black) there. The attribute ids are read from code only by b00 (a
+    //     fallback colour) and bg_00 (one colour lookup).
+    //     Windows patching renames 16 case-duplicate resource names (8 case-only duplicate groups, e.g.
+    //     ET_search/et_search, Incoming_Call/incoming_call) to id_0x.../string_0x...; numeric ids and
+    //     string values are unchanged, no by-name lookup was found in the dex; native libs, assets and
+    //     server-driven names were not checked.
+    //   - 2026-12-02 (issue request, no AppTarget change; runtime NOT_RUN): "Hide Premium tab" (off by
+    //     default). EIB_premium is GONE in the layout and is only shown by MainActivity's no-argument
+    //     void instance method holding "home_screen_keypad_btn_location" and "above_bottom_bar" (remote
+    //     setting: keypad above the bar, Premium takes its slot), so a layout patch would not stick.
+    //     Before each return-void of that method the patch inserts
+    //     findViewById(id/EIB_premium).setVisibility(8); it fails unless the method is not static, still
+    //     loads the id (resolved from the resource table) and has a findViewById(int) call, a
+    //     return-void and two free registers. Only users on that variant see the tab at all.
+    //   - 2026-12-03: a "Quiet caller ID notification" patch (new channel ids at IMPORTANCE_MIN for the three
+    //     foreground-service channels) was written and verified at bytecode level, then NOT shipped: every one of those
+    //     notifications is posted through startForeground, and Android 13 to 16 (NotificationManagerService, checked in
+    //     the AOSP source) raises a foreground-service notification from MIN to LOW unless the user locked the channel
+    //     importance, so the patch would report Applied and change nothing a user can see (rule 6).
+    //   - 2026-12-03: updated to 4.2026.11.30.1453 (versionCode 811, was 4.2026.11.25.2040 / 809). Signer
+    //     unchanged (CN=Yuval Samson). All 21 fingerprints are OK-unique on the real matcher; R8 renamed
+    //     classes only (the ad-free gate is now Ll7/l;->l(), the channel helper Lge/D0;->A), no anchor
+    //     changed. New in this build: the CloudX ad SDK (io.cloudx plus Vungle, Pangle, Moloco, Meta,
+    //     InMobi, DigitalTurbine and BidMachine adapters, MRAID/VAST activities; wrapper Lo7/r) and the
+    //     READ_BASIC_PHONE_STATE permission. CloudX banner / MREC / native views are created only from
+    //     the bid flow (the shared bid entry, found by its callers only, is skipped whenever the ad-free
+    //     gate answers true), so the forced gate in "Disable ads" stops CloudX loads and creation without
+    //     Enable Premium (static check of the callers of CloudX.createBanner/createMREC/
+    //     createNativeAdLoader). The SDK start at application start (CloudX.initialize, behind the remote
+    //     "cloudx_bidding_enabled" flag and an app key, like the Meta, Moloco and Google starts) is NOT
+    //     behind that gate and stays untouched, together with the CloudX SDK's own telemetry; not hooked.
+    //     Runtime NOT_RUN.
+    //   - The app reports its signing-certificate hash to Eyecon's server when remote config enables
+    //     it; the effect on a re-signed build is unknown. Runtime NOT_RUN.
+    val COMPATIBILITY_EYECON = Compatibility(
+        name = "Eyecon",
+        packageName = "com.eyecon.global",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x2196F3, // blue
+        signatures = setOf("5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"), // CN=Yuval Samson, O=Eyecon Global Ltd
+        targets = listOf(AppTarget(version = "4.2026.11.30.1453", versionCode = 811))
+    )
+
+    // Yara Kids 44 (versionCode 44), verified 2026-12-04 on the merged Play split set (arm64-v8a,
+    // sha256 df5be5a5...7191, one R8-renamed dex); issue #202 asks for a premium unlock.
+    // Signer: a Play App Signing certificate (CN=Android, O=Google Inc.), first-use pinned by the owner's
+    // decision 2026-12-04; it is not corroborated against a published developer certificate.
+    // Anchors are strings, library calls and method shape only (all OK-unique on the real Morphe matcher):
+    //   - Enable Premium: premium is client-side, SharedPreferences "name_is_subscribed" / boolean
+    //     "key_is_subscribed", written only by the Play Billing listener (the writer is never touched). Three
+    //     methods read it: the static (Context)Z getter (many callers: locked list items, the interstitial), the
+    //     banner constructor (Activity)V and an (Activity, int)V method, both of which call getBoolean
+    //     directly. The patch asserts exactly 3 readers, forces the getter true and overwrites the
+    //     getBoolean result with 1 in the two direct readers. Locked content is on the device.
+    //   - Disable ads (works without Premium): AdMob only, no mediation. The interstitial loader (static
+    //     (Activity)V with "req_ad_type", "interstitial", "admob_requested" and FirebaseAnalytics.getInstance)
+    //     returns at once; the show method is unchanged (with no stored ad it runs its navigation callback, then
+    //     the empty loader). The banner constructor's subscribed read is forced true, so its container stays
+    //     gone and no banner loads. The opt-in rewarded-interstitial "watch an ad to unlock" flow is left alone,
+    //     and so is MobileAds.initialize (hence rule 9 does not apply): the flow is user-started and a no-op
+    //     initialize leaves its screen waiting with no callback (its load-failed handler would also NPE on a null error).
+    //   - Disable telemetry: Firebase Analytics, Crashlytics and Sessions (forceFirebaseManifestSwitches);
+    //     no Performance SDK and no first-party tracker; Messaging left alone. The splash's
+    //     app_state_is_leg events are analytics only.
+    // No LVL, Integrity or PairIP checks found. Runtime NOT_RUN (no emulator approved); the evidence is the
+    // smoke test and the bytecode.
+    val COMPATIBILITY_YARAKIDS = Compatibility(
+        name = "Yara Kids",
+        packageName = "com.yarakids.game_learning_kids",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFF9800, // orange
+        signatures = setOf("ee24c6d923bf841b6dd480a8ee82cf006ddae6ca9c259fca6ef8de6803e0ed2d"), // CN=Android, O=Google Inc. (Play app-signing key, first-use pinned)
+        targets = listOf(AppTarget(version = "44", versionCode = 44))
+    )
+
+    // Automatic Tag Editor 2.4.7 (versionCode 809), verified 2026-11-29 on the merged Play split set
+    // (arm64-v8a); signer O=fillobotto, developer self-signed. R8-obfuscated; anchors are strings and
+    // method shapes only (next-generation Google Mobile Ads SDK).
+    //   - Enable Premium: purchases live in AutomaTag.db, table "setting", key "map_api_key_" + sku
+    //     (adsfree, premium, fingerprint, pro). The root lookup (the (Context, String)Z holding
+    //     "getSpecialSetting:") answers true for every sku except "fingerprint". The sku gate (the
+    //     (Context, String)Z holding premium/fingerprint/adsfree/pro, which lets premium and
+    //     fingerprint inherit from adsfree or pro) answers "fingerprint" with whether the stored
+    //     purchase token reader (static (Context) returning the token holder, holding AutomaTag.db,
+    //     map_api_key_ and purchaseToken; it only reads the database) finds a real token for
+    //     fingerprint, pro or adsfree. Real pro/adsfree buyers keep fingerprint matching, which runs
+    //     on the developer's server and answers 403 purchase_missing without a real token, so
+    //     without a purchase that gate keeps the stock upsell (fingerprint is NOT unlocked). The
+    //     token reader calls the row check forced true for pro/adsfree, so a stored pro or adsfree
+    //     row with a purchaseToken opens the gate even when its orderId is not "GPA" (the server
+    //     still decides); a row without a token keeps it closed. Batch credits and the
+    //     other local premium gates open.
+    //   - Disable ads: the ads-free check ((Context)Z holding adsfree/premium/fingerprint) answers
+    //     true (banner never built; the startup consent flow behind it is skipped); the consent step
+    //     (static (Activity, X)V in the SDK-start class that calls the SDK start; the rewarded
+    //     helper reaches it with no ads-free check) and the SDK start (static (Context)V with
+    //     AtomicBoolean.getAndSet and Thread.start) return at once; the banner and rewarded loads
+    //     (the const-strings of the developer's two ad unit ids in one runnable) end before the
+    //     request. The next-generation
+    //     SDK throws without init, so nothing reaches it any more. The rewarded ad that earns batch
+    //     credits is gone: credits need Enable Premium. Runtime NOT_RUN.
+    //   - Disable telemetry: forceFirebaseManifestSwitches (Analytics, Crashlytics, Sessions,
+    //     Performance) plus the app's only Firebase event and user-property senders (static
+    //     (Context, String, Bundle)V and (Context, String, String)V calling
+    //     FirebaseAnalytics.getInstance). The Crashlytics custom-key sender is left alone: it only
+    //     queues to Crashlytics, which the collection switch stops.
+    //   - Disable nags: the in-app review request (static (Activity, String)V holding
+    //     "review_last_request" and "review_request") returns at once.
+    val COMPATIBILITY_MP3TAGGER = Compatibility(
+        name = "Automatic Tag Editor",
+        packageName = "com.fillobotto.mp3tagger",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xE91E63, // pink
+        signatures = setOf("538fbf04f304c4a9a6dc48638bcab88620e445c3be2b1d671bb3228fb04ff6d8"), // O=fillobotto
+        targets = listOf(AppTarget(version = "2.4.7", versionCode = 809))
+    )
+
+    // Verified 2026-11-29 on Flat Equalizer - Bass Booster 6.3.5.8 (versionCode 355, merged Play split
+    // set, arm64-v8a; signer is Play app signing, CN=Android). The app bundles zipoapps PremiumHelper
+    // 5.2.1 (R8-merged; names rotate, so every anchor is a string or a method shape).
+    //   - Enable Premium: PremiumHelper's local entitlement flag (the one ()Z among the methods that
+    //     mention "has_active_purchase"; it reads the "premium_helper_data" preference) returns true.
+    //     The 23 readers (menu, settings, the foreground service that otherwise resets bass boost and
+    //     loudness limits, ad gates, relaunch/onboarding offers, consent) follow it, and the billing
+    //     state flow is re-seeded from it after every refresh. The stored purchase details stay null,
+    //     which every reader of them null-checks (checked: Toto register, push service, debug dump,
+    //     billing refresh, analytics). Premium here is entirely client-side.
+    //   - Disable ads: PremiumHelper's ad-type gate (the Z method taking the ad type enum, holding
+    //     "PH_ALLOWED_AD_TYPES") answers false, so banner, interstitial and rewarded (AppLovin MAX and
+    //     GMA behind it) end through the app's own "forbidden" result without starting a load; the
+    //     banner's reserved height (private ()I calling the premium getter) is 0 and its flow collector
+    //     (emit with Boolean.booleanValue and setVisibility) takes the premium branch, so no shimmer
+    //     strip stays. The splash waits up to 10 s for a first interstitial by default
+    //     (prevent_ad_fraud and wait_first_interstitial_on_ad_fraud default true), so that wait helper
+    //     (the (long, continuation) call after the "Ad-fraud: Waiting for Interstitial Ad" log) returns
+    //     null at once, as it does on timeout. That helper is the shared full-screen-ad wait, not
+    //     splash-only; its other caller, the interstitial show path, is built only after the
+    //     ad-type gate, so it is unreachable. MobileAds and AppLovin initialisation are left alone
+    //     because startup awaits them. Works without Premium.
+    //   - Disable telemetry: forceFirebaseManifestSwitches (Analytics, Crashlytics, Sessions; no
+    //     Performance). The analytics-user-id suspend entry (stock waits up to 120 s once for Firebase,
+    //     then falls back to a saved UUID) reads the saved "app_instance_id" from the PremiumHelper
+    //     preferences, creates and saves a UUID when there is none, and returns it, so the id is stable
+    //     and the Firebase instance id stays out of Toto and analytics; the two field references come
+    //     from the coroutine that reads the same key. Singular is neutered. Left untouched: Toto
+    //     (PremiumHelper's own config, purchase and push-token backend: it fetches remote config and
+    //     registers purchases, so cutting it could change ad and premium behaviour; it now only gets
+    //     the stable local id), the Facebook SDK (the app only forwards its deferred app link as a
+    //     Firebase event, which the analytics switch already drops; its own app-events setup was not
+    //     researched), and the Yandex Ads SDK's AppMetrica reporter (it lives inside an ad mediation
+    //     adapter that never loads, because Disable ads blocks every load). Runtime NOT_RUN.
+    //   - Not done: Disable nags (the consent form and relaunch offers need Premium to go; no
+    //     separate clean anchor was verified).
+    val COMPATIBILITY_FLATEQUALIZER = Compatibility(
+        name = "Flat Equalizer",
+        packageName = "com.jazibkhan.equalizer",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x3F51B5, // indigo
+        signatures = setOf("ff7a74e94b17df3d02c69e1abfe0893fc1bc8f10f7fcbde8ca1594e41b8e8956"), // Play app signing, CN=Android
+        targets = listOf(AppTarget(version = "6.3.5.8", versionCode = 355))
     )
 }

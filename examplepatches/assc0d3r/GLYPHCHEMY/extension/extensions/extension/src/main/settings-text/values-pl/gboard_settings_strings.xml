@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">Usuwa wszystkie zaimportowane paczki dźwięków i przywraca dźwięk domyślny.</string>
+    <string name="gboard_patches_custom_sounds_clear_title">Usuń zaimportowane dźwięki</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">Uwaga: włączenie automatycznie wyłącza domyślny dźwięk klawiszy Gboard, aby uniknąć podwójnego kliknięcia.</string>
+    <string name="gboard_patches_custom_sounds_enable_title">Użyj własnych dźwięków</string>
+    <string name="gboard_patches_custom_sounds_import_done">Zaimportowano zestawy</string>
+    <string name="gboard_patches_custom_sounds_import_failed">Błąd importu paczki</string>
+    <string name="gboard_patches_custom_sounds_import_summary">Wybierz KeysCafe-Sounds.zip lub dowolny plik .zip z dźwiękami .ogg/.wav.</string>
+    <string name="gboard_patches_custom_sounds_import_title">Importuj paczkę (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">Jeszcze nie zaimportowano</string>
+    <string name="gboard_patches_custom_sounds_pack_title">Aktywny zestaw dźwięków</string>
+    <string name="gboard_patches_custom_sounds_summary">Importuj paczki .zip z Keys Cafe lub własne z osobną głośnością i automatycznym wyciszeniem dźwięku Gboard.</string>
+    <string name="gboard_patches_custom_sounds_title">Własne dźwięki klawiszy</string>
+    <string name="gboard_patches_custom_sounds_volume_title">Głośność własnych dźwięków</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">Włącza lub wyłącza wszystkie efekty wizualne klawiatury i klawiszy jednym dotknięciem.</string>
+    <string name="gboard_patches_key_effects_enable_title">Włącz efekty naciskania</string>
+    <string name="gboard_patches_key_effects_intensity_title">Intensywność efektu</string>
+    <string name="gboard_patches_key_effects_keycolor_border">Świecąca ramka</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">Gradient</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">Kropla tuszu</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">Łapki</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">Pełne wypełnienie</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">Pędzel akwareli</string>
+    <string name="gboard_patches_key_effects_mode_blossom">Płatki i blask</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">Bąbelki</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">Smuga koloru</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">Fala kolorów</string>
+    <string name="gboard_patches_key_effects_mode_off">Wyłączone</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">Miękka aureola</string>
+    <string name="gboard_patches_key_effects_mode_splash">Rozpryski</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">Chmura akwareli</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">Fala akwareli</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Shrink</string>
+    <string name="gboard_patches_key_effects_motion_slide">Slide</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">Własne 4 kolory</string>
+    <string name="gboard_patches_key_effects_palette_title">Paleta kolorów</string>
+    <string name="gboard_patches_key_effects_picker_hue">Odcień</string>
+    <string name="gboard_patches_key_effects_picker_sat">Nasycenie</string>
+    <string name="gboard_patches_key_effects_picker_val">Jasność</string>
+    <string name="gboard_patches_key_effects_section_visual">Efekty wizualne</string>
+    <string name="gboard_patches_key_effects_summary">Akwarelowe chmury, fale kolorów i podświetlenie klawiszy w stylu Keys Cafe.</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">Klawiatura</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">Kolor klawisza</string>
+    <string name="gboard_patches_key_effects_title">Efekty naciskania klawiszy</string>
+
+    <string name="gboard_patches_whats_new_title">Co nowego w GLYPHCHEMY</string>
+    <string name="gboard_patches_whats_new_ack">OK</string>
+    <string name="gboard_patches_whats_new_confirm">Dzięki, rozumiem</string>
+    <string name="gboard_patches_whats_new_earlier_releases">Historia wersji</string>
+    <string name="gboard_patches_whats_new_key_effects">Efekty wizualne w stylu Samsung Keys Cafe: 8 efektów pod siatką klawiszy i paskiem podpowiedzi + 6 efektów koloru klawisza, z osobnymi paletami, wizualnym wyborem 4 kolorów HSV i animowanym podglądem.</string>
+    <string name="gboard_patches_whats_new_custom_sounds">Własne dźwięki klawiszy w stylu Keys Cafe: import paczek .zip (klawisze, Backspace, funkcyjne), osobny suwak głośności, automatyczne wyciszenie dźwięku Gboard i pełna kopia zapasowa.</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">Studio animacji podpowiedzi i szlify UI: 6 stylów w duchu Keys Cafe z podglądem na żywo, przycisk kosza zsynchronizowany z górnym paskiem, więcej miejsca pod suwakami i zwijana historia wersji.</string>
+</resources>

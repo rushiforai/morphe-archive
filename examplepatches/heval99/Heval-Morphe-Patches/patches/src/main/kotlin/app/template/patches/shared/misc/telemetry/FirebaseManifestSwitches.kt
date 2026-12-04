@@ -132,10 +132,15 @@ private fun Method.label() = "$definingClass->$name"
  *   measurement from starting at all.
  * - [crashlytics]: the arbiter's synchronized isAutomaticDataCollectionEnabled()Z returns false,
  *   which is what "firebase_crashlytics_collection_enabled" = false gives, so no report is sent.
+ *   With [crashlyticsGetter] the caller supplies that getter itself (for builds where R8 stripped the
+ *   log line the default search relies on); the default search and its checks are then skipped, so
+ *   the caller's fingerprint must pin the synchronized getter on its own.
  * - [sessions]: the local override reads Boolean.FALSE, which wins over the remote settings.
  * - [performance]: the ConfigResolver reader that references both the deactivated and the enabled
  *   flag (getIsPerformanceCollectionEnabled with the deactivated check inlined) returns
  *   Boolean.FALSE, the value it returns when "firebase_performance_collection_deactivated" is true.
+ *   When the deactivated check sits in a separate ()Boolean reader that the enabled reader calls
+ *   (Monefy), that enabled reader is the one patched.
  */
 internal fun BytecodePatchContext.forceFirebaseManifestSwitches(
     app: String,
@@ -143,6 +148,9 @@ internal fun BytecodePatchContext.forceFirebaseManifestSwitches(
     crashlytics: Boolean,
     sessions: Boolean,
     performance: Boolean,
+    // For builds where R8 stripped the arbiter's log line (Eyecon): the app's own lookup of the
+    // synchronized isAutomaticDataCollectionEnabled()Z, used instead of the log-based search.
+    crashlyticsGetter: (BytecodePatchContext.() -> MutableMethod)? = null,
 ) {
     fun requireAbsent(sdk: String, fingerprint: Fingerprint) {
         val holder = fingerprint.matchAllOrNull().orEmpty().firstOrNull() ?: return
@@ -155,7 +163,9 @@ internal fun BytecodePatchContext.forceFirebaseManifestSwitches(
         requireAbsent("Firebase Analytics", SwitchAnalyticsDeactivatedFingerprint)
         requireAbsent("Firebase Analytics", SwitchAnalyticsAdidFingerprint)
     }
-    if (crashlytics) forceCrashlyticsOff(app) else requireAbsent("Crashlytics", SwitchCrashlyticsKeyFingerprint)
+    if (crashlytics) {
+        if (crashlyticsGetter != null) crashlyticsGetter().returnEarly(false) else forceCrashlyticsOff(app)
+    } else requireAbsent("Crashlytics", SwitchCrashlyticsKeyFingerprint)
     if (sessions) forceSessionsOff(app) else requireAbsent("Firebase Sessions", SwitchSessionsAnyFingerprint)
     if (performance) forcePerformanceOff(app) else requireAbsent("Firebase Performance", SwitchPerformanceAnyFingerprint)
 }
@@ -305,10 +315,44 @@ private fun BytecodePatchContext.forcePerformanceOff(app: String) {
         returnType = BOOLEAN,
         parameters = listOf(),
         custom = { method, _ -> method.references(deactivated) && method.references(enabled) },
-    ).matchAllOrNull().orEmpty()
+    ).matchAllOrNull().orEmpty().ifEmpty {
+        // Monefy 1.23.4: R8 kept the deactivated check in its own ()Boolean reader of the ConfigResolver
+        // and the enabled reader (getIsPerformanceCollectionEnabled) calls it, so only the enabled flag
+        // is referenced there: the ()Boolean method referencing the enabled flag that calls a
+        // ()Boolean method of its class referencing the deactivated flag.
+        Fingerprint(
+            returnType = BOOLEAN,
+            parameters = listOf(),
+            custom = { method, classDef ->
+                method.references(enabled) && !method.references(deactivated) &&
+                    classDef.methods.any { reader ->
+                        reader.returnType == BOOLEAN && reader.parameters.isEmpty() && reader.references(deactivated) &&
+                            method.implementation?.instructions?.any { insn ->
+                                val call = insn.call()
+                                call != null && call.definingClass == reader.definingClass && call.name == reader.name &&
+                                    call.returnType == BOOLEAN && call.parameterTypes.isEmpty()
+                            } == true
+                    }
+            },
+        ).matchAllOrNull().orEmpty()
+    }.ifEmpty {
+        // Last resort, the unshrunk SDK (NotiAlarm, Listonic): getIsPerformanceCollectionEnabled calls
+        // getIsPerformanceCollectionDeactivated instead of reading the flag itself, so only the
+        // enabled flag is referenced. Same method, same FALSE answer, found by its kept name. The
+        // shape tried just before usually catches these builds first.
+        Fingerprint(
+            definingClass = "Lcom/google/firebase/perf/config/ConfigResolver;",
+            name = "getIsPerformanceCollectionEnabled",
+            returnType = BOOLEAN,
+            parameters = listOf(),
+            custom = { method, _ -> method.implementation != null },
+        ).matchAllOrNull().orEmpty()
+    }
     if (readers.size != 1) {
         throw PatchException(
-            "Disable telemetry ($app): expected one Performance collection reader using $deactivated and $enabled, " +
+            "Disable telemetry ($app): expected one Performance collection reader: one method using both $deactivated and $enabled, " +
+                "or one ()Boolean method using $enabled that calls a ()Boolean method of its class using $deactivated, " +
+                "or (unshrunk SDK) ConfigResolver.getIsPerformanceCollectionEnabled(), " +
                 "found ${readers.map { it.method.label() }}",
         )
     }

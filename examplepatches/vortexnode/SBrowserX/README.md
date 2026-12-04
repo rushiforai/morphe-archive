@@ -141,6 +141,7 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 
 - **Native Architecture & Edge-to-Edge Compact Mode:** Rebuilt from the ground up directly inside the browser's native layer for instant zero-flicker startup, zero `null` errors, clean history, and seamless edge-to-edge wallpapers in Compact Mode with zero top/bottom white bars.
 - **Weather Widget (3 Styles + Hourly & 5-Day Forecast):** Choose between **Standard**, **Compact** (single-line pill), or **Large (Hero)** powered by free **Open-Meteo**. In the Large (Hero) layout, configure hourly forecast, 5-day daily forecast, both, or current weather only. Tap the widget in any style to refresh immediately.
+- **One UI 8.5/9 Shortcut Folders, Color Picker & Long-Press Menu:** Group Start Page shortcuts into folders that expand from the center in an adaptive Light/Dark glass card with live backdrop blur. Move sites in or out, reorder folders, customize each folder with a full One UI color picker (11x10 Swatches, 2D Color Spectrum with brightness, opacity slider, editable Hex, RGB, 5 recent colors, and one-tap reset), and long-press any empty space on the Start Page to quickly add a site, create a folder, or open Start Page settings even when `+` and `⚙` buttons are hidden. Folders, colors, and recent swatches are automatically synced in local and Google Drive backups.
 - **Samsung Wallpapers, Search Pill, Address Bar Shortcuts & 1-Tap Stock Toggle:** Pick backgrounds from Samsung's built-in **Samsung Wallpapers & Colors** (*Featured* and *Colors*), get a One UI frosted-glass search pill in Standard top-bar layout, enable **Shortcuts in address bar** with auto-dismiss on tap, or toggle **SBrowserX Start Page** in Homepage settings to return to the stock Samsung Start Page in 1 tap. Also includes shortcut reordering (`← / →`), hidden labels, live tile/offset/glass sliders, 4-corner or hidden `+`/`⚙` controls, and startup screen choice.
 
 <table>
@@ -156,6 +157,55 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
     <td align="center" width="33%">
       <img src="docs/screenshots/20-start-page-shortcuts.jpg" width="215" alt="Start Page Shortcuts and Startup Settings" /><br />
       <sub><b>Shortcuts, Sliders &amp; Startup</b></sub>
+    </td>
+  </tr>
+</table>
+
+#### One UI Start Page Folders & Adaptive Light / Dark Glass
+
+<table>
+  <tr>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/23-folder-open-light.jpg" width="160" alt="Opened Folder (Light)" /><br />
+      <sub><b>Folder (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/24-folder-menu-light.jpg" width="160" alt="Folder Menu (Light)" /><br />
+      <sub><b>Folder Menu (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/32-folder-color-picker-light.jpg" width="160" alt="One UI Color Picker (Light)" /><br />
+      <sub><b>Color Picker (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/26-start-page-longpress-light.jpg" width="160" alt="Long-Press Quick Menu (Light)" /><br />
+      <sub><b>Long-Press (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/25-shortcut-edit-light.jpg" width="160" alt="Edit Shortcut (Light)" /><br />
+      <sub><b>Edit Shortcut (Light)</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/29-folder-open-dark.jpg" width="160" alt="Opened Folder (Dark)" /><br />
+      <sub><b>Folder (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/30-folder-menu-dark.jpg" width="160" alt="Folder Menu (Dark)" /><br />
+      <sub><b>Folder Menu (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/31-folder-color-picker-dark.jpg" width="160" alt="One UI Color Picker (Dark)" /><br />
+      <sub><b>Color Picker (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/27-start-page-longpress-dark.jpg" width="160" alt="Long-Press Quick Menu (Dark)" /><br />
+      <sub><b>Long-Press (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/28-shortcut-edit-dark.jpg" width="160" alt="Edit Shortcut (Dark)" /><br />
+      <sub><b>Edit Shortcut (Dark)</b></sub>
     </td>
   </tr>
 </table>

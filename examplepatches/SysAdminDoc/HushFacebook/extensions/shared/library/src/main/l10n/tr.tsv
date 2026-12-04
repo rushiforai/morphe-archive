@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Sıradaki kartını gizle
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Sonraki hikayeleri, ilkinin üstünde geri sayan Sıradaki kartı olmadan hemen başlatır. Hikayeleri bir sonraki açışında geçerli olur.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Hikayelerdeki ilgi sorusunu gizle
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Bir Sayfanın hikayesinin üstünde çıkıp onun hikayeleriyle ilgilenip ilgilenmediğini soran soruyu durdurur ve hikaye oynamaya devam eder. Açtığın bir sonraki hikayeden itibaren geçerli olur.
 Hide create story cards	Hikaye oluşturma kartlarını gizle
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Hikayeler arasında senden bir tane oluşturmanı isteyen kartları, galerindeki fotoğraflarla hikayeye devam etmeni isteyen tam ekran kart dahil kaldırır. Hikayeleri bir sonraki açışında geçerli olur.
 Progress bar at the bottom	Altta ilerleme çubuğu
@@ -3373,7 +3377,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Gönderilerdeki fotoğraflar %1$s dp boyutunda görünür.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Kare profil fotoğrafları
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Gönderilerdeki ve yorumlardaki profil fotoğraflarını, Facebook'un bir Sayfanın fotoğrafına verdiği şekil olan yuvarlatılmış kareler olarak çizer. Değişiklik, sonrasında yüklenen gönderilerde ve yorumlarda görünür.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Gönderilerdeki, yorumlardaki ve arkadaş listesindeki profil fotoğraflarını, Facebook'un bir Sayfanın fotoğrafına verdiği şekil olan yuvarlatılmış kareler olarak çizer. Değişiklik, sonrasında yüklenen fotoğraflarda görünür.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Yorumlarda fotoğraf boyutu
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Yorumların yanındaki profil fotoğrafı, dp cinsinden, %1$s ile %2$s arası. Facebook onu kendi boyutlarından biriyle çizer, bu yüzden aradaki bir boyut en yakınına gider ve yanıtlardaki fotoğraflar da aynı oranda değişir. %3$s için boş bırak.
@@ -3434,3 +3438,43 @@ Hold the Home tab to pick a post age	Gönderi yaşı seçmek için Ana Sayfa sek
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Ana Sayfa sekmesini basılı tutarak akışının üzerindeki kısa bir listeden %1$s ayarını seç, Ana Sayfa bu seçimle yeniden yüklenir. Ana Sayfa'yı basılı tutmak bu ayarları da açıyorsa, ayarlar listenin son satırıdır.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Gönderi yaşı: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Üst çubuk rengi
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Üst çubuk ikinci rengi
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Ana Sayfa'daki üst çubuk ve üstündeki şerit için bir renk kodu (#RRGGBB), örneğin #1E3A8A. Facebook'un rengi için boş bırakın.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Üst çubuğun soldan sağa geçiş yapacağı ikinci bir renk kodu (#RRGGBB), örneğin #6A1B9A. Tek düz renk için boş bırakın.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Ana Sayfa'daki üst çubuk Facebook'un rengini korur. Değiştirmek için bir renk kodu yazın.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Ana Sayfa'daki üst çubuk ve üstündeki şerit %1$s renginde.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Üst çubuk tek düz renk. Soldan sağa o renge geçmesi için ikinci bir kod yazın.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s, geçişin başlayacağı bir üst çubuk rengini bekliyor.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Üst çubuk soldaki %1$s renginden sağdaki %2$s rengine geçer.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Ana Sayfa akışının arka plan resmi
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Akış resmini kaldır
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Ana Sayfa akışının arkasındaki resmi kaldırır, böylece Facebook'un kendi arka planı yeniden görünür.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Resim seçilmedi. Ana Sayfa akışının arkasında göstermek için bir resim seç.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	%1$s seçildi. Ana Sayfa akışının arkasında görünür.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Bu, Android'in açabildiği bir resim değil. Akışın arkasındaki resim değişmedi.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Bu resim %1$d MB'tan büyük. Akışın arkasındaki resim değişmedi.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Bu dosya açılamadı. Akışın arkasındaki resim değişmedi.
+# context: toast after Remove the feed picture
+Feed picture removed.	Akış resmi kaldırıldı.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Akış resmi kaldırılamadı. Tekrar dene.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	O resmi tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Akışın arkasındaki resim değişmedi.

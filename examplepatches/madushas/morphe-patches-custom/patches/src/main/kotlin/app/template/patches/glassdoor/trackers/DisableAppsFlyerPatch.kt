@@ -1,13 +1,17 @@
 package app.template.patches.glassdoor.trackers
 
-import app.morphe.patcher.patch.PatchException
-import app.template.patches.shared.requireProgress
-
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.Constants.GLASSDOOR_COMPATIBILITY
 import app.template.patches.shared.clearBody
+import app.template.patches.shared.requireProgress
+
+
+
 
 /**
  * Turns off AppsFlyer, Glassdoor's install-attribution and event analytics SDK.
@@ -25,13 +29,14 @@ import app.template.patches.shared.clearBody
  * never started.
  */
 @Suppress("unused")
-val glassdoorDisableAppsFlyerPatch = bytecodePatch(
+val glassdoorDisableAppsFlyerPatch = patch(
     name = "Disable AppsFlyer",
     description = "No-ops AppsFlyer's start() and logEvent() entry points, so no install " +
         "attribution or analytics events are sent.",
     default = true,
 ) {
     compatibleWith(GLASSDOOR_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         val cls = mutableClassDefByOrNull("Lcom/appsflyer/internal/AFa1uSDK;")

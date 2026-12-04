@@ -15,7 +15,8 @@ internal class ContentRepository(
     private val acceptLanguage: String,
 ) {
     internal val contentTrailer: JSONObject by lazy {
-        WEBB["https://api.bongo-solutions.com/ironman/api/v1/content/content-trailer/$systemId"]
+        WEBB
+            .get("https://api.bongo-solutions.com/ironman/api/v1/content/content-trailer/$systemId")
             .header(Webb.HDR_AUTHORIZATION, authorization ?: accessToken)
             .header("Accept-Language", acceptLanguage)
             .header("Country-Code", "QkQ=")
@@ -25,8 +26,9 @@ internal class ContentRepository(
     }
 
     internal val content: JSONObject by lazy {
-        val contentId = (contentTrailer["content"] as JSONObject)["id"]
-        WEBB["https://api.bongo-solutions.com/ironman/api/v1/contents/$contentId"]
+        val contentId = contentTrailer.getJSONObject("content").getString("id")
+        WEBB
+            .get("https://api.bongo-solutions.com/ironman/api/v1/contents/$contentId")
             .ensureSuccess()
             .asJsonObject()
             .body
@@ -34,19 +36,22 @@ internal class ContentRepository(
 
     internal fun <T> getResponse(classOfT: Class<T>): Response<T> {
         val translatedContent = translateJSON(content, acceptLanguage) as JSONObject
-        val contentTrailerContent = contentTrailer["content"] as JSONObject
-        translatedContent.put("cast_and_crew", contentTrailerContent["castAndCrew"])
-        translatedContent.put("genre", contentTrailerContent["genre"])
+        val contentTrailerContent = contentTrailer.getJSONObject("content")
+        translatedContent.put("cast_and_crew", contentTrailerContent.getJSONArray("castAndCrew"))
+        translatedContent.put("genre", contentTrailerContent.getJSONArray("genre"))
 
         listOf("shorts", "teaser", "vod").forEach { key ->
             try {
                 val urls =
-                    ((translatedContent[key] as JSONObject)["active_encode"] as JSONObject)["urls"] as JSONObject
+                    translatedContent
+                        .getJSONObject(key)
+                        .getJSONObject("active_encode")
+                        .getJSONObject("urls")
                 urls.keys().forEach { urlKey ->
-                    val url = urls[urlKey] as JSONObject
+                    val url = urls.getJSONObject(urlKey)
                     url.put(
                         "url",
-                        "https://vod.bongobd.com/vod/vod${url["url"]}",
+                        "https://vod.bongobd.com/vod/vod${url.getString("url")}",
                     )
                 }
             } catch (_: JSONException) {
@@ -56,8 +61,11 @@ internal class ContentRepository(
         val contentDetails = inflectJSON(translatedContent) as JSONObject
         try {
             val protectionScheme =
-                ((contentDetails["vod"] as JSONObject)["activeEncode"] as JSONObject)["protectionScheme"] as JSONObject
-            protectionScheme.put("drm_id", protectionScheme["drmId"])
+                contentDetails
+                    .getJSONObject("vod")
+                    .getJSONObject("activeEncode")
+                    .getJSONObject("protectionScheme")
+            protectionScheme.put("drm_id", protectionScheme.getString("drmId"))
         } catch (_: JSONException) {
         }
 
@@ -80,7 +88,7 @@ internal class ContentRepository(
                     .ensureSuccess()
 
             request.asJsonObject().run {
-                (body["access_token"] as String).also { Utils.showToastShort("accessToken: $it") }
+                body.getString("access_token").also { Utils.showToastShort("accessToken: $it") }
             }
         }
 
@@ -116,7 +124,7 @@ internal class ContentRepository(
             }
 
         @Throws(JSONException::class)
-        fun inflectJSON(node: Any): Any =
+        private fun inflectJSON(node: Any): Any =
             when (node) {
                 is JSONObject -> {
                     JSONObject().apply {

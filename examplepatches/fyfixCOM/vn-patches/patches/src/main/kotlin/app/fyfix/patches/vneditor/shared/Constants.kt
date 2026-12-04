@@ -11,12 +11,24 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x42484B,
         targets = listOf(
-            // Version the patches were originally developed and confirmed against.
+            // Original development target (paresh-patches).
             AppTarget(
                 version = "2.12.0"
             ),
-            // Newer versions are expected to work because the patched methods are
-            // stable, non-obfuscated API, but are not yet confirmed.
+            // Verified community targets (riky-dev confirmation matrix).
+            AppTarget(
+                version = "2.20.0"
+            ),
+            AppTarget(
+                version = "2.22.1"
+            ),
+            // Latest release line. Fingerprints match on stable facade
+            // (PremiumServiceImpl) and a persistent SharedPreferences key
+            // (FORCE_PRO), both of which survive R8 renaming.
+            AppTarget(
+                version = "2.26.2"
+            ),
+            // Any other version: patch away at your own risk.
             AppTarget(
                 version = null,
                 isExperimental = true

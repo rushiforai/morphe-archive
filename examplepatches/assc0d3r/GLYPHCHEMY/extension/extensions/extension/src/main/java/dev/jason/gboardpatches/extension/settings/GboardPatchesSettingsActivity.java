@@ -268,6 +268,12 @@ public final class GboardPatchesSettingsActivity extends Activity
             setContentView(contentView);
             installWindowInsetsHandling(contentView);
             registerBackCallback();
+            contentView.post(() -> {
+                boolean nightMode = (getResources().getConfiguration().uiMode
+                        & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                GboardWhatsNewSheet.maybeShow(this, nightMode);
+            });
         } catch (Throwable throwable) {
             showFatalFallbackScreen("Failed to initialize patches settings activity", throwable);
         }
@@ -894,8 +900,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             GboardPatchesSettingsContract.TextValueConsumer consumer) {
         EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setHint(hint);
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setSingleLine(false);
+        input.setHorizontallyScrolling(false);
+        input.setMaxLines(6);
+        if (hint != null && !hint.isEmpty()) {
+            input.setHint(hint);
+        }
         input.setText(initialValue == null ? "" : initialValue);
         input.setSelectAllOnFocus(true);
 

@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.util.addInstructionsWithLabels
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -35,15 +36,29 @@ private const val VIEW_GONE = "0x8"
  * construction (for example `AdCountdownView.setVisibility` dereferences a field assigned later in
  * `a()`), and crash with a `NullPointerException` while the view is inflated.
  */
+private const val PATCHLAB_PREFS_TYPE = "Lapp/patchlab/settings/PatchLabPrefs;"
+
 internal fun MutableClass.keepViewHidden() {
+    keepViewHiddenInternal(null, null)
+}
+
+/**
+ * Keeps every instance of this `View` subclass hidden whenever `PatchLabPrefs.$isEnabledMethod()`
+ * returns `true` at runtime, using `PatchLabPrefs.$visFilterMethod(I)I` on visibility changes.
+ */
+internal fun MutableClass.keepViewHiddenIf(isEnabledMethod: String, visFilterMethod: String) {
+    keepViewHiddenInternal(isEnabledMethod, visFilterMethod)
+}
+
+private fun MutableClass.keepViewHiddenInternal(isEnabledMethod: String?, visFilterMethod: String?) {
     val superType = superclass ?: throw PatchException("$type has no superclass; it is not a View subclass")
 
     // Copy the list before methods are added to the class below.
     val constructors = methods.filter { it.name == "<init>" && it.implementation != null }
     if (constructors.isEmpty()) throw PatchException("$type declares no constructor with code")
-    constructors.forEach { it.hideAtEveryReturn(superType) }
+    constructors.forEach { it.hideAtEveryReturn(superType, isEnabledMethod) }
 
-    forceGoneOnVisibilityChanges(superType)
+    forceGoneOnVisibilityChanges(superType, visFilterMethod)
 }
 
 /**
@@ -53,7 +68,7 @@ internal fun MutableClass.keepViewHidden() {
  * The first parameter register (`p1`, the `Context` of a view constructor) is no longer needed at
  * that point and holds the visibility value, so no local register is required.
  */
-private fun MutableMethod.hideAtEveryReturn(superType: String) {
+private fun MutableMethod.hideAtEveryReturn(superType: String, isEnabledMethod: String?) {
     val code = implementation ?: throw PatchException("$definingClass->$name has no code")
     val firstParameter = parameters.firstOrNull()?.type
         ?: throw PatchException("$definingClass->$name has no parameter register to hold the visibility value")
@@ -82,14 +97,31 @@ private fun MutableMethod.hideAtEveryReturn(superType: String) {
 
     // From the last return backwards, so earlier indices stay valid.
     returnIndices.asReversed().forEach { index ->
-        replaceInstruction(index, "const/16 p1, $VIEW_GONE")
-        addInstructions(
-            index + 1,
-            """
-                invoke-super/range { p0 .. p1 }, $superType->setVisibility(I)V
-                return-void
-            """.trimIndent(),
-        )
+        if (isEnabledMethod == null) {
+            replaceInstruction(index, "const/16 p1, $VIEW_GONE")
+            addInstructions(
+                index + 1,
+                """
+                    invoke-super/range { p0 .. p1 }, $superType->setVisibility(I)V
+                    return-void
+                """.trimIndent(),
+            )
+        } else {
+            val lbl = "patchlab_keep_vis_$index"
+            replaceInstruction(index, "nop")
+            addInstructionsWithLabels(
+                index + 1,
+                """
+                    invoke-static {}, $PATCHLAB_PREFS_TYPE->$isEnabledMethod()Z
+                    move-result p1
+                    if-eqz p1, :$lbl
+                    const/16 p1, $VIEW_GONE
+                    invoke-super/range { p0 .. p1 }, $superType->setVisibility(I)V
+                    :$lbl
+                    return-void
+                """.trimIndent(),
+            )
+        }
     }
 }
 
@@ -102,10 +134,20 @@ private fun MutableMethod.hideAtEveryReturn(superType: String) {
  *   `MediaRouteButton` or `CoordinatorLayout`), it cannot be overridden. That method is guarded with
  *   an `instance-of` check instead, so only instances of this class are affected.
  */
-private fun MutableClass.forceGoneOnVisibilityChanges(superType: String) {
+private fun MutableClass.forceGoneOnVisibilityChanges(superType: String, visFilterMethod: String?) {
     methods.firstOrNull { it.isSetVisibility() }?.let { own ->
         if (own.implementation == null) throw PatchException("$type->setVisibility(I)V has no code")
-        own.addInstruction(0, "const/16 p1, $VIEW_GONE")
+        if (visFilterMethod == null) {
+            own.addInstruction(0, "const/16 p1, $VIEW_GONE")
+        } else {
+            own.addInstructions(
+                0,
+                """
+                    invoke-static/range { p1 .. p1 }, $PATCHLAB_PREFS_TYPE->$visFilterMethod(I)I
+                    move-result p1
+                """.trimIndent(),
+            )
+        }
         return
     }
 
@@ -116,7 +158,7 @@ private fun MutableClass.forceGoneOnVisibilityChanges(superType: String) {
         val declared = ancestor.methods.firstOrNull { it.isSetVisibility() }
         if (declared != null) {
             if (AccessFlags.FINAL.isSet(declared.accessFlags)) {
-                guardFinalSetVisibility(mutableClassDefBy(ancestor))
+                guardFinalSetVisibility(mutableClassDefBy(ancestor), visFilterMethod)
                 return
             }
             break
@@ -132,12 +174,20 @@ private fun MutableClass.forceGoneOnVisibilityChanges(superType: String) {
         AccessFlags.PUBLIC.value,
         null,
         null,
-        MutableMethodImplementation(2),
+        MutableMethodImplementation(if (visFilterMethod == null) 2 else 3),
     ).toMutable()
+    val setArg = if (visFilterMethod == null) {
+        "const/16 p1, $VIEW_GONE"
+    } else {
+        """
+            invoke-static/range { p1 .. p1 }, $PATCHLAB_PREFS_TYPE->$visFilterMethod(I)I
+            move-result p1
+        """.trimIndent()
+    }
     override.addInstructions(
         0,
         """
-            const/16 p1, $VIEW_GONE
+            $setArg
             invoke-super { p0, p1 }, $superType->setVisibility(I)V
             return-void
         """.trimIndent(),
@@ -145,7 +195,7 @@ private fun MutableClass.forceGoneOnVisibilityChanges(superType: String) {
     methods.add(override)
 }
 
-private fun MutableClass.guardFinalSetVisibility(ancestor: MutableClass) {
+private fun MutableClass.guardFinalSetVisibility(ancestor: MutableClass, visFilterMethod: String?) {
     val method = ancestor.methods.first { it.isSetVisibility() }
     val registerCount = method.implementation?.registerCount
         ?: throw PatchException("${ancestor.type}->setVisibility(I)V has no code")
@@ -160,12 +210,20 @@ private fun MutableClass.guardFinalSetVisibility(ancestor: MutableClass) {
         throw PatchException("Cannot keep $type hidden: ${ancestor.type}->setVisibility(I)V uses registers above v15")
     }
 
+    val setArg = if (visFilterMethod == null) {
+        "const/16 p1, $VIEW_GONE"
+    } else {
+        """
+            invoke-static/range { p1 .. p1 }, $PATCHLAB_PREFS_TYPE->$visFilterMethod(I)I
+            move-result p1
+        """.trimIndent()
+    }
     method.addInstructionsWithLabels(
         0,
         """
             instance-of v0, p0, $type
             if-eqz v0, :keep_visibility
-            const/16 p1, $VIEW_GONE
+            $setArg
             :keep_visibility
             nop
         """.trimIndent(),

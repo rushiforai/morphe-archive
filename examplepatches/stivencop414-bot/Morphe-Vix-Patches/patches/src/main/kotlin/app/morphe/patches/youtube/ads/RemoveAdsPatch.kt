@@ -9,13 +9,15 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.youtube.settings.PATCHLAB_PREFS_DESCRIPTOR
+import app.morphe.patches.youtube.settings.patchLabSettingsPatch
+import app.morphe.util.addCatchAllToMoveException
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
-import app.morphe.util.keepViewHidden
-import app.morphe.util.returnEarly
+import app.morphe.util.keepViewHiddenIf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -143,6 +145,7 @@ val removeAdsPatch = patch(
     default = true,
 ) {
     category("Ads")
+    dependsOn(patchLabSettingsPatch)
     compatibleWith(*AppCompatibilities.youtube())
     extendWith(::adsBlockHelperDex)
 
@@ -184,6 +187,9 @@ val removeAdsPatch = patch(
                         0,
                         """
                             :try_start
+                            invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                            move-result v0
+                            if-eqz v0, :done
                             if-nez p0, :loop_setup
                             return-void
                             :loop_setup
@@ -203,12 +209,13 @@ val removeAdsPatch = patch(
                             if-eq v2, v3, :loop
                             invoke-interface { v0 }, Ljava/util/Iterator;->remove()V
                             goto :loop
-                            :try_end
-                            .catchall { :try_start .. :try_end } :done
+                            :catch_all
+                            move-exception v0
                             :done
                             return-void
                         """.trimIndent(),
                     )
+                    addCatchAllToMoveException()
                 },
             )
             match.method.addInstructions(
@@ -219,18 +226,39 @@ val removeAdsPatch = patch(
 
         // 2. Skip registering and entering ad-break slots cleanly.
         AdBreakSlotLayoutFingerprint.let { match ->
-            match.method.addInstructions(
+            match.method.addInstructionsWithLabels(
                 0,
                 """
+                    invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                    move-result v0
+                    if-eqz v0, :allow_slot
                     invoke-static {}, Lj$/util/Optional;->empty()Lj$/util/Optional;
                     move-result-object v0
                     return-object v0
+                    :allow_slot
+                    nop
                 """.trimIndent(),
             )
             match.classDef.methods.firstOrNull {
                 it.returnType == "V" && it.parameterTypes.size == 1 &&
                     !AccessFlags.STATIC.isSet(it.accessFlags) && it.name != "<init>"
-            }?.returnEarly()
+            }?.let { regMethod ->
+                val regCount = regMethod.implementation?.registerCount ?: 0
+                if (regCount <= 2) {
+                    throw PatchException("Expected >=1 local register in ${regMethod.definingClass}->${regMethod.name}")
+                }
+                regMethod.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                        move-result v0
+                        if-eqz v0, :allow_reg
+                        return-void
+                        :allow_reg
+                        nop
+                    """.trimIndent(),
+                )
+            }
         }
 
         // 2b. Prevent in-feed (Home) and below-player/recommended (WatchNext) AdSlotRenderers from creating ad slots.
@@ -246,12 +274,39 @@ val removeAdsPatch = patch(
                 throw PatchException("Could not find slot list size() in ${m.definingClass}->${m.name}")
             }
             val sizeReg = (insns[sizeCallIdx + 1] as OneRegisterInstruction).registerA
-            m.addInstruction(sizeCallIdx + 2, "const/4 v$sizeReg, 0x0")
+            m.addInstructions(
+                sizeCallIdx + 2,
+                """
+                    invoke-static/range { v$sizeReg .. v$sizeReg }, $ADS_BLOCK_HELPER_DESCRIPTOR->filterSlotCount(I)I
+                    move-result v$sizeReg
+                """.trimIndent(),
+            )
         }
 
         // 3. Disable ad timely-shelf prompts and fullscreen interstitial overlays/dialogs.
-        TimelyShelfAllowAdsFingerprint.method.returnEarly(false)
-        InterstitialOverlayShowFingerprint.method.returnEarly()
+        TimelyShelfAllowAdsFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                move-result v0
+                if-eqz v0, :allow_timely
+                const/4 v0, 0x0
+                return v0
+                :allow_timely
+                nop
+            """.trimIndent(),
+        )
+        InterstitialOverlayShowFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                move-result v0
+                if-eqz v0, :allow_interstitial
+                return-void
+                :allow_interstitial
+                nop
+            """.trimIndent(),
+        )
         val dialogMatches = FullscreenInterstitialDialogFingerprint.matchAll()
         if (dialogMatches.isEmpty()) throw PatchException("FullscreenInterstitialDialogFingerprint matched no methods")
         dialogMatches.forEach { dialogMatch ->
@@ -327,34 +382,102 @@ val removeAdsPatch = patch(
             }
             if (visIdx < 0) throw PatchException("Missing visibility call in ${match.method.name}")
             val call = insns[visIdx] as FiveRegisterInstruction
-            match.method.addInstructions(visIdx, "const/4 v${call.registerD}, 0x0")
+            match.method.addInstructions(
+                visIdx,
+                """
+                    invoke-static/range { v${call.registerD} .. v${call.registerD} }, $ADS_BLOCK_HELPER_DESCRIPTOR->allowAdsBool(Z)Z
+                    move-result v${call.registerD}
+                """.trimIndent(),
+            )
         }
 
         // 7. Skip populating end-screen ad / store banner container right after clearing old views.
         EndScreenStoreBannerFingerprint.let { match ->
-            val clearIdx = match.method.instructions.indexOfFirst {
+            val insns = match.method.instructions.toList()
+            val clearIdx = insns.indexOfFirst {
                 it.opcode == Opcode.INVOKE_VIRTUAL && it.getReference<MethodReference>()?.name == "clear"
             }
             if (clearIdx >= 0) {
-                match.method.addInstructions(clearIdx + 1, "return-void")
+                val tail = insns.drop(clearIdx + 1)
+                val localCount = (match.method.implementation?.registerCount ?: 1) - 1
+                // Find a local register that is either unused in the tail or only read right after an adjacent write.
+                val safeReg = (0 until localCount).firstOrNull { reg ->
+                    var safe = true
+                    for (j in tail.indices) {
+                        val ins = tail[j]
+                        val readsReg = when (ins) {
+                            is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction ->
+                                ins.registerB == reg || ins.registerC == reg ||
+                                    (ins.opcode.setsRegister().not() && ins.registerA == reg)
+                            is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ->
+                                ins.registerB == reg ||
+                                    (ins.opcode.setsRegister().not() && ins.registerA == reg)
+                            is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction ->
+                                reg in ins.startRegister until (ins.startRegister + ins.registerCount)
+                            is FiveRegisterInstruction -> {
+                                val rc = ins.registerCount
+                                (rc >= 1 && ins.registerC == reg) ||
+                                    (rc >= 2 && ins.registerD == reg) ||
+                                    (rc >= 3 && ins.registerE == reg) ||
+                                    (rc >= 4 && ins.registerF == reg) ||
+                                    (rc >= 5 && ins.registerG == reg)
+                            }
+                            is OneRegisterInstruction ->
+                                ins.registerA == reg && ins.opcode.setsRegister().not()
+                            else -> false
+                        }
+                        if (readsReg) {
+                            // Allow read only if the immediately preceding instruction writes `reg`.
+                            val prev = if (j > 0) tail[j - 1] else null
+                            val prevWritesReg = prev is OneRegisterInstruction &&
+                                prev.registerA == reg && prev.opcode.setsRegister()
+                            if (!prevWritesReg) {
+                                safe = false
+                                break
+                            }
+                        }
+                    }
+                    safe
+                } ?: throw PatchException("No safe scratch register after clear() in ${match.method.name}")
+                match.method.addInstructionsWithLabels(
+                    clearIdx + 1,
+                    """
+                        invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                        move-result v$safeReg
+                        if-eqz v$safeReg, :allow_banner
+                        return-void
+                        :allow_banner
+                        nop
+                    """.trimIndent(),
+                )
             }
         }
 
         // 8. Keep residual ad player UI, brand/CTA overlays, upsell cards, and ad WebViews hidden.
-        CompactYpcOfferViewCtorFingerprint.classDef.keepViewHidden()
-        AdHighlightCtorFingerprint.classDef.keepViewHidden()
-        AdCountdownCtorFingerprint.classDef.keepViewHidden()
-        AdProgressCtorFingerprint.classDef.keepViewHidden()
-        AdDisclosureCtorFingerprint.classDef.keepViewHidden()
-        BrandInteractionCtorFingerprint.classDef.keepViewHidden()
-        InfoChipCtorFingerprint.classDef.keepViewHidden()
-        AdCountdownTextViewCtorFingerprint.classDef.keepViewHidden()
-        AdProgressTextViewCtorFingerprint.classDef.keepViewHidden()
-        AdsWebViewContextCtorFingerprint.classDef.keepViewHidden()
+        CompactYpcOfferViewCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdHighlightCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdCountdownCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdProgressCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdDisclosureCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        BrandInteractionCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        InfoChipCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdCountdownTextViewCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdProgressTextViewCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
+        AdsWebViewContextCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
         AdsWebViewAttachFingerprint.let {
-            it.method.addInstruction(it.instructionMatches.first().index + 1, "return-void")
+            it.method.addInstructionsWithLabels(
+                it.instructionMatches.first().index + 1,
+                """
+                    invoke-static {}, $PATCHLAB_PREFS_DESCRIPTOR->isBlockAds()Z
+                    move-result v0
+                    if-eqz v0, :allow_webview
+                    return-void
+                    :allow_webview
+                    nop
+                """.trimIndent(),
+            )
         }
-        PlayableAdWebViewCtorFingerprint.classDef.keepViewHidden()
+        PlayableAdWebViewCtorFingerprint.classDef.keepViewHiddenIf("isBlockAds", "visBlockAds")
 
         // 9. Turn off `appPromoEnabled` on the in-player ad overlay AutoValue builder.
         val build = AdOverlayStateBuilderFingerprint.method
@@ -376,6 +499,12 @@ val removeAdsPatch = patch(
         val setter = setters.singleOrNull() ?: throw PatchException(
             "Expected one appPromoEnabled setter in ${build.definingClass}, found ${setters.size}",
         )
-        setter.addInstruction(0, "const/4 p1, 0x0")
+        setter.addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $ADS_BLOCK_HELPER_DESCRIPTOR->allowAdsBool(Z)Z
+                move-result p1
+            """.trimIndent(),
+        )
     }
 }

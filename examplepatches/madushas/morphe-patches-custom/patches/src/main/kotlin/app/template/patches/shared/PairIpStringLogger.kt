@@ -1,11 +1,15 @@
 package app.template.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+
+
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 //
@@ -30,7 +34,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
 private const val LOG_TAG = "PAIRIP_STRINGS"
 
-fun BytecodePatchContext.findPairipStringHolders(): Map<String, List<String>> {
+fun findPairipStringHolders(): Map<String, List<String>> {
     val result = linkedMapOf<String, List<String>>()
     classDefForEach { classDef ->
         val fields = classDef.fields
@@ -86,7 +90,7 @@ fun BytecodePatchContext.findPairipStringHolders(): Map<String, List<String>> {
  * NOTE: Pass-1 APK must NOT kill VMRunner — only kill SignatureCheck + LicenseClient
  *       so the app launches without crashing while the native VM still runs.
  */
-fun BytecodePatchContext.injectPairipStringLoggers() {
+fun injectPairipStringLoggers() {
     val holders = findPairipStringHolders()
     if (holders.isEmpty()) {
         println("[PairIpStringLogger] No string holder classes found.")
@@ -250,7 +254,7 @@ fun parsePairipLogcat(
  * ⚠ The pass-1 APK is RE-SIGNED, so JNI_OnLoad will crash it unless the native lib
  *   is also patched. Apply [patchPairipNative] (from PairIpExtensions.kt) even in pass-1.
  */
-fun BytecodePatchContext.killPairIpForLogging() {
+fun killPairIpForLogging() {
     val sig   = "Lcom/pairip/SignatureCheck;"
     val lic   = "Lcom/pairip/licensecheck/LicenseClient;"
     val state = "Lcom/pairip/licensecheck/LicenseClient\$LicenseCheckState;"

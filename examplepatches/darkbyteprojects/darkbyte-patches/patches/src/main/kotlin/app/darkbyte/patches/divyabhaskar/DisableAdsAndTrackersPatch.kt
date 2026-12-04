@@ -1,6 +1,6 @@
 package app.darkbyte.patches.divyabhaskar
 
-import app.darkbyte.patches.shared.Constants.DB_COMPATIBILITY
+import app.darkbyte.patches.shared.Constants.DIVYABHASKAR_COMPATIBILITY
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 
@@ -103,7 +103,7 @@ val disableFirebaseTrackingPatch = patch(
     description = "Disables Firebase Analytics and Crashlytics, Mixpanel, Comscore, Facebook SDK, Bhaskar tracking, app event telemetry, and banner/AdManager ad loading.",
     default = true
 ) {
-    compatibleWith(DB_COMPATIBILITY)
+    compatibleWith(DIVYABHASKAR_COMPATIBILITY)
 
     dependsOn(disableFirebaseAnalyticsPatch)
     dependsOn(disableFirebaseCrashlyticsPatch)

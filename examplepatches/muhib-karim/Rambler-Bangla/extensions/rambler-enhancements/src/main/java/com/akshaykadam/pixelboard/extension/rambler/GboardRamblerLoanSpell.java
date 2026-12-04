@@ -1017,6 +1017,21 @@ public final class GboardRamblerLoanSpell {
     } else if (lo.endsWith("ked") && s.endsWith("ক্ট")) {
       s = s.substring(0, s.length() - 1) + "ড";
     }
+    if (s.contains("আউআ")) {
+      s = s.replace("আউআ", "আওয়া");
+    }
+    if (lo.endsWith("ire") || lo.endsWith("ires") || lo.endsWith("ired")) {
+      s = s.replace("াইআর", "ায়ার").replace("াইর", "ায়ার");
+    }
+    String vchars = "ািীুূৃেৈোৌঅআইঈউঊএঐওঔয়";
+    if ((lo.endsWith("ore") || lo.endsWith("oor")) && s.endsWith("র")
+        && s.length() >= 2 && vchars.indexOf(s.charAt(s.length() - 2)) < 0) {
+      s = s.substring(0, s.length() - 1) + "োর";
+    } else if ((lo.endsWith("ores") || lo.endsWith("oors"))
+        && (s.endsWith("র্জ") || s.endsWith("র্স"))
+        && s.length() >= 4 && vchars.indexOf(s.charAt(s.length() - 4)) < 0) {
+      s = s.substring(0, s.length() - 3) + "োরস";
+    }
     return s;
   }
 }

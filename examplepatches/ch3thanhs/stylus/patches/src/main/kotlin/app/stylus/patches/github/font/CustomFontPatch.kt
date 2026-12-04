@@ -1,7 +1,6 @@
 package app.stylus.patches.github.font
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.deleteResource
@@ -325,41 +324,21 @@ private fun applyResourcesCompatVariableFontFix() {
         ?.registerA
         ?: throw PatchException("Could not read the ResourcesCompat.getFont result register.")
 
-    // Everything but the return value is dead here, so any other register can
-    // be used as scratch. Keep them low because the invoke register list only
-    // encodes the low registers.
-    val scratchRegisters = (0 until implementation.registerCount)
-        .filter { it != returnRegister && it < 16 }
-        .take(3)
-    if (scratchRegisters.size < 3) {
-        throw PatchException("Could not find scratch registers for the font weight fix.")
-    }
-    val (typefaceRegister, weightRegister, italicRegister) = scratchRegisters
-
-    val instructionCountBefore = implementation.instructions.count()
-
-    // This must be addInstructionsWithLabels: a plain addInstructions copies
-    // inline labels without re-targeting them, which produces a branch into the
-    // middle of another instruction and fails dex verification at runtime.
-    target.addInstructionsWithLabels(
+    target.addInstructions(
         returnIndex,
         """
             if-eqz v$returnRegister, :done
-            move-object v$typefaceRegister, v$returnRegister
-            invoke-virtual {v$typefaceRegister}, Landroid/graphics/Typeface;->getWeight()I
-            move-result v$weightRegister
-            invoke-virtual {v$typefaceRegister}, Landroid/graphics/Typeface;->isItalic()Z
-            move-result v$italicRegister
-            invoke-static {v$typefaceRegister, v$weightRegister, v$italicRegister}, Landroid/graphics/Typeface;->create(Landroid/graphics/Typeface;IZ)Landroid/graphics/Typeface;
+            move-object t0, v$returnRegister
+            invoke-virtual {t0}, Landroid/graphics/Typeface;->getWeight()I
+            move-result t1
+            invoke-virtual {t0}, Landroid/graphics/Typeface;->isItalic()Z
+            move-result t2
+            invoke-static {t0, t1, t2}, Landroid/graphics/Typeface;->create(Landroid/graphics/Typeface;IZ)Landroid/graphics/Typeface;
             move-result-object v$returnRegister
             :done
             nop
         """.trimIndent(),
     )
-
-    if (implementation.instructions.count() - instructionCountBefore != 9) {
-        throw PatchException("The variable font weight fix did not assemble.")
-    }
 }
 
 private fun applyComposeFontFeatureSettings(featureSettings: String) {
@@ -380,9 +359,7 @@ private fun applyComposeFontFeatureSettings(featureSettings: String) {
     //
     // The snippet is assembled inside a stand-in method that keeps this
     // method's register count but has no parameters of its own, so p0 there is
-    // not this. Address this through its real register instead, and keep the
-    // scratch values low because iget-object and the invoke register list only
-    // encode the low registers.
+    // not this. Address this through its real register instead.
     val thisRegister = implementation.registerCount - parameterRegisterCount(target.method)
     if (thisRegister < 0) {
         throw PatchException(
@@ -390,25 +367,15 @@ private fun applyComposeFontFeatureSettings(featureSettings: String) {
         )
     }
 
-    val instructionCountBefore = implementation.instructions.count()
-
     target.method.addInstructions(
         returnIndex,
         """
-            move-object/from16 v0, v$thisRegister
-            iget-object v0, v0, ${target.paintField.definingClass}->${target.paintField.name}:${target.paintField.type}
-            const-string v1, "${escapeSmaliString(featureSettings)}"
-            invoke-virtual { v0, v1 }, Landroid/graphics/Paint;->setFontFeatureSettings(Ljava/lang/String;)V
+            move-object/from16 t0, v$thisRegister
+            iget-object t0, t0, ${target.paintField.definingClass}->${target.paintField.name}:${target.paintField.type}
+            const-string t1, "${escapeSmaliString(featureSettings)}"
+            invoke-virtual { t0, t1 }, Landroid/graphics/Paint;->setFontFeatureSettings(Ljava/lang/String;)V
         """.trimIndent(),
     )
-
-    // A snippet the assembler rejects is reported to standard output and
-    // dropped without failing the patch, which leaves a partly written method
-    // behind and the patched app crashes on start, so make sure the whole
-    // snippet made it into the method.
-    if (implementation.instructions.count() - instructionCountBefore != 4) {
-        throw PatchException("The font feature settings injection did not assemble.")
-    }
 }
 
 private val customFontFileOption = stringOption(

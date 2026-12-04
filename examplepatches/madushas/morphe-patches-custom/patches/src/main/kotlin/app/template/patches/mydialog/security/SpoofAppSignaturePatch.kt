@@ -39,6 +39,7 @@ val myDialogSpoofAppSignaturePatch = bytecodePatch(
         "the re-signed APK.",
     default = true,
 ) {
+    category("Compatibility")
     compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {

@@ -119,8 +119,15 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         scrollView.setFillViewport(true);
 
         int statusBarH = getStatusBarHeightPx(context);
+        scrollView.setFillViewport(true);
         mContentWrap = new LinearLayout(context);
         LinearLayout contentWrap = mContentWrap;
+        mContentWrap.setClickable(true);
+        mContentWrap.setOnLongClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            showAddMenuDialog(true);
+            return true;
+        });
         contentWrap.setOrientation(LinearLayout.VERTICAL);
         contentWrap.setGravity(Gravity.CENTER_HORIZONTAL);
         contentWrap.setLayoutParams(new FrameLayout.LayoutParams(
@@ -268,7 +275,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mTopActions.setOrientation(LinearLayout.HORIZONTAL);
 
         mBtnAdd = createFabButton(context, "+", 20f);
-        mBtnAdd.setOnClickListener(v -> showShortcutDialog(-1));
+        mBtnAdd.setOnClickListener(v -> showAddMenuDialog(false));
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(dp(38), dp(38));
         addLp.rightMargin = dp(8);
         mBtnAdd.setLayoutParams(addLp);
@@ -651,7 +658,9 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 int idx = r * cols + c;
                 if (idx < count) {
                     JSONObject item = mShortcuts.optJSONObject(idx);
-                    View tile = createShortcutTile(ctx, item, idx, tileFill, hideLabels, tileSize, glassOpacity);
+                    View tile = isFolderItem(item)
+                            ? createFolderTile(ctx, item, idx, hideLabels, tileSize, glassOpacity)
+                            : createShortcutTile(ctx, item, idx, tileFill, hideLabels, tileSize, glassOpacity);
                     LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(tileSlotW, LayoutParams.WRAP_CONTENT);
                     tile.setLayoutParams(cellLp);
                     row.addView(tile);
@@ -815,115 +824,548 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         } catch (Throwable ignored) {}
     }
 
+    private int mActiveBlurDialogs = 0;
+
+    private boolean isNightUi(Context ctx) {
+        try {
+            return SBrowserXHooks.isBrowserNightMode(ctx);
+        } catch (Throwable ignored) {
+            return (ctx.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        }
+    }
+
+    private int parseFolderColor(JSONObject folder) {
+        if (folder == null) return 0;
+        String hex = folder.optString("color", "");
+        if (hex == null || hex.isEmpty()) return 0;
+        try {
+            return Color.parseColor(hex);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static String colorToHex(int color) {
+        if (color == 0) return "";
+        int a = Color.alpha(color);
+        if (a == 255) {
+            return String.format(Locale.US, "#%06X", (0xFFFFFF & color));
+        }
+        return String.format(Locale.US, "#%08X", color);
+    }
+
+    private static String colorToRgbHex(int color) {
+        return String.format(Locale.US, "#%06X", (0xFFFFFF & color));
+    }
+
+    private static float colorLuminance(int color) {
+        float r = Color.red(color) / 255f;
+        float g = Color.green(color) / 255f;
+        float b = Color.blue(color) / 255f;
+        return 0.299f * r + 0.587f * g + 0.114f * b;
+    }
+
+    private static int resolveFolderForegroundColor(int folderColor, boolean night) {
+        if (folderColor == 0 || Color.alpha(folderColor) < 105) {
+            return night ? Color.WHITE : 0xFF14161D;
+        }
+        return colorLuminance(folderColor) > 0.56f ? 0xFF14161D : Color.WHITE;
+    }
+
+    private static int blendColor(int base, int tint, float ratio) {
+        int a = Color.alpha(base);
+        int r = Math.round(Color.red(base) * (1f - ratio) + Color.red(tint) * ratio);
+        int g = Math.round(Color.green(base) * (1f - ratio) + Color.green(tint) * ratio);
+        int b = Math.round(Color.blue(base) * (1f - ratio) + Color.blue(tint) * ratio);
+        return Color.argb(a, Math.max(0, Math.min(255, r)), Math.max(0, Math.min(255, g)), Math.max(0, Math.min(255, b)));
+    }
+
+    private void setBackdropBlur(boolean enabled) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            try {
+                if (enabled) {
+                    setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                            24f, 24f, android.graphics.Shader.TileMode.CLAMP));
+                } else {
+                    setRenderEffect(null);
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void dismissWithAnim(final android.app.Dialog dlg, final View cardView) {
+        if (dlg == null || !dlg.isShowing()) return;
+        if (cardView == null) {
+            dlg.dismiss();
+            return;
+        }
+        cardView.animate()
+                .scaleX(0.86f)
+                .scaleY(0.86f)
+                .alpha(0f)
+                .setDuration(130L)
+                .withEndAction(() -> {
+                    try {
+                        if (dlg.isShowing()) dlg.dismiss();
+                    } catch (Throwable ignored) {}
+                })
+                .start();
+    }
+
+    private android.app.Dialog showOneUiGlassDialog(Context ctx, final View cardView, int maxWidthDp, boolean withBackdropBlur) {
+        final android.app.Dialog dlg = new android.app.Dialog(ctx);
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dlg.setCanceledOnTouchOutside(true);
+
+        boolean night = isNightUi(ctx);
+        FrameLayout wrapper = new FrameLayout(ctx);
+        wrapper.setPadding(dp(18), dp(24), dp(18), dp(24));
+        wrapper.setOnClickListener(v -> dismissWithAnim(dlg, cardView));
+        cardView.setClickable(true);
+
+        int screenW = ctx.getResources().getDisplayMetrics().widthPixels;
+        int cardW = Math.min(screenW - dp(36), dp(maxWidthDp));
+        FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(cardW, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        wrapper.addView(cardView, cLp);
+
+        dlg.setContentView(wrapper);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dlg.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            dlg.getWindow().setGravity(Gravity.CENTER);
+            dlg.getWindow().setDimAmount(night ? 0.38f : 0.24f);
+            dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        if (withBackdropBlur) {
+            mActiveBlurDialogs++;
+            setBackdropBlur(true);
+            dlg.setOnDismissListener(d -> {
+                mActiveBlurDialogs = Math.max(0, mActiveBlurDialogs - 1);
+                if (mActiveBlurDialogs == 0) {
+                    setBackdropBlur(false);
+                }
+            });
+        }
+
+        cardView.setScaleX(0.84f);
+        cardView.setScaleY(0.84f);
+        cardView.setAlpha(0f);
+        dlg.show();
+        cardView.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(220L)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.7f))
+                .start();
+        return dlg;
+    }
+
+    private LinearLayout createGlassCardContainer(Context ctx, int radiusDp, int accentTint) {
+        boolean night = isNightUi(ctx);
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(radiusDp));
+        int baseBg;
+        int strokeCol;
+        if (accentTint != 0) {
+            int a = Math.max(28, Color.alpha(accentTint));
+            baseBg = Color.argb(a, Color.red(accentTint), Color.green(accentTint), Color.blue(accentTint));
+            boolean fgLight = resolveFolderForegroundColor(accentTint, night) == Color.WHITE;
+            strokeCol = fgLight ? 0x38FFFFFF : 0x26000000;
+        } else {
+            baseBg = night ? 0xE8171A24 : 0xF0FAFAFC;
+            strokeCol = night ? 0x2EFFFFFF : 0xCCFFFFFF;
+        }
+        bg.setColor(baseBg);
+        bg.setStroke(dp(1), strokeCol);
+        card.setBackground(bg);
+        card.setElevation(dp(14));
+        return card;
+    }
+
+    private EditText createOneUiPillInput(Context ctx, String hint, int inputType) {
+        boolean night = isNightUi(ctx);
+        EditText et = new EditText(ctx);
+        et.setHint(hint);
+        et.setSingleLine(true);
+        if (inputType != 0) et.setInputType(inputType);
+        et.setTextColor(night ? Color.WHITE : 0xFF14161D);
+        et.setHintTextColor(night ? 0x77FFFFFF : 0x7714161D);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        et.setPadding(dp(16), dp(13), dp(16), dp(13));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(16));
+        bg.setColor(night ? 0x1CFFFFFF : 0x10000000);
+        bg.setStroke(dp(1), night ? 0x24FFFFFF : 0x1A000000);
+        et.setBackground(bg);
+        return et;
+    }
+
+    private TextView createOneUiPillButton(Context ctx, String text, int bgColor, int textColor, boolean bold) {
+        TextView btn = new TextView(ctx);
+        btn.setText(text);
+        btn.setSingleLine(true);
+        btn.setEllipsize(TextUtils.TruncateAt.END);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        btn.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        btn.setTextColor(textColor);
+        btn.setPadding(dp(12), dp(12), dp(12), dp(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(20));
+        bg.setColor(bgColor);
+        btn.setBackground(bg);
+        return btn;
+    }
+
+    // --- One UI 8.5 / 9 Vector Icons (Canvas Drawable, rounded 2dp strokes) ---
+    private static final int IC_PLUS = 1;
+    private static final int IC_FOLDER = 2;
+    private static final int IC_SETTINGS = 3;
+    private static final int IC_EDIT = 4;
+    private static final int IC_LEFT = 5;
+    private static final int IC_RIGHT = 6;
+    private static final int IC_FOLDER_OUT = 7;
+    private static final int IC_TRASH = 8;
+    private static final int IC_MORE = 9;
+    private static final int IC_PALETTE = 10;
+    private static final int IC_CIRCLE_PLUS = 11;
+    private static final int IC_RESET = 12;
+
+    private android.graphics.drawable.Drawable createOneUiIconDrawable(final int iconType, final int color) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override
+            public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                float w = b.width();
+                float h = b.height();
+                if (w <= 0 || h <= 0) return;
+                float cx = b.left + w * 0.5f;
+                float cy = b.top + h * 0.5f;
+                float s = Math.min(w, h);
+                float stroke = Math.max(2f, s * 0.095f);
+
+                p.reset();
+                p.setAntiAlias(true);
+                p.setColor(color);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(stroke);
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+
+                switch (iconType) {
+                    case IC_PLUS: {
+                        float r = s * 0.30f;
+                        c.drawLine(cx - r, cy, cx + r, cy, p);
+                        c.drawLine(cx, cy - r, cx, cy + r, p);
+                        break;
+                    }
+                    case IC_FOLDER: {
+                        android.graphics.Path path = new android.graphics.Path();
+                        float l = b.left + s * 0.12f;
+                        float r = b.left + s * 0.88f;
+                        float t = b.top + s * 0.20f;
+                        float bt = b.top + s * 0.80f;
+                        float tabX = b.left + s * 0.44f;
+                        float tabY = b.top + s * 0.32f;
+                        float rad = s * 0.10f;
+                        path.moveTo(l + rad, t);
+                        path.lineTo(tabX - rad * 0.5f, t);
+                        path.lineTo(tabX + rad * 0.5f, tabY);
+                        path.lineTo(r - rad, tabY);
+                        path.quadTo(r, tabY, r, tabY + rad);
+                        path.lineTo(r, bt - rad);
+                        path.quadTo(r, bt, r - rad, bt);
+                        path.lineTo(l + rad, bt);
+                        path.quadTo(l, bt, l, bt - rad);
+                        path.lineTo(l, t + rad);
+                        path.quadTo(l, t, l + rad, t);
+                        path.close();
+                        c.drawPath(path, p);
+                        break;
+                    }
+                    case IC_SETTINGS: {
+                        c.drawCircle(cx, cy, s * 0.14f, p);
+                        float rIn = s * 0.28f;
+                        float rOut = s * 0.39f;
+                        c.drawCircle(cx, cy, rIn, p);
+                        for (int i = 0; i < 6; i++) {
+                            double ang = Math.toRadians(i * 60.0 - 90.0);
+                            float x1 = cx + (float) (Math.cos(ang) * rIn);
+                            float y1 = cy + (float) (Math.sin(ang) * rIn);
+                            float x2 = cx + (float) (Math.cos(ang) * rOut);
+                            float y2 = cy + (float) (Math.sin(ang) * rOut);
+                            c.drawLine(x1, y1, x2, y2, p);
+                        }
+                        break;
+                    }
+                    case IC_EDIT: {
+                        android.graphics.Path path = new android.graphics.Path();
+                        path.moveTo(b.left + s * 0.20f, b.top + s * 0.80f);
+                        path.lineTo(b.left + s * 0.25f, b.top + s * 0.62f);
+                        path.lineTo(b.left + s * 0.68f, b.top + s * 0.19f);
+                        path.lineTo(b.left + s * 0.81f, b.top + s * 0.32f);
+                        path.lineTo(b.left + s * 0.38f, b.top + s * 0.75f);
+                        path.close();
+                        c.drawPath(path, p);
+                        break;
+                    }
+                    case IC_LEFT: {
+                        c.drawLine(b.left + s * 0.75f, cy, b.left + s * 0.26f, cy, p);
+                        c.drawLine(b.left + s * 0.45f, b.top + s * 0.30f, b.left + s * 0.25f, cy, p);
+                        c.drawLine(b.left + s * 0.45f, b.top + s * 0.70f, b.left + s * 0.25f, cy, p);
+                        break;
+                    }
+                    case IC_RIGHT: {
+                        c.drawLine(b.left + s * 0.25f, cy, b.left + s * 0.74f, cy, p);
+                        c.drawLine(b.left + s * 0.55f, b.top + s * 0.30f, b.left + s * 0.75f, cy, p);
+                        c.drawLine(b.left + s * 0.55f, b.top + s * 0.70f, b.left + s * 0.75f, cy, p);
+                        break;
+                    }
+                    case IC_FOLDER_OUT: {
+                        c.drawRoundRect(new android.graphics.RectF(
+                                b.left + s * 0.16f, b.top + s * 0.26f,
+                                b.left + s * 0.84f, b.top + s * 0.80f), s * 0.12f, s * 0.12f, p);
+                        c.drawLine(cx, b.top + s * 0.58f, cx, b.top + s * 0.16f, p);
+                        c.drawLine(cx - s * 0.14f, b.top + s * 0.30f, cx, b.top + s * 0.15f, p);
+                        c.drawLine(cx + s * 0.14f, b.top + s * 0.30f, cx, b.top + s * 0.15f, p);
+                        break;
+                    }
+                    case IC_TRASH: {
+                        c.drawLine(b.left + s * 0.18f, b.top + s * 0.28f, b.left + s * 0.82f, b.top + s * 0.28f, p);
+                        c.drawLine(b.left + s * 0.38f, b.top + s * 0.18f, b.left + s * 0.62f, b.top + s * 0.18f, p);
+                        c.drawRoundRect(new android.graphics.RectF(
+                                b.left + s * 0.26f, b.top + s * 0.28f,
+                                b.left + s * 0.74f, b.top + s * 0.84f), s * 0.10f, s * 0.10f, p);
+                        c.drawLine(b.left + s * 0.42f, b.top + s * 0.44f, b.left + s * 0.42f, b.top + s * 0.68f, p);
+                        c.drawLine(b.left + s * 0.58f, b.top + s * 0.44f, b.left + s * 0.58f, b.top + s * 0.68f, p);
+                        break;
+                    }
+                    case IC_MORE: {
+                        p.setStyle(android.graphics.Paint.Style.FILL);
+                        float r = Math.max(2f, s * 0.08f);
+                        c.drawCircle(cx, b.top + s * 0.26f, r, p);
+                        c.drawCircle(cx, cy, r, p);
+                        c.drawCircle(cx, b.top + s * 0.74f, r, p);
+                        break;
+                    }
+                    case IC_PALETTE: {
+                        c.drawCircle(cx, cy, s * 0.36f, p);
+                        p.setStyle(android.graphics.Paint.Style.FILL);
+                        float r = s * 0.065f;
+                        c.drawCircle(cx - s * 0.14f, cy - s * 0.10f, r, p);
+                        c.drawCircle(cx + s * 0.02f, cy - s * 0.16f, r, p);
+                        c.drawCircle(cx + s * 0.15f, cy - s * 0.04f, r, p);
+                        c.drawCircle(cx - s * 0.10f, cy + s * 0.12f, r, p);
+                        break;
+                    }
+                    case IC_CIRCLE_PLUS: {
+                        c.drawCircle(cx, cy, s * 0.40f, p);
+                        float rp = s * 0.20f;
+                        c.drawLine(cx - rp, cy, cx + rp, cy, p);
+                        c.drawLine(cx, cy - rp, cx, cy + rp, p);
+                        break;
+                    }
+                    case IC_RESET: {
+                        android.graphics.RectF oval = new android.graphics.RectF(
+                                cx - s * 0.33f, cy - s * 0.33f, cx + s * 0.33f, cy + s * 0.33f);
+                        c.drawArc(oval, -50f, 290f, false, p);
+                        float ax = cx - s * 0.15f;
+                        float ay = cy - s * 0.30f;
+                        c.drawLine(ax, ay, ax - s * 0.14f, ay + s * 0.02f, p);
+                        c.drawLine(ax, ay, ax + s * 0.03f, ay - s * 0.14f, p);
+                        break;
+                    }
+                }
+            }
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private FrameLayout createRoundIconBtn(Context ctx, int iconType, int bgColor, int iconColor, int sizeDp) {
+        FrameLayout box = new FrameLayout(ctx);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(bgColor);
+        box.setBackground(bg);
+        ImageView iv = new ImageView(ctx);
+        iv.setImageDrawable(createOneUiIconDrawable(iconType, iconColor));
+        int icSz = dp(Math.round(sizeDp * 0.56f));
+        box.addView(iv, new LayoutParams(icSz, icSz, Gravity.CENTER));
+        return box;
+    }
+
+    private android.graphics.drawable.Drawable createFolderColorCircleDrawable(final int folderColor, final boolean night, final int contrastBgColor) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override
+            public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                float w = b.width();
+                float h = b.height();
+                if (w <= 0 || h <= 0) return;
+                float cx = b.left + w * 0.5f;
+                float cy = b.top + h * 0.5f;
+                float s = Math.min(w, h);
+                float stroke = Math.max(2f, s * 0.095f);
+
+                float bgLum = colorLuminance(contrastBgColor);
+                int ringColor;
+
+                p.reset();
+                p.setAntiAlias(true);
+
+                if (folderColor != 0) {
+                    int fillAlpha = Color.alpha(folderColor);
+                    int drawFill = Color.argb(fillAlpha, Color.red(folderColor), Color.green(folderColor), Color.blue(folderColor));
+                    int blendedForLum = blendColor(contrastBgColor, 0xFF000000 | (folderColor & 0x00FFFFFF), fillAlpha / 255f);
+                    float fillLum = colorLuminance(blendedForLum);
+                    if (fillLum > 0.58f) {
+                        ringColor = 0xE614161D;
+                    } else if (fillLum < 0.32f) {
+                        ringColor = 0xF2FFFFFF;
+                    } else {
+                        ringColor = (bgLum < 0.50f) ? 0xF0FFFFFF : 0xE014161D;
+                    }
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    p.setColor(drawFill);
+                    c.drawCircle(cx, cy, s * 0.38f, p);
+                } else {
+                    // Default / no custom color: transparent inside, clean contrasting ring only
+                    ringColor = (bgLum < 0.50f) ? 0xF2FFFFFF : 0xE614161D;
+                }
+
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(stroke);
+                p.setColor(ringColor);
+                c.drawCircle(cx, cy, s * 0.40f, p);
+            }
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private void showOneUiActionSheet(Context ctx, String headerTitle, int[] iconTypes, String[] labels, boolean[] danger, final java.util.function.IntConsumer onPick) {
+        showOneUiActionSheet(ctx, headerTitle, iconTypes, null, labels, danger, onPick);
+    }
+
+    private void showOneUiActionSheet(Context ctx, String headerTitle, int[] iconTypes, android.graphics.drawable.Drawable[] customIcons, String[] labels, boolean[] danger, final java.util.function.IntConsumer onPick) {
+        boolean night = isNightUi(ctx);
+        final LinearLayout card = createGlassCardContainer(ctx, 26, 0);
+        card.setPadding(dp(10), dp(10), dp(10), dp(10));
+
+        int textPrimary = night ? Color.WHITE : 0xFF14161D;
+        int textMuted = night ? 0xCCFFFFFF : 0xAA14161D;
+        int accentIcon = night ? 0xFF93C5FD : 0xFF0381FE;
+        int dangerCol = night ? 0xFFFF7A7A : 0xFFE53935;
+        int divCol = night ? 0x16FFFFFF : 0x14000000;
+
+        if (headerTitle != null && !headerTitle.isEmpty()) {
+            TextView hTv = new TextView(ctx);
+            hTv.setText(headerTitle);
+            hTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            hTv.setTypeface(Typeface.DEFAULT_BOLD);
+            hTv.setTextColor(textMuted);
+            hTv.setPadding(dp(14), dp(8), dp(14), dp(10));
+            card.addView(hTv);
+
+            View div = new View(ctx);
+            div.setBackgroundColor(divCol);
+            card.addView(div, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1)));
+        }
+
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            if (i > 0) {
+                View sep = new View(ctx);
+                sep.setBackgroundColor(divCol);
+                LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
+                sLp.leftMargin = dp(14);
+                sLp.rightMargin = dp(14);
+                card.addView(sep, sLp);
+            }
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(14), dp(14), dp(14), dp(14));
+
+            boolean isDanger = danger != null && i < danger.length && danger[i];
+            int color = isDanger ? dangerCol : textPrimary;
+
+            android.graphics.drawable.Drawable customD = (customIcons != null && i < customIcons.length) ? customIcons[i] : null;
+            if (customD != null) {
+                ImageView ic = new ImageView(ctx);
+                ic.setImageDrawable(customD);
+                LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+                icLp.rightMargin = dp(14);
+                row.addView(ic, icLp);
+            } else if (iconTypes != null && i < iconTypes.length && iconTypes[i] > 0) {
+                ImageView ic = new ImageView(ctx);
+                ic.setImageDrawable(createOneUiIconDrawable(iconTypes[i], isDanger ? dangerCol : accentIcon));
+                LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+                icLp.rightMargin = dp(14);
+                row.addView(ic, icLp);
+            }
+
+            TextView tv = new TextView(ctx);
+            tv.setText(labels[i]);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            tv.setTextColor(color);
+            row.addView(tv, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+            row.setOnClickListener(v -> {
+                onPick.accept(idx);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            card.addView(row);
+        }
+
+        dlgRef[0] = showOneUiGlassDialog(ctx, card, 320, true);
+    }
+
     private void showShortcutDialog(final int editIdx) {
         Context ctx = getContext();
         if (ctx == null) return;
+        boolean night = isNightUi(ctx);
         boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
+        int textPrimary = night ? Color.WHITE : 0xFF14161D;
+        int accentBlue = night ? 0xFF3B82F6 : 0xFF0381FE;
+        int softAccentBg = night ? 0x2260A5FA : 0x1A0381FE;
+        int softAccentText = night ? 0xFF93C5FD : 0xFF0381FE;
+        int pillBg = night ? 0x20FFFFFF : 0x12000000;
+        int pillDisabledBg = night ? 0x0FFFFFFF : 0x08000000;
+        int pillDisabledTxt = night ? 0x44FFFFFF : 0x44000000;
+        int dangerBg = night ? 0x28FF5252 : 0x1AE53935;
+        int dangerTxt = night ? 0xFFFF7A7A : 0xFFE53935;
 
-        LinearLayout form = new LinearLayout(ctx);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(22), dp(14), dp(22), dp(4));
+        final LinearLayout card = createGlassCardContainer(ctx, 28, 0);
+        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
 
-        final EditText inName = new EditText(ctx);
-        inName.setHint(ru ? "Название" : "Title");
-        inName.setSingleLine(true);
-        inName.setTextColor(Color.WHITE);
-        inName.setHintTextColor(0x88FFFFFF);
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(2), 0, 0, dp(14));
 
-        final EditText inUrl = new EditText(ctx);
-        inUrl.setHint("https://example.com");
-        inUrl.setSingleLine(true);
-        inUrl.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        inUrl.setTextColor(Color.WHITE);
-        inUrl.setHintTextColor(0x88FFFFFF);
-
-        if (editIdx >= 0 && mShortcuts != null && editIdx < mShortcuts.length()) {
-            JSONObject cur = mShortcuts.optJSONObject(editIdx);
-            if (cur != null) {
-                inName.setText(cur.optString("title", ""));
-                inUrl.setText(cur.optString("url", ""));
-            }
-        }
-
-        form.addView(inName);
-        form.addView(inUrl);
-
-        final AlertDialog[] dlgRef = new AlertDialog[1];
-        if (editIdx >= 0 && mShortcuts != null && mShortcuts.length() > 1) {
-            LinearLayout moveRow = new LinearLayout(ctx);
-            moveRow.setOrientation(LinearLayout.HORIZONTAL);
-            moveRow.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-            mrLp.topMargin = dp(12);
-            moveRow.setLayoutParams(mrLp);
-
-            TextView btnLeft = new TextView(ctx);
-            btnLeft.setText(SBrowserXStrings.get("sp_move_left"));
-            btnLeft.setGravity(Gravity.CENTER);
-            btnLeft.setPadding(dp(12), dp(8), dp(12), dp(8));
-            btnLeft.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            boolean canLeft = editIdx > 0;
-            btnLeft.setTextColor(canLeft ? 0xFF60A5FA : 0x55FFFFFF);
-            btnLeft.setEnabled(canLeft);
-            if (canLeft) {
-                btnLeft.setOnClickListener(v -> {
-                    swapShortcuts(ctx, editIdx, editIdx - 1);
-                    if (dlgRef[0] != null) dlgRef[0].dismiss();
-                });
-            }
-            moveRow.addView(btnLeft, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView btnRight = new TextView(ctx);
-            btnRight.setText(SBrowserXStrings.get("sp_move_right"));
-            btnRight.setGravity(Gravity.CENTER);
-            btnRight.setPadding(dp(12), dp(8), dp(12), dp(8));
-            btnRight.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            boolean canRight = editIdx < mShortcuts.length() - 1;
-            btnRight.setTextColor(canRight ? 0xFF60A5FA : 0x55FFFFFF);
-            btnRight.setEnabled(canRight);
-            if (canRight) {
-                btnRight.setOnClickListener(v -> {
-                    swapShortcuts(ctx, editIdx, editIdx + 1);
-                    if (dlgRef[0] != null) dlgRef[0].dismiss();
-                });
-            }
-            moveRow.addView(btnRight, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-            form.addView(moveRow);
-        }
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(editIdx >= 0 ? (ru ? "Изменить ярлык" : "Edit shortcut") : (ru ? "Новый ярлык" : "Add shortcut"))
-                .setView(form)
-                .setNegativeButton(ru ? "Отмена" : "Cancel", null)
-                .setPositiveButton(ru ? "Сохранить" : "Save", (d, w) -> {
-                    String u = inUrl.getText().toString().trim();
-                    String n = inName.getText().toString().trim();
-                    if (u.isEmpty()) return;
-                    if (!u.startsWith("http://") && !u.startsWith("https://")) {
-                        u = "https://" + u;
-                    }
-                    if (n.isEmpty()) {
-                        n = extractHost(u);
-                        if (n.isEmpty()) n = u;
-                    }
-                    try {
-                        JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
-                        JSONObject obj = new JSONObject();
-                        obj.put("title", n);
-                        obj.put("url", u);
-                        if (editIdx >= 0 && editIdx < arr.length()) {
-                            arr.put(editIdx, obj);
-                        } else {
-                            arr.put(obj);
-                        }
-                        SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
-                        refreshAllAttachedViews();
-                    } catch (Throwable ignored) {}
-                });
+        TextView titleTv = new TextView(ctx);
+        titleTv.setText(editIdx >= 0 ? (ru ? "Изменить ярлык" : "Edit shortcut") : SBrowserXStrings.get("sp_add_site"));
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setTextColor(textPrimary);
+        header.addView(titleTv, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
         if (editIdx >= 0) {
-            builder.setNeutralButton(ru ? "Удалить" : "Delete", (d, w) -> {
+            FrameLayout btnDel = createRoundIconBtn(ctx, IC_TRASH, dangerBg, dangerTxt, 36);
+            btnDel.setOnClickListener(v -> {
                 try {
                     JSONArray oldArr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
                     JSONArray newArr = new JSONArray();
@@ -933,9 +1375,1657 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                     SBrowserXPrefs.setStartPageShortcutsJson(ctx, newArr.toString());
                     refreshAllAttachedViews();
                 } catch (Throwable ignored) {}
+                dismissWithAnim(dlgRef[0], card);
             });
+            header.addView(btnDel, new LinearLayout.LayoutParams(dp(36), dp(36)));
         }
-        dlgRef[0] = builder.show();
+        card.addView(header);
+
+        final EditText inName = createOneUiPillInput(ctx, ru ? "Название" : "Title", 0);
+        final EditText inUrl = createOneUiPillInput(ctx, "https://example.com",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+
+        if (editIdx >= 0 && mShortcuts != null && editIdx < mShortcuts.length()) {
+            JSONObject cur = mShortcuts.optJSONObject(editIdx);
+            if (cur != null) {
+                inName.setText(cur.optString("title", ""));
+                inUrl.setText(cur.optString("url", ""));
+            }
+        }
+
+        card.addView(inName, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams urlLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        urlLp.topMargin = dp(10);
+        card.addView(inUrl, urlLp);
+
+        if (editIdx >= 0 && mShortcuts != null && mShortcuts.length() > 1) {
+            LinearLayout moveRow = new LinearLayout(ctx);
+            moveRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            mrLp.topMargin = dp(12);
+            moveRow.setLayoutParams(mrLp);
+
+            boolean canLeft = editIdx > 0;
+            TextView btnLeft = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_move_left"),
+                    canLeft ? pillBg : pillDisabledBg, canLeft ? softAccentText : pillDisabledTxt, false);
+            btnLeft.setEnabled(canLeft);
+            if (canLeft) {
+                btnLeft.setOnClickListener(v -> {
+                    swapShortcuts(ctx, editIdx, editIdx - 1);
+                    dismissWithAnim(dlgRef[0], card);
+                });
+            }
+            LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            lLp.rightMargin = dp(6);
+            moveRow.addView(btnLeft, lLp);
+
+            boolean canRight = editIdx < mShortcuts.length() - 1;
+            TextView btnRight = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_move_right"),
+                    canRight ? pillBg : pillDisabledBg, canRight ? softAccentText : pillDisabledTxt, false);
+            btnRight.setEnabled(canRight);
+            if (canRight) {
+                btnRight.setOnClickListener(v -> {
+                    swapShortcuts(ctx, editIdx, editIdx + 1);
+                    dismissWithAnim(dlgRef[0], card);
+                });
+            }
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            rLp.leftMargin = dp(6);
+            moveRow.addView(btnRight, rLp);
+            card.addView(moveRow);
+        }
+
+        if (editIdx >= 0) {
+            TextView btnMoveFolder = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_move_to_folder"),
+                    softAccentBg, softAccentText, false);
+            btnMoveFolder.setOnClickListener(v -> {
+                showMoveToFolderDialog(editIdx);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            LinearLayout.LayoutParams mfLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            mfLp.topMargin = dp(10);
+            card.addView(btnMoveFolder, mfLp);
+        }
+
+        LinearLayout btnBar = new LinearLayout(ctx);
+        btnBar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        bbLp.topMargin = dp(16);
+        btnBar.setLayoutParams(bbLp);
+
+        TextView btnCancel = createOneUiPillButton(ctx, ru ? "Отмена" : "Cancel", pillBg, textPrimary, false);
+        btnCancel.setOnClickListener(v -> dismissWithAnim(dlgRef[0], card));
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        cLp.rightMargin = dp(6);
+        btnBar.addView(btnCancel, cLp);
+
+        TextView btnSave = createOneUiPillButton(ctx, ru ? "Сохранить" : "Save", accentBlue, Color.WHITE, true);
+        btnSave.setOnClickListener(v -> {
+            String u = inUrl.getText().toString().trim();
+            String n = inName.getText().toString().trim();
+            if (u.isEmpty()) return;
+            if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u;
+            if (n.isEmpty()) {
+                n = extractHost(u);
+                if (n.isEmpty()) n = u;
+            }
+            try {
+                JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+                JSONObject obj = new JSONObject();
+                obj.put("title", n);
+                obj.put("url", u);
+                if (editIdx >= 0 && editIdx < arr.length()) arr.put(editIdx, obj);
+                else arr.put(obj);
+                SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+                refreshAllAttachedViews();
+            } catch (Throwable ignored) {}
+            dismissWithAnim(dlgRef[0], card);
+        });
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        sLp.leftMargin = dp(6);
+        btnBar.addView(btnSave, sLp);
+
+        card.addView(btnBar);
+        dlgRef[0] = showOneUiGlassDialog(ctx, card, 350, true);
+    }
+
+    private static boolean isFolderItem(JSONObject item) {
+        return item != null && "folder".equals(item.optString("type", ""));
+    }
+
+    private void showAddMenuDialog(final boolean includeSettings) {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        if (includeSettings) {
+            showOneUiActionSheet(ctx, null,
+                    new int[] { IC_PLUS, IC_FOLDER, IC_SETTINGS },
+                    new String[] {
+                            SBrowserXStrings.get("sp_add_site"),
+                            SBrowserXStrings.get("sp_create_folder"),
+                            SBrowserXStrings.get(SBrowserXStrings.SP_TITLE)
+                    },
+                    null,
+                    which -> {
+                        if (which == 0) showShortcutDialog(-1);
+                        else if (which == 1) showCreateOrRenameFolderDialog(-1, -1);
+                        else openStartPageSettings();
+                    });
+        } else {
+            showOneUiActionSheet(ctx, null,
+                    new int[] { IC_PLUS, IC_FOLDER },
+                    new String[] {
+                            SBrowserXStrings.get("sp_add_site"),
+                            SBrowserXStrings.get("sp_create_folder")
+                    },
+                    null,
+                    which -> {
+                        if (which == 0) showShortcutDialog(-1);
+                        else showCreateOrRenameFolderDialog(-1, -1);
+                    });
+        }
+    }
+
+    private void loadFaviconInto(Context ctx, String host, final ImageView iv, final View fallback) {
+        if (host == null || host.isEmpty()) return;
+        Bitmap cached = sFaviconBitmapCache.get(host);
+        if (cached != null && !cached.isRecycled()) {
+            iv.setImageBitmap(cached);
+            iv.setVisibility(View.VISIBLE);
+            if (fallback != null) fallback.setVisibility(View.GONE);
+            return;
+        }
+        final Context appCtx = ctx.getApplicationContext();
+        sBgExecutor.execute(() -> {
+            byte[] iconBytes = SBrowserXStartPageServer.loadOrFetchFaviconPublic(appCtx, host);
+            if (iconBytes != null && iconBytes.length > 32) {
+                Bitmap bmp = BitmapFactory.decodeByteArray(iconBytes, 0, iconBytes.length);
+                if (bmp != null) {
+                    if (sFaviconBitmapCache.size() >= 64) sFaviconBitmapCache.clear();
+                    sFaviconBitmapCache.put(host, bmp);
+                    sMainHandler.post(() -> {
+                        iv.setImageBitmap(bmp);
+                        iv.setVisibility(View.VISIBLE);
+                        if (fallback != null) fallback.setVisibility(View.GONE);
+                    });
+                }
+            }
+        });
+    }
+
+    private View createFolderTile(Context ctx, JSONObject folder, final int folderIdx, final boolean hideLabels, final int tileSize, final int glassOpacity) {
+        final String title = folder != null ? folder.optString("title", "Folder") : "Folder";
+        final JSONArray items = folder != null ? folder.optJSONArray("items") : null;
+        final int folderColor = parseFolderColor(folder);
+        int itemCount = items != null ? items.length() : 0;
+
+        LinearLayout tile = new LinearLayout(ctx);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.setPadding(dp(4), dp(2), dp(4), dp(2));
+
+        int boxSize = dp(tileSize);
+        FrameLayout iconBox = new FrameLayout(ctx);
+        iconBox.setLayoutParams(new LinearLayout.LayoutParams(boxSize, boxSize));
+        GradientDrawable boxBg = new GradientDrawable();
+        boxBg.setCornerRadius(Math.round(boxSize * 0.31f));
+        int alphaFull = Math.max(36, Math.min(230, Math.round(glassOpacity * 2.55f)));
+        int strokeAlpha = Math.min(80, Math.max(28, Math.round(glassOpacity * 0.70f)));
+        int baseTile = Color.argb(alphaFull, 0x1A, 0x1D, 0x28);
+        int strokeCol = Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF);
+        if (folderColor != 0) {
+            int fAlpha = Math.max(36, Color.alpha(folderColor));
+            baseTile = Color.argb(fAlpha, Color.red(folderColor), Color.green(folderColor), Color.blue(folderColor));
+            boolean darkFg = (fAlpha >= 105 && colorLuminance(folderColor) > 0.58f);
+            strokeCol = darkFg ? 0x33000000 : 0x44FFFFFF;
+        }
+        boxBg.setColor(baseTile);
+        boxBg.setStroke(dp(1), strokeCol);
+        iconBox.setBackground(boxBg);
+        iconBox.setClipToOutline(true);
+
+        if (itemCount == 0) {
+            ImageView emptyIcon = new ImageView(ctx);
+            int emptyCol = 0xCC93C5FD;
+            if (folderColor != 0) {
+                int fAlpha = Math.max(36, Color.alpha(folderColor));
+                emptyCol = (fAlpha >= 105 && colorLuminance(folderColor) > 0.58f) ? 0xCC14161D : 0xEEFFFFFF;
+            }
+            emptyIcon.setImageDrawable(createOneUiIconDrawable(IC_FOLDER, emptyCol));
+            int icSz = Math.max(dp(24), Math.round(boxSize * 0.48f));
+            iconBox.addView(emptyIcon, new LayoutParams(icSz, icSz, Gravity.CENTER));
+        } else {
+            LinearLayout miniGrid = new LinearLayout(ctx);
+            miniGrid.setOrientation(LinearLayout.VERTICAL);
+            miniGrid.setGravity(Gravity.CENTER);
+            int pad = Math.max(dp(6), Math.round(boxSize * 0.14f));
+            miniGrid.setPadding(pad, pad, pad, pad);
+            int gap = Math.max(dp(3), Math.round(boxSize * 0.06f));
+            int cellSize = Math.max(dp(14), (boxSize - pad * 2 - gap) / 2);
+
+            for (int r = 0; r < 2; r++) {
+                LinearLayout row = new LinearLayout(ctx);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                        LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+                if (r > 0) rLp.topMargin = gap;
+                row.setLayoutParams(rLp);
+
+                for (int c = 0; c < 2; c++) {
+                    int k = r * 2 + c;
+                    FrameLayout cell = new FrameLayout(ctx);
+                    LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(cellSize, cellSize);
+                    if (c > 0) cLp.leftMargin = gap;
+                    cell.setLayoutParams(cLp);
+
+                    if (k < itemCount) {
+                        JSONObject ch = items.optJSONObject(k);
+                        String u = ch != null ? ch.optString("url", "") : "";
+                        String h = extractHost(u);
+                        String t = ch != null ? ch.optString("title", h) : "";
+                        String chLetter = (t != null && !t.isEmpty()) ? t.substring(0, 1).toUpperCase(Locale.US) : "?";
+
+                        GradientDrawable cBg = new GradientDrawable();
+                        cBg.setCornerRadius(Math.round(cellSize * 0.28f));
+                        cBg.setColor(0x552A3142);
+                        cell.setBackground(cBg);
+                        cell.setClipToOutline(true);
+
+                        TextView fb = new TextView(ctx);
+                        fb.setText(chLetter);
+                        fb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
+                        fb.setTypeface(Typeface.DEFAULT_BOLD);
+                        fb.setTextColor(0xFF93C5FD);
+                        fb.setGravity(Gravity.CENTER);
+                        cell.addView(fb, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+                        ImageView iv = new ImageView(ctx);
+                        int ivSz = Math.max(dp(10), Math.round(cellSize * 0.72f));
+                        iv.setLayoutParams(new LayoutParams(ivSz, ivSz, Gravity.CENTER));
+                        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        iv.setVisibility(View.GONE);
+                        cell.addView(iv);
+                        loadFaviconInto(ctx, h, iv, fb);
+                    }
+                    row.addView(cell);
+                }
+                miniGrid.addView(row);
+            }
+            iconBox.addView(miniGrid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        }
+
+        tile.addView(iconBox);
+
+        TextView label = new TextView(ctx);
+        label.setText(title);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        label.setTextColor(0xFFF5F5F7);
+        label.setSingleLine(false);
+        label.setMaxLines(2);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
+        label.setLineSpacing(0f, 1.08f);
+        label.setShadowLayer(4f, 0f, 1f, 0xC0000000);
+        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        lblLp.topMargin = dp(6);
+        label.setLayoutParams(lblLp);
+        if (hideLabels) label.setVisibility(View.GONE);
+        tile.addView(label);
+
+        tile.setOnClickListener(v -> showFolderDialog(folderIdx));
+        tile.setOnLongClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            showFolderOptionsDialog(folderIdx);
+            return true;
+        });
+        return tile;
+    }
+
+    private void showFolderDialog(final int folderIdx) {
+        Context ctx = getContext();
+        if (ctx == null || mShortcuts == null || folderIdx < 0 || folderIdx >= mShortcuts.length()) return;
+        JSONObject folder = mShortcuts.optJSONObject(folderIdx);
+        if (!isFolderItem(folder)) return;
+
+        boolean night = isNightUi(ctx);
+        int folderColor = parseFolderColor(folder);
+        int fgColor = resolveFolderForegroundColor(folderColor, night);
+        boolean fgLight = (fgColor == Color.WHITE);
+        int tileBg = fgLight ? 0x441B2030 : 0x16000000;
+        int tileStroke = fgLight ? 0x28FFFFFF : 0x1C000000;
+        int cardBgContrast = (folderColor != 0)
+                ? blendColor(night ? 0xFF171A24 : 0xFFFAFAFC, 0xFF000000 | (folderColor & 0x00FFFFFF), Math.max(0.25f, Color.alpha(folderColor) / 255f))
+                : (night ? 0xFF171A24 : 0xFFFAFAFC);
+
+        final String folderTitle = folder.optString("title", "Folder");
+        final JSONArray items = folder.optJSONArray("items");
+        int count = items != null ? items.length() : 0;
+
+        final LinearLayout root = createGlassCardContainer(ctx, 30, folderColor);
+        root.setPadding(dp(18), dp(18), dp(18), dp(20));
+
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(6), 0, dp(2), dp(14));
+
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+
+        TextView titleTv = new TextView(ctx);
+        titleTv.setText(folderTitle);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setTextColor(fgColor);
+        titleTv.setSingleLine(true);
+        titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        titleTv.setOnClickListener(v -> {
+            showCreateOrRenameFolderDialog(folderIdx, -1);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        header.addView(titleTv, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+        // 1. One UI Launcher circle-plus button (dynamic color)
+        FrameLayout btnAdd = new FrameLayout(ctx);
+        ImageView addIv = new ImageView(ctx);
+        addIv.setImageDrawable(createOneUiIconDrawable(IC_CIRCLE_PLUS, fgColor));
+        btnAdd.addView(addIv, new LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        addLp.rightMargin = dp(4);
+        btnAdd.setOnClickListener(v -> {
+            showFolderItemDialog(folderIdx, -1);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        header.addView(btnAdd, addLp);
+
+        // 2. One UI Launcher folder color circle button (inner fill = current color, dynamic outline)
+        FrameLayout btnColor = new FrameLayout(ctx);
+        ImageView colIv = new ImageView(ctx);
+        colIv.setImageDrawable(createFolderColorCircleDrawable(folderColor, night, cardBgContrast));
+        btnColor.addView(colIv, new LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        colLp.rightMargin = dp(2);
+        btnColor.setOnClickListener(v -> {
+            showFolderColorPickerDialog(folderIdx, true);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        header.addView(btnColor, colLp);
+
+        // 3. Three dots menu button (dynamic color)
+        FrameLayout btnMore = new FrameLayout(ctx);
+        ImageView moreIv = new ImageView(ctx);
+        moreIv.setImageDrawable(createOneUiIconDrawable(IC_MORE, fgColor));
+        btnMore.addView(moreIv, new LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(32), dp(36));
+        btnMore.setOnClickListener(v -> {
+            showFolderOptionsDialog(folderIdx);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        header.addView(btnMore, moreLp);
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(ctx);
+        LinearLayout gridBox = new LinearLayout(ctx);
+        gridBox.setOrientation(LinearLayout.VERTICAL);
+
+        if (count == 0) {
+            TextView empty = new TextView(ctx);
+            empty.setText("+ " + SBrowserXStrings.get("sp_add_site"));
+            empty.setTextColor(fgLight ? 0xCCFFFFFF : 0xFF0381FE);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(12), dp(28), dp(12), dp(28));
+            empty.setOnClickListener(v -> {
+                showFolderItemDialog(folderIdx, -1);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            gridBox.addView(empty);
+        } else {
+            int cols = 4;
+            int tileSize = Math.min(54, Math.max(46, SBrowserXPrefs.getStartPageTileSize(ctx) - 2));
+            int rows = (count + cols - 1) / cols;
+            for (int r = 0; r < rows; r++) {
+                LinearLayout row = new LinearLayout(ctx);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                if (r > 0) rLp.topMargin = dp(14);
+                row.setLayoutParams(rLp);
+
+                for (int c = 0; c < cols; c++) {
+                    final int itemIdx = r * cols + c;
+                    if (itemIdx < count) {
+                        JSONObject ch = items.optJSONObject(itemIdx);
+                        final String u = ch != null ? ch.optString("url", "") : "";
+                        final String h = extractHost(u);
+                        final String t = (ch != null && !ch.optString("title", "").isEmpty())
+                                ? ch.optString("title") : (!h.isEmpty() ? h : u);
+                        final String letter = t.isEmpty() ? "?" : t.substring(0, 1).toUpperCase(Locale.US);
+
+                        LinearLayout cell = new LinearLayout(ctx);
+                        cell.setOrientation(LinearLayout.VERTICAL);
+                        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                        cell.setPadding(dp(3), dp(2), dp(3), dp(2));
+
+                        int boxPx = dp(tileSize);
+                        FrameLayout ib = new FrameLayout(ctx);
+                        ib.setLayoutParams(new LinearLayout.LayoutParams(boxPx, boxPx));
+                        GradientDrawable ibBg = new GradientDrawable();
+                        ibBg.setCornerRadius(Math.round(boxPx * 0.31f));
+                        ibBg.setColor(tileBg);
+                        ibBg.setStroke(dp(1), tileStroke);
+                        ib.setBackground(ibBg);
+                        ib.setClipToOutline(true);
+
+                        TextView fb = new TextView(ctx);
+                        fb.setText(letter);
+                        fb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+                        fb.setTypeface(Typeface.DEFAULT_BOLD);
+                        fb.setTextColor(fgLight ? 0xFF93C5FD : 0xFF0381FE);
+                        fb.setGravity(Gravity.CENTER);
+                        ib.addView(fb, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
+                        ImageView iv = new ImageView(ctx);
+                        int inner = Math.max(dp(22), Math.round(boxPx * 0.56f));
+                        iv.setLayoutParams(new LayoutParams(inner, inner, Gravity.CENTER));
+                        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        iv.setVisibility(View.GONE);
+                        ib.addView(iv);
+                        loadFaviconInto(ctx, h, iv, fb);
+                        cell.addView(ib);
+
+                        TextView lbl = new TextView(ctx);
+                        lbl.setText(t);
+                        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                        lbl.setTextColor(fgColor);
+                        lbl.setMaxLines(2);
+                        lbl.setEllipsize(TextUtils.TruncateAt.END);
+                        lbl.setGravity(Gravity.CENTER_HORIZONTAL);
+                        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
+                                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                        lLp.topMargin = dp(5);
+                        cell.addView(lbl, lLp);
+
+                        cell.setOnClickListener(v -> {
+                            dismissWithAnim(dlgRef[0], root);
+                            navigateToUrl(u);
+                        });
+                        cell.setOnLongClickListener(v -> {
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            showFolderItemDialog(folderIdx, itemIdx);
+                            if (dlgRef[0] != null) dlgRef[0].dismiss();
+                            return true;
+                        });
+                        row.addView(cell, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+                    } else {
+                        View spacer = new View(ctx);
+                        row.addView(spacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
+                    }
+                }
+                gridBox.addView(row);
+            }
+        }
+        scroll.addView(gridBox);
+        root.addView(scroll, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        dlgRef[0] = showOneUiGlassDialog(ctx, root, 370, true);
+    }
+
+    // --- One UI Folder Color Picker (Swatches 11x10 + 2D Spectrum + Brightness + Opacity + Hex/RGB + Recent) ---
+    private static final int[][] ONEUI_SWATCH_GRID = buildOneUiSwatchGrid();
+
+    private static int[][] buildOneUiSwatchGrid() {
+        int rows = 10;
+        int cols = 11;
+        int[][] g = new int[rows][cols];
+        float[] hues = new float[] { 0f, 28f, 56f, 112f, 148f, 182f, 208f, 238f, 272f, 304f };
+        float[] sats = new float[] { 0.24f, 0.44f, 0.68f, 0.88f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+        float[] vals = new float[] { 1.0f,  1.0f,  1.0f,  1.0f,  1.0f, 0.85f, 0.70f, 0.55f, 0.40f, 0.25f };
+        float[] hsv = new float[3];
+        for (int r = 0; r < rows; r++) {
+            int gray = Math.round(255f * (1f - (r / (float) (rows - 1))));
+            g[r][0] = Color.rgb(gray, gray, gray);
+            for (int c = 1; c < cols; c++) {
+                hsv[0] = hues[c - 1];
+                hsv[1] = sats[r];
+                hsv[2] = vals[r];
+                g[r][c] = Color.HSVToColor(hsv);
+            }
+        }
+        return g;
+    }
+
+    private static void drawCheckerboard(android.graphics.Canvas c, android.graphics.RectF rect, float cellPx, android.graphics.Paint p) {
+        int cols = (int) Math.ceil(rect.width() / cellPx);
+        int rows = (int) Math.ceil(rect.height() / cellPx);
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        for (int r = 0; r < rows; r++) {
+            for (int col = 0; col < cols; col++) {
+                p.setColor(((r + col) & 1) == 0 ? 0xFF424652 : 0xFF2D303A);
+                float l = rect.left + col * cellPx;
+                float t = rect.top + r * cellPx;
+                c.drawRect(l, t, Math.min(rect.right, l + cellPx), Math.min(rect.bottom, t + cellPx), p);
+            }
+        }
+    }
+
+    private void showFolderColorPickerDialog(final int folderIdx, final boolean reopenFolderOnDone) {
+        final Context ctx = getContext();
+        if (ctx == null || mShortcuts == null || folderIdx < 0 || folderIdx >= mShortcuts.length()) return;
+        JSONObject folder = mShortcuts.optJSONObject(folderIdx);
+        if (!isFolderItem(folder)) return;
+
+        final boolean night = isNightUi(ctx);
+        final int initialRaw = parseFolderColor(folder);
+        final int initialColor = (initialRaw != 0) ? initialRaw : (night ? 0xE8171A24 : 0xF0FAFAFC);
+
+        final float[] hsv = new float[3];
+        Color.colorToHSV(initialColor, hsv);
+        final int[] alphaRef = new int[] { Color.alpha(initialColor) };
+        final int[] activeTabRef = new int[] { 0 }; // 0 = Swatches, 1 = Spectrum
+        final int[] selRowCol = new int[] { -1, -1 };
+
+        int textPrimary = night ? Color.WHITE : 0xFF14161D;
+        int textSecondary = night ? 0x99FFFFFF : 0x8814161D;
+        int tabActiveBg = night ? 0x26FFFFFF : 0x16000000;
+        int tabActiveTxt = night ? 0xFFB8CEFF : 0xFF0381FE;
+        int divCol = night ? 0x24FFFFFF : 0x1C000000;
+
+        final LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setCornerRadius(dp(28));
+        cardBg.setColor(night ? 0xF41E2028 : 0xF7FAFAFC);
+        cardBg.setStroke(dp(1), night ? 0x2AFFFFFF : 0xCCFFFFFF);
+        card.setBackground(cardBg);
+        card.setElevation(dp(16));
+        card.setPadding(dp(18), dp(16), dp(18), dp(14));
+
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+
+        // --- Top 2-tab pill bar: Swatches | Spectrum ---
+        LinearLayout tabBar = new LinearLayout(ctx);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        tbLp.bottomMargin = dp(14);
+        tabBar.setLayoutParams(tbLp);
+
+        final TextView tabSwatches = new TextView(ctx);
+        tabSwatches.setText(SBrowserXStrings.get("sp_color_swatches"));
+        tabSwatches.setSingleLine(true);
+        tabSwatches.setEllipsize(TextUtils.TruncateAt.END);
+        tabSwatches.setGravity(Gravity.CENTER);
+        tabSwatches.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tabSwatches.setPadding(dp(12), dp(9), dp(12), dp(9));
+
+        final TextView tabSpectrum = new TextView(ctx);
+        tabSpectrum.setText(SBrowserXStrings.get("sp_color_spectrum"));
+        tabSpectrum.setSingleLine(true);
+        tabSpectrum.setEllipsize(TextUtils.TruncateAt.END);
+        tabSpectrum.setGravity(Gravity.CENTER);
+        tabSpectrum.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tabSpectrum.setPadding(dp(12), dp(9), dp(12), dp(9));
+
+        tabBar.addView(tabSwatches, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        tabBar.addView(tabSpectrum, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(tabBar);
+
+        // --- Dynamic UI references ---
+        final Runnable[] syncAllRef = new Runnable[1];
+
+        // --- Tab 1: Swatch Grid 11x10 ---
+        final View swatchView = new View(ctx) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path clipPath = new android.graphics.Path();
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                int rows = ONEUI_SWATCH_GRID.length;
+                int cols = ONEUI_SWATCH_GRID[0].length;
+                float cw = w / (float) cols;
+                float ch = h / (float) rows;
+
+                c.save();
+                clipPath.reset();
+                clipPath.addRoundRect(new android.graphics.RectF(0, 0, w, h), dp(10), dp(10), android.graphics.Path.Direction.CW);
+                c.clipPath(clipPath);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                for (int r = 0; r < rows; r++) {
+                    for (int col = 0; col < cols; col++) {
+                        p.setColor(ONEUI_SWATCH_GRID[r][col]);
+                        c.drawRect(col * cw, r * ch, (col + 1) * cw + 0.5f, (r + 1) * ch + 0.5f, p);
+                    }
+                }
+                c.restore();
+
+                if (selRowCol[0] >= 0 && selRowCol[1] >= 0) {
+                    int sr = selRowCol[0];
+                    int sc = selRowCol[1];
+                    int colVal = ONEUI_SWATCH_GRID[sr][sc];
+                    float pad = dp(2);
+                    android.graphics.RectF selR = new android.graphics.RectF(
+                            Math.max(0, sc * cw - pad), Math.max(0, sr * ch - pad),
+                            Math.min(w, (sc + 1) * cw + pad), Math.min(h, (sr + 1) * ch + pad));
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    p.setColor(colVal);
+                    c.drawRoundRect(selR, dp(3), dp(3), p);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(2));
+                    p.setColor(colorLuminance(colVal) > 0.6f ? 0xDD14161D : 0xF5FFFFFF);
+                    c.drawRoundRect(selR, dp(3), dp(3), p);
+                }
+            }
+            @Override
+            public boolean onTouchEvent(android.view.MotionEvent ev) {
+                int act = ev.getAction();
+                if (act == android.view.MotionEvent.ACTION_DOWN) {
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (act == android.view.MotionEvent.ACTION_DOWN || act == android.view.MotionEvent.ACTION_MOVE) {
+                    int w = getWidth();
+                    int h = getHeight();
+                    if (w > 0 && h > 0) {
+                        int col = Math.max(0, Math.min(10, (int) (ev.getX() / (w / 11f))));
+                        int row = Math.max(0, Math.min(9, (int) (ev.getY() / (h / 10f))));
+                        selRowCol[0] = row;
+                        selRowCol[1] = col;
+                        Color.colorToHSV(ONEUI_SWATCH_GRID[row][col], hsv);
+                        if (syncAllRef[0] != null) syncAllRef[0].run();
+                    }
+                    return true;
+                }
+                return super.onTouchEvent(ev);
+            }
+        };
+
+        // --- Tab 2: 2D Spectrum View (Hue X, Saturation Y from white top to pure bottom) ---
+        final View spectrumView = new View(ctx) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path clipPath = new android.graphics.Path();
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+
+                c.save();
+                clipPath.reset();
+                clipPath.addRoundRect(new android.graphics.RectF(0, 0, w, h), dp(10), dp(10), android.graphics.Path.Direction.CW);
+                c.clipPath(clipPath);
+
+                int[] rainbow = new int[] { 0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000 };
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setShader(new android.graphics.LinearGradient(0, 0, w, 0, rainbow, null, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+
+                p.setShader(new android.graphics.LinearGradient(0, 0, 0, h, 0xFFFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRect(0, 0, w, h, p);
+                p.setShader(null);
+                c.restore();
+
+                float tx = Math.max(dp(10), Math.min(w - dp(10), (hsv[0] / 360f) * w));
+                float ty = Math.max(dp(10), Math.min(h - dp(10), hsv[1] * h));
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0x55000000);
+                c.drawCircle(tx, ty + dp(1), dp(12), p);
+                p.setColor(Color.WHITE);
+                c.drawCircle(tx, ty, dp(11), p);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1));
+                p.setColor(0x44000000);
+                c.drawCircle(tx, ty, dp(11), p);
+            }
+            @Override
+            public boolean onTouchEvent(android.view.MotionEvent ev) {
+                int act = ev.getAction();
+                if (act == android.view.MotionEvent.ACTION_DOWN) {
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (act == android.view.MotionEvent.ACTION_DOWN || act == android.view.MotionEvent.ACTION_MOVE) {
+                    int w = getWidth();
+                    int h = getHeight();
+                    if (w > 0 && h > 0) {
+                        hsv[0] = Math.max(0f, Math.min(359.9f, (ev.getX() / (float) w) * 360f));
+                        hsv[1] = Math.max(0f, Math.min(1f, ev.getY() / (float) h));
+                        selRowCol[0] = -1;
+                        selRowCol[1] = -1;
+                        if (syncAllRef[0] != null) syncAllRef[0].run();
+                    }
+                    return true;
+                }
+                return super.onTouchEvent(ev);
+            }
+        };
+
+        FrameLayout pickerArea = new FrameLayout(ctx);
+        pickerArea.addView(swatchView, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(208)));
+        pickerArea.addView(spectrumView, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(208)));
+        spectrumView.setVisibility(View.GONE);
+        card.addView(pickerArea, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(208)));
+
+        // --- Brightness Slider (shown on Spectrum tab, matching One UI) ---
+        final LinearLayout brightRow = new LinearLayout(ctx);
+        brightRow.setOrientation(LinearLayout.HORIZONTAL);
+        brightRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        brLp.topMargin = dp(14);
+        brightRow.setLayoutParams(brLp);
+        brightRow.setVisibility(View.GONE);
+
+        final TextView brightPctTv = new TextView(ctx);
+        brightPctTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        brightPctTv.setTextColor(textPrimary);
+        brightPctTv.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        final View brightSlider = new View(ctx) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                float r = dp(9);
+                float cy = h * 0.5f;
+                float left = r;
+                float right = w - r;
+                android.graphics.RectF track = new android.graphics.RectF(left, cy - r, right, cy + r);
+                int brightCol = Color.HSVToColor(new float[] { hsv[0], hsv[1], 1f });
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setShader(new android.graphics.LinearGradient(left, 0, right, 0, 0xFF000000, brightCol, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRoundRect(track, r, r, p);
+                p.setShader(null);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1));
+                p.setColor(night ? 0x33FFFFFF : 0x22000000);
+                c.drawRoundRect(track, r, r, p);
+
+                float tx = left + hsv[2] * (right - left);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0x55000000);
+                c.drawCircle(tx, cy + dp(1), dp(10), p);
+                p.setColor(Color.WHITE);
+                c.drawCircle(tx, cy, dp(9), p);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1));
+                p.setColor(0x44000000);
+                c.drawCircle(tx, cy, dp(9), p);
+            }
+            @Override
+            public boolean onTouchEvent(android.view.MotionEvent ev) {
+                int act = ev.getAction();
+                if (act == android.view.MotionEvent.ACTION_DOWN) {
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (act == android.view.MotionEvent.ACTION_DOWN || act == android.view.MotionEvent.ACTION_MOVE) {
+                    int w = getWidth();
+                    float r = dp(9);
+                    if (w > r * 2) {
+                        hsv[2] = Math.max(0f, Math.min(1f, (ev.getX() - r) / (w - r * 2)));
+                        if (syncAllRef[0] != null) syncAllRef[0].run();
+                    }
+                    return true;
+                }
+                return super.onTouchEvent(ev);
+            }
+        };
+        brightRow.addView(brightSlider, new LinearLayout.LayoutParams(0, dp(28), 1f));
+        LinearLayout.LayoutParams bpLp = new LinearLayout.LayoutParams(dp(46), LayoutParams.WRAP_CONTENT);
+        bpLp.leftMargin = dp(8);
+        brightRow.addView(brightPctTv, bpLp);
+        card.addView(brightRow);
+
+        // --- Opacity Slider (shown on BOTH tabs, with checkerboard + gradient) ---
+        LinearLayout alphaRow = new LinearLayout(ctx);
+        alphaRow.setOrientation(LinearLayout.HORIZONTAL);
+        alphaRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams arLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        arLp.topMargin = dp(12);
+        alphaRow.setLayoutParams(arLp);
+
+        final TextView alphaPctTv = new TextView(ctx);
+        alphaPctTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        alphaPctTv.setTextColor(textPrimary);
+        alphaPctTv.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        final View alphaSlider = new View(ctx) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path clipPath = new android.graphics.Path();
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                float r = dp(9);
+                float cy = h * 0.5f;
+                float left = r;
+                float right = w - r;
+                android.graphics.RectF track = new android.graphics.RectF(left, cy - r, right, cy + r);
+                int pureCol = Color.HSVToColor(hsv);
+                int transpCol = pureCol & 0x00FFFFFF;
+
+                c.save();
+                clipPath.reset();
+                clipPath.addRoundRect(track, r, r, android.graphics.Path.Direction.CW);
+                c.clipPath(clipPath);
+                drawCheckerboard(c, track, dp(5), p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setShader(new android.graphics.LinearGradient(left, 0, right, 0, transpCol, pureCol, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRect(track, p);
+                p.setShader(null);
+                c.restore();
+
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1));
+                p.setColor(night ? 0x33FFFFFF : 0x22000000);
+                c.drawRoundRect(track, r, r, p);
+
+                float frac = alphaRef[0] / 255f;
+                float tx = left + frac * (right - left);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0x55000000);
+                c.drawCircle(tx, cy + dp(1), dp(10), p);
+                p.setColor(Color.WHITE);
+                c.drawCircle(tx, cy, dp(9), p);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1));
+                p.setColor(0x44000000);
+                c.drawCircle(tx, cy, dp(9), p);
+            }
+            @Override
+            public boolean onTouchEvent(android.view.MotionEvent ev) {
+                int act = ev.getAction();
+                if (act == android.view.MotionEvent.ACTION_DOWN) {
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (act == android.view.MotionEvent.ACTION_DOWN || act == android.view.MotionEvent.ACTION_MOVE) {
+                    int w = getWidth();
+                    float r = dp(9);
+                    if (w > r * 2) {
+                        float frac = Math.max(0f, Math.min(1f, (ev.getX() - r) / (w - r * 2)));
+                        alphaRef[0] = Math.round(frac * 255f);
+                        if (syncAllRef[0] != null) syncAllRef[0].run();
+                    }
+                    return true;
+                }
+                return super.onTouchEvent(ev);
+            }
+        };
+        alphaRow.addView(alphaSlider, new LinearLayout.LayoutParams(0, dp(28), 1f));
+        LinearLayout.LayoutParams apLp = new LinearLayout.LayoutParams(dp(46), LayoutParams.WRAP_CONTENT);
+        apLp.leftMargin = dp(8);
+        alphaRow.addView(alphaPctTv, apLp);
+        card.addView(alphaRow);
+
+        // --- Split Preview + Hex + R / G / B Row ---
+        LinearLayout infoRow = new LinearLayout(ctx);
+        infoRow.setOrientation(LinearLayout.HORIZONTAL);
+        infoRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams irLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        irLp.topMargin = dp(14);
+        infoRow.setLayoutParams(irLp);
+
+        final View splitPreview = new View(ctx) {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path clipPath = new android.graphics.Path();
+            @Override
+            protected void onDraw(android.graphics.Canvas c) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+                android.graphics.RectF rect = new android.graphics.RectF(0, 0, w, h);
+                int curArgb = Color.HSVToColor(alphaRef[0], hsv);
+                c.save();
+                clipPath.reset();
+                clipPath.addRoundRect(rect, dp(10), dp(10), android.graphics.Path.Direction.CW);
+                c.clipPath(clipPath);
+                drawCheckerboard(c, rect, dp(5), p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(initialColor);
+                c.drawRect(0, 0, w * 0.5f, h, p);
+                p.setColor(curArgb);
+                c.drawRect(w * 0.5f, 0, w, h, p);
+                p.setColor(0x44FFFFFF);
+                c.drawRect(w * 0.5f - 0.5f, 0, w * 0.5f + 0.5f, h, p);
+                c.restore();
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(1));
+                p.setColor(night ? 0x44FFFFFF : 0x33000000);
+                c.drawRoundRect(rect, dp(10), dp(10), p);
+            }
+        };
+        infoRow.addView(splitPreview, new LinearLayout.LayoutParams(dp(54), dp(38)));
+
+        final TextView hexValTv = new TextView(ctx);
+        final TextView rValTv = new TextView(ctx);
+        final TextView gValTv = new TextView(ctx);
+        final TextView bValTv = new TextView(ctx);
+
+        String[] colTitles = new String[] {
+                "Hex",
+                SBrowserXStrings.get("sp_color_red"),
+                SBrowserXStrings.get("sp_color_green"),
+                SBrowserXStrings.get("sp_color_blue")
+        };
+        TextView[] valTvs = new TextView[] { hexValTv, rValTv, gValTv, bValTv };
+        float[] weights = new float[] { 1.45f, 0.85f, 0.85f, 0.85f };
+        for (int i = 0; i < 4; i++) {
+            LinearLayout colBox = new LinearLayout(ctx);
+            colBox.setOrientation(LinearLayout.VERTICAL);
+            colBox.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView lbl = new TextView(ctx);
+            lbl.setText(colTitles[i]);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            lbl.setTextColor(textSecondary);
+            lbl.setSingleLine(true);
+            colBox.addView(lbl);
+
+            TextView val = valTvs[i];
+            val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            val.setTextColor(textPrimary);
+            val.setSingleLine(true);
+            val.setPadding(0, dp(2), 0, 0);
+            colBox.addView(val);
+
+            if (i == 0) {
+                colBox.setOnClickListener(v -> {
+                    LinearLayout hexCard = createGlassCardContainer(ctx, 24, 0);
+                    hexCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+                    final android.app.Dialog[] hDlg = new android.app.Dialog[1];
+                    EditText hexIn = createOneUiPillInput(ctx, "#RRGGBB", 0);
+                    hexIn.setText(colorToRgbHex(Color.HSVToColor(hsv)));
+                    hexCard.addView(hexIn, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+                    LinearLayout hb = new LinearLayout(ctx);
+                    hb.setOrientation(LinearLayout.HORIZONTAL);
+                    LinearLayout.LayoutParams hblp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                    hblp.topMargin = dp(12);
+                    hb.setLayoutParams(hblp);
+                    TextView hc = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_color_cancel"), night ? 0x20FFFFFF : 0x12000000, textPrimary, false);
+                    hc.setOnClickListener(v2 -> dismissWithAnim(hDlg[0], hexCard));
+                    LinearLayout.LayoutParams hclp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+                    hclp.rightMargin = dp(6);
+                    hb.addView(hc, hclp);
+                    TextView ho = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_color_done"), night ? 0xFF3B82F6 : 0xFF0381FE, Color.WHITE, true);
+                    ho.setOnClickListener(v2 -> {
+                        try {
+                            String raw = hexIn.getText().toString().trim();
+                            if (!raw.startsWith("#")) raw = "#" + raw;
+                            int parsed = Color.parseColor(raw);
+                            Color.colorToHSV(parsed, hsv);
+                            if (raw.length() == 9) alphaRef[0] = Color.alpha(parsed);
+                            selRowCol[0] = -1;
+                            selRowCol[1] = -1;
+                            if (syncAllRef[0] != null) syncAllRef[0].run();
+                        } catch (Throwable ignored) {}
+                        dismissWithAnim(hDlg[0], hexCard);
+                    });
+                    LinearLayout.LayoutParams holp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+                    holp.leftMargin = dp(6);
+                    hb.addView(ho, holp);
+                    hexCard.addView(hb);
+                    hDlg[0] = showOneUiGlassDialog(ctx, hexCard, 280, true);
+                });
+            }
+
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, weights[i]);
+            if (i == 0) cLp.leftMargin = dp(8);
+            infoRow.addView(colBox, cLp);
+        }
+        card.addView(infoRow);
+
+        // --- Recently used colors label + 5 circles + Reset button ---
+        TextView recentLbl = new TextView(ctx);
+        recentLbl.setText(SBrowserXStrings.get("sp_color_recent"));
+        recentLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        recentLbl.setTextColor(textSecondary);
+        LinearLayout.LayoutParams rlLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        rlLp.topMargin = dp(14);
+        rlLp.bottomMargin = dp(8);
+        card.addView(recentLbl, rlLp);
+
+        LinearLayout recentRow = new LinearLayout(ctx);
+        recentRow.setOrientation(LinearLayout.HORIZONTAL);
+        recentRow.setGravity(Gravity.CENTER_VERTICAL);
+        int[] recents = SBrowserXPrefs.getFolderRecentColors(ctx);
+        int swSize = dp(34);
+        for (int i = 0; i < 5; i++) {
+            final int rc = recents[i];
+            View dot = new View(ctx);
+            GradientDrawable gd = new GradientDrawable();
+            gd.setShape(GradientDrawable.OVAL);
+            if (rc != 0) {
+                gd.setColor(0xFF000000 | (rc & 0x00FFFFFF));
+                gd.setStroke(dp(1), night ? 0x44FFFFFF : 0x33000000);
+                dot.setOnClickListener(v -> {
+                    Color.colorToHSV(rc, hsv);
+                    alphaRef[0] = Color.alpha(rc);
+                    selRowCol[0] = -1;
+                    selRowCol[1] = -1;
+                    if (syncAllRef[0] != null) syncAllRef[0].run();
+                });
+            } else {
+                gd.setColor(night ? 0xFF333640 : 0xFFE3E7F0);
+                gd.setStroke(dp(1), night ? 0x26FFFFFF : 0x1A000000);
+            }
+            dot.setBackground(gd);
+            LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(swSize, swSize);
+            if (i > 0) dLp.leftMargin = dp(9);
+            recentRow.addView(dot, dLp);
+        }
+
+        // Spacer + Reset to default glass button (replaces eyedropper)
+        View sp = new View(ctx);
+        recentRow.addView(sp, new LinearLayout.LayoutParams(0, dp(1), 1f));
+
+        FrameLayout btnReset = new FrameLayout(ctx);
+        GradientDrawable rBg = new GradientDrawable();
+        rBg.setShape(GradientDrawable.OVAL);
+        rBg.setColor(night ? 0x1CFFFFFF : 0x12000000);
+        btnReset.setBackground(rBg);
+        ImageView resetIv = new ImageView(ctx);
+        resetIv.setImageDrawable(createOneUiIconDrawable(IC_RESET, textPrimary));
+        btnReset.addView(resetIv, new LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        btnReset.setOnClickListener(v -> {
+            saveFolderColor(ctx, folderIdx, 0);
+            if (reopenFolderOnDone) {
+                showFolderDialog(folderIdx);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            } else {
+                dismissWithAnim(dlgRef[0], card);
+            }
+        });
+        recentRow.addView(btnReset, new LinearLayout.LayoutParams(swSize, swSize));
+        card.addView(recentRow);
+
+        // --- Bottom bar: Cancel | Done (One UI split text bar) ---
+        LinearLayout bottomBar = new LinearLayout(ctx);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        bbLp.topMargin = dp(16);
+        bottomBar.setLayoutParams(bbLp);
+
+        TextView btnCancel = new TextView(ctx);
+        btnCancel.setText(SBrowserXStrings.get("sp_color_cancel"));
+        btnCancel.setSingleLine(true);
+        btnCancel.setEllipsize(TextUtils.TruncateAt.END);
+        btnCancel.setGravity(Gravity.CENTER);
+        btnCancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        btnCancel.setTypeface(Typeface.DEFAULT_BOLD);
+        btnCancel.setTextColor(textPrimary);
+        btnCancel.setPadding(dp(8), dp(10), dp(8), dp(8));
+        btnCancel.setOnClickListener(v -> {
+            if (reopenFolderOnDone) {
+                showFolderDialog(folderIdx);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            } else {
+                dismissWithAnim(dlgRef[0], card);
+            }
+        });
+
+        View vDiv = new View(ctx);
+        vDiv.setBackgroundColor(divCol);
+
+        TextView btnDone = new TextView(ctx);
+        btnDone.setText(SBrowserXStrings.get("sp_color_done"));
+        btnDone.setSingleLine(true);
+        btnDone.setEllipsize(TextUtils.TruncateAt.END);
+        btnDone.setGravity(Gravity.CENTER);
+        btnDone.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        btnDone.setTypeface(Typeface.DEFAULT_BOLD);
+        btnDone.setTextColor(textPrimary);
+        btnDone.setPadding(dp(8), dp(10), dp(8), dp(8));
+        btnDone.setOnClickListener(v -> {
+            int chosen = Color.HSVToColor(alphaRef[0], hsv);
+            SBrowserXPrefs.addFolderRecentColor(ctx, chosen);
+            saveFolderColor(ctx, folderIdx, chosen);
+            if (reopenFolderOnDone) {
+                showFolderDialog(folderIdx);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            } else {
+                dismissWithAnim(dlgRef[0], card);
+            }
+        });
+
+        bottomBar.addView(btnCancel, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        bottomBar.addView(vDiv, new LinearLayout.LayoutParams(dp(1), dp(18)));
+        bottomBar.addView(btnDone, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(bottomBar);
+
+        // --- Tab switching & Live Sync ---
+        final Runnable updateTabs = () -> {
+            boolean swActive = (activeTabRef[0] == 0);
+            GradientDrawable activePill = new GradientDrawable();
+            activePill.setCornerRadius(dp(20));
+            activePill.setColor(tabActiveBg);
+            tabSwatches.setBackground(swActive ? activePill : null);
+            tabSwatches.setTextColor(swActive ? tabActiveTxt : textSecondary);
+            tabSwatches.setTypeface(swActive ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+
+            GradientDrawable activePill2 = new GradientDrawable();
+            activePill2.setCornerRadius(dp(20));
+            activePill2.setColor(tabActiveBg);
+            tabSpectrum.setBackground(!swActive ? activePill2 : null);
+            tabSpectrum.setTextColor(!swActive ? tabActiveTxt : textSecondary);
+            tabSpectrum.setTypeface(!swActive ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+
+            swatchView.setVisibility(swActive ? View.VISIBLE : View.GONE);
+            spectrumView.setVisibility(swActive ? View.GONE : View.VISIBLE);
+            brightRow.setVisibility(swActive ? View.GONE : View.VISIBLE);
+        };
+
+        tabSwatches.setOnClickListener(v -> {
+            activeTabRef[0] = 0;
+            updateTabs.run();
+        });
+        tabSpectrum.setOnClickListener(v -> {
+            activeTabRef[0] = 1;
+            updateTabs.run();
+        });
+
+        syncAllRef[0] = () -> {
+            int rgb = Color.HSVToColor(hsv);
+            hexValTv.setText(colorToRgbHex(rgb));
+            rValTv.setText(String.valueOf(Color.red(rgb)));
+            gValTv.setText(String.valueOf(Color.green(rgb)));
+            bValTv.setText(String.valueOf(Color.blue(rgb)));
+            brightPctTv.setText(Math.round(hsv[2] * 100f) + "%");
+            alphaPctTv.setText(Math.round((alphaRef[0] / 255f) * 100f) + "%");
+            swatchView.invalidate();
+            spectrumView.invalidate();
+            brightSlider.invalidate();
+            alphaSlider.invalidate();
+            splitPreview.invalidate();
+        };
+
+        updateTabs.run();
+        syncAllRef[0].run();
+        dlgRef[0] = showOneUiGlassDialog(ctx, card, 360, true);
+    }
+
+    private void saveFolderColor(Context ctx, int folderIdx, int argb) {
+        try {
+            JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+            if (folderIdx >= 0 && folderIdx < arr.length()) {
+                JSONObject fObj = arr.optJSONObject(folderIdx);
+                if (fObj != null) {
+                    fObj.put("color", colorToHex(argb));
+                    arr.put(folderIdx, fObj);
+                    SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+                    refreshAllAttachedViews();
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void showCreateOrRenameFolderDialog(final int editFolderIdx, final int moveShortcutIdx) {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        boolean night = isNightUi(ctx);
+        boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
+        int textPrimary = night ? Color.WHITE : 0xFF14161D;
+        int accentBlue = night ? 0xFF3B82F6 : 0xFF0381FE;
+        int pillBg = night ? 0x20FFFFFF : 0x12000000;
+
+        String initialTitle = "";
+        if (editFolderIdx >= 0 && mShortcuts != null && editFolderIdx < mShortcuts.length()) {
+            JSONObject cur = mShortcuts.optJSONObject(editFolderIdx);
+            if (cur != null) {
+                initialTitle = cur.optString("title", "");
+            }
+        }
+
+        final LinearLayout card = createGlassCardContainer(ctx, 28, 0);
+        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+
+        TextView titleTv = new TextView(ctx);
+        titleTv.setText(editFolderIdx >= 0
+                ? SBrowserXStrings.get("sp_rename_folder")
+                : SBrowserXStrings.get("sp_create_folder"));
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setTextColor(textPrimary);
+        titleTv.setPadding(dp(2), 0, dp(2), dp(14));
+        card.addView(titleTv);
+
+        final EditText inName = createOneUiPillInput(ctx, SBrowserXStrings.get("sp_folder_name"), 0);
+        inName.setText(initialTitle);
+        card.addView(inName, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+        LinearLayout btnBar = new LinearLayout(ctx);
+        btnBar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        bbLp.topMargin = dp(18);
+        btnBar.setLayoutParams(bbLp);
+
+        TextView btnCancel = createOneUiPillButton(ctx, ru ? "Отмена" : "Cancel", pillBg, textPrimary, false);
+        btnCancel.setOnClickListener(v -> dismissWithAnim(dlgRef[0], card));
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        cLp.rightMargin = dp(6);
+        btnBar.addView(btnCancel, cLp);
+
+        TextView btnSave = createOneUiPillButton(ctx, ru ? "Сохранить" : "Save", accentBlue, Color.WHITE, true);
+        btnSave.setOnClickListener(v -> {
+            String name = inName.getText().toString().trim();
+            if (name.isEmpty()) return;
+            try {
+                JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+                if (editFolderIdx >= 0 && editFolderIdx < arr.length()) {
+                    JSONObject fObj = arr.optJSONObject(editFolderIdx);
+                    if (fObj != null) {
+                        fObj.put("title", name);
+                        arr.put(editFolderIdx, fObj);
+                    }
+                } else {
+                    JSONObject fObj = new JSONObject();
+                    fObj.put("type", "folder");
+                    fObj.put("title", name);
+                    JSONArray items = new JSONArray();
+                    if (moveShortcutIdx >= 0 && moveShortcutIdx < arr.length()) {
+                        JSONObject sc = arr.optJSONObject(moveShortcutIdx);
+                        if (sc != null && !isFolderItem(sc)) {
+                            items.put(sc);
+                            JSONArray nextArr = new JSONArray();
+                            for (int i = 0; i < arr.length(); i++) {
+                                if (i == moveShortcutIdx) {
+                                    fObj.put("items", items);
+                                    nextArr.put(fObj);
+                                } else {
+                                    nextArr.put(arr.get(i));
+                                }
+                            }
+                            arr = nextArr;
+                        } else {
+                            fObj.put("items", items);
+                            arr.put(fObj);
+                        }
+                    } else {
+                        fObj.put("items", items);
+                        arr.put(fObj);
+                    }
+                }
+                SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+                refreshAllAttachedViews();
+            } catch (Throwable ignored) {}
+            dismissWithAnim(dlgRef[0], card);
+        });
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        sLp.leftMargin = dp(6);
+        btnBar.addView(btnSave, sLp);
+
+        card.addView(btnBar);
+        dlgRef[0] = showOneUiGlassDialog(ctx, card, 350, true);
+    }
+
+    private void showFolderOptionsDialog(final int folderIdx) {
+        Context ctx = getContext();
+        if (ctx == null || mShortcuts == null || folderIdx < 0 || folderIdx >= mShortcuts.length()) return;
+        JSONObject folder = mShortcuts.optJSONObject(folderIdx);
+        if (!isFolderItem(folder)) return;
+
+        boolean night = isNightUi(ctx);
+        int folderColor = parseFolderColor(folder);
+        int sheetBg = night ? 0xFF171A24 : 0xFFFAFAFC;
+
+        java.util.List<Integer> icons = new java.util.ArrayList<>();
+        java.util.List<android.graphics.drawable.Drawable> customIcons = new java.util.ArrayList<>();
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        java.util.List<Boolean> dangers = new java.util.ArrayList<>();
+        java.util.List<Integer> actions = new java.util.ArrayList<>();
+
+        icons.add(IC_EDIT);
+        customIcons.add(null);
+        labels.add(SBrowserXStrings.get("sp_rename_folder"));
+        dangers.add(false);
+        actions.add(0);
+
+        icons.add(0);
+        customIcons.add(createFolderColorCircleDrawable(folderColor, night, sheetBg));
+        labels.add(SBrowserXStrings.get("sp_folder_color"));
+        dangers.add(false);
+        actions.add(5);
+
+        if (folderIdx > 0) {
+            icons.add(IC_LEFT);
+            customIcons.add(null);
+            labels.add(SBrowserXStrings.get("sp_move_left").replace("← ", ""));
+            dangers.add(false);
+            actions.add(1);
+        }
+        if (folderIdx < mShortcuts.length() - 1) {
+            icons.add(IC_RIGHT);
+            customIcons.add(null);
+            labels.add(SBrowserXStrings.get("sp_move_right").replace(" →", ""));
+            dangers.add(false);
+            actions.add(2);
+        }
+        icons.add(IC_FOLDER_OUT);
+        customIcons.add(null);
+        labels.add(SBrowserXStrings.get("sp_delete_folder_keep"));
+        dangers.add(true);
+        actions.add(3);
+
+        icons.add(IC_TRASH);
+        customIcons.add(null);
+        labels.add(SBrowserXStrings.get("sp_delete_folder_all"));
+        dangers.add(true);
+        actions.add(4);
+
+        int[] iconArr = new int[icons.size()];
+        boolean[] dangerArr = new boolean[dangers.size()];
+        for (int i = 0; i < icons.size(); i++) {
+            iconArr[i] = icons.get(i);
+            dangerArr[i] = dangers.get(i);
+        }
+
+        showOneUiActionSheet(ctx, folder.optString("title", "Folder"),
+                iconArr,
+                customIcons.toArray(new android.graphics.drawable.Drawable[0]),
+                labels.toArray(new String[0]),
+                dangerArr,
+                which -> {
+                    int act = actions.get(which);
+                    if (act == 0) showCreateOrRenameFolderDialog(folderIdx, -1);
+                    else if (act == 5) showFolderColorPickerDialog(folderIdx, false);
+                    else if (act == 1) swapShortcuts(ctx, folderIdx, folderIdx - 1);
+                    else if (act == 2) swapShortcuts(ctx, folderIdx, folderIdx + 1);
+                    else if (act == 3 || act == 4) deleteFolder(ctx, folderIdx, act == 3);
+                });
+    }
+
+    private void deleteFolder(Context ctx, int folderIdx, boolean keepItems) {
+        try {
+            JSONArray oldArr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+            JSONArray newArr = new JSONArray();
+            for (int i = 0; i < oldArr.length(); i++) {
+                if (i == folderIdx) {
+                    if (keepItems) {
+                        JSONObject fObj = oldArr.optJSONObject(i);
+                        JSONArray items = fObj != null ? fObj.optJSONArray("items") : null;
+                        if (items != null) {
+                            for (int k = 0; k < items.length(); k++) {
+                                newArr.put(items.get(k));
+                            }
+                        }
+                    }
+                } else {
+                    newArr.put(oldArr.get(i));
+                }
+            }
+            SBrowserXPrefs.setStartPageShortcutsJson(ctx, newArr.toString());
+            refreshAllAttachedViews();
+        } catch (Throwable ignored) {}
+    }
+
+    private void showMoveToFolderDialog(final int shortcutIdx) {
+        Context ctx = getContext();
+        if (ctx == null || mShortcuts == null || shortcutIdx < 0 || shortcutIdx >= mShortcuts.length()) return;
+
+        final java.util.List<Integer> folderIndices = new java.util.ArrayList<>();
+        final java.util.List<Integer> icons = new java.util.ArrayList<>();
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        for (int i = 0; i < mShortcuts.length(); i++) {
+            JSONObject obj = mShortcuts.optJSONObject(i);
+            if (isFolderItem(obj)) {
+                folderIndices.add(i);
+                icons.add(IC_FOLDER);
+                labels.add(obj.optString("title", "Folder"));
+            }
+        }
+        icons.add(IC_PLUS);
+        labels.add(SBrowserXStrings.get("sp_create_folder"));
+
+        int[] iconArr = new int[icons.size()];
+        for (int i = 0; i < icons.size(); i++) iconArr[i] = icons.get(i);
+
+        showOneUiActionSheet(ctx, SBrowserXStrings.get("sp_move_to_folder"),
+                iconArr,
+                labels.toArray(new String[0]),
+                null,
+                which -> {
+                    if (which == folderIndices.size()) {
+                        showCreateOrRenameFolderDialog(-1, shortcutIdx);
+                        return;
+                    }
+                    int targetFolderIdx = folderIndices.get(which);
+                    try {
+                        JSONArray oldArr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+                        if (shortcutIdx < 0 || shortcutIdx >= oldArr.length() || targetFolderIdx < 0 || targetFolderIdx >= oldArr.length()) return;
+                        JSONObject sc = oldArr.optJSONObject(shortcutIdx);
+                        JSONObject fObj = oldArr.optJSONObject(targetFolderIdx);
+                        if (sc == null || fObj == null || isFolderItem(sc) || !isFolderItem(fObj)) return;
+                        JSONArray items = fObj.optJSONArray("items");
+                        if (items == null) items = new JSONArray();
+                        items.put(sc);
+                        fObj.put("items", items);
+                        JSONArray newArr = new JSONArray();
+                        for (int i = 0; i < oldArr.length(); i++) {
+                            if (i == shortcutIdx) continue;
+                            newArr.put(i == targetFolderIdx ? fObj : oldArr.get(i));
+                        }
+                        SBrowserXPrefs.setStartPageShortcutsJson(ctx, newArr.toString());
+                        refreshAllAttachedViews();
+                    } catch (Throwable ignored) {}
+                });
+    }
+
+    private void showFolderItemDialog(final int folderIdx, final int itemIdx) {
+        Context ctx = getContext();
+        if (ctx == null || mShortcuts == null || folderIdx < 0 || folderIdx >= mShortcuts.length()) return;
+        JSONObject folder = mShortcuts.optJSONObject(folderIdx);
+        if (!isFolderItem(folder)) return;
+        JSONArray curItems = folder.optJSONArray("items");
+        int curCount = curItems != null ? curItems.length() : 0;
+
+        boolean night = isNightUi(ctx);
+        boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
+        int textPrimary = night ? Color.WHITE : 0xFF14161D;
+        int accentBlue = night ? 0xFF3B82F6 : 0xFF0381FE;
+        int softAccentBg = night ? 0x2260A5FA : 0x1A0381FE;
+        int softAccentText = night ? 0xFF93C5FD : 0xFF0381FE;
+        int pillBg = night ? 0x20FFFFFF : 0x12000000;
+        int pillDisabledBg = night ? 0x0FFFFFFF : 0x08000000;
+        int pillDisabledTxt = night ? 0x44FFFFFF : 0x44000000;
+        int dangerBg = night ? 0x28FF5252 : 0x1AE53935;
+        int dangerTxt = night ? 0xFFFF7A7A : 0xFFE53935;
+
+        final LinearLayout card = createGlassCardContainer(ctx, 28, 0);
+        card.setPadding(dp(20), dp(18), dp(20), dp(18));
+        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(2), 0, 0, dp(14));
+
+        TextView titleTv = new TextView(ctx);
+        titleTv.setText(itemIdx >= 0 ? (ru ? "Изменить ярлык" : "Edit shortcut") : SBrowserXStrings.get("sp_add_site"));
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
+        titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+        titleTv.setTextColor(textPrimary);
+        header.addView(titleTv, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+        if (itemIdx >= 0) {
+            FrameLayout btnDel = createRoundIconBtn(ctx, IC_TRASH, dangerBg, dangerTxt, 36);
+            btnDel.setOnClickListener(v -> {
+                try {
+                    JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+                    JSONObject fObj = arr.optJSONObject(folderIdx);
+                    JSONArray oldItems = fObj != null ? fObj.optJSONArray("items") : null;
+                    if (oldItems != null) {
+                        JSONArray newItems = new JSONArray();
+                        for (int i = 0; i < oldItems.length(); i++) {
+                            if (i != itemIdx) newItems.put(oldItems.get(i));
+                        }
+                        fObj.put("items", newItems);
+                        arr.put(folderIdx, fObj);
+                        SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+                        refreshAllAttachedViews();
+                    }
+                } catch (Throwable ignored) {}
+                showFolderDialog(folderIdx);
+                if (dlgRef[0] != null) dlgRef[0].dismiss();
+            });
+            header.addView(btnDel, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        }
+        card.addView(header);
+
+        final EditText inName = createOneUiPillInput(ctx, ru ? "Название" : "Title", 0);
+        final EditText inUrl = createOneUiPillInput(ctx, "https://example.com",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+
+        if (itemIdx >= 0 && curItems != null && itemIdx < curCount) {
+            JSONObject cur = curItems.optJSONObject(itemIdx);
+            if (cur != null) {
+                inName.setText(cur.optString("title", ""));
+                inUrl.setText(cur.optString("url", ""));
+            }
+        }
+        card.addView(inName, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams urlLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        urlLp.topMargin = dp(10);
+        card.addView(inUrl, urlLp);
+
+        if (itemIdx >= 0 && curCount > 1) {
+            LinearLayout moveRow = new LinearLayout(ctx);
+            moveRow.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            mrLp.topMargin = dp(12);
+            moveRow.setLayoutParams(mrLp);
+
+            boolean canLeft = itemIdx > 0;
+            TextView btnLeft = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_move_left"),
+                    canLeft ? pillBg : pillDisabledBg, canLeft ? softAccentText : pillDisabledTxt, false);
+            btnLeft.setEnabled(canLeft);
+            if (canLeft) {
+                btnLeft.setOnClickListener(v -> {
+                    swapFolderItems(ctx, folderIdx, itemIdx, itemIdx - 1);
+                    showFolderDialog(folderIdx);
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                });
+            }
+            LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            lLp.rightMargin = dp(6);
+            moveRow.addView(btnLeft, lLp);
+
+            boolean canRight = itemIdx < curCount - 1;
+            TextView btnRight = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_move_right"),
+                    canRight ? pillBg : pillDisabledBg, canRight ? softAccentText : pillDisabledTxt, false);
+            btnRight.setEnabled(canRight);
+            if (canRight) {
+                btnRight.setOnClickListener(v -> {
+                    swapFolderItems(ctx, folderIdx, itemIdx, itemIdx + 1);
+                    showFolderDialog(folderIdx);
+                    if (dlgRef[0] != null) dlgRef[0].dismiss();
+                });
+            }
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            rLp.leftMargin = dp(6);
+            moveRow.addView(btnRight, rLp);
+            card.addView(moveRow);
+        }
+
+        if (itemIdx >= 0) {
+            TextView btnOut = createOneUiPillButton(ctx, SBrowserXStrings.get("sp_remove_from_folder"),
+                    softAccentBg, softAccentText, false);
+            btnOut.setOnClickListener(v -> {
+                moveItemOutOfFolder(ctx, folderIdx, itemIdx);
+                dismissWithAnim(dlgRef[0], card);
+            });
+            LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            oLp.topMargin = dp(10);
+            card.addView(btnOut, oLp);
+        }
+
+        LinearLayout btnBar = new LinearLayout(ctx);
+        btnBar.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bbLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        bbLp.topMargin = dp(16);
+        btnBar.setLayoutParams(bbLp);
+
+        TextView btnCancel = createOneUiPillButton(ctx, ru ? "Отмена" : "Cancel", pillBg, textPrimary, false);
+        btnCancel.setOnClickListener(v -> dismissWithAnim(dlgRef[0], card));
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        cLp.rightMargin = dp(6);
+        btnBar.addView(btnCancel, cLp);
+
+        TextView btnSave = createOneUiPillButton(ctx, ru ? "Сохранить" : "Save", accentBlue, Color.WHITE, true);
+        btnSave.setOnClickListener(v -> {
+            String u = inUrl.getText().toString().trim();
+            String n = inName.getText().toString().trim();
+            if (u.isEmpty()) return;
+            if (!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u;
+            if (n.isEmpty()) {
+                n = extractHost(u);
+                if (n.isEmpty()) n = u;
+            }
+            try {
+                JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+                if (folderIdx >= 0 && folderIdx < arr.length()) {
+                    JSONObject fObj = arr.optJSONObject(folderIdx);
+                    if (fObj != null) {
+                        JSONArray items = fObj.optJSONArray("items");
+                        if (items == null) items = new JSONArray();
+                        JSONObject obj = new JSONObject();
+                        obj.put("title", n);
+                        obj.put("url", u);
+                        if (itemIdx >= 0 && itemIdx < items.length()) items.put(itemIdx, obj);
+                        else items.put(obj);
+                        fObj.put("items", items);
+                        arr.put(folderIdx, fObj);
+                        SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+                        refreshAllAttachedViews();
+                    }
+                }
+            } catch (Throwable ignored) {}
+            showFolderDialog(folderIdx);
+            if (dlgRef[0] != null) dlgRef[0].dismiss();
+        });
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        sLp.leftMargin = dp(6);
+        btnBar.addView(btnSave, sLp);
+
+        card.addView(btnBar);
+        dlgRef[0] = showOneUiGlassDialog(ctx, card, 350, true);
+    }
+
+    private void swapFolderItems(Context ctx, int folderIdx, int i, int j) {
+        try {
+            JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+            JSONObject fObj = arr.optJSONObject(folderIdx);
+            JSONArray items = fObj != null ? fObj.optJSONArray("items") : null;
+            if (items == null || i < 0 || j < 0 || i >= items.length() || j >= items.length()) return;
+            Object tmp = items.get(i);
+            items.put(i, items.get(j));
+            items.put(j, tmp);
+            fObj.put("items", items);
+            arr.put(folderIdx, fObj);
+            SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+            refreshAllAttachedViews();
+        } catch (Throwable ignored) {}
+    }
+
+    private void moveItemOutOfFolder(Context ctx, int folderIdx, int itemIdx) {
+        try {
+            JSONArray arr = new JSONArray(SBrowserXPrefs.getStartPageShortcutsJson(ctx));
+            JSONObject fObj = arr.optJSONObject(folderIdx);
+            JSONArray oldItems = fObj != null ? fObj.optJSONArray("items") : null;
+            if (oldItems == null || itemIdx < 0 || itemIdx >= oldItems.length()) return;
+            Object moved = oldItems.get(itemIdx);
+            JSONArray newItems = new JSONArray();
+            for (int i = 0; i < oldItems.length(); i++) {
+                if (i != itemIdx) newItems.put(oldItems.get(i));
+            }
+            fObj.put("items", newItems);
+            arr.put(folderIdx, fObj);
+            arr.put(moved);
+            SBrowserXPrefs.setStartPageShortcutsJson(ctx, arr.toString());
+            refreshAllAttachedViews();
+        } catch (Throwable ignored) {}
     }
 
     private void applyWeatherJson(String json) {

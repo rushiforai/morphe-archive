@@ -1,10 +1,14 @@
 package app.template.patches.nikerunclub.oidc
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.NIKE_RUN_CLUB_COMPATIBILITY
 import app.template.patches.shared.Replacement
 import app.template.patches.shared.byteArrayOf
 import java.io.RandomAccessFile
+
+
 
 /**
  * Nike Run Club obfuscates its client configuration (`res/3mS.json` plus a set of
@@ -90,7 +94,7 @@ private val GATE_STUBS = listOf(
  * Nike's authorize endpoint replies with HTTP 500.
  */
 @Suppress("unused")
-val nikeObfuscatorGateBypassPatch = rawResourcePatch(
+val nikeObfuscatorGateBypassPatch = patch(
     name = "Nike obfuscator access-gate bypass",
     description = "Nike Run Club's libnike-obfuscator.so refuses to decrypt its client " +
         "configuration when the APK is not signed with Nike's key, which breaks the OIDC " +
@@ -100,10 +104,12 @@ val nikeObfuscatorGateBypassPatch = rawResourcePatch(
     default = true,
 ) {
     compatibleWith(NIKE_RUN_CLUB_COMPATIBILITY)
+    category("Compatibility")
 
     execute {
+        var patchedGates = 0
         GATE_STUBS.forEach { gate ->
-            val target = get(gate.path, true)
+            val target = resourceFile(gate.path, true)
             // Not every build ships every ABI - skip the ones this APK does not contain.
             if (!target.exists()) return@forEach
 
@@ -123,6 +129,14 @@ val nikeObfuscatorGateBypassPatch = rawResourcePatch(
                     gate.path,
                 ).replacePattern(raf)
             }
+            patchedGates++
         }
+        requirePatchedGateCount(patchedGates)
+    }
+}
+
+internal fun requirePatchedGateCount(count: Int) {
+    if (count == 0) {
+        throw PatchException("Nike obfuscator bypass: no supported native access gate was found in the target package.")
     }
 }

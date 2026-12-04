@@ -1,3 +1,15 @@
+## [0.13.0](https://github.com/stivencop-lab/PatchLab/compare/v0.12.0...v0.13.0) (2026-12-04)
+
+### ✨ New Features
+
+* **youtube:** add Premium header logo, nav/player mods, and fix seek stability ([#22](https://github.com/stivencop-lab/PatchLab/issues/22)) ([e259a2d](https://github.com/stivencop-lab/PatchLab/commit/e259a2d83902d29b8647b7d8c95a25a0d95c1935))
+
+## [0.12.0](https://github.com/stivencop-lab/PatchLab/compare/v0.11.1...v0.12.0) (2026-12-04)
+
+### ✨ New Features
+
+* **youtube:** add PatchLab settings menu, SponsorBlock, seek stability fixes, and iOS stream fallback ([#21](https://github.com/stivencop-lab/PatchLab/issues/21)) ([4974caf](https://github.com/stivencop-lab/PatchLab/commit/4974cafa0b751a75ea1636cbdd06e2e26d217f39))
+
 ## [0.11.1](https://github.com/stivencop-lab/PatchLab/compare/v0.11.0...v0.11.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

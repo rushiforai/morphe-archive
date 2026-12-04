@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_doovera_eujianbrowser
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
 
 /**
@@ -32,7 +32,7 @@ import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
  *    - Call `startActivity(intent)` and return immediately
  */
 @Suppress("unused")
-val bypassBlacklistScanPatch = bytecodePatch(
+val bypassBlacklistScanPatch = patch(
     name = "Bypass App Blacklist Scan",
     description = "Skips the pre-exam scan that blocks exam start if blacklisted apps " +
             "(AnyDesk, TeamViewer, screen recorders, floating apps) are installed, " +

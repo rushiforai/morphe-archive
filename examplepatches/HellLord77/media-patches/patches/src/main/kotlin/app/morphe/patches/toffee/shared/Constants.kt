@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.Compatibility
 object Constants {
     val COMPATIBILITY_TOFFEE =
         Compatibility(
-            name = "Toffee",
             packageName = "com.banglalink.toffee",
+            name = "Toffee",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xF24194,
             signatures = setOf("9bcc96b08bb468c0b1be2910198fd5ee3f05f5a2089a65d2be596a96b552f8a6"),

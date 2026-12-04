@@ -9,6 +9,11 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.FormFactor
 
 object Constants {
+    const val CATEGORY_SETTINGS = "Settings"
+    const val CATEGORY_GOLD_APPEARANCE = "Gold & Appearance"
+    const val CATEGORY_CAMERA_MEDIA = "Camera & Media"
+    const val CATEGORY_FEED_PRIVACY = "Feed & Privacy"
+
     val COMPATIBILITY_LOCKET = Compatibility(
         name = "Locket Widget",
         packageName = "com.locket.Locket",

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.misc.fixredgifs
 
+import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
-import app.edbfi.patches.rifisfun.api.spoofclient.OkHttpClientFactoryFingerprint
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
 import app.edbfi.patches.rifisfun.misc.extension.extensionSwitch

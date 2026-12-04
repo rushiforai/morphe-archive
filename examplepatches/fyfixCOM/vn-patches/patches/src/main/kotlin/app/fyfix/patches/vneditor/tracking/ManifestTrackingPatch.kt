@@ -17,11 +17,29 @@ private val TRACKING_RECEIVER_PREFIXES = listOf(
     "io.sentry",
     "com.mixpanel.android",
     "com.amplitude",
+    "com.applovin",
+    "com.bytedance",
+    "com.ironsource",
+    "com.unity3d",
+    "com.vungle",
+    "com.chartboost",
+    "com.tapjoy",
+    "com.inmobi",
+    "com.mbridge",
+    "com.mopub",
+    "com.yandex.metrica",
+    "com.kochava",
+    "com.singular",
+    "com.tenjin",
+    "io.branch",
+    "com.airbridge",
 )
 
 private val ANALYTICS_OPT_OUTS = listOf(
     "firebase_analytics_collection_enabled",
     "google_analytics_automatic_screen_reporting_enabled",
+    "google_analytics_adid_collection_enabled",
+    "google_analytics_ssaid_collection_enabled",
 )
 
 /**

@@ -27,53 +27,144 @@
 ## <img src="https://cdn.simpleicons.org/android" height="20" /> Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/vippium/brokenn-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;30 patches total
+> **[v1.6.0](https://github.com/vippium/brokenn-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
 <details open>
-<summary>📦 Office Reader&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 AdGuard Mini&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
-**Package name:** `net.sjava.officereader`
+**Package name:** `com.adguard.android.contentblocker`
 
 **🎯 Supported versions:**
 
-| 5.0.4 |
+| 3.1.1 |
 | :---: |
 
 | Patch | Description |
 |:----------|:----------------:|
-| [AMOLED theme](#amoled-theme) | Makes dark mode pure black for AMOLED screens. Light mode stays normal. | • AMOLED color<br>• Blacken Status Bar<br>• Blacken Navigation Bar<br>• Blacken Surfaces |
-| [Unlock premium](#unlock-premium) | Unlocks premium and removes Family-apps promos from the About screens. |  |
+| [Unlock lifetime premium](#unlock-lifetime-premium) | Unlocks the features behind the subscription paywall. |  |
 
 </details>
 
 <details open>
-<summary>📦 JioHotstar&nbsp;&nbsp;•&nbsp;&nbsp;15 patches</summary>
+<summary>📦 Angry Birds Classic&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**Package name:** `com.rovio.angrybirds`
+
+**🎯 Supported versions:**
+
+| 8.0.3 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Disable Amazon Appstore redirects](#disable-amazon-appstore-redirects) | Prevents update, connection, and help prompts from redirecting to the Amazon Appstore. |  |
+| [Enable display cutout](#enable-display-cutout) | Allows the game to render into the display cutout area, removing black bars on tall aspect ratio screens. |  |
+| [Remove Amazon Appstore check](#remove-amazon-appstore-check) | Removes the Amazon Appstore licensing check so the game can launch without the Amazon Appstore installed. |  |
+| [Remove tracking](#remove-tracking) | Disables Flurry, Firebase Analytics, Facebook App Events, and install referrer tracking. |  |
+
+</details>
+
+<details open>
+<summary>📦 Chessis&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.chessimprovement.chessis`
+
+**🎯 Supported versions:**
+
+| 22.3 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Enable Pro](#enable-pro) | Unlocks the Pro membership and every feature gated behind it. |  |
+
+</details>
+
+<details open>
+<summary>📦 Cryptomator&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `org.cryptomator.freemium`
+
+**🎯 Supported versions:**
+
+| 3.0.0 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Unlock Pro](#unlock-pro) | Unlocks full version behind the paywall without in-app purchase. |  |
+
+</details>
+
+<details open>
+<summary>📦 Google Messages&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.google.android.apps.messaging`
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Enable One UI Conversation Design](#enable-one-ui-conversation-design) | Unlocks Samsung's exclusive One UI conversation design and one-handed layout on any Android phone. |  |
+
+</details>
+
+<details open>
+<summary>📦 JioHotstar&nbsp;&nbsp;•&nbsp;&nbsp;18 patches</summary>
 <br>
 
 **Package name:** `in.startv.hotstar`
 
 **🎯 Supported versions:**
 
-| 26.10.26.0 |
+| 26.11.09.1 |
 | :---: |
 
 | Patch | Description |
 |:----------|:----------------:|
 | [Add Brokenn settings](#add-brokenn-settings) | Adds a hidden settings page, opened by double-tapping the Profile tab button. |  |
 | [Bypass signature check](#bypass-signature-check) | Bypasses app signature verification to allow API access. |  |
-| [Disable notification permission prompt](#disable-notification-permission-prompt) | Disables the recurring notification permission nag shown every few app launches enabled from My Space. |  |
+| [Customize navigation bar](#customize-navigation-bar) | Hides and reorders buttons in the bottom navigation bar. |  |
 | [Enable all codecs](#enable-all-codecs) | Unlocks H.265, VP9, AV1 and 4K playback on capable devices. |  |
 | [Enable screen mirroring](#enable-screen-mirroring) | Allows playback while screen mirroring or HDMI is connected. |  |
 | [Enable screenshots](#enable-screenshots) | Allows screenshots and screen recording, including during playback. Will not work on DRM-protected content (Widevine L1). |  |
 | [Feed filter](#feed-filter) | Removes selected home feed trays by title, configured in Brokenn settings |  |
 | [Force HDR10](#force-hdr10) | Enables HDR10 and HDR10+ playback on compatible devices. |  |
+| [Hide kids profile](#hide-kids-profile) | Removes the kids profile from the profile picker. |  |
+| [Hide notification nudge](#hide-notification-nudge) | Disables the in-app notification popup permanently. |  |
 | [Hide player buttons](#hide-player-buttons) | Hides selected buttons from the video player. |  |
 | [Hide watch page elements](#hide-watch-page-elements) | Hides selected tabs and sponsored elements from the watch page. |  |
 | [Monochrome icon support](#monochrome-icon-support) | Adds a themed-icon version of the launcher icon for Android 13+. |  |
 | [Premium unlock](#premium-unlock) | Unlocks premium UI features, removes subscription nudges, and enables downloads. |  |
 | [Remove ChatGPT AI assistant](#remove-chatgpt-ai-assistant) | Strips out the integrated ChatGPT AI module entirely. |  |
 | [Remove ads](#remove-ads) | Removes pre-roll, mid-roll, live-match and home-feed ads. |  |
-| [Remove top bar switcher](#remove-top-bar-switcher) | Removes the JioHotstar/Tadka switcher from the top of Home and snaps the header expand/collapse on tab switches. |  |
+| [Remove top bar switcher](#remove-top-bar-switcher) | Removes the JioHotstar/Tadka switcher from the top of Home |  |
+| [Use system font](#use-system-font) | Replaces the bundled Inter typeface with your device's system font |  |
+
+</details>
+
+<details open>
+<summary>📺 JioHotstar TV (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<br>
+
+**Package name:** `in.startv.hotstar`
+
+**🎯 Supported versions:**
+
+| 26.11.09.3 |
+| :---: |
+| Android TV build |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Bypass signature check](#bypass-signature-check) | Bypasses app signature verification to allow API access. |  |
+| [Enable all codecs](#enable-all-codecs) | Unlocks H.265, VP9, AV1 and 4K playback on capable devices. |  |
+| [Force Dolby Vision](#force-dolby-vision) | Forces the Dolby Vision capability check to pass so DV streams are offered on capable displays. |  |
+| [Force HDR10](#force-hdr10) | Enables HDR10 and HDR10+ playback on compatible devices. |  |
+| [Premium unlock](#premium-unlock) | Unlocks premium UI features, removes subscription nudges, and enables downloads. |  |
+| [Remove ads](#remove-ads) | Removes pre-roll, mid-roll, live-match and home-feed ads. |  |
 
 </details>
 
@@ -100,6 +191,42 @@
 </details>
 
 <details open>
+<summary>📦 Office Reader&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `net.sjava.officereader`
+
+**🎯 Supported versions:**
+
+| 5.0.6 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [AMOLED theme](#amoled-theme) | Makes dark mode pure black for AMOLED screens, including the status and navigation bars. |  |
+| [Unlock premium](#unlock-premium) | Unlocks premium and removes Family-apps promos from the About screens. |  |
+
+</details>
+
+<details open>
+<summary>📦 Oto Music&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.piyush.music`
+
+**🎯 Supported versions:**
+
+| 5.1.8 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Bypass signature check](#bypass-signature-check) | Stops the app from closing itself when the APK is signed with a different certificate. |  |
+| [Unlock premium](#unlock-premium) | Unlocks AutoEq, the 32-band equalizer, custom decoders, tags & covers and now playing themes. |  |
+
+</details>
+
+<details open>
 <summary>📦 Picasso&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
@@ -118,6 +245,23 @@
 | [Remove ads](#remove-ads) | Removes banner, native, interstitial and rewarded ads. |  |
 | [Remove unused permissions](#remove-unused-permissions) | Removes phone state, advertising id, install referrer and badge permissions. |  |
 | [Skip login](#skip-login) | Treats the app as signed in and never shows the login screen. |  |
+
+</details>
+
+<details open>
+<summary>📦 SD Maid 1 - System Cleaner&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `eu.thedarken.sdm`
+
+**🎯 Supported versions:**
+
+| 5.6.3 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Unlock Premium](#unlock-premium) | Unlocks all Pro features without requiring the separate Unlocker app. |  |
 
 </details>
 

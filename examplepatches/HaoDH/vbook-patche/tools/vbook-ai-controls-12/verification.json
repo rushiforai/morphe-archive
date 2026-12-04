@@ -1,0 +1,25 @@
+{
+  "version": "1.3.3-ai.12.5",
+  "versionCode": 35,
+  "abi": "arm64-v8a",
+  "sha256": "d4cdcec1d2dfb3f9809ba106f3221a525a43e6e63163ff93b322972fcf8b5a5c",
+  "bytes": 29658118,
+  "changedEntries": [
+    "classes.dex",
+    "classes2.dex",
+    "classes3.dex",
+    "lib/arm64-v8a/libvbcrypto.so"
+  ],
+  "verifiedClasses": 25360,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "AI12.5 installed over AI12.4; installed APK SHA256 matches. User confirmed affected chapter opens after retry. Exact 1.3.3 DTO fixture failed before fix and passes after. DeepSeek/Local tests pass on LF-normalized copy; no extension or API key changes.",
+  "knownLimitations": [
+    "Other books/devices and provider failures need broader runtime coverage",
+    "Full paraphrase may still use approximate position mapping",
+    "Daily API limits remain local best-effort, not billing caps"
+  ],
+  "deviceInstalled": true,
+  "userConfirmedAffectedChapterOpens": true,
+  "onlyChangedHelperFromAI124": "NativeAiQueue"
+}

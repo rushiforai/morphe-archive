@@ -1,17 +1,20 @@
 package app.template.patches.shared
 
-import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import java.io.FileNotFoundException
 import java.security.MessageDigest
+
+
 
 internal const val HERMES_BUNDLE_PATH = "assets/index.android.bundle"
 internal val HERMES_MAGIC = bytesOf("C6 1F BC 03 C1 03 19 1F")
 
 fun hermesPatch(supplier: () -> Set<Pair<String, String>>) =
-    rawResourcePatch {
+    patch {
         execute {
-            val file = get(HERMES_BUNDLE_PATH, true)
+            val file = resourceFile(HERMES_BUNDLE_PATH, true)
             if (!file.exists()) {
                 throw FileNotFoundException("Hermes bytecode bundle not found at: $HERMES_BUNDLE_PATH")
             }

@@ -624,6 +624,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_story_up_next", FALSE);
 
     /**
+     * The "Are you interested in stories from ...?" question that Facebook pops up over a Page's
+     * story, with Interested and Not interested buttons, never shows, and the story keeps playing
+     * ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup}, #490). Starts off. Read
+     * each time Facebook goes to show the question.
+     */
+    public static final BooleanSetting HIDE_STORY_INTEREST_PROMPT =
+            new BooleanSetting("hushfacebook_hide_story_interest_prompt", FALSE);
+
+    /**
      * A story that leaves out how long ago it was posted, like a Page's, shows it next to the name
      * the way a friend's story does ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup},
      * #563). Starts off. Read as each story's header is built.
@@ -3816,6 +3825,25 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_see_through_blur", "");
 
     /**
+     * A color of your own for the top bar on Home, the bar with the Facebook logo and the search
+     * and Messenger buttons, as {@code #RRGGBB} (#671, {@link app.morphe.extension.facebook.navigation.TopBarColor}).
+     * The strip behind the status bar above it takes it too. Blank keeps Facebook's own, and so do a
+     * paused Facebook and every other tab. With See-through bars on, it keeps the Bar opacity
+     * amount over the blur, as Facebook's color does. Not a switch. Asked as each frame of the main
+     * screen draws, so a change shows right away. A settings file carries it.
+     */
+    public static final StringSetting TOP_BAR_COLOR =
+            new StringSetting("hushfacebook_top_bar_color", "");
+
+    /**
+     * A second color for the top bar, as {@code #RRGGBB}, which {@link #TOP_BAR_COLOR} fades into
+     * from left to right (#671). Blank keeps the first color solid, and alone it does nothing. Not
+     * a switch. Asked as each frame of the main screen draws. A settings file carries it.
+     */
+    public static final StringSetting TOP_BAR_SECOND_COLOR =
+            new StringSetting("hushfacebook_top_bar_second_color", "");
+
+    /**
      * The tab bar at the bottom is drawn as a pill with round ends, a little smaller than the bar and
      * a few dp above the bottom of the screen (#344, {@link app.morphe.extension.facebook.navigation.RoundedTabBar}).
      * Asked as each frame of the main screen draws, so a change shows right away.
@@ -4007,6 +4035,18 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting HEADER_PICTURE =
             new StringSetting("hushfacebook_header_picture", "");
+
+    /**
+     * The name of a picture of your own shown behind the Home feed, fixed while the posts scroll
+     * over it ({@link app.morphe.extension.facebook.navigation.HomeFeedPicture}, #672). Empty keeps
+     * Facebook's background, and so do a paused Facebook and every other tab. Only the settings
+     * screen writes it, after the shrunk copy has been written to Facebook's files. Asked as each
+     * frame of the main screen draws, so a change shows when these settings close. It isn't a
+     * switch, and a settings file leaves it out: the picture can't travel in one, and the name alone
+     * would point at nothing on another phone.
+     */
+    public static final StringSetting HOME_FEED_PICTURE =
+            new StringSetting("hushfacebook_home_feed_picture", "");
 
     /**
      * The icon on the home screen and in the app drawer ({@link

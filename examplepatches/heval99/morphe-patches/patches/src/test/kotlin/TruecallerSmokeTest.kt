@@ -93,6 +93,7 @@ private const val SHOW_CALLER_NUMBER = "truecaller.show_caller_number"
 private const val FIX_T9_SEARCH = "truecaller.fix_t9_search"
 private const val HIDE_MESSAGES_TAB = "truecaller.hide_messages_tab"
 private const val HIDE_PREMIUM_TAB = "truecaller.hide_premium_tab"
+private const val HIDE_SUBSCRIPTION_OFFERS = "truecaller.hide_subscription_offers"
 private const val RESTORE_CLASSIC_CALL_LOG = "truecaller.restore_classic_call_log"
 private const val HIDE_CALL_LOG_FILTERS = "truecaller.hide_call_log_filters"
 private const val HIDE_FREQUENT_CONTACTS = "truecaller.hide_frequent_contacts"
@@ -131,6 +132,7 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide business media", HIDE_BUSINESS_MEDIA, "Contacts & business" to false),
     Triple("Hide Messages tab", HIDE_MESSAGES_TAB, "Tabs & buttons" to true),
     Triple("Hide Premium tab", HIDE_PREMIUM_TAB, "Tabs & buttons" to true),
+    Triple("Hide subscription offers", HIDE_SUBSCRIPTION_OFFERS, "Promotions & nags" to false),
     Triple("Restore classic call log", RESTORE_CLASSIC_CALL_LOG, "Call log & search" to true),
     Triple("Hide call log filters", HIDE_CALL_LOG_FILTERS, "Call log & search" to true),
     Triple("Hide frequently called contacts", HIDE_FREQUENT_CONTACTS, "Call log & search" to false),
@@ -302,11 +304,16 @@ class TruecallerSmokeTest {
         // records are compared as a set.
         val expected = HEVAL_FEATURES.map { (name, id, rest) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            HevalFeature(id, name, patch.description!!, rest.first, default = true, restartRequired = rest.second)
+            // Swap call buttons registers off (owner 2026-11-23: a swap nobody asked for can cost a call).
+            HevalFeature(id, name, patch.description!!, rest.first, default = id != SWAP_CALL_BUTTONS, restartRequired = rest.second)
         } + OPT_IN_FEATURES.map { (name, id, category) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
             HevalFeature(id, name, patch.description!!, category, default = false)
-        } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS
+        } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
+            "truecaller.hide_after_call_missed_contacts", "Also hide after-call for missed calls from contacts",
+            "Also hides the after-call screen for missed calls from saved contacts.",
+            "Contacts & business", default = false, dependencies = listOf(HIDE_AFTER_CALL_CONTACTS),
+        )
         val registry = byType.getValue("${HEVAL_EXTENSION}Registry;").methods.single { it.name == "encoded" }.instructions()
         check(registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT) {
             "Registry.encoded() was not rewritten"
@@ -369,7 +376,7 @@ class TruecallerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.45.5",
+            version = "26.46.7",
             patchNames = setOf(
                 "Enable Premium",
                 "Disable ads",
@@ -380,6 +387,7 @@ class TruecallerSmokeTest {
                 "Hide Assistant tab",
                 "Hide Scam feed",
                 "Hide Premium tab",
+                "Hide subscription offers",
                 "Hide Blocking tab",
                 "Hide Messages tab",
                 "Hide family button",
@@ -424,10 +432,16 @@ class TruecallerSmokeTest {
         assertReferralGate(classes)
         assertFeedbackCardGates(classes)
         assertSurveyGate(classes)
+        assertCallerIdBannerGate(classes)
+        assertWhatsAppCallsPromoGate(classes)
         assertHiddenTabs(classes)
         assertHideMessagesTab(classes)
         assertHiddenSettingsRows(classes)
+        assertHideSubscriptionOffers(classes, byType)
         assertToggleOverrides(classes)
+        assertHideAfterCallConfigGetters(classes)
+        assertHideAfterCallSavedContacts(classes, byType)
+        assertPromoCooldownReads(classes)
         assertClassicCallLogSwipe(classes, byType)
         assertUseSmsVerification(classes)
         assertFixT9ContactSearch(classes, byType)
@@ -443,15 +457,89 @@ class TruecallerSmokeTest {
         assertHidePoorNetworkWarning(classes, apk)
         assertHideProfileMenuItems(classes, byType, allPatches, apk)
         // onGetCredential tests isAvailableOnDevice(int) in this build, so the routing applies.
-        assertGmsCoreSupport(classes, workDir, PKG, TRUECALLER_INIT, SIGNATURE_SHA1, expectCredentialRouting = true)
+        // The contact editor's account type sites keep "com.google" (#187); assertContactEditorKeepsGoogleAccountType
+        // pins exactly which methods those are.
+        assertGmsCoreSupport(
+            classes, workDir, PKG, TRUECALLER_INIT, SIGNATURE_SHA1, expectCredentialRouting = true,
+            keepsGoogleAccountType = { _, m ->
+                val strings = m.strings()
+                "phoneAccount" in strings || ("account_type" in strings && "account_name" in strings) ||
+                    (m.returnType == "Ljava/util/ArrayList;" && m.parameterTypes.isEmpty() &&
+                        m.instructions().any { it.call()?.name == "getAccountsByType" })
+            },
+        )
         assertSpoofSignature(classes, PKG, SIGNATURE_SHA1)
+        assertContactEditorKeepsGoogleAccountType(classes)
+    }
+
+    /**
+     * #187: the shared GmsCore string rewrite turns the exact "com.google" account type into
+     * "app.revanced". The contact editor's "Save to" list (getAccountsByType("com.google") returning an
+     * ArrayList) and its default-account mapper ("phoneAccount" next to "com.google") must keep the real
+     * Google account type, or no Google account is found and saving can fail. Every other
+     * getAccountsByType caller (Google sign-in, backup) keeps the rewrite. On a build where the rewrite
+     * hit the contact editor, the two exempt methods would hold "app.revanced" and no "com.google", so
+     * these checks fail there.
+     */
+    private fun assertContactEditorKeepsGoogleAccountType(classes: List<ClassDef>) {
+        fun Method.callsGetAccountsByType() = instructions().any {
+            it.call()?.let { c -> c.definingClass == "Landroid/accounts/AccountManager;" && c.name == "getAccountsByType" } == true
+        }
+        val vendor = "app.revanced"
+
+        // 1. The list builder keeps "com.google" and still calls getAccountsByType.
+        val (listClass, list) = classes.singleMethod("contact editor Google accounts list") { _, m ->
+            m.returnType == "Ljava/util/ArrayList;" && m.parameterTypes.isEmpty() && m.callsGetAccountsByType() &&
+                m.strings().any { it == "com.google" || it == vendor }
+        }
+        val listLabel = "${listClass.type}.${list.name}"
+        check("com.google" in list.strings() && vendor !in list.strings()) {
+            "$listLabel (contact editor accounts) lost its \"com.google\" account type: ${list.strings()}"
+        }
+
+        // 2. The default-account mapper sits in the same class (it also holds "phoneAccount") and keeps it.
+        val (mapperClass, mapper) = classes.singleMethod("contact editor default account mapper") { _, m ->
+            m.returnType == "Ljava/lang/Object;" && "phoneAccount" in m.strings() &&
+                m.strings().any { it == "com.google" || it == vendor }
+        }
+        check(mapperClass.type == listClass.type) { "the default account mapper is in ${mapperClass.type}, not ${listClass.type}" }
+        check("com.google" in mapper.strings() && vendor !in mapper.strings()) {
+            "${mapperClass.type}.${mapper.name} (default account mapper) lost its \"com.google\": ${mapper.strings()}"
+        }
+
+        // 3. The contact details loader (a merged coroutine case that reads the contacts provider's
+        // account_type / account_name columns) keeps it too.
+        val (readerClass, reader) = classes.singleMethod("contact account type reader") { _, m ->
+            m.returnType == "Ljava/lang/Object;" && "account_type" in m.strings() && "account_name" in m.strings() &&
+                m.strings().any { it == "com.google" || it == vendor }
+        }
+        check("com.google" in reader.strings() && vendor !in reader.strings()) {
+            "${readerClass.type}.${reader.name} (contact account reader) lost its \"com.google\": ${reader.strings()}"
+        }
+
+        // 4. The sign-in / backup lookups (GET_ACCOUNTS permission check, then getAccountsByType) are
+        // still rewritten: at least one exists, every one holds the vendor type and none "com.google".
+        val signIn = classes.methodsWhere { _, m ->
+            "android.permission.GET_ACCOUNTS" in m.strings() && m.callsGetAccountsByType()
+        }
+        check(signIn.isNotEmpty()) { "no GET_ACCOUNTS + getAccountsByType site found" }
+        for ((cls, m) in signIn) {
+            check(vendor in m.strings() && "com.google" !in m.strings()) {
+                "${cls.type}.${m.name} (sign-in/backup account lookup) is not rewritten to $vendor: ${m.strings()}"
+            }
+        }
+        // 5. No other getAccountsByType caller still holds "com.google" (library sites are rewritten too).
+        val leftovers = classes.methodsWhere { cls, m ->
+            !(cls.type == listClass.type && m == list) && m.callsGetAccountsByType() && "com.google" in m.strings()
+        }
+        check(leftovers.isEmpty()) { "getAccountsByType callers still holding \"com.google\": ${leftovers.map { (c, m) -> "${c.type}.${m.name}" }}" }
     }
 
     /**
      * Tap call history to call: in the revamped call log's event dispatcher (found by its instance-of
-     * ItemClick plus a ViewProfile construction), the ItemClick case's `if-eqz selection` is preceded
-     * by the gate and a (id, false) call of the view model's call method, which then jumps to the
-     * instruction after the branch (the selection-mode path), so ViewProfile is skipped.
+     * ItemClick plus a ViewProfile construction), the ItemClick case's selection branch (if-eqz up to
+     * 26.45.5, if-nez since 26.46.7) is preceded by the gate and a (id, false) call of the view model's
+     * call method, which then jumps to the case's exit (the selection-mode path), so ViewProfile is skipped.
      */
     private fun assertTapCallHistoryToCall(classes: List<ClassDef>) {
         val label = "Tap call history to call"
@@ -504,12 +592,24 @@ class TruecallerSmokeTest {
             invokeD.call()?.params() == listOf(string, "Z") &&
             (invokeD as FiveRegisterInstruction).let { it.registerC == invoke.registerC && it.registerD == invoke.registerD && it.registerE == selection }
         ) { "$where: the gate does not call ${callMethod.name}(id, false) on the call log view model" }
-        // Then it jumps past the original branch, to where the stock case goes when selecting.
-        check(insns[selectionCall + 9].opcode == Opcode.GOTO_16 && insns.branchTarget(selectionCall + 9) == selectionCall + 11) {
-            "$where: the call does not jump to the instruction after the stock branch"
-        }
+        // The stock branch faces either way: up to 26.45.5 `if-eqz sel, :lookup; goto :exit; :lookup`, since
+        // 26.46.7 `if-nez sel, :exit; <lookup>`. Either way the exit is the selection-true path's target.
         val stock = insns[original]
-        check(stock.opcode == Opcode.IF_EQZ && (stock as OneRegisterInstruction).registerA == selection) { "$where: the stock branch on the selection result is gone" }
+        check((stock.opcode == Opcode.IF_EQZ || stock.opcode == Opcode.IF_NEZ) && (stock as OneRegisterInstruction).registerA == selection) {
+            "$where: the stock branch on the selection result is gone"
+        }
+        val exit = if (stock.opcode == Opcode.IF_EQZ) {
+            check(insns[original + 1].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) && insns.branchTarget(original) == original + 2) {
+                "$where: the stock if-eqz is not followed by the exit goto"
+            }
+            insns.branchTarget(original + 1)
+        } else {
+            insns.branchTarget(original)
+        }
+        // Then it jumps to the case's exit, where the stock case goes when selecting.
+        check(insns[selectionCall + 9].opcode == Opcode.GOTO_16 && insns.branchTarget(selectionCall + 9) == exit) {
+            "$where: the call does not jump to the case's exit"
+        }
         // The stock path still builds ViewProfile in this case (after the branch's target, before the next event type).
         val profile = (original + 1 until insns.size).firstOrNull { insns[it].opcode == Opcode.INSTANCE_OF || (insns[it].opcode == Opcode.NEW_INSTANCE && insns[it].typeOrNull() in viewProfiles) }
         check(profile != null && insns[profile].opcode == Opcode.NEW_INSTANCE) { "$where: the ItemClick case no longer builds ViewProfile for the stock path" }
@@ -1111,6 +1211,48 @@ class TruecallerSmokeTest {
         check(feedback.instructions().none { it.call()?.definingClass == HEVAL_SETTINGS_CLASS }) { "shouldShowFeedback must stay stock" }
     }
 
+    private fun assertCallerIdBannerGate(classes: List<ClassDef>) {
+        // Disable nags (#166): the Settings banner picker (the only method returning the kept BannerType;
+        // its first call is a ()Z check on its own class, right before the CALLER_ID constant) calls a
+        // check that starts with the feature's gate whose patched path answers false, then keeps its
+        // stock code (the RoleManager-backed tests).
+        val bannerType = "Lcom/truecaller/settings/impl/ui/categories/banner/BannerType;"
+        val (pickerClass, picker) = classes.singleMethod("banner picker") { _, m ->
+            m.returnType == bannerType && m.params().isEmpty() && m.implementation != null
+        }
+        val insns = picker.instructions()
+        val callerId = insns.indexOfFirst { it.field()?.let { f -> f.definingClass == bannerType && f.name == "CALLER_ID" } == true }
+        check(callerId > 0) { "${pickerClass.type}.${picker.name} does not load BannerType.CALLER_ID" }
+        val call = insns.subList(0, callerId).firstNotNullOfOrNull { it.call() }
+        check(call != null && call.returnType == "Z" && call.params().isEmpty() && call.definingClass == pickerClass.type) {
+            "${pickerClass.type}.${picker.name} does not start with its own ()Z check; got $call"
+        }
+        val gate = pickerClass.methods.single { it.name == call.name && it.parameters.isEmpty() && it.returnType == "Z" }
+        val label = "${pickerClass.type}.${gate.name}() (default caller ID check)"
+        val stock = assertGate(gate, DISABLE_NAGS, label)
+        val body = gate.instructions()
+        check(stock == 6 && body.subList(4, stock).isReturnZero()) { "$label does not answer false after the Disable nags gate" }
+        check(body.drop(stock).count { it.call() != null } >= 3) { "$label lost its stock code" }
+        check(body.count { it.call()?.definingClass == HEVAL_SETTINGS_CLASS } == 1) { "$label has more than one Heval Controls gate" }
+    }
+
+    private fun assertWhatsAppCallsPromoGate(classes: List<ClassDef>) {
+        // Disable nags (#153): the "Identify WhatsApp Calls" card check (a concrete instance ()Z holding the
+        // dismissal-time key and a SharedPreferences.getLong call) starts with the feature's gate whose
+        // patched path answers false, then keeps its stock code.
+        val key = "key_whats_app_in_call_log_notif_promo_last_time"
+        val (cls, gate) = classes.singleMethod("WhatsApp calls promo check") { _, m ->
+            m.returnType == "Z" && m.params().isEmpty() && m.implementation != null && (m.accessFlags and 8) == 0 &&
+                key in m.strings() && m.instructions().any { it.call()?.let { c -> c.definingClass == "Landroid/content/SharedPreferences;" && c.name == "getLong" } == true }
+        }
+        val label = "${cls.type}.${gate.name}() (WhatsApp calls promo check)"
+        val stock = assertGate(gate, DISABLE_NAGS, label)
+        val body = gate.instructions()
+        check(stock == 6 && body.subList(4, stock).isReturnZero()) { "$label does not answer false after the Disable nags gate" }
+        check(body.drop(stock).any { it.call()?.name == "getLong" }) { "$label lost its stock code" }
+        check(body.count { it.call()?.definingClass == HEVAL_SETTINGS_CLASS } == 1) { "$label has more than one Heval Controls gate" }
+    }
+
     private fun assertSurveyGate(classes: List<ClassDef>) {
         // Hide surveys: the survey eligibility check (Z, (R8 state, ContactSurveyEntity, SurveyConfig)),
         // found by its kept parameter types as the patch finds it, starts with the feature's gate whose
@@ -1323,6 +1465,265 @@ class TruecallerSmokeTest {
         }
     }
 
+    private fun assertHideSubscriptionOffers(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        // Hide subscription offers (#171): PremiumSettingsState's primary constructor passes
+        // shouldHideUpgradeCategory through a helper that answers true while the feature is on, and
+        // isUpgradeButtonEnabled through one that answers false. Fields are mapped from the toString labels.
+        val (stateClass, toString) = classes.singleMethod("PremiumSettingsState.toString") { _, m ->
+            m.name == "toString" && m.parameterTypes.isEmpty() && m.strings().any { it.startsWith("PremiumSettingsState(") }
+        }
+        fun stateField(label: String): FieldReference =
+            toStringFields(toString, stateClass.type) { byType[it] }.filter { (name, field) -> name == label && field.type == "Z" }
+                .map { it.second }.distinctBy { it.name }.singleOrNull() ?: error("${stateClass.type}.toString does not print one boolean $label")
+        val category = stateField("shouldHideUpgradeCategory")
+        val button = stateField("isUpgradeButtonEnabled")
+        check(category.name != button.name) { "both flags map to ${category.name}" }
+
+        val constructors = stateClass.methods.filter { it.name == "<init>" && it.implementation != null }
+        check(constructors.isNotEmpty()) { "${stateClass.type} has no constructor" }
+        var gatedConstructors = 0
+        for (constructor in constructors) {
+            val label = "${stateClass.type}.<init>(${constructor.params().joinToString()})"
+            val insns = constructor.instructions()
+            for ((field, value) in listOf(category to 1, button to 0)) {
+                val stores = insns.indices.filter { insns[it].opcode == Opcode.IPUT_BOOLEAN && insns[it].field()?.name == field.name }
+                for (index in stores) {
+                    val register = (insns[index] as TwoRegisterInstruction).registerA
+                    val path = assertThroughValueHelper(insns, index - 2, register, byType, HIDE_SUBSCRIPTION_OFFERS, "Z", "$label (${field.name})")
+                    check(path.size == 2 && path[0].opcode == Opcode.CONST_4 && (path[0] as NarrowLiteralInstruction).narrowLiteral == value &&
+                        path[1].opcode == Opcode.RETURN
+                    ) { "$label: the ${field.name} helper does not answer $value while Hide subscription offers is on" }
+                }
+                if (stores.isNotEmpty()) gatedConstructors++
+            }
+        }
+        // The primary constructor stores both flags.
+        check(gatedConstructors >= 2) { "${stateClass.type}: the flags are gated in $gatedConstructors constructor stores" }
+        val primary = constructors.filter { c -> c.instructions().count { it.opcode == Opcode.IPUT_BOOLEAN && it.field()?.name in setOf(category.name, button.name) } == 2 }
+        check(primary.isNotEmpty()) { "no constructor of ${stateClass.type} stores both flags" }
+    }
+
+    private fun assertHideAfterCallConfigGetters(classes: List<ClassDef>) {
+        // Hide after-call screen for contacts, issue #181: the seven phonebook getters of the server-driven
+        // FullscreenAcsConfig pass their field value through a static helper on the config class that
+        // gates on the feature and answers FacsBehavior.DO_NOTHING. The two *PbMissed getters pass through a
+        // second helper that asks the extension (contacts switch AND missed-call switch); every other getter
+        // keeps its two stock instructions.
+        val facs = "Lcom/truecaller/acs/util/FacsBehavior;"
+        val cls = classes.single { it.type == "Lcom/truecaller/incallui/utils/FullscreenAcsConfig;" }
+        val patched = setOf(
+            "getUnlockedPbIncomingAccept", "getUnlockedPbIncomingDismiss", "getUnlockedPbIncomingDismissNotification",
+            "getUnlockedPbOutgoing", "getLockedPbIncomingAccept", "getLockedPbIncomingDismiss", "getLockedPbOutgoing",
+        )
+        val missed = setOf("getUnlockedPbMissed", "getLockedPbMissed")
+        val getters = cls.methods.filter { it.name.startsWith("get") && it.parameters.isEmpty() && it.returnType == facs }
+        check(getters.map { it.name }.containsAll(patched + missed)) {
+            "FullscreenAcsConfig getters not found: ${getters.map { it.name }}"
+        }
+        var helperRef: MethodReference? = null
+        var missedRef: MethodReference? = null
+        for (getter in getters) {
+            val insns = getter.instructions()
+            if (getter.name !in patched && getter.name !in missed) {
+                check(insns.size == 2 && insns[0].opcode == Opcode.IGET_OBJECT && insns[1].opcode == Opcode.RETURN_OBJECT) {
+                    "${getter.name} must stay stock; got ${insns.map { it.opcode }}"
+                }
+                continue
+            }
+            check(insns.size == 4 && insns[0].opcode == Opcode.IGET_OBJECT && insns[2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                insns[3].opcode == Opcode.RETURN_OBJECT && insns[1].opcode == Opcode.INVOKE_STATIC_RANGE
+            ) { "${getter.name} does not pass its field through the helper; got ${insns.map { it.opcode }}" }
+            val field = (insns[0] as OneRegisterInstruction).registerA
+            val call = insns[1] as RegisterRangeInstruction
+            check(call.startRegister == field && call.registerCount == 1 && (insns[2] as OneRegisterInstruction).registerA == field) {
+                "${getter.name}: the helper call does not use the field register"
+            }
+            val ref = call.call()!!
+            check(ref.definingClass == cls.type && ref.returnType == facs && ref.parameterTypes.map(CharSequence::toString) == listOf(facs)) {
+                "${getter.name}: unexpected helper $ref"
+            }
+            if (getter.name in missed) {
+                check(missedRef == null || missedRef.name == ref.name) { "the *PbMissed getters use different helpers" }
+                missedRef = ref
+            } else {
+                check(helperRef == null || (helperRef.name == ref.name)) { "the getters use different helpers" }
+                helperRef = ref
+            }
+        }
+        check(helperRef != null && missedRef != null && helperRef.name != missedRef.name) {
+            "the *PbMissed getters must use their own helper (${helperRef?.name} / ${missedRef?.name})"
+        }
+        val missedHelper = cls.methods.single { it.name == missedRef.name && it.parameterTypes.map(CharSequence::toString) == listOf(facs) }
+        val missedCode = missedHelper.instructions()
+        check(missedCode.map { it.opcode } == listOf(
+            Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT,
+        )) { "unexpected *PbMissed helper body ${missedCode.map { it.opcode }}" }
+        val ask = missedCode[0].call()!!
+        check(ask.definingClass == "Lapp/template/extension/truecaller/AfterCallSavedContacts;" && ask.name == "hideMissedBehavior" &&
+            ask.parameterTypes.isEmpty() && ask.returnType == "Z" && missedCode[3].field()?.let { it.definingClass == facs && it.name == "DO_NOTHING" } == true &&
+            missedHelper.instructions().branchTarget(2) == 4
+        ) { "the *PbMissed helper does not answer DO_NOTHING from AfterCallSavedContacts.hideMissedBehavior()" }
+        val helper = cls.methods.single { it.name == helperRef!!.name && it.parameterTypes.map(CharSequence::toString) == listOf(facs) }
+        val label = "${cls.type}.${helper.name}"
+        val stock = assertGate(helper, HIDE_AFTER_CALL_CONTACTS, label)
+        val insns = helper.instructions()
+        val doNothing = insns[4]
+        check(doNothing.opcode == Opcode.SGET_OBJECT && doNothing.field()?.let { it.definingClass == facs && it.name == "DO_NOTHING" } == true &&
+            insns[stock].opcode == Opcode.RETURN_OBJECT && stock == 5
+        ) { "$label does not answer FacsBehavior.DO_NOTHING while the feature is on" }
+    }
+
+    private fun assertHideAfterCallSavedContacts(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        // Hide after-call screen for contacts, issue #181 (second part): a number that Android's contacts
+        // lookup finds counts as a saved contact too. Each Contact.k0() test (kl.b twice, bf.c's first)
+        // runs its result through the static helper HistoryEvent.morpheOrSaved (added by the patch, so
+        // absent in the stock APK) at the join where the null-contact path meets it, so a null contact
+        // is covered and the branch from the invoke now lands on the helper call.
+        val history = "Lcom/truecaller/data/entity/HistoryEvent;"
+        val contact = "Lcom/truecaller/data/entity/Contact;"
+        val extension = "Lapp/template/extension/truecaller/AfterCallSavedContacts;"
+        check(extension in byType) { "the AfterCallSavedContacts extension class is not merged" }
+        val helper = byType.getValue(history).methods.single { it.name == "morpheOrSaved" }
+        // Public: the rules and behaviour methods are other classes (a private helper would throw IllegalAccessError).
+        check(AccessFlags.PUBLIC.isSet(helper.accessFlags) && AccessFlags.STATIC.isSet(helper.accessFlags) &&
+            helper.returnType == "Z" && helper.params() == listOf("Z", history)
+        ) {
+            "unexpected helper signature ${helper.params()}${helper.returnType}"
+        }
+        val helperCode = helper.instructions()
+        check(helperCode.map { it.opcode } == listOf(
+            Opcode.IF_NEZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN,
+        )) { "unexpected helper body ${helperCode.map { it.opcode }}" }
+        val extensionCall = helperCode[3].call()!!
+        check(extensionCall.definingClass == extension && extensionCall.name == "isSaved" &&
+            extensionCall.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+            extensionCall.returnType == "Z"
+        ) { "the helper does not call AfterCallSavedContacts.isSaved(String, String)" }
+        val fields = listOf(helperCode[1], helperCode[2]).map { it.field()!! }
+        check(fields.all { it.definingClass == history && it.type == "Ljava/lang/String;" } && fields[0].name != fields[1].name) {
+            "the helper does not read two String fields of HistoryEvent"
+        }
+
+        fun Instruction.isHelperCall() = opcode == Opcode.INVOKE_STATIC && call()?.let {
+            it.definingClass == history && it.name == "morpheOrSaved"
+        } == true
+
+        fun assertSites(label: String, method: Method, expected: Int) {
+            val insns = method.instructions()
+            val tests = insns.withIndex().filter { (_, insn) ->
+                insn.opcode == Opcode.INVOKE_VIRTUAL && insn.call()?.let {
+                    it.definingClass == contact && it.returnType == "Z" && it.parameterTypes.isEmpty()
+                } == true
+            }.map { it.index }
+            check(tests.size == 2) { "$label: expected 2 Contact boolean tests, found ${tests.size}" }
+            val hooks = insns.withIndex().filter { it.value.isHelperCall() }.map { it.index }
+            check(hooks.size == expected) { "$label: expected $expected helper calls, found ${hooks.size}" }
+            for ((site, hook) in hooks.withIndex()) {
+                val test = tests[site]
+                val result = (insns[test + 1] as OneRegisterInstruction).registerA
+                check(insns[test + 1].opcode == Opcode.MOVE_RESULT) { "$label: no move-result after the Contact test" }
+                // The invoke's own branch lands on the helper call, not past it.
+                check(insns[test + 2].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) && insns.branchTarget(test + 2) == hook) {
+                    "$label: the Contact test at $test does not jump to the helper call at $hook"
+                }
+                // The null-contact path falls into the helper call after writing the register.
+                check((insns[hook - 1] as? OneRegisterInstruction)?.registerA == result && hook - 1 > test + 2) {
+                    "$label: the null-contact path does not write v$result right before the helper call"
+                }
+                val call = insns[hook] as FiveRegisterInstruction
+                check(call.registerCount == 2 && call.registerC == result) { "$label: the helper call does not take the test result first" }
+                val moved = insns[hook + 1]
+                check(moved.opcode == Opcode.MOVE_RESULT && (moved as OneRegisterInstruction).registerA == result) {
+                    "$label: the helper call is not followed by move-result v$result"
+                }
+                check(call.registerD <= 15 && call.registerC <= 15) { "$label: helper call register above v15" }
+            }
+        }
+
+        val rules = classes.methodsWhere { _, method ->
+            method.returnType == "Z" && method.params().let { it.size == 4 && it[0] == history } &&
+                method.strings().any { it.startsWith("ACS for phonebook contacts is disabled or ACS for all incoming") }
+        }.single().second
+        assertSites("caller-ID rules", rules, 2)
+        val behavior = classes.methodsWhere { _, method ->
+            method.returnType == "Lcom/truecaller/acs/util/FacsBehavior;" && method.params().let { it.size == 4 && it[0] == history } &&
+                method.strings().contains("afterCallForPbContacts")
+        }.single().second
+        assertSites("after-call behaviour", behavior, 1)
+
+        // Entry hook of the rules (issue #181, missed calls): morpheSuppressAcs(p1) -> return false early.
+        val entry = rules.instructions()
+        val hook = entry.getOrNull(0)
+        check(hook?.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.let {
+            it.definingClass == history && it.name == "morpheSuppressAcs" && it.returnType == "Z" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(history)
+        } == true && (hook as RegisterRangeInstruction).registerCount == 1) {
+            "the caller-ID rules do not start with HistoryEvent.morpheSuppressAcs(p1); got ${hook?.opcode} ${hook?.call()}"
+        }
+        val verdict = (entry[1] as OneRegisterInstruction).registerA
+        check(entry[1].opcode == Opcode.MOVE_RESULT && entry[2].opcode == Opcode.IF_EQZ &&
+            (entry[2] as OneRegisterInstruction).registerA == verdict && entry[3].opcode == Opcode.CONST_4 &&
+            (entry[3] as OneRegisterInstruction).registerA == verdict && (entry[3] as WideLiteralInstruction).wideLiteral == 0L &&
+            entry[4].opcode == Opcode.RETURN && (entry[4] as OneRegisterInstruction).registerA == verdict &&
+            entry.branchTarget(2) == 5
+        ) { "the entry hook does not return false when the helper says suppress" }
+        val suppressHelper = classes.single { it.type == history }.methods.single { it.name == "morpheSuppressAcs" }
+        val suppressCall = suppressHelper.instructions().single {
+            it.opcode == Opcode.INVOKE_STATIC && it.call()?.name == "shouldSuppress"
+        }.call()!!
+        check(suppressCall.definingClass == extension && suppressCall.returnType == "Z" &&
+            suppressCall.parameterTypes.map(CharSequence::toString) ==
+            listOf("I", "Z", "Ljava/lang/String;", "Ljava/lang/String;")
+        ) { "morpheSuppressAcs does not call AfterCallSavedContacts.shouldSuppress(int, boolean, String, String)" }
+        check(suppressHelper.instructions().count { it.opcode == Opcode.INVOKE_VIRTUAL && it.call()?.definingClass == contact } == 1) {
+            "morpheSuppressAcs does not test the contact once"
+        }
+    }
+
+    private fun assertPromoCooldownReads(classes: List<ClassDef>) {
+        // Disable nags, issue #153: every cooldown read of the Missed Call Notifications and Ring silent
+        // (Do Not Disturb access) promo keys (const-string key, (String)Z call on the same register, move-result)
+        // is followed by NagPromos.hideCooldownPromo(Z)Z on the move-result register. The (String)V writers are
+        // not hooked. Expected: missed-call key 2 reads (legacy picker, banner framework), DND key 1.
+        val extension = "Lapp/template/extension/truecaller/NagPromos;"
+        val keys = setOf("key_missed_call_notif_promo_last_time", "key_dnd_promo_last_time")
+        val found = mutableListOf<String>()
+        for ((cls, method) in classes.methodsWhere { _, m -> m.strings().any { it in keys } }) {
+            val insns = method.instructions()
+            insns.forEachIndexed { index, insn ->
+                val key = insn.stringOrNull()?.takeIf { it in keys } ?: return@forEachIndexed
+                val call = insns[index + 1]
+                val ref = call.call() ?: return@forEachIndexed
+                val label = "${cls.type}.${method.name} $key"
+                if (ref.returnType != "Z") {
+                    check(ref.returnType == "V") { "$label: unexpected call $ref" }
+                    return@forEachIndexed
+                }
+                check(call.opcode == Opcode.INVOKE_VIRTUAL && ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                    (call as FiveRegisterInstruction).registerD == (insn as OneRegisterInstruction).registerA
+                ) { "$label: not a (String)Z read of the key" }
+                val result = insns[index + 2]
+                check(result.opcode == Opcode.MOVE_RESULT) { "$label: no move-result" }
+                val register = (result as OneRegisterInstruction).registerA
+                val hook = insns[index + 3]
+                val hookCall = hook.call()
+                check(hook.opcode == Opcode.INVOKE_STATIC_RANGE && hookCall?.definingClass == extension &&
+                    hookCall.name == "hideCooldownPromo" && hookCall.returnType == "Z" &&
+                    hookCall.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
+                    (hook as RegisterRangeInstruction).startRegister == register && hook.registerCount == 1
+                ) { "$label: the read is not followed by NagPromos.hideCooldownPromo(v$register)" }
+                val moved = insns[index + 4]
+                check(moved.opcode == Opcode.MOVE_RESULT && (moved as OneRegisterInstruction).registerA == register) {
+                    "$label: the hook result is not written back to v$register"
+                }
+                found += key
+            }
+        }
+        check(found.sorted() == listOf("key_dnd_promo_last_time", "key_missed_call_notif_promo_last_time", "key_missed_call_notif_promo_last_time")) {
+            "unexpected hooked promo cooldown reads: $found"
+        }
+    }
+
     private fun assertToggleOverrides(classes: List<ClassDef>) {
         // Every toggle resolver isEnabled(key, FeatureState) (three in 26.42.5: the SharedPreferences
         // store, the Firebase experiments and a default-only one) starts with one
@@ -1330,8 +1731,8 @@ class TruecallerSmokeTest {
         // finally to the stock code. Hide family button and Restore classic call log add one each,
         // Disable ads five (incl. the Offer Hub), Hide business media the seven verified business
         // campaign toggles, Disable contact upload the Call Assistant number sync and the contact
-        // editor name suggestion, Disable auto-launch one, Disable nags ten, Hide promotions four
-        // plus the Firebase experiment "DisableWVMNotifications_65487" (on), Hide after-call
+        // editor name suggestion, Disable auto-launch one, Disable nags ten, Hide promotions six
+        // (incl. the Verified Business / priority call awareness announcements) plus the Firebase experiment "DisableWVMNotifications_65487" (on), Hide after-call
         // screen for contacts two, Disable Who viewed me one and Disable telemetry four
         // (installed-apps and app process heartbeats, telecom operator name upload, CleverTap
         // notification tracking).
@@ -1371,6 +1772,8 @@ class TruecallerSmokeTest {
             "featureReferralNavDrawer" to 0,
             "featureRedeemPromo" to 0,
             "featureGoldPremiumGift" to 0,
+            "featureVerifiedBusinessAwareness" to 0,
+            "featureBizPriorityCallAwareness" to 0,
             "featureShowACSAllIncoming" to 0,
             "featureShowACSAllOutgoing" to 0,
             "DisableWVMNotifications_65487" to 1,
@@ -1396,7 +1799,7 @@ class TruecallerSmokeTest {
             "featureRatingsAndReviewsSurveys", "featureBlockSurveyFlow", "featureFeedbackSurvey",
         ).associateWith { DISABLE_NAGS } + listOf(
             "featurePersonalSafetyPromo", "featureAcsWhoViewedMeBanner", "featureReferralNavDrawer", "featureRedeemPromo",
-            "featureGoldPremiumGift",
+            "featureGoldPremiumGift", "featureVerifiedBusinessAwareness", "featureBizPriorityCallAwareness",
         ).associateWith { HIDE_PROMOTIONS } + listOf(
             "featureShowACSAllIncoming", "featureShowACSAllOutgoing",
         ).associateWith { HIDE_AFTER_CALL_CONTACTS }
@@ -1406,7 +1809,10 @@ class TruecallerSmokeTest {
         // The keys added on 26.43.5 are also checked at register level: some method loads the key and
         // passes that very register as the key argument of a resolver call (a key that only shares a
         // method with another key's resolver read would pass assertResolverReads).
-        for (key in listOf("featureInvalidProfileNotification", "featureWhoViewedMe") + TELEMETRY_TOGGLE_KEYS) {
+        for (key in listOf(
+            "featureInvalidProfileNotification", "featureWhoViewedMe", "featureVerifiedBusinessAwareness",
+            "featureBizPriorityCallAwareness",
+        ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }
     }
@@ -2026,10 +2432,11 @@ class TruecallerSmokeTest {
             "$helperLabel does not return the list unchanged while its feature is off"
         }
 
-        // 2. BusinessDetailsScreen clears its video thumbnail slot (Function2, p4) first.
+        // 2. BusinessDetailsScreen clears its video thumbnail slot (p4; a Function2 up to 26.45.5, an R8
+        // implementor of it since 26.46.7, so any object type) first.
         val (screenClass, screen) = classes.singleMethod("BusinessDetailsScreen") { _, m ->
             AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" && m.params().size == 7 &&
-                m.params()[1] == modelClass.type && m.params()[4] == "Lkotlin/jvm/functions/Function2;" &&
+                m.params()[1] == modelClass.type && m.params()[4].startsWith("L") &&
                 m.strings().containsAll(listOf("BusinessDetailsScreen", "BusinessDesTitle"))
         }
         val p4 = screen.implementation!!.registerCount - 7 + 4 // static, 7 single-register parameters
@@ -2128,14 +2535,21 @@ class TruecallerSmokeTest {
                 "$label does not pass the key to a static void item helper; got ${insns[addCall].opcode} ${insns[addCall].call()}"
             }
             val guard = (keyIndex - 1 downTo 0).firstOrNull {
-                insns[it].opcode in setOf(Opcode.IF_EQZ, Opcode.IF_LT) && insns.branchTarget(it) > addCall
+                insns[it].opcode in (if (guardOpcode == Opcode.IF_LT) setOf(Opcode.IF_LT, Opcode.IF_NEZ) else setOf(Opcode.IF_EQZ)) &&
+                    insns.branchTarget(it) > addCall
             } ?: error("$label has no guard that skips the item")
-            check(insns[guard].opcode == guardOpcode) { "$label is guarded by ${insns[guard].opcode}, expected $guardOpcode" }
+            // Important senders: up to 26.45.5 the nearest guard is the if-lt on the size; since 26.46.7 an
+            // if-nez on List.isEmpty() sits after it (same target) and the gate goes before that if-nez.
+            val stockGuard = if (guardOpcode == Opcode.IF_LT && insns[guard].opcode == Opcode.IF_NEZ) {
+                // Skip the four gate instructions right before the if-nez (the gate's own if-nez has the same target).
+                (guard - 5 downTo 0).first { insns[it].opcode.name.startsWith("if-") && insns.branchTarget(it) == insns.branchTarget(guard) }
+            } else guard
+            check(insns[stockGuard].opcode == guardOpcode) { "$label is guarded by ${insns[stockGuard].opcode}, expected $guardOpcode" }
             assertSkipGate(builder, feature, guard, insns.branchTarget(guard), label)
             if (guardOpcode == Opcode.IF_LT) {
                 // The guard compares importantSenders.size() (List.size, then move-result into its first register).
-                val sizeRegister = (insns[guard] as TwoRegisterInstruction).registerA
-                val result = (guard - 2 downTo 0).first {
+                val sizeRegister = (insns[stockGuard] as TwoRegisterInstruction).registerA
+                val result = (stockGuard - 1 downTo 0).first {
                     insns[it].opcode.setsRegister() && (insns[it] as? OneRegisterInstruction)?.registerA == sizeRegister
                 }
                 check(insns[result].opcode == Opcode.MOVE_RESULT && insns[result - 1].call()?.let {

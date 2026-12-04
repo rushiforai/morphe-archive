@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	다음 스토리 카드 숨기기
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	첫 번째 스토리 위에서 카운트다운하는 "다음" 카드 없이 다음 스토리를 바로 시작해요. 다음에 스토리를 열 때 적용돼요.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	스토리 관심 질문 숨기기
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	페이지 스토리 위에 뜨는, 그 페이지의 스토리에 관심이 있는지 묻는 질문을 막아요. 스토리는 계속 재생돼요. 다음에 여는 스토리부터 적용돼요.
 Hide create story cards	스토리 만들기 카드 숨기기
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	갤러리 사진으로 스토리를 이어 가라는 전체 화면 카드를 포함해, 스토리 사이에 표시되는 스토리 만들기 요청 카드를 없애요. 다음에 스토리를 열 때 적용돼요.
 Progress bar at the bottom	하단 진행률 바
@@ -3373,7 +3377,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	게시물의 사진이 %1$s dp로 보여요.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	네모난 프로필 사진
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	게시물과 댓글의 프로필 사진을 Facebook이 페이지 사진에 쓰는 둥근 네모 모양으로 그려요. 바꾸면 그다음에 불러오는 게시물과 댓글부터 적용돼요.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	게시물, 댓글, 친구 목록의 프로필 사진을 Facebook이 페이지 사진에 쓰는 둥근 네모 모양으로 그려요. 바꾸면 그다음에 불러오는 사진부터 적용돼요.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	댓글 사진 크기
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	댓글 옆의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰지고, 답글의 사진도 같은 비율로 바뀌어요. %3$s로 두려면 비워 두세요.
@@ -3434,3 +3438,43 @@ Hold the Home tab to pick a post age	홈 탭을 길게 눌러 게시물 기간 �
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	홈 탭을 길게 누르면 피드 위에 뜨는 짧은 목록에서 %1$s 값을 고를 수 있고, 홈이 그 값으로 다시 로드돼요. 홈을 길게 눌러 이 설정도 열리게 해 두었다면 목록의 마지막 줄이 설정이에요.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	게시물 기간: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	상단 바 색상
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	상단 바 두 번째 색상
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	홈의 상단 바와 그 위 띠에 사용할 색상 코드(#RRGGBB)예요(예: #1E3A8A). Facebook 기본 색상을 쓰려면 비워 두세요.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	상단 바가 왼쪽에서 오른쪽으로 바뀌어 갈 두 번째 색상 코드(#RRGGBB)예요(예: #6A1B9A). 단색으로 두려면 비워 두세요.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	홈의 상단 바가 Facebook 색상을 유지해요. 바꾸려면 색상 코드를 입력하세요.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	홈의 상단 바와 그 위 띠가 %1$s 색이에요.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	상단 바가 단색이에요. 왼쪽에서 오른쪽으로 그라데이션을 넣으려면 두 번째 코드를 입력하세요.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s 색은 그라데이션을 시작할 상단 바 색상을 기다리고 있어요.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	상단 바가 왼쪽의 %1$s에서 오른쪽의 %2$s(으)로 바뀌어요.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	홈 피드 배경 사진
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	피드 배경 사진 삭제
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	홈 피드 뒤의 사진을 없애서 Facebook 기본 배경이 다시 보이게 해요.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	선택한 사진이 없어요. 홈 피드 뒤에 표시할 사진을 선택하세요.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	%1$s 파일을 선택했어요. 홈 피드 뒤에 표시돼요.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Android에서 열 수 있는 사진이 아니에요. 피드 배경 사진은 바뀌지 않았어요.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	사진이 %1$dMB를 넘어요. 피드 배경 사진은 바뀌지 않았어요.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	파일을 열지 못했어요. 피드 배경 사진은 바뀌지 않았어요.
+# context: toast after Remove the feed picture
+Feed picture removed.	피드 배경 사진을 삭제했어요.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	피드 배경 사진을 삭제하지 못했어요. 다시 시도하세요.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 피드 배경 사진은 바뀌지 않았어요.

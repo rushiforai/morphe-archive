@@ -46,7 +46,7 @@ internal object Constants {
      * the patches reach into, so an older release would need patches of its own.
      */
     private val VERIFIED_TARGETS = listOf(
-        AppTarget(version = "3.9.8"),
+        AppTarget(version = "3.9.9"),
     )
 
     /**

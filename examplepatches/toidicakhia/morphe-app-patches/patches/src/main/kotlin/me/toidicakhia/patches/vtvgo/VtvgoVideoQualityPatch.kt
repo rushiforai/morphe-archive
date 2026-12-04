@@ -10,7 +10,7 @@ import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/player/VideoQualityControl;"
+private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo/VideoQualityControl;"
 
 @Suppress("unused")
 val vtvgoVideoQualityButtonPatch = bytecodePatch(

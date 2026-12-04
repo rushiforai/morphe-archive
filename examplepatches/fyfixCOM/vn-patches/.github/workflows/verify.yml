@@ -1,0 +1,72 @@
+name: Verify APK fingerprints
+
+# Confirms that every patch's fingerprints still resolve against a given VN
+# build before that version is declared supported. Run this after VN ships an
+# update: Actions -> Verify APK fingerprints -> Run workflow.
+#
+# The APK URL must be a direct file link (browser "copy link address" from a
+# download you started yourself works). CDN-fronted stores may block scripted
+# downloads from CI, so prefer a URL you know works with plain curl/wget.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'Direct URL to the VN .apkm / .apk / .xapk to test against'
+        required: true
+      apk_name:
+        description: 'Local file name (keep the extension: .apkm, .apk or .xapk)'
+        required: true
+        default: 'vn.apkm'
+
+jobs:
+  verify:
+    name: Patch the APK and report
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build .mpp bundle
+        run: ./gradlew :patches:buildAndroid --console=plain
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch morphe-desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url=$(gh api repos/MorpheApp/morphe-desktop/releases/latest \
+            --jq '[.assets[].browser_download_url] | map(select(contains("all.jar"))) | .[0]')
+          echo "Downloading $url"
+          curl -fsSL -o morphe-desktop.jar "$url"
+
+      - name: Download target APK
+        run: curl -fsSL -o "${{ inputs.apk_name }}" "${{ inputs.apk_url }}"
+
+      - name: Apply patches
+        run: |
+          set -o pipefail
+          java -jar morphe-desktop.jar patch \
+            -p patches/build/libs/patches-*.mpp \
+            -o patched-output.apk \
+            "${{ inputs.apk_name }}" 2>&1 | tee patch-log.txt
+
+      - name: Report fingerprint status
+        if: always()
+        run: |
+          {
+            echo "## Fingerprint verification — ${{ inputs.apk_name }}"
+            echo '```'
+            grep -E 'succeeded|failed|Fingerprint|Exception' patch-log.txt || tail -40 patch-log.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

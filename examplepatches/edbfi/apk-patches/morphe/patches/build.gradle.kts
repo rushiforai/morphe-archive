@@ -33,8 +33,17 @@ ktlint {
     version = libs.versions.ktlint
 }
 
+// Patch-time Java from behaviour/patch/reddit/oauth, which Reseam's patch modules compile too, with its JUnit 4 tests.
+val oauth = rootDir.resolve("../behaviour/patch/reddit/oauth")
+sourceSets {
+    main { java.srcDir(oauth.resolve("src/main/java")) }
+    test { java.srcDir(oauth.resolve("src/test/java")) }
+}
+
 dependencies {
     testImplementation(kotlin("test"))
+    testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit.vintage)
 }
 
 tasks.test {

@@ -22,12 +22,12 @@ configure<ApplicationExtension> {
 tasks.withType<JavaCompile>().configureEach {
     doLast {
         // Keep only standalone YouTube add-on extension classes in extensions/ytfullscreen.mpe
-        destinationDirectory.get().asFile.walkTopDown()
+        val destDir = destinationDirectory.get().asFile
+        destDir.walkTopDown()
             .filter { it.isFile && it.extension == "class" }
             .filter {
-                !it.name.startsWith("YouTubeFullscreenFilter") &&
-                    !it.name.startsWith("YouTubeGlassBlurPreference") &&
-                    !it.name.startsWith("YouTubeTabletWatchLayout")
+                !it.relativeTo(destDir).invariantSeparatorsPath
+                    .startsWith("app/morphe/extension/youtube/patches/fullscreen/")
             }
             .forEach { it.delete() }
     }

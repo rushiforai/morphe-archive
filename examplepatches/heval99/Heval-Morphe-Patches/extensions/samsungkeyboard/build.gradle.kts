@@ -1,4 +1,4 @@
-// Samsung Keyboard runtime helpers (SystemAccess, OneUi, Services, LocalClipboard, Downloads,
+// Samsung Keyboard runtime helpers (SystemAccess, OneUi, Services, LocalClipboard, ClipboardHistory, Downloads,
 // Gifs, Java21, Fallbacks, Sem) and the stand-ins for One UI classes the keyboard uses. Ported from
 // bearinmindcat/morphe-patches (GPL-3.0, commit 5f79152). The stand-ins keep their real android.* /
 // com.samsung.* packages on purpose: the patched app resolves them by those names. Builds

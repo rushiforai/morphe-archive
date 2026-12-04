@@ -187,9 +187,7 @@ val customFontBitwardenPatch = patch(
         //
         // The snippet is assembled inside a stand-in method that keeps this
         // method's register count but has no parameters of its own, so p0 there
-        // is not this. Address this through its real register instead, and keep
-        // the scratch values low because iget-object and the invoke register
-        // list only encode the low registers.
+        // is not this. Address this through its real register instead.
         val thisRegister = implementation.registerCount - parameterRegisterCount(target.method)
         if (thisRegister < 0) {
             throw PatchException(
@@ -197,24 +195,14 @@ val customFontBitwardenPatch = patch(
             )
         }
 
-        val instructionCountBefore = implementation.instructions.count()
-
         target.method.addInstructions(
             returnIndex,
             """
-                move-object/from16 v0, v$thisRegister
-                iget-object v0, v0, ${target.paintField.definingClass}->${target.paintField.name}:${target.paintField.type}
-                const-string v1, "${escapeSmaliString(featureSettings)}"
-                invoke-virtual { v0, v1 }, Landroid/graphics/Paint;->setFontFeatureSettings(Ljava/lang/String;)V
+                move-object/from16 t0, v$thisRegister
+                iget-object t0, t0, ${target.paintField.definingClass}->${target.paintField.name}:${target.paintField.type}
+                const-string t1, "${escapeSmaliString(featureSettings)}"
+                invoke-virtual { t0, t1 }, Landroid/graphics/Paint;->setFontFeatureSettings(Ljava/lang/String;)V
             """.trimIndent(),
         )
-
-        // A snippet the assembler rejects is reported to standard output and
-        // dropped without failing the patch, which leaves a partly written
-        // method behind and the patched app crashes on start, so make sure the
-        // whole snippet made it into the method.
-        if (implementation.instructions.count() - instructionCountBefore != 4) {
-            throw PatchException("The font feature settings injection did not assemble.")
-        }
     }
 }

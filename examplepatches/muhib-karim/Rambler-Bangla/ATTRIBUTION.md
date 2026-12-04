@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v35.0.0 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
+Rambler Bangla v36.0.0 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, MIT,
 MPL-2.0, CC-BY-4.0, CC-BY-SA, and BSD):
@@ -69,15 +69,15 @@ MPL-2.0, CC-BY-4.0, CC-BY-SA, and BSD):
   by `scripts/build_bangla_lexicon.py` to build `GboardRamblerBanglaLexiconData.java`.
 - **LibreOffice `bn_BD` Hunspell Dictionary** (`LibreOffice/dictionaries`, **GNU GPL v2.0+ / LGPL / MPL**) —
   https://github.com/LibreOffice/dictionaries/tree/master/bn_BD — 79,224 Bangladesh Bangla Academy
-  root entries combined into the 144,354-word offline valid Bengali lexicon (including 54,498 productive inflections from 89,856 stems, plus 29,724 spoken frequency entries).
+  root entries combined into the 144,346-word offline valid Bengali lexicon (including 54,495 productive inflections from 89,851 stems, plus 29,724 spoken frequency entries).
 - **HermitDave FrequencyWords (`bn_full.txt`, `en_50k.txt`)** (`hermitdave/FrequencyWords`, **MIT / CC-BY-SA**) —
   https://github.com/hermitdave/FrequencyWords — OpenSubtitles spoken Bengali & English frequency rankings
   used to rank phonetic-skeleton spell-correction candidates (`v31.9.0+`) and top-25k loanwords (`v32.2.0`).
 - **AI4Bharat Aksharantar (`ben`)** (`ai4bharat/Aksharantar`, **CC-BY-4.0**) —
   https://huggingface.co/datasets/ai4bharat/Aksharantar — human-verified Roman-to-Bengali transliteration
   pairs compiled by `scripts/build_bangla_loan_and_phonetic.py` into `GboardRamblerLoanTableData.java`
-  (20,642 CMU-validated English→Bengali loanwords) and
-  `GboardRamblerBanglishData.java` (25,048 Shift-free Banglish words validated against
+  (20,663 CMU-validated English→Bengali loanwords) and
+  `GboardRamblerBanglishData.java` (25,069 Shift-free Banglish words validated against
   OpenBangla + `bn_BD`).
 - **OPUS OpenSubtitles (`bn` v2018 & v2024)** (`OPUS`, **CC0 / open-subtitles corpus**) —
   https://opus.nlpl.eu/OpenSubtitles.php — conversational Bengali dialogue frequencies compiled by

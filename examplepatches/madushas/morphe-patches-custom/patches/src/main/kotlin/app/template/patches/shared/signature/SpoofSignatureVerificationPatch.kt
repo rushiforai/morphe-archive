@@ -4,15 +4,19 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.cert.autoBase64Der
 import app.template.patches.shared.cert.extractApkCertificatePatch
-import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import org.w3c.dom.Element
 import java.io.File
+import org.w3c.dom.Element
+
+
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/extension/SignatureHookApp;"
 
@@ -47,7 +51,9 @@ internal val SignatureHookAppStaticInitFingerprint = Fingerprint(
 /**
  * Reads [extractedPackageName] from AndroidManifest.xml.
  */
-internal val extractPackageNamePatch = resourcePatch {
+internal val extractPackageNamePatch = patch {
+    category("Security")
+
     execute {
         document("AndroidManifest.xml").use { doc ->
             extractedPackageName = (doc.getElementsByTagName("manifest").item(0) as Element)
@@ -62,7 +68,9 @@ internal val extractPackageNamePatch = resourcePatch {
  * This replaces the app's Application subclass with our hooked one.
  * If the app already has a custom Application, we handle that in bytecode via setSuperClass.
  */
-internal val injectSignatureHookAppPatch = resourcePatch {
+internal val injectSignatureHookAppPatch = patch {
+    category("Security")
+
     execute {
         document("AndroidManifest.xml").use { doc ->
             val application = doc.getElementsByTagName("application").item(0) as Element
@@ -107,7 +115,7 @@ internal val injectSignatureHookAppPatch = resourcePatch {
  * - `getReference<T>()` extension used in Firebase patch is adobo-specific — not needed here.
  */
 @Suppress("unused")
-val spoofSignatureVerificationPatch = bytecodePatch(
+val spoofSignatureVerificationPatch = patch(
     name = "Spoof app signature",
     description = """
         Makes the app think its signing certificate is unchanged after Morphe re-signs it.
@@ -132,6 +140,8 @@ val packageNameOption by stringOption(
     dependsOn(extractPackageNamePatch, extractApkCertificatePatch, injectSignatureHookAppPatch)
 
     extendWith("extensions/extension.mpe")
+
+    category("Security")
 
     execute {
         // Resolve package name.

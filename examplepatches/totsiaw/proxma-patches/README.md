@@ -16,7 +16,7 @@ Morphe patch bundle for **My Telenor**, **Investify**, **Simosa** (Jazz), **OLX*
 
 ### Simosa (`com.jazz.jazzworld`)
 
-_Supported version(s): 3.3.5, 3.3.4.2_
+_Supported version(s): 3.3.7, 3.3.5, 3.3.4.2_
 
 | Patch | Description |
 |-------|-------------|
@@ -25,7 +25,7 @@ _Supported version(s): 3.3.5, 3.3.4.2_
 | **Bypass signature verification** | Disables Simosa's anti-tamper signature check so a re-signed APK launches normally instead of stalling on the splash / "version is not correct" dialog. |
 | **Dark theme (black background)** | Makes Simosa a dark app: screens, sheets, dialogs and menus use the dark palette (near-black background, light text) instead of the light one, including on Android 12+ where the app would otherwise take a light colour scheme from the wallpaper. The app's own red/orange branding and its white cards are left alone so text on them stays readable. |
 | **Remove Shop, Social+ and Lifestyle tabs** | Removes the Shop, Social+ and Lifestyle tabs from the bottom bar, leaving Home and Account (plus any optional tab this build enables). Nothing is deleted: those screens still exist and still open if the app routes to them (a deep link, a tile, a notification) — they just no longer take a tab. |
-| **Remove ads & tracking** | Removes every ad (interstitial, banner, daily-reward) and every tracker (Mixpanel, Firebase, Facebook, AppsFlyer) — app events, network sends, ad-SDK requests (Google Ads / AppLovin / AnyMind / Prebid), SDK auto-collection, and the ipify IP leak. The app then phones home only to its own Jazz API. |
+| **Remove ads & tracking** | Removes every ad (interstitial, banner, daily-reward, daily check-in banner) and every tracker (Mixpanel, Firebase, Facebook, AppsFlyer) — app events, network sends, ad loads (Google Ads / AppLovin / AnyMind / Prebid), SDK auto-collection, and the ipify IP leak. On 3.3.7+ the Google ads SDK still initializes (stubbing it would crash) but loads no ads. |
 | **Remove daily check-in ads** | Removes the SocialPlus daily check-in / in-feed ads (FeedAdsManager banner + native loaders) and the day-10/20/30 milestone-claim RewardedAd (the award is still granted, just with no ad). Separate from "Remove ads & tracking" to keep that patch Morphe-Manager-safe; enable this one when patching with the desktop CLI. |
 
 ### ROX (`com.jazz.rox`)

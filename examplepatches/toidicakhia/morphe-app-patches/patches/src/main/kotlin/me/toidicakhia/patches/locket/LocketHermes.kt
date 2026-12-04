@@ -2,6 +2,9 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
 import java.security.MessageDigest
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.uniqueOffset
+import me.toidicakhia.patches.util.writeUInt32
 
 internal const val HERMES_BUNDLE_PATH = "assets/index.android.bundle"
 internal const val HERMES_VERSION = 96
@@ -43,14 +46,6 @@ internal fun ByteArray.rehashHermes() {
     val digest = MessageDigest.getInstance("SHA-1")
     digest.update(this, 0, footerOffset)
     digest.digest().copyInto(this, footerOffset)
-}
-
-internal fun ByteArray.indexOfSequence(sequence: ByteArray, startIndex: Int = 0): Int {
-    if (sequence.isEmpty() || sequence.size > size) return -1
-    for (index in startIndex..size - sequence.size) {
-        if (sequence.indices.all { this[index + it] == sequence[it] }) return index
-    }
-    return -1
 }
 
 internal fun ByteArray.readHermesInt32(offset: Int, label: String): Int {
@@ -186,33 +181,62 @@ internal fun ByteArray.replaceHermesFunctionBody(
         throw PatchException("Replacement for $label is larger than the original body.")
     }
 
-    val offset = indexOfSequence(pattern)
-    if (offset == -1) {
-        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
-    }
-    if (indexOfSequence(pattern, offset + 1) != -1) {
-        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
-    }
-
+    val offset = uniqueOffset(pattern, label)
     replacement.copyInto(this, offset)
     fill(0x00, offset + replacement.size, offset + pattern.size)
     rehashHermes()
 }
 
-private fun ByteArray.stubHermesFunction(pattern: ByteArray, stub: ByteArray, label: String) {
-    val offset = indexOfSequence(pattern)
-    if (offset == -1) {
-        throw PatchException("Could not locate $label in $HERMES_BUNDLE_PATH.")
-    }
-    if (indexOfSequence(pattern, offset + 1) != -1) {
-        throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
+/**
+ * Appends [replacement] after the current Hermes footer and points the function
+ * that currently owns [pattern] at it.
+ *
+ * Locket executes functions stored after the debug section, so the old body can
+ * stay in place as dead code. This is used when the replacement is larger than
+ * the original function body. [replacement] must include any bytecode the new
+ * body still needs from the old one.
+ */
+internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopy(
+    pattern: ByteArray,
+    replacement: ByteArray,
+    highestReadCacheIndex: Int,
+    label: String
+): ByteArray {
+    val offset = uniqueOffset(pattern, label)
+    if (replacement.size > 0x7FFF) {
+        throw PatchException("Replacement for $label is too large.")
     }
 
+    val headerOffset = findHermesFunctionHeaderOffset(offset, pattern.size)
+    val footerOffset = size - HERMES_SHA1_SIZE
+    val patched = copyOf(size + replacement.size)
+    replacement.copyInto(patched, footerOffset)
+
+    val offsetWord = patched.readUInt32(headerOffset)
+    val sizeWord = patched.readUInt32(headerOffset + 4)
+    patched.writeUInt32(
+        headerOffset,
+        (offsetWord and 0x01FFFFFF.inv()) or footerOffset
+    )
+    patched.writeUInt32(
+        headerOffset + 4,
+        (sizeWord and 0x7FFF.inv()) or replacement.size
+    )
+
+    // Byte 13 of a Hermes 96 function header is highestReadCacheIndex.
+    val cacheByte = headerOffset + 13
+    if ((patched[cacheByte].toInt() and 0xFF) < highestReadCacheIndex) {
+        patched[cacheByte] = highestReadCacheIndex.toByte()
+    }
+
+    patched.writeUInt32(32, patched.size)
+    patched.rehashHermes()
+    return patched
+}
+
+private fun ByteArray.stubHermesFunction(pattern: ByteArray, stub: ByteArray, label: String) {
+    val offset = uniqueOffset(pattern, label)
     stub.copyInto(this, offset)
     fill(0x00, offset + stub.size, offset + pattern.size)
     rehashHermes()
 }
-
-/** Parses a compact hex string such as "2900002e..." into bytes. */
-internal fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()

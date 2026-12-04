@@ -12,12 +12,21 @@ import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.logging.Logger
 
 private const val EXTENSION_CLASS = "Lapp/axandel/extension/amazon/AmoledTheme;"
 internal const val WEB_VIEW = "Landroid/webkit/WebView;"
 internal const val WEB_VIEW_CLIENT = "Landroid/webkit/WebViewClient;"
 internal const val APPLICATION = "Landroid/app/Application;"
+private const val APP_COMPAT_DELEGATE = "Landroidx/appcompat/app/AppCompatDelegate;"
+private const val REACT_BACKGROUND = "Lcom/facebook/react/uimanager/drawable/CSSBackgroundDrawable;"
+private const val LINEAR_GRADIENT_VIEW = "Lcom/BV/LinearGradient/LinearGradientView;"
+private const val REACT_IMAGE_MANAGER = "Lcom/facebook/react/views/image/ReactImageManager;"
 
 internal val log: Logger = Logger.getLogger("AmazonAmoled")
 
@@ -70,6 +79,15 @@ val amoledThemePatch = patch(
             "bottom bar, settings) in pure black.",
     )
 
+    val diagnostics by booleanOption(
+        key = "diagnostics",
+        default = false,
+        title = "Diagnostic mode",
+        description = "For troubleshooting only. Logs how each screen is built (logcat tag " +
+            "AmazonAmoledDiag) and lets the app's web pages be inspected from a computer " +
+            "(chrome://inspect).",
+    )
+
     execute {
         // region Options, written into the extension.
 
@@ -79,6 +97,7 @@ val amoledThemePatch = patch(
 
         extensionMethod("configuredMode").returnEarly(if (mode == "follow_system") "follow_system" else "on")
         extensionMethod("configuredNativeScreens").returnEarly(nativeScreens != false)
+        extensionMethod("configuredDiagnostics").returnEarly(diagnostics == true)
 
         // endregion
 
@@ -176,6 +195,47 @@ val amoledThemePatch = patch(
 
         // endregion
 
+        // region WebView constructors: document-start script before the first page.
+
+        // Amazon loads some WebViews (the home page) before they are attached to a window: the
+        // script is registered as soon as each WebView exists, right after its parent constructor.
+        var hookedConstructors = 0
+        for (type in webViewTypes) {
+            val webViewClass = mutableClassDefBy(type)
+            val superType = webViewClass.superclass ?: continue
+            for (constructor in webViewClass.methods.filter { it.name == "<init>" }) {
+                val implementation = constructor.implementation ?: continue
+                val parameterWords = constructor.parameterTypes.sumOf { parameter ->
+                    val descriptor = parameter.toString()
+                    if (descriptor == "J" || descriptor == "D") 2 else 1
+                }
+                val thisRegister = implementation.registerCount - parameterWords - 1
+                val superCall = implementation.instructions.indexOfFirst { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        ?: return@indexOfFirst false
+                    if (reference.name != "<init>") return@indexOfFirst false
+                    if (reference.definingClass != superType && reference.definingClass != type) {
+                        return@indexOfFirst false
+                    }
+                    when (instruction.opcode) {
+                        Opcode.INVOKE_DIRECT ->
+                            (instruction as FiveRegisterInstruction).registerC == thisRegister
+                        Opcode.INVOKE_DIRECT_RANGE ->
+                            (instruction as RegisterRangeInstruction).startRegister == thisRegister
+                        else -> false
+                    }
+                }
+                if (superCall < 0) continue
+                constructor.addInstructions(
+                    superCall + 1,
+                    "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onWebViewCreated($WEB_VIEW)V",
+                )
+                hookedConstructors++
+            }
+        }
+
+        // endregion
+
         // region Application.onCreate(): app night mode and native screens.
 
         val applicationType = readApplicationClassType()
@@ -209,8 +269,101 @@ val amoledThemePatch = patch(
 
         // endregion
 
+        // region AppCompat night mode: Amazon forces light mode at startup.
+
+        // NightModeInitTask (and Amazon's own dark mode experiment when it is off) calls
+        // AppCompatDelegate.setDefaultNightMode(MODE_NIGHT_NO), which cancels the app night
+        // mode: Android's darkening never applies and React Native screens get a light theme.
+        var hookedNightMode = false
+        if (nativeScreens != false) {
+            val setNightMode = mutableClassDefByOrNull(APP_COMPAT_DELEGATE)
+                ?.findMethod("setDefaultNightMode", listOf("I"))
+            if (setNightMode != null && setNightMode.implementation != null && setNightMode.isStatic) {
+                setNightMode.addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->overrideNightMode(I)I
+                        move-result p0
+                    """,
+                )
+                hookedNightMode = true
+            } else {
+                log.warning(
+                    "AppCompatDelegate.setDefaultNightMode not found: native screens may stay light.",
+                )
+            }
+        }
+
+        // endregion
+
+        // region React Native backgrounds and borders.
+
+        // React Native backgrounds ignore color filters and change color on taps and selections
+        // without a new layout: their color is translated the moment it is set.
+        var hookedReactColors = 0
+        if (nativeScreens != false) {
+            mutableClassDefByOrNull(REACT_BACKGROUND)?.let { drawable ->
+                drawable.findMethod("setColor", listOf("I"))?.takeIf { it.implementation != null }?.let {
+                    it.addInstructions(
+                        0,
+                        """
+                            invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->reactBackgroundColor(I)I
+                            move-result p1
+                        """,
+                    )
+                    hookedReactColors++
+                }
+                drawable.findMethod("setBorderColor", listOf("I", "F", "F"))
+                    ?.takeIf { it.implementation != null }?.let {
+                        it.addInstructions(
+                            0,
+                            """
+                                invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->reactBorderRgb(F)F
+                                move-result p2
+                            """,
+                        )
+                        hookedReactColors++
+                    }
+            }
+            if (hookedReactColors < 2) {
+                log.warning("React Native background drawable not fully found: $hookedReactColors of 2 hooks.")
+            }
+
+            // Full-screen react-native-linear-gradient views paint some screen backgrounds (the menu).
+            mutableClassDefByOrNull(LINEAR_GRADIENT_VIEW)?.findMethod("drawGradient", emptyList())
+                ?.takeIf { it.implementation != null && it.implementation!!.registerCount > 0 }?.let {
+                    it.addInstructions(
+                        0,
+                        """
+                            iget-object v0, p0, $LINEAR_GRADIENT_VIEW->mColors:[I
+                            invoke-static { v0 }, $EXTENSION_CLASS->reactGradientColors([I)V
+                        """,
+                    )
+                    hookedReactColors++
+                }
+
+            // Icons tinted through the Image tintColor prop (chevrons).
+            mutableClassDefByOrNull(REACT_IMAGE_MANAGER)
+                ?.findMethod("setTintColor", listOf("Lcom/facebook/react/views/image/ReactImageView;", "Ljava/lang/Integer;"))
+                ?.takeIf { it.implementation != null }?.let {
+                    it.addInstructions(
+                        0,
+                        """
+                            invoke-static/range { p1 .. p2 }, $EXTENSION_CLASS->reactTintColor(Landroid/view/View;Ljava/lang/Integer;)Ljava/lang/Integer;
+                            move-result-object p2
+                        """,
+                    )
+                    hookedReactColors++
+                }
+        }
+
+        // endregion
+
         log.info(
-            "AMOLED dark theme: $hookedCallbacks WebViewClient callback(s) in ${clientTypes.size} " +
+            "AMOLED dark theme: $hookedConstructors WebView constructor(s), " +
+                "React Native color hooks $hookedReactColors/4, " +
+                "night mode hook ${if (hookedNightMode) "installed" else "missing"}, " +
+                "$hookedCallbacks WebViewClient callback(s) in ${clientTypes.size} " +
                 "class(es), $hookedWebViews WebView class(es), application class ${applicationClass?.type}.",
         )
     }

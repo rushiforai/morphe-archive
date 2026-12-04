@@ -27,7 +27,7 @@ buildscript {
     }
     dependencies {
         // Latest stable Android Gradle plugin compatible with the Gradle 9.9.x series.
-        classpath("com.android.tools.build:gradle:9.5.1")
+        classpath("com.android.tools.build:gradle:9.5.3")
 
         // Security updates for AGP / Morphe buildscript transitive dependencies.
         // Constrain resolved versions instead of adding unused buildscript APIs.
@@ -77,7 +77,7 @@ gradle.beforeProject {
 }
 
 providers.gradleProperty("nicoidUpstreamRoot").orNull?.let {
-    includeBuild(file("$it/morphe-patcher-2.7.0")) {
+    includeBuild(file("$it/morphe-patcher-2.8.2")) {
         dependencySubstitution { substitute(module("app.morphe:morphe-patcher")).using(project(":")) }
     }
 }

@@ -1,9 +1,10 @@
 package me.toidicakhia.patches.vtvgo
 
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
+import me.toidicakhia.patches.util.addMetaData
+import me.toidicakhia.patches.util.removePermissions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
-import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
@@ -23,35 +24,6 @@ private val CALENDAR_PERMISSIONS = setOf(
     "android.permission.READ_CALENDAR",
     "android.permission.WRITE_CALENDAR"
 )
-
-private fun Document.addMetaData(name: String, value: String) {
-    val application = getElementsByTagName("application").item(0) as? Element
-        ?: throw PatchException("AndroidManifest.xml has no application element")
-
-    val existing = getElementsByTagName("meta-data")
-    for (index in 0 until existing.length) {
-        val node = existing.item(index) as? Element ?: continue
-        if (node.attributes?.getNamedItem("android:name")?.nodeValue == name) {
-            node.setAttribute("android:value", value)
-            return
-        }
-    }
-
-    val metaData = createElement("meta-data")
-    metaData.setAttribute("android:name", name)
-    metaData.setAttribute("android:value", value)
-    application.appendChild(metaData)
-}
-
-private fun Document.removePermissions(names: Set<String>) {
-    val permissions = getElementsByTagName("uses-permission")
-    for (index in permissions.length - 1 downTo 0) {
-        val permission = permissions.item(index)
-        if (permission.attributes?.getNamedItem("android:name")?.nodeValue in names) {
-            permission.parentNode.removeChild(permission)
-        }
-    }
-}
 
 /**
  * Dependency of vtvgoDisableAnalyticsPatch. Firebase reads these flags before

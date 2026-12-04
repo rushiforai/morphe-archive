@@ -9,6 +9,12 @@ import app.template.patches.fotmob.controls.fotMobActivityHooksPatch
 import app.template.patches.fotmob.controls.fotMobControls
 import app.template.patches.shared.Constants.COMPATIBILITY_FOTMOB
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
+import app.template.patches.fotmob.models.FILTER_NAMES_STUB
+import app.template.patches.fotmob.models.ModelSource
+import app.template.patches.fotmob.models.modelSource
+import app.template.patches.fotmob.models.resolveFilterFields
+import app.template.patches.fotmob.models.toStringField
+import app.template.patches.fotmob.models.writeModelNames
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -18,37 +24,27 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 internal const val COUNTRY_FILTER = "Lapp/template/extension/fotmob/CountryFilter;"
 internal const val COMPETITION_FILTER = "Lapp/template/extension/fotmob/CompetitionFilter;"
 
-/** Suggestion's list fields and the CountryFilter helper that filters each (players and referees stay). */
-internal val SUGGESTION_FILTERS = mapOf(
-    "leagueSuggestions" to "filterLeagueSuggestions",
-    "teamSuggestions" to "filterTeamSuggestions",
-    "matchesSuggestions" to "filterMatchSuggestions",
+/**
+ * Suggestion's list fields (found by their toString labels, which keep the pre-R8 names) and the
+ * CountryFilter helper that filters each (players and referees stay).
+ */
+internal val SUGGESTION_FILTER_LABELS = mapOf(
+    ", leagueSuggestions=" to "filterLeagueSuggestions",
+    ", teamSuggestions=" to "filterTeamSuggestions",
+    ", matchesSuggestions=" to "filterMatchSuggestions",
 )
 
-/**
- * The fields CountryFilter reads by name through reflection. FotMob keeps its model field names
- * (Gson and kotlinx models), but the patch checks them so a rename fails here, not silently at
- * runtime.
- */
-internal val REFLECTED_FIELDS = mapOf(
-    LIVE_MATCHES to listOf("leagueMatches"),
-    "Lcom/fotmob/models/LeagueMatches;" to listOf("league", "Matches", "sortPriority"),
-    // 242 turned League and LeagueMatches into Kotlin classes (raw/camel-case field names, @SerializedName
-    // keeps the JSON names; LeagueMatches is built through its (Collator, League, List, int) constructor).
-    "Lcom/fotmob/models/League;" to listOf("rawCountryCode", "id", "parentId", "countryName", "nameNoLocalization", "isSuggested"),
-    "Lcom/fotmob/models/Match;" to listOf("HomeTeam", "AwayTeam"),
-    // 241 made Team a Kotlin class: the field is "id" (still serialized as "ID").
-    "Lcom/fotmob/models/Team;" to listOf("id"),
-    "Lcom/fotmob/models/search/LeagueSuggestions;" to listOf("leagues"),
-    "Lcom/fotmob/models/search/TeamSuggestions;" to listOf("teams"),
-    "Lcom/fotmob/models/search/MatchSuggestions;" to listOf("matches"),
-    "Lcom/fotmob/models/search/LeagueSuggestion;" to listOf("nameAndId", "payload"),
-    "Lcom/fotmob/models/search/TeamSuggestion;" to listOf("nameAndId", "payload"),
-    "Lcom/fotmob/models/search/MatchSuggestion;" to listOf("payload"),
-    "Lcom/fotmob/models/search/LeagueSuggestionPayload;" to listOf("countryCode"),
-    "Lcom/fotmob/models/search/TeamSuggestionPayload;" to listOf("leagueId"),
-    "Lcom/fotmob/models/search/MatchSuggestionPayload;" to listOf("leagueId", "homeTeamId", "awayTeamId"),
-)
+/** Suggestion's field name (R8 renamed it in 243) to the helper that filters it; every label must resolve to its own field. */
+internal fun suggestionFilters(source: ModelSource): Map<String, String> {
+    val suggestion = source.cls(SUGGESTION)
+    val byField = SUGGESTION_FILTER_LABELS.entries.associate { (label, helper) ->
+        val field = toStringField(suggestion, label, source)
+        if (field.type != "Ljava/util/List;") throw PatchException("Suggestion$label is ${field.type}, expected a List")
+        field.name to helper
+    }
+    if (byField.size != SUGGESTION_FILTER_LABELS.size) throw PatchException("Suggestion: two search labels resolved to one field")
+    return byField
+}
 
 /** Passes register [register] through `CountryFilter.<helper>(Ljava/lang/Object;)...` before [index]. */
 private fun MutableMethod.filterBefore(index: Int, register: Int, helper: String, castTo: String? = null) {
@@ -59,22 +55,25 @@ private fun MutableMethod.filterBefore(index: Int, register: Int, helper: String
     )
 }
 
-private fun BytecodePatchContext.requireReflectedFields() {
-    REFLECTED_FIELDS.forEach { (type, names) ->
-        val fields = classDefBy(type).fields.map { it.name }.toSet()
-        names.filterNot(fields::contains).takeIf { it.isNotEmpty() }?.let { missing ->
-            throw PatchException("Hide countries/competitions: $type no longer has the fields $missing")
-        }
-    }
+/**
+ * Resolves every model field CountryFilter/CompetitionFilter read by reflection (R8 renames them in
+ * 243), writes the names into FotMobModels and returns Suggestion's field-to-helper map. Any field
+ * with no or several candidates fails the patch.
+ */
+private fun BytecodePatchContext.resolveFilterModels(): Map<String, String> {
+    val source = modelSource()
+    writeModelNames(FILTER_NAMES_STUB, resolveFilterFields(source))
+    val suggestions = suggestionFilters(source)
     // CountryFilter rebuilds trimmed lists through these constructors (CountryFilter.constructor).
     REFLECTED_CONSTRUCTORS.forEach { (type, shape) ->
         if (classDefBy(type).methods.none { method ->
-                method.name == "<init>" && method.parameterTypes.map { it.toString() } == shape
+                method.name == "<init>" && method.parameterTypes.map { it.toString() }.let { p -> p == shape || (type.contains("/search/") && p == listOf("I") + shape) }
             }
         ) {
             throw PatchException("Hide countries/competitions: $type has no $shape constructor")
         }
     }
+    return suggestions
 }
 
 /**
@@ -112,7 +111,7 @@ internal val fotMobListFiltersPatch = bytecodePatch(
     execute {
         classDefBy(COUNTRY_FILTER)
         classDefBy(COMPETITION_FILTER)
-        requireReflectedFields()
+        val suggestionFilters = resolveFilterModels()
 
         // Find every site before the first edit.
         val holder = LiveMatchesAndLeagueRankInitFingerprint.method
@@ -128,13 +127,13 @@ internal val fotMobListFiltersPatch = bytecodePatch(
             constructor to constructor.instructions.withIndex().mapNotNull { (index, instruction) ->
                 if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
                 val field = (instruction as ReferenceInstruction).reference as FieldReference
-                val helper = SUGGESTION_FILTERS[field.name]?.takeIf { field.definingClass == SUGGESTION } ?: return@mapNotNull null
+                val helper = suggestionFilters[field.name]?.takeIf { field.definingClass == SUGGESTION } ?: return@mapNotNull null
                 hooked += field.name
                 Triple(index, (instruction as TwoRegisterInstruction).registerA, helper)
             }
         }
-        if (hooked != SUGGESTION_FILTERS.keys) {
-            throw PatchException("Suggestion: no constructor stores ${SUGGESTION_FILTERS.keys - hooked}")
+        if (hooked != suggestionFilters.keys) {
+            throw PatchException("Suggestion: no constructor stores ${suggestionFilters.keys - hooked}")
         }
 
         // 1. Match lists: filter the LiveMatches right before the constructor stores it.

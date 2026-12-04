@@ -1,4 +1,4 @@
-## 1.9.0
+## 1.9.0 (2026-12-04)
 
 ### New patches (eBay)
 
@@ -6,6 +6,15 @@
 * **Hide Home promotions:** Removes eBay's promo cards from Home, and the pills you choose under the search bar (Holiday Gifting by default).
 * **Hide Selling tab promotions:** Removes the promotion and suggestion sections you choose from the Selling tab, without leaving gaps.
 * **Open to Selling tab:** Opens the app on the Selling tab instead of Home when started from the launcher. Back goes to Home. Off by default.
+
+### New patches (RS File Manager)
+
+* **Hide file actions:** Choose which actions show in the bar and More menu when files are selected. Add to playing, Share via browser, Play and Web Search are hidden by default.
+* **Hide sidebar items:** Choose which sections and entries show in the slide out menu. RS Downloader is hidden by default.
+* **Skip splash screen:** Opens straight to your files instead of the splash screen and its ad.
+* **Remove RS Downloader from Open with:** Stops RS Downloader from showing up when you open web links to images, videos or APKs in other apps.
+* **Disable analytics:** Turns off Firebase, AppMetrica, TikTok and ByteDance tracking, and removes access to your advertising ID.
+* **Disable rate us dialog:** Stops the rate us dialog from popping up on its own. Rate us in Settings still works.
 
 ### Changes
 

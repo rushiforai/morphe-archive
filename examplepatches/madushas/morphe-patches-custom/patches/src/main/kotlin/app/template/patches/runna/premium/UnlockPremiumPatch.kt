@@ -2,7 +2,8 @@ package app.template.patches.runna.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -10,6 +11,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+
 
 /** Entitlement identifier configured in Runna's RevenueCat dashboard. */
 private const val PREMIUM_ENTITLEMENT = "premium"
@@ -54,7 +57,7 @@ private fun smaliRegisterName(method: Method, index: Int): String {
  * extra.
  */
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(
+val unlockPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Reports an active `premium` entitlement to Runna's JavaScript layer, " +
         "clears the backend's client-side plan lock flags and subscription status, " +

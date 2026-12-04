@@ -1,3 +1,39 @@
+## [1.2.2](https://github.com/Axandel/axandel-patches/compare/v1.2.1...v1.2.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Amazon video cards keep their title readable ([dce7d31](https://github.com/Axandel/axandel-patches/commit/dce7d31359b63cd626dd7737fd51835554e9e2cb))
+
+## [1.2.1](https://github.com/Axandel/axandel-patches/compare/v1.2.0...v1.2.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Amazon home cards, menu gradient background and icon tints ([08daa0b](https://github.com/Axandel/axandel-patches/commit/08daa0b619a86d8cb9c5e99970dd9f928affe290))
+
+## [1.2.0](https://github.com/Axandel/axandel-patches/compare/v1.1.8...v1.2.0) (2026-12-04)
+
+### ✨ New Features
+
+* Amazon diagnostic mode option ([66d97bd](https://github.com/Axandel/axandel-patches/commit/66d97bd8820c316303f606fbac8a07adbc0b69b9))
+
+## [1.1.8](https://github.com/Axandel/axandel-patches/compare/v1.1.7...v1.1.8) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Amazon embedded pages, early script registration, native passes on draw ([f93e916](https://github.com/Axandel/axandel-patches/commit/f93e9166e80ee8f7b6d8da1e60d1e1ec6139fe54))
+
+## [1.1.7](https://github.com/Axandel/axandel-patches/compare/v1.1.6...v1.1.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Amazon React Native colors set at the source, web photo parity check ([08d43f3](https://github.com/Axandel/axandel-patches/commit/08d43f3a2a628a65fb3dc6f0b81db1e03485fb5e))
+
+## [1.1.6](https://github.com/Axandel/axandel-patches/compare/v1.1.5...v1.1.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Amazon menu and account screens (React Native) turn dark ([08b4494](https://github.com/Axandel/axandel-patches/commit/08b4494c3600f37d058e3f8df7e0c827f744532c))
+
 ## [1.1.5](https://github.com/Axandel/axandel-patches/compare/v1.1.4...v1.1.5) (2026-12-03)
 
 ### 🐛 Bug Fixes

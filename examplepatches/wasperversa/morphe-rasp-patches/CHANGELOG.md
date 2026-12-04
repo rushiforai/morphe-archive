@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/wasperversa/morphe-rasp-patches/compare/v1.0.3...v1.1.0) (2026-12-04)
+
+### ✨ New Features
+
+* add YONO SBI RASP-bypass patches (7, 1 stub) and investigation docs ([1db3d4a](https://github.com/wasperversa/morphe-rasp-patches/commit/1db3d4a04ea9262c1d28eb4fdd3fdea8d897498e))
+
 ## [1.0.3](https://github.com/wasperversa/morphe-rasp-patches/compare/v1.0.2...v1.0.3) (2026-12-02)
 
 ### 🐛 Bug Fixes

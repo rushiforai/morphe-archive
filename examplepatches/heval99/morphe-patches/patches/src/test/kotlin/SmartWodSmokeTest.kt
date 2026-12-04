@@ -1,6 +1,9 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,9 +13,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "net.smartwod.timer"
-private const val GMA = "Lcom/google/android/gms/ads/"
+private const val RN_PKG = "Lio/invertase/googlemobileads/"
 private const val PROMISE = "Lcom/facebook/react/bridge/Promise;"
-private const val PREMIUM_EXTENSION = "Lapp/template/extension/smartwod/EnablePremiumPatch;"
 
 class SmartWodSmokeTest {
 
@@ -20,7 +22,7 @@ class SmartWodSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads neuters GMA and Enable Premium resolves owned purchases from the extension`() {
+    fun `Disable ads neuters the GMA RN module and Disable telemetry forces Firebase off`() {
         val root = repoRoot()
         val apk = File(root, "apks/smartwod/base.apk")
 
@@ -32,8 +34,8 @@ class SmartWodSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.47.1",
-            patchNames = setOf("Disable ads", "Enable Premium"),
+            version = "1.48.3",
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -64,89 +66,158 @@ class SmartWodSmokeTest {
             "RN initialize does not return after resolving; got ${insns.getOrNull(3)?.opcode}",
         )
 
-        // 2. MobileAds: both initialize overloads, preload, and the setters that throw without
-        //    init return immediately.
-        val mobileAds = find("${GMA}MobileAds;")
+        // The hooks below sit on the react-native-google-mobile-ads module surface, whose names
+        // React Native keeps (the Google Mobile Ads SDK classes are R8-renamed since 1.48.x).
+        fun p(method: Method, fromEnd: Int) = method.implementation!!.registerCount - fromEnd
+        fun Method.callAt(index: Int) =
+            (instructions().getOrNull(index) as? ReferenceInstruction)?.reference as? MethodReference
+
+        // Asserts [method] starts with `invoke-interface {<promise>, ...}, Promise.<name>` at [index]
+        // (the promise is the last parameter, so register registerCount - 1) followed by return-void.
+        fun assertSettlesPromise(method: Method, index: Int, name: String, label: String) {
+            val insn = method.instructions().getOrNull(index)
+            val call = method.callAt(index)
+            assertTrue(
+                insn?.opcode == Opcode.INVOKE_INTERFACE && call?.definingClass == PROMISE &&
+                    call.name == name &&
+                    (insn as FiveRegisterInstruction).registerC == p(method, 1),
+                "$label does not call Promise.$name on its promise parameter; got $call",
+            )
+            assertEquals(
+                Opcode.RETURN_VOID, method.instructions().getOrNull(index + 1)?.opcode,
+                "$label does not return after settling the promise",
+            )
+        }
+
+        // 2. The module's other methods, which forward to MobileAds statics, no longer reach them.
+        val module = find("$RN_PKG" + "ReactNativeGoogleMobileAdsModule;")
+        assertReturnsEarlyVoid(module.method("setAppMuted", listOf("Z")), label = "setAppMuted")
+        assertReturnsEarlyVoid(module.method("setAppVolume", listOf("F")), label = "setAppVolume")
         assertReturnsEarlyVoid(
-            mobileAds.method("initialize", listOf("Landroid/content/Context;")),
-            label = "MobileAds.initialize(Context)",
+            module.method("openDebugMenu", listOf("Ljava/lang/String;")),
+            label = "openDebugMenu",
         )
-        assertReturnsEarlyVoid(
-            mobileAds.method(
-                "initialize",
-                listOf(
-                    "Landroid/content/Context;",
-                    "Lcom/google/android/gms/ads/initialization/OnInitializationCompleteListener;",
-                ),
+        val setConfig = module.method(
+            "setRequestConfiguration", listOf("Lcom/facebook/react/bridge/ReadableMap;", PROMISE),
+        )
+        assertTrue(
+            setConfig.instructions().getOrNull(0)?.opcode == Opcode.CONST_4,
+            "setRequestConfiguration does not start with const/4 null",
+        )
+        assertSettlesPromise(setConfig, 1, "resolve", "setRequestConfiguration")
+        val inspector = module.method("openAdInspector", listOf(PROMISE))
+        assertTrue(
+            inspector.instructions().take(2).all { it.opcode == Opcode.CONST_STRING },
+            "openAdInspector does not start with two const-string",
+        )
+        assertSettlesPromise(inspector, 2, "reject", "openAdInspector")
+
+        // 3. Interstitial / app open / rewarded / rewarded interstitial: their xxxLoad / xxxShow
+        //    methods forward to the shared base class, whose load reports a failed load through the
+        //    library's own "error" ad event and whose show rejects.
+        val fullScreenType = "${RN_PKG}ReactNativeGoogleMobileAdsFullScreenAdModule;"
+        val fullScreen = find(fullScreenType)
+        for (sub in listOf("Interstitial", "AppOpen", "Rewarded", "RewardedInterstitial")) {
+            assertEquals(
+                fullScreenType, find("${RN_PKG}ReactNativeGoogleMobileAds${sub}Module;").superclass,
+                "$sub module no longer extends the shared full-screen module",
+            )
+        }
+        val load = fullScreen.method(
+            "load", listOf("I", "Ljava/lang/String;", "Lcom/facebook/react/bridge/ReadableMap;"),
+        )
+        val loadInsns = load.instructions()
+        // The patch guards: load keeps >= 7 locals (v0..v6), openAdInspector >= 2, and sendAdEvent is
+        // private (it is reached with invoke-direct).
+        fun Method.locals() = implementation!!.registerCount - parameterTypes.size - 1
+        assertTrue(load.locals() >= 7, "FullScreen load has ${load.locals()} locals, need 7")
+        assertTrue(inspector.locals() >= 2, "openAdInspector has ${inspector.locals()} locals, need 2")
+        val sendAdEvent = fullScreen.methods.single {
+            it.implementation != null && (it.accessFlags and 0x2) != 0 && it.parameterTypes.map(CharSequence::toString) == listOf(
+                "Ljava/lang/String;", "I", "Ljava/lang/String;",
+                "Lcom/facebook/react/bridge/WritableMap;", "Lcom/facebook/react/bridge/WritableMap;",
+            )
+        }
+        val rangeIdx = loadInsns.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+        val range = loadInsns.getOrNull(rangeIdx) as? RegisterRangeInstruction
+        val rangeCall = load.callAt(rangeIdx)
+        assertTrue(
+            range != null && rangeCall?.name == sendAdEvent.name &&
+                rangeCall.definingClass == fullScreenType && range.startRegister == 1 &&
+                range.registerCount == 6 &&
+                loadInsns.getOrNull(rangeIdx + 1)?.opcode == Opcode.RETURN_VOID,
+            "FullScreen load does not call sendAdEvent(v1..v6) and return; got $rangeCall",
+        )
+        // v1 = this (p0), v3 = requestId (p1), v4 = adUnitId (p2): read from the stock registers.
+        val moves = loadInsns.take(rangeIdx).filterIsInstance<TwoRegisterInstruction>()
+            .filter { it.opcode == Opcode.MOVE_OBJECT || it.opcode == Opcode.MOVE }
+            .associate { it.registerA to it.registerB }
+        val regs = load.implementation!!.registerCount
+        assertEquals(mapOf(1 to regs - 4, 3 to regs - 3, 4 to regs - 2), moves, "FullScreen load argument moves")
+        assertTrue(
+            loadInsns.take(rangeIdx).any { (it as? ReferenceInstruction)?.reference.toString() == "error" },
+            "FullScreen load does not send the \"error\" event",
+        )
+        val show = fullScreen.method(
+            "show",
+            listOf(
+                "I", "Ljava/lang/String;", "Lcom/facebook/react/bridge/ReadableMap;", PROMISE,
             ),
-            label = "MobileAds.initialize(Context, Listener)",
         )
-        for (name in listOf("startPreload", "setAppMuted", "setAppVolume", "openDebugMenu")) {
-            assertReturnsEarlyVoid(mobileAds.method(name), label = "MobileAds.$name")
+        assertTrue(
+            show.instructions().take(2).all { it.opcode == Opcode.CONST_STRING },
+            "FullScreen show does not start with two const-string",
+        )
+        assertSettlesPromise(show, 2, "reject", "FullScreen show")
+
+        // 4. Native ads: the load promise is rejected from the dead parameter registers, which
+        //    must be p1 and p2 (the only free local is v0).
+        val nativeLoad = find("${RN_PKG}ReactNativeGoogleMobileAdsNativeModule;").method(
+            "load",
+            listOf("Ljava/lang/String;", "Lcom/facebook/react/bridge/ReadableMap;", PROMISE),
+        )
+        val nativeCall = nativeLoad.instructions().getOrNull(2) as FiveRegisterInstruction
+        assertTrue(
+            nativeLoad.instructions().take(2).all { it.opcode == Opcode.CONST_STRING } &&
+                nativeCall.registerC == p(nativeLoad, 1) && nativeCall.registerD == p(nativeLoad, 3) &&
+                nativeCall.registerE == p(nativeLoad, 2),
+            "native load does not reject its promise with (p3, p1, p2)",
+        )
+        assertSettlesPromise(nativeLoad, 2, "reject", "native load")
+
+        // 5. Banner: requestAd never sends a request.
+        val banner = find("${RN_PKG}ReactNativeGoogleMobileAdsBannerAdViewManager;").methods.single {
+            it.name == "requestAd" && it.implementation != null && it.parameterTypes.size == 1
         }
+        assertReturnsEarlyVoid(banner, label = "banner requestAd")
 
-        // 3. Every concrete load overload returns immediately (counts as of SmartWOD 1.47.1: its
-        //    newer GMA dropped the two AppOpenAd.load overloads that took an orientation int).
-        val expectedLoads = mapOf(
-            "BaseAdView" to 1,
-            "AdLoader" to 3,
-            "interstitial/InterstitialAd" to 1,
-            "rewarded/RewardedAd" to 2,
-            "rewardedinterstitial/RewardedInterstitialAd" to 2,
-            "appopen/AppOpenAd" to 1,
-            "admanager/AdManagerAdView" to 1,
-            "admanager/AdManagerInterstitialAd" to 1,
-        )
-        for ((relative, count) in expectedLoads) {
-            val loads = find("$GMA$relative;").methods.filter {
-                it.implementation != null && it.returnType == "V" &&
-                    it.name in setOf("load", "loadAd", "loadAds")
-            }
-            assertEquals(count, loads.size, "$relative load overloads")
-            loads.forEach { method ->
-                assertReturnsEarlyVoid(
-                    method,
-                    label = "$relative.${method.name}(${method.parameterTypes.joinToString()})",
-                )
-            }
-        }
+        // --- Disable telemetry ---
 
-        // --- Enable Premium ---
-
-        // 4. The extension class is merged into the emitted dex with a concrete static
-        //    resolve(String, Promise).
-        val extension = find(PREMIUM_EXTENSION)
-        val resolve = extension.method("resolve", listOf("Ljava/lang/String;", PROMISE))
-        assertTrue(
-            resolve.returnType == "V" && resolve.implementation != null &&
-                resolve.accessFlags and 0x8 != 0,
-            "$PREMIUM_EXTENSION.resolve(String, Promise) has the wrong shape",
+        // 6. Firebase Analytics (deactivated flag TRUE, ad ID FALSE), the Crashlytics arbiter getter
+        //    (false) and the Sessions override (Boolean.FALSE) are forced, each target found by its
+        //    library strings and shape; Firebase Performance is not bundled.
+        assertFirebaseSwitchesForced(
+            classes, analytics = true, crashlytics = true, sessions = true, performance = false,
         )
 
-        // 5. RNIapModule.getAvailableItemsByType hands (type, promise) to the extension and
-        //    returns before ensureConnection / queryPurchasesAsync.
-        val getItems = find("Lcom/dooboolab/rniap/RNIapModule;")
-            .method("getAvailableItemsByType", listOf("Ljava/lang/String;", PROMISE))
-        val itemInsns = getItems.instructions()
-        val hook = itemInsns.getOrNull(0)
-        val hookCall = (hook as? ReferenceInstruction)?.reference as? MethodReference
-        assertTrue(
-            hook?.opcode == Opcode.INVOKE_STATIC &&
-                hookCall?.definingClass == PREMIUM_EXTENSION && hookCall.name == "resolve" &&
-                hookCall.parameterTypes.map(CharSequence::toString) ==
-                listOf("Ljava/lang/String;", PROMISE),
-            "getAvailableItemsByType does not start with the extension call; got ${hook?.opcode} $hookCall",
+        // 7. The RN Crashlytics module's sendUnsentReports() returns at once, so locally queued
+        //    reports are never uploaded through the explicit-send path.
+        assertReturnsEarlyVoid(
+            find("Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsModule;")
+                .method("sendUnsentReports", emptyList()),
+            label = "sendUnsentReports",
         )
-        // p1, p2 are the last two registers (p0 is this).
-        val params = hook as FiveRegisterInstruction
-        val p1 = getItems.implementation!!.registerCount - 2
-        assertTrue(
-            params.registerCount == 2 && params.registerC == p1 && params.registerD == p1 + 1,
-            "extension call does not pass (p1, p2); got v${params.registerC}, v${params.registerD}",
-        )
-        assertTrue(
-            itemInsns.getOrNull(1)?.opcode == Opcode.RETURN_VOID,
-            "getAvailableItemsByType does not return after the extension call; got ${itemInsns.getOrNull(1)?.opcode}",
-        )
+
+        // 8. The React Native analytics module is untouched: its promise-settling methods still
+        //    run (the native SDK drops the data), so JS awaiting logEvent resolves.
+        val rnAnalytics = find("Lio/invertase/firebase/analytics/ReactNativeFirebaseAnalyticsModule;")
+        check(
+            rnAnalytics.method(
+                "logEvent",
+                listOf("Ljava/lang/String;", "Lcom/facebook/react/bridge/ReadableMap;", PROMISE),
+            ).instructions().any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "addOnCompleteListener"
+            },
+        ) { "RN analytics logEvent was modified" }
     }
 }

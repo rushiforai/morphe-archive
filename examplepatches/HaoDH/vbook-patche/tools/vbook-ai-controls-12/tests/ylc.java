@@ -1,0 +1,1 @@
+public class ylc {public final boolean a,b,c;public final String d;public ylc(boolean a,boolean b,boolean c,String d){this.a=a;this.b=b;this.c=c;this.d=d;}public static ylc a(ylc old,boolean a,boolean b,boolean c,String d,String e,boolean f,String g,int mask){if(mask!=0x7e)throw new AssertionError("preserve native flags");return new ylc(a,old.b,old.c,old.d);}}

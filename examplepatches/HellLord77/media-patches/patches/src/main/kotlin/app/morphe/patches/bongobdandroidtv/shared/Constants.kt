@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.FormFactor
 object Constants {
     val COMPATIBILITY_BONGOANDROIDTV =
         Compatibility(
-            name = "Bongo",
             packageName = "com.bongo.bongobdandroidtv",
+            name = "Bongo",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xD92332,
             signatures = setOf("92a69a62905e154dc817eb81d676dcb2b686aedb1346d49feb55424f96f8408e"),

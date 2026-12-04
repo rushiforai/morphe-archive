@@ -1,6 +1,10 @@
 package app.template.patches.shared.cert
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.apk.ApkSignatureScheme
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -9,9 +13,10 @@ import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.Base64
-import app.morphe.patcher.apk.ApkSignatureScheme
 import java.util.logging.Logger
 import java.util.zip.ZipInputStream
+
+
 
 internal var autoSha256: String? = null
     private set
@@ -239,7 +244,7 @@ internal fun extractFromFile(file: File, source: String = "extracted"): Boolean 
  * You can also paste cert values directly if you already have them
  * (e.g. from APKMirror or apksigner).
  */
-val extractApkCertificatePatch = rawResourcePatch(
+val extractApkCertificatePatch = patch(
     name = "Provide Original app certificate",
     description = "Automatically reads the signing certificate from the APK you are patching — " +
         "no original app installed or file provided needed. " +
@@ -282,6 +287,8 @@ val extractApkCertificatePatch = rawResourcePatch(
         required = false,
     ) { it == null || it.isNotBlank() }
 
+    category("Security")
+
     execute {
         // Pre-seeded cert takes top priority (e.g. SpotifyCertSeedPatch)
         if (autoCertSource == "preseed") {
@@ -313,9 +320,9 @@ val extractApkCertificatePatch = rawResourcePatch(
         }
 
         // Strategy 0b: META-INF v1 signature — fallback for APKs signed only with JAR/v1 scheme.
-        // get() operates on base.apk content so works for all split formats too.
+        // resourceFile() operates on base.apk content so works for all split formats too.
         try {
-            val metaInfDir = get("META-INF", copy = false)
+            val metaInfDir = resourceFile("META-INF", copy = false)
             val certFile = metaInfDir.listFiles()
                 ?.firstOrNull { it.isFile && isCertEntry("META-INF/${it.name}") }
             if (certFile != null) {
@@ -352,7 +359,7 @@ val extractApkCertificatePatch = rawResourcePatch(
 
         // Strategy 1: installed app sourceDir
         try {
-            val manifestText = get("AndroidManifest.xml").readText()
+            val manifestText = resourceFile("AndroidManifest.xml").readText()
             val pkgName = Regex("""package="([^"]+)"""").find(manifestText)?.groupValues?.get(1)
                 ?: throw Exception("pkg not found")
             val ctx = Class.forName("android.app.ActivityThread")

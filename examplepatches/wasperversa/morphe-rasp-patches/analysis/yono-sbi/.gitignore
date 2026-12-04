@@ -1,0 +1,7 @@
+# Scratch recon/decompile artifacts (regenerable from the pristine APK, large, and potentially
+# copyrighted) - never commit these. Only notes/ (the actual written analysis) is tracked.
+/apk/
+/builds/
+/bundle/
+/decompiled/
+/smali/

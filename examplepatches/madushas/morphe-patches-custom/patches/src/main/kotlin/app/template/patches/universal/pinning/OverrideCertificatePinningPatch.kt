@@ -1,8 +1,14 @@
 package app.template.patches.universal.pinning
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import org.w3c.dom.Document
 import org.w3c.dom.Element
+
+
 
 /*
  * Adapted from kveld's universal patch set (morphe community patches, GPLv3) —
@@ -12,30 +18,39 @@ import org.w3c.dom.Element
  */
 
 private const val MANIFEST = "AndroidManifest.xml"
+private const val DEFAULT_NSC_NAME = "network_security_config"
 private val XML_REF = Regex("""^@?\+?(?:[a-zA-Z0-9_.]+:)?xml/([a-zA-Z0-9_]+)$""")
 
+private const val DEFAULT_NSC = """<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" overridePins="true" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" overridePins="true" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
+"""
+
 /**
- * Trusts user-installed certificate authorities even when the app ships a
- * `network-security-config`, so HTTPS traffic can be intercepted with a proxy.
+ * Trusts user-installed certificate authorities and disables declarative pin enforcement.
  *
- * Two independent things have to be handled:
+ * Each `<base-config>`, `<domain-config>`, and `<debug-overrides>` gets system and user trust
+ * anchors. Every user certificate carries `overridePins="true"`; the attribute belongs on the
+ * certificate, not on `<pin-set>`. Existing anchors are retained and repeated runs add no copies.
+ * If the app has no network security config, one is created and linked from the manifest.
  *
- *  1. **Anchors** — an app that declares `android:networkSecurityConfig` opts out of the
- *     platform defaults, so `user` CAs are not trusted. Each `<base-config>` /
- *     `<domain-config>` gets a `<trust-anchors>` that includes the user store.
- *  2. **`overridePins`** — a `pin-set` in the config pins the real chain and *rejects* a
- *     proxy certificate regardless of the anchors. Setting `overridePins="true"` on every
- *     `pin-set` makes the anchors authoritative again (this is the documented escape hatch,
- *     the same one used for debuggable builds).
- *
- * Scope: this only covers **declarative** pinning through the NSC. Pin code that compares
- * certificates itself (OkHttp `CertificatePinner`, `RNSslPinningModule`, …) is unaffected —
- * that needs a bytecode patch (see the per-app SSL patches and the universal network-stack
- * patches). When the app declares no NSC there is nothing to override, and the patch says so
- * instead of pretending it did something.
+ * Scope: this only covers declarative Network Security Config behavior. Pin code that compares
+ * certificates itself (OkHttp `CertificatePinner`, `RNSslPinningModule`, …) needs a bytecode patch.
  */
 @Suppress("unused")
-val universalOverrideCertificatePinningPatch = resourcePatch(
+val universalOverrideCertificatePinningPatch = patch(
     name = "Override certificate pinning",
     description = "Trusts user-installed certificate authorities and disables declarative " +
         "pin-set enforcement, so a debugging proxy can intercept HTTPS traffic. Covers " +
@@ -43,58 +58,59 @@ val universalOverrideCertificatePinningPatch = resourcePatch(
         "needs its own patch. Normal TLS validation is otherwise unchanged.",
     default = false,
 ) {
+    category("Security")
+
     execute {
         val nscRef = readNetworkSecurityConfigRef()
-        if (nscRef == null) {
-            println(
-                "Override certificate pinning: skipped — the app declares no " +
-                    "android:networkSecurityConfig, so it already trusts the platform defaults.",
-            )
-            return@execute
-        }
-
-        val resourceName = XML_REF.matchEntire(nscRef)?.groupValues?.get(1)
-        if (resourceName == null) {
-            println("Override certificate pinning: skipped — unrecognised NSC reference '$nscRef'.")
-            return@execute
+        val resourceName = if (nscRef == null) {
+            DEFAULT_NSC_NAME
+        } else {
+            XML_REF.matchEntire(nscRef)?.groupValues?.get(1)
+                ?: throw PatchException("Override certificate pinning: unrecognised NSC reference '$nscRef'.")
         }
 
         decode("res/xml*")
+        var created = false
+        if (nscRef == null) {
+            document(MANIFEST).use { doc ->
+                val app = doc.getElementsByTagName("application").item(0) as? Element
+                    ?: throw PatchException("Override certificate pinning: manifest has no application element.")
+                app.setAttribute("android:networkSecurityConfig", "@xml/$DEFAULT_NSC_NAME")
+            }
+            val target = resourceFile("res/xml/$DEFAULT_NSC_NAME.xml", true)
+            target.parentFile.mkdirs()
+            target.writeText(DEFAULT_NSC)
+            created = true
+        }
+
         val candidates = listOf(
             "res/xml/$resourceName.xml",
             "res/xml-v31/$resourceName.xml",
-        ).filter { get(it, true).exists() }
-
+        ).filter { resourceFile(it, true).exists() }
         if (candidates.isEmpty()) {
-            println("Override certificate pinning: skipped — '@xml/$resourceName' not found under res/xml*.")
-            return@execute
+            throw PatchException("Override certificate pinning: '@xml/$resourceName' was not found under res/xml*.")
         }
 
         var sections = 0
         var enabled = 0
-        var added = 0
+        var added = if (created) 1 else 0
         candidates.forEach { path ->
             document(path).use { doc ->
-                val r = applyUserCaTrust(doc)
-                sections += r.sections
-                enabled += r.enabled
-                added += r.added
+                val result = applyUserCaTrust(doc)
+                sections += result.sections
+                enabled += result.enabled
             }
         }
 
-        // An app that declares an NSC always ends up with a trust anchor one way or another.
-        // Note which of the three cases applied — "already trusted" is a success, not a
-        // failure; a guard that treats an already-satisfied precondition as an error would
-        // fail the build for a correctly-pinned-and-already-patched app.
         println(
             "Override certificate pinning: '@xml/$resourceName' — " +
-                "$sections config section(s) found; user-CA trust enabled in $enabled, " +
-                "already present in ${sections - enabled}, base-config added to $added file(s).",
+                "$sections config section(s) found; trust updated in $enabled, " +
+                "already satisfied in ${sections - enabled}; config files created: $added.",
         )
     }
 }
 
-private fun app.morphe.patcher.patch.ResourcePatchContext.readNetworkSecurityConfigRef(): String? {
+private fun readNetworkSecurityConfigRef(): String? {
     var ref: String? = null
     document(MANIFEST).use { doc ->
         val app = doc.getElementsByTagName("application").item(0) as? Element ?: return@use
@@ -104,67 +120,61 @@ private fun app.morphe.patcher.patch.ResourcePatchContext.readNetworkSecurityCon
     return ref
 }
 
-private data class TrustResult(val sections: Int, val enabled: Int, val added: Int)
+internal data class TrustResult(val sections: Int, val enabled: Int)
 
-/**
- * Adds the user store to every config section and neutralises pin-sets.
- *
- * If the config declares **no** `base-config`/`domain-config` at all (some apps only carry
- * `debug-overrides`), a `base-config` is appended — otherwise there would be nothing for the
- * user anchors to apply to and the patch would be a no-op.
- */
-private fun applyUserCaTrust(doc: Document): TrustResult {
-    // 1) pin-set overridePins="true" — makes the anchors authoritative over a pinned chain.
-    val pinSets = doc.getElementsByTagName("pin-set")
-    for (i in 0 until pinSets.length) {
-        (pinSets.item(i) as? Element)?.setAttribute("overridePins", "true")
-    }
-
-    // 2) user CA trust anchors on every config section
+/** Apply user-CA trust and pin overrides to every applicable config section, idempotently. */
+internal fun applyUserCaTrust(doc: Document): TrustResult {
     var sections = 0
     var enabled = 0
-    for (tag in listOf("base-config", "domain-config")) {
+    for (tag in listOf("base-config", "domain-config", "debug-overrides")) {
         val nodes = doc.getElementsByTagName(tag)
         for (i in 0 until nodes.length) {
             val section = nodes.item(i) as? Element ?: continue
             sections++
-            if (section.hasUserAnchor()) continue
-            appendUserAnchor(doc, section)
-            enabled++
+            if (section.ensureTrustAnchors(doc)) enabled++
         }
     }
 
-    // 3) no config section at all → create one so the anchors have somewhere to live.
-    var added = 0
     if (sections == 0) {
-        val root = doc.documentElement
         val base = doc.createElement("base-config")
-        appendUserAnchor(doc, base)
-        root.appendChild(base)
-        added++
-        sections++
-        enabled++
+        doc.documentElement.appendChild(base)
+        base.ensureTrustAnchors(doc)
+        sections = 1
+        enabled = 1
     }
 
-    return TrustResult(sections, enabled, added)
+    return TrustResult(sections, enabled)
 }
 
-private fun Element.hasUserAnchor(): Boolean {
-    val anchors = getElementsByTagName("trust-anchors")
-    for (i in 0 until anchors.length) {
-        val certs = (anchors.item(i) as? Element)?.getElementsByTagName("certificates")
-            ?: continue
-        for (j in 0 until certs.length) {
-            val src = (certs.item(j) as? Element)?.getAttribute("src")
-            if (src == "user") return true
+/** Keep normal system validation while allowing a user CA to override declarative pins. */
+private fun Element.ensureTrustAnchors(doc: Document): Boolean {
+    var changed = ensureCertificate(doc, "system")
+    changed = ensureCertificate(doc, "user") || changed
+    return changed
+}
+
+/** Ensure one certificate of [source] exists; all user certificates get the pin override. */
+private fun Element.ensureCertificate(doc: Document, source: String): Boolean {
+    val anchors = getElementsByTagName("trust-anchors").item(0) as? Element
+        ?: doc.createElement("trust-anchors").also { appendChild(it) }
+    val certificates = anchors.getElementsByTagName("certificates")
+    var found = false
+    var changed = false
+    for (i in 0 until certificates.length) {
+        val certificate = certificates.item(i) as? Element ?: continue
+        if (certificate.getAttribute("src") != source) continue
+        found = true
+        if (source == "user" && certificate.getAttribute("overridePins") != "true") {
+            certificate.setAttribute("overridePins", "true")
+            changed = true
         }
     }
-    return false
-}
-
-private fun appendUserAnchor(doc: Document, section: Element) {
-    val anchors: Element = section.getElementsByTagName("trust-anchors").item(0) as? Element
-        ?: doc.createElement("trust-anchors").also { section.appendChild(it) }
-
-    anchors.appendChild(doc.createElement("certificates").apply { setAttribute("src", "user") })
+    if (!found) {
+        anchors.appendChild(doc.createElement("certificates").apply {
+            setAttribute("src", source)
+            if (source == "user") setAttribute("overridePins", "true")
+        })
+        changed = true
+    }
+    return changed
 }

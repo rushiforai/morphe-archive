@@ -1,3 +1,10 @@
+## [0.9.0](https://github.com/pigfoot/morphe-patches/compare/v0.8.0...v0.9.0) (2026-12-04)
+
+### ✨ New Features
+
+* **kingnet:** add experimental platform message notification filter ([#22](https://github.com/pigfoot/morphe-patches/issues/22)) ([f87c7df](https://github.com/pigfoot/morphe-patches/commit/f87c7df77906f4704c9141bc1d68f5809ec811f6))
+* **kingnet:** support 智生活 4.21.0 and hide platform messages ([#21](https://github.com/pigfoot/morphe-patches/issues/21)) ([b206b4b](https://github.com/pigfoot/morphe-patches/commit/b206b4b04cb2bf0af1050ec4a5db5bd3cc13defb))
+
 ## [0.8.0](https://github.com/pigfoot/morphe-patches/compare/v0.7.0...v0.8.0) (2026-11-15)
 
 ### ✨ New Features

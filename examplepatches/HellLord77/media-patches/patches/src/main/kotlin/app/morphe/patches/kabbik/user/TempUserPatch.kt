@@ -1,11 +1,11 @@
 package app.morphe.patches.kabbik.user
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
 import app.morphe.patches.kabbik.extension.sharedExtensionPatch
 import app.morphe.patches.kabbik.shared.Constants.COMPATIBILITY_KABBIK
 import app.morphe.patches.kabbik.shared.morphe.com.kabbik.app.KabbikApplication
-import app.morphe.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -14,7 +14,7 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/kabbik/patches/TempUs
 
 @Suppress("unused")
 val tempUserPatch =
-    bytecodePatch(
+    patch(
         name = "Temp user",
         description = "Log in as subscribed temp user.",
         default = true,

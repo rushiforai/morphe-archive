@@ -1,7 +1,8 @@
 package app.morphe.patches.shared.patches.hex
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.shared.indexOfPatternIn
 import app.morphe.util.byteArrayOf
 import java.io.RandomAccessFile
@@ -14,13 +15,13 @@ fun maskedHexPatch(
     ignoreMissingTargetFiles: Boolean = false,
     ignoreMissingReplacements: Boolean = false,
     block: MaskedHexPatchBuilder.() -> Unit,
-) = rawResourcePatch {
+) = patch {
     execute {
         MaskedHexPatchBuilder()
             .apply(block)
             .groupBy { it.targetFilePath }
             .forEach { (targetFilePath, replacements) ->
-                val targetFile = get(targetFilePath, true)
+                val targetFile = resourceFile(targetFilePath, true)
                 if (ignoreMissingTargetFiles && !targetFile.exists()) return@forEach
 
                 RandomAccessFile(targetFile, "rw").use { raf ->

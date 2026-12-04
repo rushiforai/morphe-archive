@@ -1,23 +1,25 @@
 package app.template.patches.sofascore.misc.notifications
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalGate
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.hevalReturnEarly
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
+import app.template.patches.sofascore.spoiler.FcmMessageReceivedFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import app.template.patches.shared.addInstructionsChecked
 
 internal val BLOCK_MARKETING_NOTIFICATIONS = HevalFeature(
     id = FEATURE,
@@ -28,6 +30,30 @@ internal val BLOCK_MARKETING_NOTIFICATIONS = HevalFeature(
 )
 
 private const val FEATURE = "sofascore.block_marketing_notifications"
+
+/** Promotional push alerts and the local Pro offer reminder (added 2026-11-29, on by default, Calm). */
+internal val BLOCK_PROMO_ALERTS = HevalFeature(
+    id = "sofascore.block_promo_alerts",
+    calm = true,
+    name = "Block promo alerts",
+    description = "Blocks promotional push alerts and offer reminders.",
+    category = SofascoreControlsCategory.POPUPS,
+    icon = "bell",
+    dependencies = listOf(FEATURE),
+)
+
+private const val PROMO_ALERTS_CLASS = "Lapp/template/extension/sofascore/PromoAlerts;"
+private const val REMOTE_MESSAGE = "Lcom/google/firebase/messaging/RemoteMessage;"
+private const val BUNDLE = "Landroid/os/Bundle;"
+
+// The local "special offer ends soon" reminder (a manifest receiver, so its name is kept): onReceive
+// posts the Pro upgrade notification.
+internal object ProOfferAlarmReceiverFingerprint : Fingerprint(
+    definingClass = "Lcom/sofascore/results/event/aiInsights/EventAiInsightsAlarmReceiver;",
+    name = "onReceive",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
+)
 
 // Promotional banner views (class names kept: referenced from layouts).
 private val PROMO_BANNERS = listOf(
@@ -107,9 +133,17 @@ val blockMarketingNotificationsPatch = sofascoreControls.featurePatch(
     BLOCK_MARKETING_NOTIFICATIONS,
     // The Manager patch keeps its name; the Patch settings row was reworded (2026-11-11) and the description (2026-11-22).
     name = "Block marketing notifications",
-    description = "Hides promo banners and pop-ups, not push alerts.",
+    description = "Hides promo banners, pop-ups and promotional notifications.",
 ) {
     // Validate every site before the first edit.
+    classDefBy(PROMO_ALERTS_CLASS)
+    val push = FcmMessageReceivedFingerprint.method
+    val bundles = classDefBy(REMOTE_MESSAGE).fields.filter {
+        it.type == BUNDLE && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    val bundle = bundles.singleOrNull()
+        ?: throw PatchException("$REMOTE_MESSAGE has ${bundles.size} Bundle fields, expected one (the message)")
+    val proOffer = ProOfferAlarmReceiverFingerprint.method
     val promotionModal = PromotionModalFingerprint.method
     val banners = PROMO_BANNERS.map { keepGone(it) }
     val displays = inAppMessagingDisplays()
@@ -125,4 +159,21 @@ val blockMarketingNotificationsPatch = sofascoreControls.featurePatch(
     banners.forEach { it() }
 
     displays.forEach { it.hevalReturnEarly(FEATURE) }
+
+    // Promo alerts: the push receiver returns at entry for a promotional "notification" payload (the
+    // message bundle is RemoteMessage's only Bundle field; the rule is PromoAlerts.blocksPush, which
+    // passes data-only messages). Spoiler-free's gate sits at the same index; each falls through
+    // into the other. The Pro offer reminder returns at once.
+    push.addHevalGate(BLOCK_PROMO_ALERTS.id) { v ->
+        """
+            move-object/from16 $v, p1
+            iget-object $v, $v, $REMOTE_MESSAGE->${bundle.name}:$BUNDLE
+            invoke-static { $v }, $PROMO_ALERTS_CLASS->blocksPush($BUNDLE)Z
+            move-result $v
+            if-eqz $v, :heval_stock
+            return-void
+        """
+    }
+    proOffer.hevalReturnEarly(BLOCK_PROMO_ALERTS.id)
+    sofascoreControls.register(BLOCK_PROMO_ALERTS)
 }

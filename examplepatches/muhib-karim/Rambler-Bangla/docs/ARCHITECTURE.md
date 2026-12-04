@@ -43,19 +43,19 @@ Voice commit (RamblerTextPipeline.processCommitText)
   ├─ 1. Sensitive/incognito guard (EditorInfo password / IME_FLAG_NO_PERSONALIZED_LEARNING)
   ├─ 2. GboardRamblerScriptFix.processVoice()
   │     ├─ Protected spans (#hashtags, @handles, URLs, emails, times like 5pm, alphanumeric codes)
-  │     ├─ GboardRamblerSentenceLang (Pure vs Mixed clause boundary classifier + 25,048 Banglish entries + Mixed enclitics)
+  │     ├─ GboardRamblerSentenceLang (Pure vs Mixed clause boundary classifier + 25,069 Banglish entries + Mixed enclitics)
   │     ├─ GboardRamblerLoanSpell + GboardRamblerEnglishG2P + GboardRamblerPhoneticDecoder
-  │     │     (overrides + 20,642 CMU/Aksharantar loanwords + contractions + beam decoder + English G2P)
+  │     │     (overrides + 20,663 CMU/Aksharantar loanwords + contractions + beam decoder + compound English G2P)
   │     └─ GboardRamblerBanglaNormalizer + GboardRamblerBanglaLexicon + GboardRamblerBanglaLM
-  │           (144,354 words; L1–L4 + morphological repair; 32,768-word / 160,000-bigram Context LM;
+  │           (144,346 words; L1–L4 + voicing + calendar repair; 32,768-word / 160,000-bigram Context LM;
   │            curated loanword & user-dictionary guards; Bengali dari & Pure Bangla ০-৯ numerals)
   ├─ 3. transformText() ──► Voice Snippets ──► Auto-Learn Fixes (manual Find/Replace wins) ──► Find/Replace
   └─ 4. Non-sensitive only ──► DictationStats (Unicode cluster WPM) + Local History + Pending dict flush
 ```
 
-- **Lexicon generation:** `scripts/build_bangla_lexicon.py` deterministically compiles OpenBangla + LibreOffice `bn_BD` + HermitDave FrequencyWords into `144,354` valid words (`89,856` stems + `54,498` generated morphophonemic inflections) plus `29,724` spoken frequency entries.
-- **Loanword & Banglish generation:** `scripts/build_bangla_loan_and_phonetic.py` and `data/loanspell/gen_java.py` compile CMUdict + Aksharantar data deterministically (`20,642` loanwords + `25,048` Banglish words).
-- **Context LM generation:** `scripts/build_bangla_context_lm.py` compiles OPUS OpenSubtitles + Leipzig `ben_wikipedia_2021_300K` strictly against the `144,354`-word lexicon into `GboardRamblerBanglaLMData.java` (`32,768` words, `160,000` quantized bigrams).
+- **Lexicon generation:** `scripts/build_bangla_lexicon.py` deterministically compiles OpenBangla + LibreOffice `bn_BD` + HermitDave FrequencyWords into `144,346` valid words (`89,851` stems + `54,495` generated morphophonemic inflections) plus `29,724` spoken frequency entries.
+- **Loanword & Banglish generation:** `scripts/build_bangla_loan_and_phonetic.py` and `data/loanspell/gen_java.py` compile CMUdict + Aksharantar data deterministically (`20,663` loanwords + `25,069` Banglish words).
+- **Context LM generation:** `scripts/build_bangla_context_lm.py` compiles OPUS OpenSubtitles + Leipzig `ben_wikipedia_2021_300K` strictly against the `144,346`-word lexicon into `GboardRamblerBanglaLMData.java` (`32,768` words, `160,000` quantized bigrams).
 
 ---
 

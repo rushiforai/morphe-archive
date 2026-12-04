@@ -37,7 +37,7 @@
 所以改完一定要跑：
 
 ```bash
-./gradlew verifyAgainstApk -Papk=JPTT_3.9.8.apk
+./gradlew verifyAgainstApk -Papk=JPTT_3.9.9.apk
 ```
 
 它會像 Manager 一樣把 bundle 套到 APK 上（不簽章、不安裝），每個 patch 印 ok 或 FAILED，
@@ -57,7 +57,7 @@
 確認每個值都從對的地方來（`--orig` 看原版的同一個方法）：
 
 ```bash
-python scripts/jptt-update/jptt_update.py disasm 3.9.8 com.joshua.jptt.BoardFragment addSearchHistoryListToLayout
+python scripts/jptt-update/jptt_update.py disasm 3.9.9 com.joshua.jptt.BoardFragment addSearchHistoryListToLayout
 ```
 
 ### 支援哪些版本
@@ -79,7 +79,7 @@ python scripts/jptt-update/jptt_update.py disasm 3.9.8 com.joshua.jptt.BoardFrag
 APK 不進版控（`*.apk`、`*.apks`、`*.xapk` 都已被 ignore）。從裝了 JPTT 的手機撈：
 
 ```bash
-adb pull "$(adb shell pm path com.joshua.jptt | grep base.apk | sed 's/package://' | tr -d '\r')" JPTT_3.9.8.apk
+adb pull "$(adb shell pm path com.joshua.jptt | grep base.apk | sed 's/package://' | tr -d '\r')" JPTT_3.9.9.apk
 ```
 
 只需要 `base.apk`，其他 split 只有 native library、圖片資源和語系，patch 用不到。
@@ -87,7 +87,7 @@ adb pull "$(adb shell pm path com.joshua.jptt | grep base.apk | sed 's/package:/
 Play 的 source stamp 都在），用腳本解出來會自動照版本命名：
 
 ```bash
-python scripts/jptt-update/jptt_update.py extract JPTT_3.9.8.apks
+python scripts/jptt-update/jptt_update.py extract JPTT_3.9.9.apks
 ```
 
 ## JPTT 出新版

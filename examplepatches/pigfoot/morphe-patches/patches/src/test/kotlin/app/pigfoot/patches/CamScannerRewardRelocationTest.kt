@@ -39,14 +39,14 @@ class CamScannerRewardRelocationTest {
             }
         }
     }
-    @Test fun unrelocatedNonzeroInsertionIsExplicitlyDetectedAsAnInvalidCounterexample() {
+    @Test fun plainInsertionAtNonzeroOffsetAlsoRelocatesBranchTargets() {
+        // Patcher before 2.8 left these branches unrelocated; fail loudly if that behaviour returns.
         val m = method(RewardSkipSite.MAIN); val at = rewardSkipIndex(m, RewardSkipSite.MAIN)
         m.addInstructions(at, rewardSkipPrefix(RewardSkipSite.MAIN))
         val code = m.implementation!!.instructions.toList(); val addresses = mutableListOf<Int>(); var units = 0
         code.forEach { addresses += units; units += it.codeUnits }
-        val targets = (at until code.size - 1).mapNotNull { j -> (code[j] as? OffsetInstruction)?.let { addresses[j] + it.codeOffset } }.toSet()
-        assertEquals(setOf(81,82), targets)
-        assertEquals(Opcode.MOVE_RESULT, code[addresses.indexOf(81)].opcode)
-        assertFalse(targets.contains(addresses[code.size - 2]))
+        val end = code.size - 1
+        val targets = (at until end).mapNotNull { j -> (code[j] as? OffsetInstruction)?.let { addresses[j] + it.codeOffset } }.toSet()
+        assertEquals(setOf(addresses[end - 2], addresses[end - 1]), targets)
     }
 }

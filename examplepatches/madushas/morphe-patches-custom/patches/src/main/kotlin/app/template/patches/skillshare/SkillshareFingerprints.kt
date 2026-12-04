@@ -2,6 +2,8 @@ package app.template.patches.skillshare
 
 import app.morphe.patcher.Fingerprint
 
+
+
 /**
  * Fingerprints for Skillshare 5.4.81 (versionCode 7706).
  *

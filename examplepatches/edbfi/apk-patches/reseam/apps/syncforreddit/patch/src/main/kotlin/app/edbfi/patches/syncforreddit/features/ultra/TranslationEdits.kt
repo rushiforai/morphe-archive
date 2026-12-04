@@ -40,64 +40,8 @@ private val rollout = methods("Read Sync's translation rollout flag") {
     returns(Type.Boolean)
 }.single()
 
-private val commentActions = methods("Read the Translate all action preference") {
-    strings("Unknown action: ")
-    flags(AccessFlags.PUBLIC or AccessFlags.STATIC)
-    params(Type.Int)
-    returns(Type.Boolean)
-    accesses { name("comment_action_translate") }
-}.single()
-
 private data class InstructionRange(val start: PointTarget, val count: Int) {
     fun remove() = start.method.method.removeInstructions(start.index, count)
-}
-
-private fun resolveTranslationGates(): List<InstructionRange> {
-    val options = methods("Build the single-comment translation option") {
-        strings("Translate comment with Google", "Read aloud")
-        params()
-        returns(Type.Void)
-    }.single()
-    val postOptions = klass(
-        "com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.PostMoreBottomSheetFragment"
-    ).methods("Bind the post options with a translation option") {
-        params(VIEW, "android.os.Bundle")
-        returns(Type.Void)
-        accesses { name("mTranslate") }
-        calls(rollout)
-    }.single()
-    val bulkGate = commentActions.points("Check Translate all after reading its visibility preference") {
-        field { name("comment_action_translate") }
-        opcode(Opcode.IGET_BOOLEAN)
-        then { opcode(Opcode.IF_EQZ) }
-        then {
-            invokeStatic {
-                params()
-                returns(Type.Boolean)
-            }
-        }
-    }.single()
-    // Follow the stock predicate from the Translate all case without affecting its other callers.
-    val entitlement = bulkGate.callee()
-    val bulkEnd = bulkGate.next {
-        opcode(Opcode.MOVE_RESULT)
-        then { opcode(Opcode.IF_EQZ) }
-    }
-    check(bulkEnd.index - bulkGate.index == 2) { "Unexpected Translate all entitlement check" }
-
-    return listOf(options, postOptions).map { menu ->
-        val end = menu.points("The translation option's adjacent entitlement and rollout checks") {
-            calls(entitlement)
-            then { opcode(Opcode.MOVE_RESULT) }
-            then { opcode(Opcode.IF_EQZ) }
-            then { calls(rollout) }
-            then { opcode(Opcode.MOVE_RESULT) }
-            then { opcode(Opcode.IF_EQZ) }
-        }.single()
-        val start = end.previous { calls(entitlement) }
-        check(end.index - start.index == 5) { "Unexpected translation menu check" }
-        InstructionRange(start, 6)
-    } + InstructionRange(bulkGate, 3)
 }
 
 private fun resolveTranslationSettingsCode(): List<InstructionRange> {
@@ -128,6 +72,8 @@ private fun resolveTranslationSettingsCode(): List<InstructionRange> {
             }
         }
     }.single()
+    // Removing the listener frees a register that R8 reuses for this visibility call, so both go together. The
+    // unlock makes the call's flag true, so removing it changes nothing visible.
     val rolloutCall = ultraSettings.points("Set the stock translation information visibility") {
         invokeVirtual {
             params("java.lang.CharSequence")
@@ -195,7 +141,6 @@ private fun MethodTarget.identificationStart(): PointTarget {
 
 internal fun PatchRuntime.resolveTranslationEdits(): () -> Unit {
     bytecode.requireTranslationApi()
-    val removeGates = resolveTranslationGates()
     val removeSettingsCode = resolveTranslationSettingsCode()
     val single = klass("Single translation progress sheet") {
         strings("translate_post", "override_language", "Already translated")
@@ -381,7 +326,6 @@ internal fun PatchRuntime.resolveTranslationEdits(): () -> Unit {
     check(progress == single.classDef.superclass) { "Translation sheets no longer share a progress sheet" }
 
     return {
-        removeGates.forEach { it.remove() }
         removeSettingsCode.forEach { it.remove() }
         priorTranslation.forEach { it.redirectTo(LocalTranslation.alreadyTranslated) }
         attribution.forEach { check(it.method.replaceAllStrings(STOCK_BADGE, ATTRIBUTION) == 1) }

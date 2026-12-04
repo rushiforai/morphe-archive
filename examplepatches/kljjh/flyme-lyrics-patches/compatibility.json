@@ -1,8 +1,12 @@
 {
-  "project_version": "2.2.0",
+  "project_version": "2.2.1",
   "official_repository": "MorpheApp/morphe-patches",
-  "official_version": "2.1.0",
-  "official_commit": "8fa2c7a1a832498de8f179748998a3ca87e198eb",
-  "official_sha256": "114eafa139ea3018f35af3498e8e67fe7850d4dd22a6065a02e891699dcc5e96",
-  "manager_commit": "6bd844d99ef9a13fcae08b68742662ff5bd19f83"
+  "official_version": "2.5.0",
+  "official_commit": "26846266c8c5f747507cddb92fc3965bb02e4d0c",
+  "official_sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412",
+  "manager_commit": "6bd844d99ef9a13fcae08b68742662ff5bd19f83",
+  "legacy_fixture": {
+    "version": "2.1.0",
+    "sha256": "114eafa139ea3018f35af3498e8e67fe7850d4dd22a6065a02e891699dcc5e96"
+  }
 }

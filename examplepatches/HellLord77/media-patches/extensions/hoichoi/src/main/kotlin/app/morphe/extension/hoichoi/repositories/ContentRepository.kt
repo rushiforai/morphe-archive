@@ -10,7 +10,6 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.util.Random
@@ -133,12 +132,12 @@ internal class ContentRepository(
 
         private fun isFreeContent(content: JSONObject) =
             try {
-                content["monetizationModel"] == "FREE" &&
-                    (
-                        (content["monetizationPlan"] as JSONObject)["includedMonetizationPlans"]
-                            as JSONArray
-                    ).objects()
-                        .any { !(it["loginRequired"] as Boolean) }
+                content.getString("monetizationModel") == "FREE" &&
+                    content
+                        .getJSONObject("monetizationPlan")
+                        .getJSONArray("includedMonetizationPlans")
+                        .objects()
+                        .any { !it.getBoolean("loginRequired") }
             } catch (_: Throwable) {
                 false
             }
@@ -146,25 +145,27 @@ internal class ContentRepository(
         @Suppress("NestedBlockDepth")
         private fun filterFreeContentIds(pageData: JSONObject) =
             mutableSetOf<String>().apply {
-                (pageData["modules"] as JSONArray)
+                pageData
+                    .getJSONArray("modules")
                     .objects()
-                    .flatMap { (it["contents"] as JSONArray).objects() }
+                    .flatMap { it.getJSONArray("contents").objects() }
                     .forEach { content ->
-                        when (content["contentType"]) {
+                        when (content.getString("contentType")) {
                             "movie" -> {
                                 if (isFreeContent(content)) {
-                                    add(content["contentId"] as String)
+                                    add(content.getString("contentId"))
                                 }
                             }
 
                             "series" -> {
                                 addAll(
-                                    (content["seasons"] as JSONArray)
+                                    content
+                                        .getJSONArray("seasons")
                                         .objects()
                                         .flatMap {
-                                            (it["episodes"] as JSONArray).objects()
+                                            it.getJSONArray("episodes").objects()
                                         }.filter(::isFreeContent)
-                                        .map { it["contentId"] as String },
+                                        .map { it.getString("contentId") },
                                 )
                             }
                         }

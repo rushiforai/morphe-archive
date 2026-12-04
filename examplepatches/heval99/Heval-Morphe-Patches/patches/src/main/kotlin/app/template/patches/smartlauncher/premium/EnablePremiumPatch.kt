@@ -5,12 +5,12 @@
 
 package app.template.patches.smartlauncher.premium
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_SMARTLAUNCHER
+import app.template.patches.shared.addInstructionChecked
 import app.template.patches.smartlauncher.misc.signature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -69,7 +69,9 @@ val enablePremiumPatch = bytecodePatch(
         LicenseRefreshFingerprint.apply {
             val revokeParam = method.implementation!!.registerCount -
                 method.parameterTypes.size + method.parameterTypes.indexOf("Z")
-            method.addInstructions(0, "const/4 v$revokeParam, 0x0")
+            // 6.6 build 029 put the flag in v18, which const/4 cannot address (rule 11), so const/16.
+            val const = if (revokeParam < 16) "const/4" else "const/16"
+            method.addInstructionChecked(0, "$const v$revokeParam, 0x0")
         }
     }
 }

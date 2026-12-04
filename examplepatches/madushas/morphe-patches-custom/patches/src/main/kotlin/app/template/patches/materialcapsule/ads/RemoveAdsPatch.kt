@@ -1,7 +1,10 @@
 package app.template.patches.materialcapsule.ads
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.MATERIAL_CAPSULE_COMPATIBILITY
+
+
 
 /**
  * Ad-SDK auto-initialisation providers, the standard set. Material Capsule declares
@@ -42,7 +45,7 @@ private val AD_PERMISSIONS = listOf(
  * (2) strips the advertising-ID / ad-services permissions so no advertising ID can be read.
  */
 @Suppress("unused")
-val materialCapsuleRemoveAdsPatch = resourcePatch(
+val materialCapsuleRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Material Capsule ships no ad SDK or ad placement; this additionally " +
         "disables any ad-SDK auto-init provider and removes the advertising-ID / " +
@@ -50,6 +53,7 @@ val materialCapsuleRemoveAdsPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(MATERIAL_CAPSULE_COMPATIBILITY)
+    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

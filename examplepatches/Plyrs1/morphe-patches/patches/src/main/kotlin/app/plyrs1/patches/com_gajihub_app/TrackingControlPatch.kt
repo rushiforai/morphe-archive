@@ -3,13 +3,14 @@ package app.plyrs1.patches.com_gajihub_app
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_GAJIHUB
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 @Suppress("unused")
-val trackingControlPatch = bytecodePatch(
+val trackingControlPatch = patch(
     name = "Live Tracking Controls",
     description = "Adds Pause/Resume and Force Submit buttons plus pushed location count to the live tracking notification.",
     default = false

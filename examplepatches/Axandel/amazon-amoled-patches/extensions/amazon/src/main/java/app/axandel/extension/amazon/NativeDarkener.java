@@ -1,11 +1,15 @@
 package app.axandel.extension.amazon;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -15,6 +19,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -53,6 +61,26 @@ final class NativeDarkener {
 
     /** Drawables (per constant state) that ignore color filters, so cannot be darkened that way. */
     private static final Map<Object, Boolean> ignoresColorFilter = new WeakHashMap<>();
+
+    /** React Native SVG icons (react-native-svg): drawn by this view, not by image views. */
+    private static final String SVG_VIEW = "com.horcrux.svg.SvgView";
+    private static final Map<View, Boolean> svgLightened = new WeakHashMap<>();
+    private static final Map<View, String> svgAnalysis = new WeakHashMap<>();
+
+    /** getColor()/setColor(int) pair per drawable class (React Native backgrounds), or empty. */
+    private static final Map<Class<?>, Method[]> intColorMethods = new HashMap<>();
+
+    /** React Native text views keep their own copy of the text: getSpanned() per class, or null. */
+    private static final Map<Class<?>, Method> spannedGetters = new HashMap<>();
+
+    /**
+     * True while the current window is drawn with Android's darkening (night configuration,
+     * light theme that allows it). Set before each walk.
+     */
+    private static boolean forceDarkActive;
+
+    /** Set by darkenBackground when the background is a picture (banner, photo), not a surface. */
+    private static boolean pictureBackground;
 
     /** getFillColor/setFillColor pair per drawable class, or an empty array if it has none. */
     private static final Map<Class<?>, Method[]> fillColorMethods = new HashMap<>();
@@ -102,8 +130,10 @@ final class NativeDarkener {
      * and flings cost at most one pass every {@link #MIN_INTERVAL_MS}.
      */
     private static final class Session implements ViewTreeObserver.OnGlobalLayoutListener,
-            ViewTreeObserver.OnScrollChangedListener, Runnable {
+            ViewTreeObserver.OnScrollChangedListener, ViewTreeObserver.OnPreDrawListener, Runnable {
         private static final long MIN_INTERVAL_MS = 32;
+        /** Pace of the passes triggered by drawn frames alone (no layout, no scroll). */
+        private static final long REDRAW_INTERVAL_MS = 150;
 
         private final WeakReference<Window> window;
         private final WeakReference<View> decor;
@@ -121,6 +151,7 @@ final class NativeDarkener {
             ViewTreeObserver observer = view.getViewTreeObserver();
             observer.addOnGlobalLayoutListener(this);
             observer.addOnScrollChangedListener(this);
+            observer.addOnPreDrawListener(this);
         }
 
         void stop() {
@@ -131,6 +162,7 @@ final class NativeDarkener {
             if (observer.isAlive()) {
                 observer.removeOnGlobalLayoutListener(this);
                 observer.removeOnScrollChangedListener(this);
+                observer.removeOnPreDrawListener(this);
             }
         }
 
@@ -149,6 +181,17 @@ final class NativeDarkener {
         @Override
         public void onScrollChanged() {
             runThrottled();
+        }
+
+        /**
+         * React Native mounts new views and changes colors without any layout pass (its
+         * requestLayout does nothing), and a background color change does not trigger one
+         * either: frames that get drawn trigger a pass too, at a gentler pace.
+         */
+        @Override
+        public boolean onPreDraw() {
+            if (!scheduled && SystemClock.uptimeMillis() - lastRun >= REDRAW_INTERVAL_MS) schedule();
+            return true;
         }
 
         private void runThrottled() {
@@ -172,7 +215,9 @@ final class NativeDarkener {
                 View view = decor.get();
                 if (w == null || view == null) return;
                 styleWindow(w, view);
+                forceDarkActive = forceDarkApplies(w);
                 walk(view, Color.BLACK, view.getResources().getDisplayMetrics().density);
+                if (AmoledTheme.configuredDiagnostics()) Diagnostics.maybeDumpNative(w, view);
             } catch (Throwable t) {
                 Log.e(AmoledTheme.TAG, "Native darkening failed", t);
             }
@@ -220,6 +265,26 @@ final class NativeDarkener {
         return Color.alpha(color) < 24;
     }
 
+    /** The same conditions Android checks before darkening a window. */
+    static boolean forceDarkApplies(Window window) {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        try {
+            Context context = window.getContext();
+            int night = context.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK;
+            if (night != Configuration.UI_MODE_NIGHT_YES) return false;
+            // Attribute ids must be in ascending order.
+            TypedArray a = context.obtainStyledAttributes(
+                    new int[]{android.R.attr.forceDarkAllowed, android.R.attr.isLightTheme});
+            boolean allowed = a.getBoolean(0, false);
+            boolean light = a.getBoolean(1, true);
+            a.recycle();
+            return allowed && light;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     // endregion
 
     // region View tree.
@@ -233,12 +298,21 @@ final class NativeDarkener {
         if (view instanceof WebView) return;
 
         int own = darkenBackground(view);
+        if (own != NO_COLOR && Build.VERSION.SDK_INT >= 29) {
+            if (pictureBackground || (!Colors.isDark(own) && Colors.darkSurface(own) == own)) {
+                // A picture, or a colored surface kept on purpose (Amazon's yellow buttons):
+                // Android's darkening must neither invert nor brown it, nor its content.
+                if (view.isForceDarkAllowed()) view.setForceDarkAllowed(false);
+            }
+        }
         int background = own != NO_COLOR ? own : parentBackground;
 
         if (view instanceof TextView) {
             darkenText((TextView) view, background);
         } else if (view instanceof ImageView) {
             lightenIcon((ImageView) view, background, density);
+        } else if (view.getClass().getName().startsWith(SVG_VIEW)) {
+            lightenSvg(view, background, density);
         }
 
         if (view instanceof ViewGroup) {
@@ -252,6 +326,7 @@ final class NativeDarkener {
 
     /** Darkens the background of a view and returns the opaque color it now shows, if known. */
     private static int darkenBackground(View view) {
+        pictureBackground = false;
         ColorStateList tint = view.getBackgroundTintList();
         if (tint != null && view.getBackground() != null) {
             int color = tint.getDefaultColor();
@@ -330,6 +405,8 @@ final class NativeDarkener {
 
         int fill = darkenFillColor(drawable);
         if (fill != NO_COLOR) return fill;
+        int color = darkenIntColor(drawable);
+        if (color != NO_COLOR) return color;
         return darkenUnknown(drawable);
     }
 
@@ -351,6 +428,7 @@ final class NativeDarkener {
         int average = analysis[0];
         boolean flat = analysis[1] != 0;
         if (average == NO_COLOR) return NO_COLOR;
+        if (!flat) pictureBackground = true;
         if (flat && Colors.darkSurface(average) != average && Colors.luminance(average) > 0.3
                 && !ignoresColorFilter.containsKey(key)) {
             drawable.mutate();
@@ -406,6 +484,36 @@ final class NativeDarkener {
         }
     }
 
+    /**
+     * React Native view backgrounds (CSSBackgroundDrawable) ignore color filters but have
+     * getColor()/setColor(int).
+     */
+    private static int darkenIntColor(Drawable drawable) {
+        try {
+            Class<?> type = drawable.getClass();
+            Method[] pair = intColorMethods.get(type);
+            if (pair == null) {
+                pair = new Method[0];
+                try {
+                    Method getter = type.getMethod("getColor");
+                    Method setter = type.getMethod("setColor", int.class);
+                    if (getter.getReturnType() == int.class) pair = new Method[]{getter, setter};
+                } catch (NoSuchMethodException ignored) {
+                    // No plain color.
+                }
+                intColorMethods.put(type, pair);
+            }
+            if (pair.length == 0) return NO_COLOR;
+            int color = (Integer) pair[0].invoke(drawable);
+            if (Color.alpha(color) == 0) return NO_COLOR;
+            int mapped = Colors.darkSurface(color);
+            if (mapped != color) pair[1].invoke(drawable, mapped);
+            return Color.alpha(mapped) > 200 ? mapped : NO_COLOR;
+        } catch (Throwable t) {
+            return NO_COLOR;
+        }
+    }
+
     /** Material components (cards, sheets, buttons) draw with a shape drawable that has a fill color. */
     private static int darkenFillColor(Drawable drawable) {
         try {
@@ -452,6 +560,7 @@ final class NativeDarkener {
             ColorStateList mapped = mapStateList(links, false);
             if (mapped != links) text.setLinkTextColor(mapped);
         }
+        darkenSpans(text);
 
         // Icons drawn next to the text.
         if (Build.VERSION.SDK_INT >= 23 && text.getCompoundDrawableTintList() == null) {
@@ -468,6 +577,74 @@ final class NativeDarkener {
         }
     }
 
+    /**
+     * Colors set inside the text itself (React Native text, styled native text) override the
+     * text color: they are lightened too.
+     */
+    private static void darkenSpans(TextView text) {
+        CharSequence content = text.getText();
+        if (!(content instanceof Spanned)) return;
+        Spanned spanned = (Spanned) content;
+        ForegroundColorSpan[] spans = spanned.getSpans(0, spanned.length(), ForegroundColorSpan.class);
+        if (spans == null || spans.length == 0) return;
+        boolean needed = false;
+        for (ForegroundColorSpan span : spans) {
+            if (map(span.getForegroundColor(), false) != span.getForegroundColor()) {
+                needed = true;
+                break;
+            }
+        }
+        if (!needed) return;
+        if (content instanceof Spannable) {
+            lightenColorSpans((Spannable) content);
+            text.invalidate();
+        } else {
+            SpannableString copy = new SpannableString(spanned);
+            lightenColorSpans(copy);
+            text.setText(copy);
+        }
+        // React Native sets its own copy of the text again on some redraws.
+        Spannable own = reactSpanned(text);
+        if (own != null && own != content) lightenColorSpans(own);
+    }
+
+    private static void lightenColorSpans(Spannable text) {
+        ForegroundColorSpan[] spans = text.getSpans(0, text.length(), ForegroundColorSpan.class);
+        for (ForegroundColorSpan span : spans) {
+            int color = span.getForegroundColor();
+            int mapped = map(color, false);
+            if (mapped == color) continue;
+            int start = text.getSpanStart(span);
+            int end = text.getSpanEnd(span);
+            int flags = text.getSpanFlags(span);
+            if (start < 0 || end < start) continue;
+            text.removeSpan(span);
+            text.setSpan(new ForegroundColorSpan(mapped), start, end, flags);
+        }
+    }
+
+    private static Spannable reactSpanned(TextView text) {
+        try {
+            Class<?> type = text.getClass();
+            Method getter;
+            if (spannedGetters.containsKey(type)) {
+                getter = spannedGetters.get(type);
+            } else {
+                getter = null;
+                try {
+                    Method m = type.getMethod("getSpanned");
+                    if (Spannable.class.isAssignableFrom(m.getReturnType())) getter = m;
+                } catch (NoSuchMethodException ignored) {
+                    // Not a React Native text view.
+                }
+                spannedGetters.put(type, getter);
+            }
+            return getter != null ? (Spannable) getter.invoke(text) : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static void lightenIcon(ImageView image, int background, float density) {
         Drawable drawable = image.getDrawable();
         if (drawable == null) return;
@@ -475,13 +652,11 @@ final class NativeDarkener {
         int width = image.getWidth();
         int height = image.getHeight();
         boolean photo = width > maxSize || height > maxSize;
-        // Android's darkening inverts light bitmaps (white product photos) and would invert our
-        // lightened icons back to dark. Photos are never handed to it, whatever the surface
-        // around them; icons only once they sit on a dark surface (then handled below).
+        // Android's darkening inverts light bitmaps (white product photos, thumbnails) and would
+        // invert our lightened icons back to dark: images are never handed to it. Dark icons
+        // are lightened below instead.
         boolean dark = Colors.isDark(background);
-        if (Build.VERSION.SDK_INT >= 29 && (photo || dark) && image.isForceDarkAllowed()) {
-            image.setForceDarkAllowed(false);
-        }
+        if (Build.VERSION.SDK_INT >= 29 && image.isForceDarkAllowed()) image.setForceDarkAllowed(false);
         if (!dark || width == 0 || height == 0 || photo) return;
 
         ColorStateList tint = image.getImageTintList();
@@ -498,6 +673,48 @@ final class NativeDarkener {
      * True for dark, mostly gray drawables with transparent areas: icons. Photos are opaque
      * and colorful, so they are never touched.
      */
+    /**
+     * Dark monochrome SVG icons (chevrons, arrows) sitting on a dark surface are lightened as a
+     * whole through the color filter of a hardware layer.
+     */
+    private static void lightenSvg(View view, int background, float density) {
+        int maxSize = (int) (72 * density);
+        int width = view.getWidth();
+        int height = view.getHeight();
+        boolean want = Colors.isDark(background) && width > 0 && height > 0
+                && width <= maxSize && height <= maxSize && isDarkMonochromeView(view);
+        boolean has = svgLightened.containsKey(view);
+        if (want && !has) {
+            Paint paint = new Paint();
+            paint.setColorFilter(LIGHTEN_ICON);
+            view.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+            svgLightened.put(view, Boolean.TRUE);
+        } else if (!want && has) {
+            view.setLayerType(View.LAYER_TYPE_NONE, null);
+            svgLightened.remove(view);
+        }
+    }
+
+    private static boolean isDarkMonochromeView(View view) {
+        String key = view.getWidth() + "x" + view.getHeight();
+        String cached = svgAnalysis.get(view);
+        if (cached != null && cached.startsWith(key + ":")) return cached.endsWith(":1");
+        boolean result = false;
+        try {
+            final int size = 24;
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            canvas.scale(size / (float) view.getWidth(), size / (float) view.getHeight());
+            view.draw(canvas);
+            result = isDarkMonochrome(bitmap);
+            bitmap.recycle();
+        } catch (Throwable ignored) {
+            result = false;
+        }
+        svgAnalysis.put(view, key + (result ? ":1" : ":0"));
+        return result;
+    }
+
     private static boolean isDarkMonochromeIcon(Drawable drawable) {
         Drawable.ConstantState state = drawable.getConstantState();
         Object key = state != null ? state : drawable;
@@ -513,10 +730,23 @@ final class NativeDarkener {
             drawable.setBounds(0, 0, size, size);
             drawable.draw(canvas);
             drawable.setBounds(old);
-
-            int[] pixels = new int[size * size];
-            bitmap.getPixels(pixels, 0, size, 0, 0, size, size);
+            result = isDarkMonochrome(bitmap);
             bitmap.recycle();
+        } catch (Throwable ignored) {
+            result = false;
+        }
+        darkIconCache.put(key, result);
+        return result;
+    }
+
+    /** Mostly transparent, dark and gray: an icon meant for a light background. */
+    private static boolean isDarkMonochrome(Bitmap bitmap) {
+        boolean result = false;
+        try {
+            int width = bitmap.getWidth();
+            int height = bitmap.getHeight();
+            int[] pixels = new int[width * height];
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
 
             double weight = 0;
             double lum = 0;
@@ -541,7 +771,6 @@ final class NativeDarkener {
         } catch (Throwable ignored) {
             result = false;
         }
-        darkIconCache.put(key, result);
         return result;
     }
 
@@ -580,6 +809,11 @@ final class NativeDarkener {
         System.arraycopy(states, 0, finalStates, 0, count);
         System.arraycopy(colors, 0, finalColors, 0, count);
         return new ColorStateList(finalStates, finalColors);
+    }
+
+    /** Text color mapping, for hooks that set foreground colors (icon tints). */
+    static int foreground(int color) {
+        return map(color, false);
     }
 
     private static int map(int color, boolean surface) {

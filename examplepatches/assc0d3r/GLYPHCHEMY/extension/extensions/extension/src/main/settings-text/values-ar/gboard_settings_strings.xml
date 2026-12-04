@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">يحذف جميع حزم الأصوات المستوردة ويعيد الصوت الافتراضي.</string>
+    <string name="gboard_patches_custom_sounds_clear_title">إزالة حزم الأصوات المستوردة</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">ملاحظة: يؤدي التفعيل إلى إيقاف صوت Gboard الافتراضي تلقائيًا لمنع الصوت المزدوج.</string>
+    <string name="gboard_patches_custom_sounds_enable_title">استخدام أصوات مخصصة</string>
+    <string name="gboard_patches_custom_sounds_import_done">تم استيراد حزم الأصوات</string>
+    <string name="gboard_patches_custom_sounds_import_failed">فشل استيراد حزمة الأصوات</string>
+    <string name="gboard_patches_custom_sounds_import_summary">اختر KeysCafe-Sounds.zip أو أي ملف .zip يحتوي على أصوات .ogg/.wav.</string>
+    <string name="gboard_patches_custom_sounds_import_title">استيراد حزمة أصوات (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">لم يتم الاستيراد بعد</string>
+    <string name="gboard_patches_custom_sounds_pack_title">حزمة الأصوات النشطة</string>
+    <string name="gboard_patches_custom_sounds_summary">استورد حزم أصوات .zip من Keys Cafe أو مخصصة مع مستوى صوت مستقل وكتم تلقائي لصوت Gboard.</string>
+    <string name="gboard_patches_custom_sounds_title">أصوات مفاتيح مخصصة</string>
+    <string name="gboard_patches_custom_sounds_volume_title">مستوى صوت المفاتيح</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">شغّل أو أوقف جميع التأثيرات البصرية للوحة المفاتيح والمفاتيح بلمسة واحدة.</string>
+    <string name="gboard_patches_key_effects_enable_title">استخدام تأثيرات ضغط المفاتيح</string>
+    <string name="gboard_patches_key_effects_intensity_title">قوة التأثير</string>
+    <string name="gboard_patches_key_effects_keycolor_border">إطار متوهج</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">تدرج لوني</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">قطرة حبر</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">آثار أقدام</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">تعبئة كاملة</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">فرشاة مائية</string>
+    <string name="gboard_patches_key_effects_mode_blossom">بتلات وبريق</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">فقاعات</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">موجة ضوئية</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">موجة ألوان</string>
+    <string name="gboard_patches_key_effects_mode_off">إيقاف</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">هالة ناعمة</string>
+    <string name="gboard_patches_key_effects_mode_splash">رذاذ ألوان</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">سحابة مائية</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">موجة مائية</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Shrink</string>
+    <string name="gboard_patches_key_effects_motion_slide">Slide</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">4 ألوان مخصصة</string>
+    <string name="gboard_patches_key_effects_palette_title">لوحة الألوان</string>
+    <string name="gboard_patches_key_effects_picker_hue">درجة اللون</string>
+    <string name="gboard_patches_key_effects_picker_sat">التشبع</string>
+    <string name="gboard_patches_key_effects_picker_val">السطوع</string>
+    <string name="gboard_patches_key_effects_section_visual">التأثيرات البصرية</string>
+    <string name="gboard_patches_key_effects_summary">سحب ألوان مائية وموجات لونية وتوهج المفاتيح بأسلوب Keys Cafe.</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">لوحة المفاتيح</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">لون المفتاح</string>
+    <string name="gboard_patches_key_effects_title">تأثيرات ضغط المفاتيح</string>
+
+    <string name="gboard_patches_whats_new_title">ما الجديد في GLYPHCHEMY</string>
+    <string name="gboard_patches_whats_new_ack">حسناً</string>
+    <string name="gboard_patches_whats_new_confirm">شكراً، فهمت</string>
+    <string name="gboard_patches_whats_new_earlier_releases">سجل الإصدارات</string>
+    <string name="gboard_patches_whats_new_key_effects">تأثيرات بصرية بأسلوب Samsung Keys Cafe: 8 تأثيرات خلف شبكة المفاتيح وشريط الاقتراحات + 6 تأثيرات للون المفتاح، مع لوحات ألوان مستقلة ومنتقي HSV بصري ومعاينات متحركة.</string>
+    <string name="gboard_patches_whats_new_custom_sounds">أصوات مفاتيح مخصصة بأسلوب Keys Cafe: استيراد حزم .zip بأصوات منفصلة للمفاتيح والمسح والوظائف، شريط صوت مستقل، كتم تلقائي لصوت Gboard ودعم كامل للنسخ الاحتياطي.</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">استوديو حركات الاقتراحات وتحسينات الواجهة: 6 حركات بأسلوب Keys Cafe مع معاينة حية، مزامنة زر السلة مع الشريط العلوي، مساحة إضافية تحت أشرطة التمرير وسجل إصدارات قابل للطي.</string>
+</resources>

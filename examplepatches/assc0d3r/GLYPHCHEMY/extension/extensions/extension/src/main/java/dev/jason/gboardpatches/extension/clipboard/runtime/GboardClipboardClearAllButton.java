@@ -12,6 +12,7 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -27,6 +28,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsRuntime;
 
 /**
  * Injects a native-styled "Clear all unpinned" trash button into Gboard's Clipboard header.
@@ -70,6 +73,7 @@ final class GboardClipboardClearAllButton {
                     icon.setColor(iconColor);
                     button.invalidate();
                 }
+                applySiblingChipStyle(headerContainer, button);
                 if (button.getParent() != headerContainer) {
                     if (button.getParent() instanceof ViewGroup oldParent) {
                         oldParent.removeView(button);
@@ -81,6 +85,7 @@ final class GboardClipboardClearAllButton {
             }
             ImageButton button = createButton(context, iconColor,
                     () -> clearUnpinnedItems(context, recycler, support));
+            applySiblingChipStyle(headerContainer, button);
             attachButton(headerContainer, button);
         } catch (Throwable ignored) {
             // Never disrupt Gboard's stock clipboard layout.
@@ -186,6 +191,24 @@ final class GboardClipboardClearAllButton {
         button.setImageDrawable(new TrashIconDrawable(iconColor));
         button.setOnClickListener(v -> onClick.run());
         return button;
+    }
+
+    static void applySiblingChipStyle(ViewGroup headerContainer, ImageButton button) {
+        Context context = headerContainer.getContext();
+        if (GboardToolbarRoundChipsRuntime.isToolbarChipsEnabled(context)) {
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(GboardToolbarRoundChipsRuntime.resolveToolbarChipColor(headerContainer));
+            button.setBackground(circle);
+            return;
+        }
+        TypedValue outValue = new TypedValue();
+        if (context.getTheme() != null && context.getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
+            button.setBackgroundResource(outValue.resourceId);
+        } else {
+            button.setBackgroundColor(Color.TRANSPARENT);
+        }
     }
 
     private static void attachButton(ViewGroup headerContainer, ImageButton button) {

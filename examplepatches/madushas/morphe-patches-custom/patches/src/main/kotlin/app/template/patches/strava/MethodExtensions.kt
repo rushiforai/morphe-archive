@@ -1,6 +1,6 @@
 package app.template.patches.strava
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import java.lang.reflect.Field
 import java.lang.reflect.ParameterizedType
+
 
 /**
  * Grow registerCount via reflection so addInstructions sees the new value.
@@ -67,7 +68,7 @@ internal fun Method.cloneRaceBannerWithGate(
         return-object v0
     """.trimIndent()
 
-    clone.addInstructionsWithLabels(
+    clone.addInstructions(
         0,
         gate,
         ExternalLabel("morphe_show", clone.getInstruction(0)),
@@ -86,7 +87,8 @@ private val tryBlocksField: Field? =
             if (!List::class.java.isAssignableFrom(f.type)) return@firstOrNull false
             val generic = f.genericType as? ParameterizedType ?: return@firstOrNull false
             val arg = generic.actualTypeArguments.firstOrNull() ?: return@firstOrNull false
-            arg.typeName == BuilderTryBlock::class.java.name ||
-                arg.typeName.startsWith("${BuilderTryBlock::class.java.name}<")
+            val argName = (arg as? Class<*>)?.name ?: arg.toString()
+            argName == BuilderTryBlock::class.java.name ||
+                argName.startsWith("${BuilderTryBlock::class.java.name}<")
         }
         ?.apply { isAccessible = true }

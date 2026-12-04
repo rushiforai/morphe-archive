@@ -1,6 +1,6 @@
 package app.stylus.patches.wimt.font
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.stylus.patches.wimt.shared.Constants.COMPATIBILITY_WIMT
 
@@ -22,16 +22,16 @@ val forceSystemFontWimtPatch = patch(
     execute {
         val fontLoader = ResourcesCompatGetFontFingerprint.method
         val successCallback = resolveFontSuccessCallback(fontLoader)
-        fontLoader.addInstructionsWithLabels(
+        fontLoader.addInstructions(
             0,
             """
                 invoke-static { p0, p1, p3 }, $EXTENSION_CLASS->getSystemTypeface(Landroid/content/Context;II)Landroid/graphics/Typeface;
-                move-result-object v0
-                if-eqz v0, :original
+                move-result-object t0
+                if-eqz t0, :original
                 if-eqz p4, :skip_callback
-                invoke-virtual { p4, v0 }, $successCallback
+                invoke-virtual { p4, t0 }, $successCallback
                 :skip_callback
-                return-object v0
+                return-object t0
                 :original
                 nop
             """.trimIndent(),

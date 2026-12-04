@@ -6,6 +6,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.util.addCatchAllToMoveException
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
@@ -147,12 +148,13 @@ internal fun installLithoComponentFilter(
                         invoke-virtual { v0 }, ${emptyBuildMethod.definingClass}->${emptyBuildMethod.name}()$componentRetType
                         move-result-object v0
                         return-object v0
-                        :try_end
-                        .catchall { :try_start .. :try_end } :pass
+                        :catch_all
+                        move-exception v0
                         :pass
                         return-object p0
                     """.trimIndent(),
                 )
+                addCatchAllToMoveException()
             },
         )
 

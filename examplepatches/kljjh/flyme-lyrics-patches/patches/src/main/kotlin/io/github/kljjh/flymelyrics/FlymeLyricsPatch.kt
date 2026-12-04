@@ -35,6 +35,7 @@ val flymeLyricsPatch = patch(
             } != false) throw PatchException("Unsupported official shared extension: Utils.getContext is missing.")
         // Validate the official API before editing. Unknown upstream layouts fail visibly.
         OfficialHooks.validateReader { classDefByOrNull(it) }
+        DialogCompatibility.bind(mutableClassDefBy(DialogCompatibility.HOST)) { classDefByOrNull(it) }
         OfficialHooks.instrument(mutableClassDefBy(official))
         val prefs = classDefByOrNull(OfficialHooks.PREFS) ?: throw PatchException("Unsupported official music settings screen")
         OfficialHooks.instrumentTiming(mutableClassDefBy(OfficialHooks.FORMATTER), mutableClassDefBy(OfficialHooks.PRESENTATION))

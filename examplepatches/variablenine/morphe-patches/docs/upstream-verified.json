@@ -1,9 +1,9 @@
 {
-  "official_patches_version": "2.4.0",
-  "official_patcher_version": "2.5.0",
-  "verified_on": "2026-11-27",
+  "official_patches_version": "2.5.0",
+  "official_patcher_version": "2.8.2",
+  "verified_on": "2026-12-04",
   "youtube_version": "21.30.216",
   "reddit_version": "2026.40.0",
-  "result": "compatible",
-  "notes": "The official release moved to patcher 2.5.0 and Gradle plugin 2.1.2; this bundle was moved to the same versions, no code change needed (ReminderSpot.kt compiles unchanged against patcher 2.5.0). Recommended app versions are unchanged. The combined run with real apps was skipped this time: the Android SDK could not be installed in the unattended session, so the bundle was built and tested by CI only, where compat-check.sh compared patcher versions and file names. Changelog read: GmsCore support gained GNP / Chime push registration, Clone app now repairs invalid package names instead of rejecting them, and Disable Play Store updates keeps the original version code for Morphe extension code; none of these changes how provider authorities starting with the package name are rewritten."
+  "result": "compatible after moving to patcher 2.8.2",
+  "notes": "The official release moved from patcher 2.5.0 to 2.8.2 (smali a68ae1212f); the Gradle plugin stayed at 2.1.2. This bundle was moved to the same versions, no code change needed (ReminderSpot.kt compiles unchanged against patcher 2.8.2 and the tests pass in CI). The combined run with real apps was done with the bundle built by CI and morphe-desktop 2.6.3: YouTube 21.30.216 (132 patches applied, 0 failed, authority followed the rename to app.morphe.android.youtube.duetnudge) and Reddit 2026.40.0 (83 applied, 0 failed, authority com.reddit.frontpage.duetnudge); all 107 of our classes are present in both. YouTube 21.30.216 was used because the newly recommended 21.35.448 was not available from the listed sources; Reddit's recommended version is unchanged. In YouTube the official Theme patch rewrote one of our classes: in Ui.pressable the ripple colour constant 0x33FFFFFF now passes through ThemeColorPatch.getForegroundColor. That method only replaces four opaque colours (0xFFF1F1F1, 0xFFF2F2F5, 0xFF0F0F0F, 0xFF09090A), returns every other value unchanged and catches its own failures, so our colour is not affected; keep those four values out of the extension's colour constants. No local build was possible (no GitHub Packages access); CI was the build. Changelog read: almost all entries are YouTube, YouTube Music and Reddit features and fixes that match app code; nothing touches GmsCore support, Clone app, package names, authorities, queries, add-on support or requirements for third-party bundles."
 }

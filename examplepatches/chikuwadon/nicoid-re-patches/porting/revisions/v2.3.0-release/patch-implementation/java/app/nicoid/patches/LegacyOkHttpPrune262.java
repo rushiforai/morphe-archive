@@ -47,7 +47,8 @@ public final class LegacyOkHttpPrune262 {
   "Le/e/a/VideoTags224$Editor$4;",
   "Le/e/a/VideoTags224$Editor;",
   "Le/e/a/VideoTags224$Flow;",
-  "Le/e/a/VideoTags224;")));
+  "Le/e/a/VideoTags224;",
+  "Le/e/a/TabMotion241;")));
  private static final Set<String> RETIRED223=Collections.unmodifiableSet(new TreeSet<>(Arrays.asList(
   "Le/e/a/BikeRun$$ExternalSyntheticLambda0;",
   "Le/e/a/BikeRun$$ExternalSyntheticLambda1;",
@@ -222,9 +223,9 @@ public final class LegacyOkHttpPrune262 {
    String name=(String)key;names.add(name);
    if(name.startsWith("Le/d/b/b/")||name.startsWith("Lcom/google/android/gms/"))sdk++;
   }
-  if(names.size()!=11424||sdk!=527||baseCount(names)!=11414||
+  if(names.size()!=11425||sdk!=527||baseCount(names)!=11414||
       !"c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9".equals(baseHash(names)))
-   throw new IllegalStateException("Cast migration requires audited pruning before SDK migration: classes="+names.size()+", expected=11424, sdk="+sdk+", expectedSdk=527; inspect LegacyOkHttpPrune262 log for skip or rollback");
+   throw new IllegalStateException("Cast migration requires audited pruning before SDK migration: classes="+names.size()+", expected=11425, sdk="+sdk+", expectedSdk=527; inspect LegacyOkHttpPrune262 log for skip or rollback");
   Object config=access270(context,"config").get(context);
   java.lang.reflect.Method modeGetter=null;
   try{modeGetter=config.getClass().getMethod("getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
@@ -252,7 +253,7 @@ public final class LegacyOkHttpPrune262 {
    String modernVersion=null;
    if(modern){
     Properties props=new Properties();
-    try(InputStream in=config.getClass().getResourceAsStream("/app/morphe/patcher/version.properties")){if(in==null){log("skip: unverified modern patcher version");return;}props.load(in);}
+    try(InputStream in=config.getClass().getResourceAsStream("/app/morphe/patcher/version.properties")){if(in!=null)props.load(in);}
     modernVersion=props.getProperty("version");
     if(!supportedModernPatcher(modernVersion)){log("skip: unsupported modern patcher version "+modernVersion);return;}
    }

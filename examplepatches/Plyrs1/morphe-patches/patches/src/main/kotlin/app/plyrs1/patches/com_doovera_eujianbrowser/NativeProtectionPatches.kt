@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_doovera_eujianbrowser
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
 
 // ─── 1. Violation Alarm ───────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
  * the warning dialogs shown by Q() (called before R() at each site).
  */
 @Suppress("unused")
-val disableViolationAlarmPatch = bytecodePatch(
+val disableViolationAlarmPatch = patch(
     name = "Disable Violation Alarm",
     description = "Suppresses the max-volume alarm tone and vibration triggered on any exam security violation.",
     default = true
@@ -38,7 +38,7 @@ val disableViolationAlarmPatch = bytecodePatch(
  * and calls R(). Returning early skips both.
  */
 @Suppress("unused")
-val bypassMultiWindowDetectionPatch = bytecodePatch(
+val bypassMultiWindowDetectionPatch = patch(
     name = "Bypass Multi-Window Detection",
     description = "Disables split-screen detection so the exam continues normally in split-screen mode.",
     default = true
@@ -59,7 +59,7 @@ val bypassMultiWindowDetectionPatch = bytecodePatch(
  * the alarm if DND is enabled (filter 2/3/4). Returning early skips the check.
  */
 @Suppress("unused")
-val bypassDndDetectionPatch = bytecodePatch(
+val bypassDndDetectionPatch = patch(
     name = "Bypass DND Detection",
     description = "Allows the exam to run with Do Not Disturb mode enabled.",
     default = true
@@ -80,7 +80,7 @@ val bypassDndDetectionPatch = bytecodePatch(
  * is not RINGER_MODE_NORMAL (2). Returning early skips the check.
  */
 @Suppress("unused")
-val bypassSilentModeDetectionPatch = bytecodePatch(
+val bypassSilentModeDetectionPatch = patch(
     name = "Bypass Silent Mode Detection",
     description = "Allows the exam to run with the device on silent or vibrate.",
     default = true
@@ -103,7 +103,7 @@ val bypassSilentModeDetectionPatch = bytecodePatch(
  * Returning early prevents both the overlay and the reorder loop.
  */
 @Suppress("unused")
-val disableOverlayGuardPatch = bytecodePatch(
+val disableOverlayGuardPatch = patch(
     name = "Disable Overlay Guard",
     description = "Stops the OverlayGuard system window and foreground-recovery loop on focus loss.",
     default = true
@@ -124,7 +124,7 @@ val disableOverlayGuardPatch = bytecodePatch(
  * We invoke super.onPause() first, then return immediately to avoid calling R().
  */
 @Suppress("unused")
-val disableOnPauseAlarmPatch = bytecodePatch(
+val disableOnPauseAlarmPatch = patch(
     name = "Disable onPause Alarm",
     description = "Prevents the alarm from triggering when the exam activity is paused or backgrounded.",
     default = true
@@ -153,7 +153,7 @@ val disableOnPauseAlarmPatch = bytecodePatch(
  * return early so the alarm is never scheduled.
  */
 @Suppress("unused")
-val disableFocusLossAlarmPatch = bytecodePatch(
+val disableFocusLossAlarmPatch = patch(
     name = "Disable Focus Loss Alarm",
     description = "Prevents the delayed alarm triggered when the exam window loses focus.",
     default = true
@@ -181,7 +181,7 @@ val disableFocusLossAlarmPatch = bytecodePatch(
  * Invokes super.onPictureInPictureModeChanged, then returns before M() can be called.
  */
 @Suppress("unused")
-val bypassPipDetectionPatch = bytecodePatch(
+val bypassPipDetectionPatch = patch(
     name = "Bypass PiP Detection",
     description = "Allows the exam to continue when entered into Picture-in-Picture mode.",
     default = true
@@ -208,7 +208,7 @@ val bypassPipDetectionPatch = bytecodePatch(
  * We delegate directly to super.dispatchTouchEvent and return its result.
  */
 @Suppress("unused")
-val disableTouchObscurityDetectionPatch = bytecodePatch(
+val disableTouchObscurityDetectionPatch = patch(
     name = "Disable Touch Obscurity Detection",
     description = "Removes the overlay-touch detection that fires an alarm when another window partially covers the exam.",
     default = true
@@ -236,7 +236,7 @@ val disableTouchObscurityDetectionPatch = bytecodePatch(
  * via Window.clearFlags(0x2000).
  */
 @Suppress("unused")
-val removeScreenshotProtectionPatch = bytecodePatch(
+val removeScreenshotProtectionPatch = patch(
     name = "Remove Screenshot Protection",
     description = "Removes FLAG_SECURE so screenshots and screen recording work normally during the exam.",
     default = true
@@ -266,7 +266,7 @@ val removeScreenshotProtectionPatch = bytecodePatch(
  * the system UI remain in its default visible state.
  */
 @Suppress("unused")
-val allowSystemUIPatch = bytecodePatch(
+val allowSystemUIPatch = patch(
     name = "Allow System UI",
     description = "Allows the status bar and navigation bar to remain visible during the exam.",
     default = false
@@ -288,7 +288,7 @@ val allowSystemUIPatch = bytecodePatch(
  * Returning early from S() disables screen pinning completely.
  */
 @Suppress("unused")
-val removeAutoPinAppPatch = bytecodePatch(
+val removeAutoPinAppPatch = patch(
     name = "Remove Auto-Pin App",
     description = "Disables automatic screen pinning / lock task mode so the app is not pinned to the screen.",
     default = true
@@ -313,7 +313,7 @@ val removeAutoPinAppPatch = bytecodePatch(
  * keeping the system clipboard intact and allowing copy-paste to work normally.
  */
 @Suppress("unused")
-val disableClipboardGuardPatch = bytecodePatch(
+val disableClipboardGuardPatch = patch(
     name = "Disable Clipboard Guard",
     description = "Prevents the app from wiping the clipboard on exam start and when copying text.",
     default = true

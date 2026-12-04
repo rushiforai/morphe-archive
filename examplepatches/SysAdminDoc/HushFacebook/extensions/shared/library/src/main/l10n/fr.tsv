@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Masquer la carte À suivre
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Lance les stories suivantes tout de suite, sans la carte À suivre qui affiche un compte à rebours sur la première. S'applique la prochaine fois que vous ouvrez les stories.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Masquer les questions d'intérêt sur les stories
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Empêche la question qui s'affiche sur la story d'une Page pour demander si ses stories vous intéressent, et la story continue de défiler. S'applique à partir de la prochaine story que vous ouvrez.
 Hide create story cards	Masquer les cartes de création de story
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Retire les cartes entre les stories qui vous invitent à en créer une, y compris la carte plein écran qui vous propose de continuer la story avec des photos de votre galerie. S'applique la prochaine fois que vous ouvrez les stories.
 Progress bar at the bottom	Barre de progression en bas
@@ -3373,7 +3377,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Les photos des publications s'affichent à %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Photos de profil carrées
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Affiche les photos de profil des publications et des commentaires en carrés arrondis, la forme que Facebook donne à la photo d'une Page. Un changement s'applique aux publications et commentaires affichés ensuite.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Affiche les photos de profil des publications, des commentaires et de la liste d'amis en carrés arrondis, la forme que Facebook donne à la photo d'une Page. Un changement s'applique aux photos affichées ensuite.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Taille de la photo sur les commentaires
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	La photo de profil à côté des commentaires, en dp, de %1$s à %2$s. Facebook l'affiche à l'une de ses propres tailles, donc une taille entre deux passe à la plus proche, et les photos des réponses suivent en proportion. Laisse vide pour %3$s.
@@ -3434,3 +3438,43 @@ Hold the Home tab to pick a post age	Maintenir l'onglet Accueil pour choisir l'�
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Maintenez l'onglet Accueil pour choisir la valeur de %1$s dans une courte liste par-dessus votre fil, et l'Accueil se recharge avec elle. Si maintenir Accueil ouvre aussi ces paramètres, ils sont la dernière ligne de la liste.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Âge des publications : %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Couleur de la barre du haut
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Seconde couleur de la barre du haut
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Un code couleur (#RRGGBB) pour la barre du haut de l'Accueil et la bande au-dessus, comme #1E3A8A. Laissez vide pour celle de Facebook.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Un second code couleur (#RRGGBB) vers lequel la barre du haut passe de gauche à droite, comme #6A1B9A. Laissez vide pour une seule couleur unie.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	La barre du haut de l'Accueil garde la couleur de Facebook. Saisissez un code couleur pour la changer.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	La barre du haut de l'Accueil et la bande au-dessus sont en %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	La barre du haut est d'une seule couleur unie. Saisissez un second code pour qu'elle passe vers lui de gauche à droite.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s attend une couleur de barre du haut d'où partir.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	La barre du haut passe de %1$s à gauche à %2$s à droite.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Image derrière le fil de l'Accueil
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Retirer l'image du fil
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Retire l'image de derrière le fil de l'Accueil, pour que le fond de Facebook réapparaisse.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Aucune image choisie. Choisissez-en une à afficher derrière le fil de l'Accueil.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	%1$s sélectionné. L'image s'affiche derrière le fil de l'Accueil.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Ce n'est pas une image qu'Android peut ouvrir. L'image derrière votre fil n'a pas changé.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Cette image dépasse %1$d Mo. L'image derrière votre fil n'a pas changé.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Impossible d'ouvrir ce fichier. L'image derrière votre fil n'a pas changé.
+# context: toast after Remove the feed picture
+Feed picture removed.	Image du fil retirée.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Impossible de retirer l'image du fil. Réessayez.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	L'appli qui contient cette image met trop de temps, alors Hushfacebook a arrêté d'attendre. L'image derrière votre fil n'a pas changé.

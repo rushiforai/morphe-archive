@@ -1,10 +1,10 @@
 package app.d0nj.patches.niagara
 
 import app.d0nj.patches.niagara.Constants.COMPATIBILITY_NIAGARA
-import app.d0nj.patches.shared.clearBody
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.iface.ClassDef
 
 @Suppress("unused")
 val unlockProPatch = bytecodePatch(
@@ -16,43 +16,31 @@ val unlockProPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_NIAGARA)
 
     execute {
-        val recordConstructor = AccountRecordFingerprint.method
-        val tripleType = recordConstructor.parameterTypes[3] as String
+        val flagsClassDef = AccountRecordFingerprint.method.parameterTypes
+            .mapNotNull { classDefByOrNull(it.toString()) }
+            .firstOrNull(::isAccountFlags)
+            ?: throw PatchException("Account flags class is not present in the APK")
 
-        val tripleClassDef = classDefByOrNull(tripleType)
-            ?: throw PatchException("Account flags class $tripleType is not present in the APK")
-
-        val booleanFields = tripleClassDef.fields.filter { it.type == "Z" }
-        val looksLikeFlagsTriple = booleanFields.size == 3 &&
-            tripleClassDef.fields.count() == 3 &&
-            tripleClassDef.methods.any { it.name == "equals" } &&
-            tripleClassDef.methods.any {
-                it.name == "<init>" && it.parameterTypes == listOf("Z", "Z", "Z")
-            }
-        if (!looksLikeFlagsTriple) {
-            throw PatchException(
-                "Class $tripleType does not look like the account flags triple: expected exactly " +
-                    "three boolean fields, an equals method and a (Z,Z,Z) constructor",
-            )
-        }
-
-        val tripleClass = mutableClassDefBy(tripleClassDef)
-        val constructor = tripleClass.methods
+        val flagsClass = mutableClassDefBy(flagsClassDef)
+        val constructor = flagsClass.methods
             .single { it.name == "<init>" && it.parameterTypes == listOf("Z", "Z", "Z") }
 
-        constructor.apply {
-            clearBody()
-            addInstructions(
-                0,
-                buildString {
-                    append("invoke-direct {p0}, Ljava/lang/Object;-><init>()V\n")
-                    append("const/4 p1, 0x1\n")
-                    booleanFields.forEach { field ->
-                        append("iput-boolean p1, p0, $tripleType->${field.name}:Z\n")
-                    }
-                    append("return-void")
-                },
-            )
-        }
+        constructor.addInstructions(
+            0,
+            """
+                const/4 p1, 0x1
+                const/4 p2, 0x1
+            """.trimIndent(),
+        )
     }
+}
+
+private fun isAccountFlags(classDef: ClassDef): Boolean {
+    val fields = classDef.fields
+    return fields.count() == 3 &&
+        fields.all { it.type == "Z" } &&
+        classDef.methods.any { it.name == "equals" } &&
+        classDef.methods.any {
+            it.name == "<init>" && it.parameterTypes == listOf("Z", "Z", "Z")
+        }
 }

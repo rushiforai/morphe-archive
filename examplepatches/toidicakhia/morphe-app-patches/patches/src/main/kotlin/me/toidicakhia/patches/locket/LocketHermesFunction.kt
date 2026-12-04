@@ -1,6 +1,8 @@
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
+import me.toidicakhia.patches.util.readUInt32
+import me.toidicakhia.patches.util.writeUInt32
 
 private class HermesStringLayout(
     val stringTableOffset: Int,
@@ -225,22 +227,4 @@ internal fun ByteArray.findHermesFunctionContainingOffset(bytecodeOffset: Int): 
         )
     }
     return result
-}
-
-internal fun ByteArray.readUInt32(offset: Int): Int =
-    (this[offset].toInt() and 0xFF) or
-        ((this[offset + 1].toInt() and 0xFF) shl 8) or
-        ((this[offset + 2].toInt() and 0xFF) shl 16) or
-        ((this[offset + 3].toInt() and 0xFF) shl 24)
-
-internal fun ByteArray.writeUInt32(offset: Int, value: Int) {
-    this[offset] = value.toByte()
-    this[offset + 1] = (value ushr 8).toByte()
-    this[offset + 2] = (value ushr 16).toByte()
-    this[offset + 3] = (value ushr 24).toByte()
-}
-
-internal fun ByteArray.writeUInt16(offset: Int, value: Int) {
-    this[offset] = value.toByte()
-    this[offset + 1] = (value ushr 8).toByte()
 }

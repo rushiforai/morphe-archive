@@ -3,21 +3,26 @@ package app.template.patches.shared.gms
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.getAllClassesWithStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.cert.autoSha1
 import app.template.patches.shared.cert.extractApkCertificatePatch
-import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import java.net.URI
 import org.w3c.dom.Element
 import org.w3c.dom.Node
-import java.net.URI
+
+
 
 // Default vendor — MicroG RE / standard GmsCore. Pass a different value for other forks
 // (e.g. "app.morphe" for Morphe GmsCore).
@@ -208,7 +213,9 @@ fun gmsCoreSupportResourcePatch(
     spoofedPackageSignature: String,
     patchedPackageName: String = originalPackageName,
     gmsCoreVendor: String = DEFAULT_GMS_CORE_VENDOR,
-) = resourcePatch {
+) = patch {
+    category("Compatibility")
+
     execute {
         document("AndroidManifest.xml").use { doc ->
             val manifestNode = doc.getElementsByTagName("manifest").item(0)
@@ -240,7 +247,7 @@ fun gmsCoreSupportResourcePatch(
             }
 
             // <queries> entry so the app can resolve the GmsCore package.
-            val manifestFile = get("AndroidManifest.xml")
+            val manifestFile = resourceFile("AndroidManifest.xml")
             var manifestContent = manifestFile.readText()
             if ("</queries>" in manifestContent && "$gmsCoreVendor.android.gms" !in manifestContent) {
                 manifestContent = manifestContent.replace(
@@ -310,7 +317,7 @@ fun gmsCoreSupportResourcePatch(
  *
  * `originalPackageName` is read directly from AndroidManifest at patch time — no code needed.
  */
-val gmsCorePatch = bytecodePatch(
+val gmsCorePatch = patch(
     name = "GmsCore support (MicroG)",
     description = """
         Routes Google Play Services calls through MicroG instead of real GPS.
@@ -375,7 +382,9 @@ val gmsCoreVendorOption by stringOption(
     var resolvedPackageName: String = ""
 
     dependsOn(extractApkCertificatePatch,
-        resourcePatch {
+        patch {
+            category("Compatibility")
+
             execute {
                 document("AndroidManifest.xml").use { doc ->
                     originalPackageName = (doc.getElementsByTagName("manifest").item(0) as Element)
@@ -496,7 +505,7 @@ val gmsCoreVendorOption by stringOption(
                 }
 
                 // Manifest text rewrites.
-                val manifestFile = get("AndroidManifest.xml")
+                val manifestFile = resourceFile("AndroidManifest.xml")
                 var text = manifestFile.readText()
                 if ("</queries>" in text && vendor !in text)
                     text = text.replace("</queries>", "<package android:name=\"$vendor\"/></queries>")
@@ -514,6 +523,8 @@ val gmsCoreVendorOption by stringOption(
             }
         }
     )
+
+    category("Compatibility")
 
     execute {
         val vendor = gmsCoreVendorOption ?: DEFAULT_GMS_CORE_VENDOR

@@ -10,7 +10,8 @@ final class WebAssets {
         "  try {\n" +
         "    var w = window;\n" +
         "    var d = document;\n" +
-        "    if (w.top !== w) return;\n" +
+        "    var inFrame;\n" +
+        "    try { inFrame = w.top !== w; } catch (e) { inFrame = true; }\n" +
         "    if (w.__amoledDark) {\n" +
         "      w.__amoledDark.on();\n" +
         "      return;\n" +
@@ -26,6 +27,11 @@ final class WebAssets {
         "    var BG = 'data-amoled-bg';\n" +
         "    var TALL = 'data-amoled-tall';\n" +
         "    var SPLIT = 'data-amoled-split';\n" +
+        "    var FIX = 'data-amoled-fix';\n" +
+        "    var FRAME_DARK = 'data-amoled-frame-dark';\n" +
+        "    var MESSAGE_KEY = '__amoledDark';\n" +
+        "    var KEEP_ATTR = 'data-amoled-keep';\n" +
+        "    var AMAZON_KEEP_CLASS = 'aok-sf-theme-mode-reset';\n" +
         "    var SVG_NS = 'http://www.w3.org/2000/svg';\n" +
         "    var INV = 'url(#' + FILTER_ID + ')';\n" +
         "    var ROOT_INV = 'url(#' + ROOT_FILTER_ID + ')';\n" +
@@ -73,23 +79,31 @@ final class WebAssets {
         "      'embed',\n" +
         "      'object',\n" +
         "      'svg image',\n" +
-        "      '[' + BG + ']'\n" +
+        "      '[' + BG + ']',\n" +
+        "      '[' + FRAME_DARK + ']'\n" +
         "    ];\n" +
         "    var INNER = [\n" +
-        "      'img', 'picture', 'video', 'canvas', 'embed', 'object', 'svg image', '[' + BG + ']'\n" +
+        "      'img', 'picture', 'video', 'canvas', 'embed', 'object', 'svg image', '[' + BG + ']',\n" +
+        "      '[' + FRAME_DARK + ']'\n" +
         "    ].concat(KEEP);\n" +
         "    var MEDIA_TAGS = { IMG: 1, PICTURE: 1, VIDEO: 1, CANVAS: 1, EMBED: 1, OBJECT: 1, SVG: 1,\n" +
         "      svg: 1, IFRAME: 1 };\n" +
+        "    function fixSelector(value) {\n" +
+        "      var one = '[' + FIX + '=\"' + value + '\"]';\n" +
+        "      return one + one + one + one;\n" +
+        "    }\n" +
         "    function prefix(list) {\n" +
         "      return list.map(function (s) { return 'html[' + ATTR + '] ' + s; }).join(',');\n" +
         "    }\n" +
         "    function buildCss() {\n" +
         "      var containers = KEEP.concat(MEDIA).join(',');\n" +
         "      var tall = 'html[' + ATTR + '][' + TALL + '] ';\n" +
-        "      return [\n" +
+        "      var root = inFrame ? ['html[' + ATTR + ']{color-scheme:only light!important}'] : [\n" +
         "        'html[' + ATTR + ']{filter:' + ROOT_INV + '!important;background-color:transparent!important;' +\n" +
         "          'background-image:none!important;color-scheme:only light!important}',\n" +
-        "        'html[' + ATTR + '] body{background-color:transparent!important;background-image:none!important}',\n" +
+        "        'html[' + ATTR + '] body{background-color:transparent!important;background-image:none!important}'\n" +
+        "      ];\n" +
+        "      return root.concat([\n" +
         "        prefix(MEDIA) + '{filter:' + INV + '!important;mix-blend-mode:normal!important}',\n" +
         "        prefix(KEEP) + '{filter:' + INV + '!important}',\n" +
         "        'html[' + ATTR + '] :is(' + containers + ') :is(' + INNER.join(',') + '){filter:none!important}',\n" +
@@ -98,31 +112,41 @@ final class WebAssets {
         "        tall + '[' + SPLIT + ']{filter:none!important;background-color:transparent!important;' +\n" +
         "          'background-image:none!important}',\n" +
         "        tall + '[' + SPLIT + ']>:is(' + containers + '){filter:none!important}',\n" +
+        "        'html[' + ATTR + '] ' + fixSelector('inv') + '{filter:' + INV + '!important}',\n" +
+        "        'html[' + ATTR + '] ' + fixSelector('none') + '{filter:none!important}',\n" +
         "        'html[' + ATTR + '] ::selection{background:#ffd814!important;color:#000!important}',\n" +
         "        'html[' + NATIVE + '],html[' + NATIVE + '] body{background-color:#000!important}'\n" +
-        "      ].join('\\n');\n" +
+        "      ]).join('\\n');\n" +
         "    }\n" +
         "    function buildShadowCss() {\n" +
         "      var containers = KEEP.concat(MEDIA).join(',');\n" +
         "      return [\n" +
         "        MEDIA.join(',') + '{filter:' + INV + '!important;mix-blend-mode:normal!important}',\n" +
         "        KEEP.join(',') + '{filter:' + INV + '!important}',\n" +
-        "        ':is(' + containers + ') :is(' + INNER.join(',') + '){filter:none!important}'\n" +
+        "        ':is(' + containers + ') :is(' + INNER.join(',') + '){filter:none!important}',\n" +
+        "        fixSelector('inv') + '{filter:' + INV + '!important}',\n" +
+        "        fixSelector('none') + '{filter:none!important}'\n" +
         "      ].join('\\n');\n" +
         "    }\n" +
         "    var state = { active: false };\n" +
+        "    var frameInverted = true;\n" +
+        "    var frameDark = false;\n" +
         "    var shadowSheet = null;\n" +
         "    var shadowRoots = [];\n" +
         "    var hostRoots = w.WeakMap ? new WeakMap() : null;\n" +
         "    var sheet = null;      // constructable stylesheet (not subject to CSP style-src)\n" +
         "    var styleEl = null;    // fallback <style> element\n" +
         "    var observer = null;\n" +
+        "    var messaging = false;\n" +
         "    var sizeObserver = null;\n" +
         "    var pending = false;\n" +
         "    var queue = [];\n" +
         "    var queueHead = 0;\n" +
         "    var blocksTimer = 0;\n" +
         "    var blocksRun = 0;\n" +
+        "    var KEEP_SELECTOR = KEEP.join(',');\n" +
+        "    var inversionCache = w.WeakMap ? new WeakMap() : null;\n" +
+        "    var inversionGeneration = 0;\n" +
         "    function now() {\n" +
         "      return w.performance && w.performance.now ? w.performance.now() : Date.now();\n" +
         "    }\n" +
@@ -219,6 +243,15 @@ final class WebAssets {
         "      var l = luminance(getComputedStyle(body).backgroundColor);\n" +
         "      if (l === null) l = luminance(getComputedStyle(root).backgroundColor);\n" +
         "      setStyleDisabled(false);\n" +
+        "      if (inFrame) {\n" +
+        "        var dark = l !== null && l < 0.3;\n" +
+        "        if (dark !== frameDark) {\n" +
+        "          frameDark = dark;\n" +
+        "          postToParent(dark ? 'dark-frame' : 'light-frame');\n" +
+        "        }\n" +
+        "        applyFrameState();\n" +
+        "        return;\n" +
+        "      }\n" +
         "      if (l !== null && l < 0.3) {\n" +
         "        root.removeAttribute(ATTR);\n" +
         "        root.setAttribute(NATIVE, '');\n" +
@@ -227,6 +260,73 @@ final class WebAssets {
         "        root.setAttribute(ATTR, '');\n" +
         "      }\n" +
         "      syncShadowSheet();\n" +
+        "      notifyFrames();\n" +
+        "    }\n" +
+        "    function postToParent(message) {\n" +
+        "      try {\n" +
+        "        var data = {};\n" +
+        "        data[MESSAGE_KEY] = message;\n" +
+        "        w.parent.postMessage(data, '*');\n" +
+        "      } catch (e) { /* detached */ }\n" +
+        "    }\n" +
+        "    function applyFrameState() {\n" +
+        "      var root = d.documentElement;\n" +
+        "      if (!root || !inFrame) return;\n" +
+        "      var on = state.active && frameInverted && !frameDark;\n" +
+        "      if (on !== root.hasAttribute(ATTR)) {\n" +
+        "        setFlag(root, ATTR, on);\n" +
+        "        syncShadowSheet();\n" +
+        "        enqueue(root, true);\n" +
+        "      }\n" +
+        "    }\n" +
+        "    function frames() {\n" +
+        "      var list = [];\n" +
+        "      var add = function (nodes) { for (var i = 0; i < nodes.length; i++) list.push(nodes[i]); };\n" +
+        "      add(d.getElementsByTagName('iframe'));\n" +
+        "      add(d.getElementsByTagName('frame'));\n" +
+        "      for (var r = 0; r < shadowRoots.length; r++) add(shadowRoots[r].querySelectorAll('iframe,frame'));\n" +
+        "      return list;\n" +
+        "    }\n" +
+        "    function sendFrameState(frame) {\n" +
+        "      try {\n" +
+        "        var root = d.documentElement;\n" +
+        "        var count = inFrame && root && root.hasAttribute(ATTR) ? 1 : 0;\n" +
+        "        for (var n = frame; n && n.nodeType === 1; n = renderedParent(n)) {\n" +
+        "          if (invertsSelf(n)) count++;\n" +
+        "        }\n" +
+        "        var data = {};\n" +
+        "        data[MESSAGE_KEY] = 'state';\n" +
+        "        data.inverted = count % 2 === 1;\n" +
+        "        frame.contentWindow.postMessage(data, '*');\n" +
+        "      } catch (e) { /* gone */ }\n" +
+        "    }\n" +
+        "    function notifyFrames() {\n" +
+        "      var list = frames();\n" +
+        "      for (var i = 0; i < list.length; i++) if (list[i].__amoledFrame) sendFrameState(list[i]);\n" +
+        "    }\n" +
+        "    function onMessage(e) {\n" +
+        "      var data = e.data;\n" +
+        "      if (!data || typeof data !== 'object' || !(MESSAGE_KEY in data)) return;\n" +
+        "      var message = data[MESSAGE_KEY];\n" +
+        "      if (message === 'state') {\n" +
+        "        if (inFrame && e.source === w.parent) {\n" +
+        "          frameInverted = !!data.inverted;\n" +
+        "          applyFrameState();\n" +
+        "        }\n" +
+        "        return;\n" +
+        "      }\n" +
+        "      var list = frames();\n" +
+        "      for (var i = 0; i < list.length; i++) {\n" +
+        "        var frame = list[i];\n" +
+        "        if (frame.contentWindow !== e.source) continue;\n" +
+        "        frame.__amoledFrame = true;\n" +
+        "        if (message === 'dark-frame' || message === 'light-frame') {\n" +
+        "          setFlag(frame, FRAME_DARK, message === 'dark-frame');\n" +
+        "          fixParity(frame);\n" +
+        "        }\n" +
+        "        sendFrameState(frame);\n" +
+        "        return;\n" +
+        "      }\n" +
         "    }\n" +
         "    function watchSize(el) {\n" +
         "      if (el.__amoledWatched) return;\n" +
@@ -257,14 +357,78 @@ final class WebAssets {
         "    }\n" +
         "    function setFlag(el, attr, on) {\n" +
         "      if (on) {\n" +
-        "        if (!el.hasAttribute(attr)) el.setAttribute(attr, '');\n" +
+        "        if (!el.hasAttribute(attr)) { el.setAttribute(attr, ''); inversionGeneration++; return true; }\n" +
         "      } else if (el.hasAttribute(attr)) {\n" +
         "        el.removeAttribute(attr);\n" +
+        "        inversionGeneration++;\n" +
+        "        return true;\n" +
         "      }\n" +
+        "      return false;\n" +
+        "    }\n" +
+        "    function invertsSelf(el) {\n" +
+        "      if (inversionCache) {\n" +
+        "        var hit = inversionCache.get(el);\n" +
+        "        if (hit && hit.g === inversionGeneration) return hit.v;\n" +
+        "      }\n" +
+        "      var v = false;\n" +
+        "      var f = getComputedStyle(el).filter;\n" +
+        "      if (f && f !== 'none') {\n" +
+        "        if (f.indexOf(FILTER_ID) >= 0) {\n" +
+        "          v = true;\n" +
+        "        } else {\n" +
+        "          var m = /invert\\(\\s*([\\d.]+)(%?)\\s*\\)/.exec(f);\n" +
+        "          if (m) v = parseFloat(m[1]) / (m[2] ? 100 : 1) >= 0.5;\n" +
+        "        }\n" +
+        "      }\n" +
+        "      if (inversionCache) inversionCache.set(el, { g: inversionGeneration, v: v });\n" +
+        "      return v;\n" +
+        "    }\n" +
+        "    function renderedParent(n) {\n" +
+        "      if (n.assignedSlot) return n.assignedSlot;\n" +
+        "      if (n.parentElement) return n.parentElement;\n" +
+        "      var p = n.parentNode;\n" +
+        "      return p && p.host ? p.host : null;\n" +
+        "    }\n" +
+        "    function countInversions(el) {\n" +
+        "      var count = (invertsSelf(el) ? 1 : 0) + (inFrame ? 1 : 0);\n" +
+        "      for (var n = renderedParent(el); n && n.nodeType === 1; n = renderedParent(n)) {\n" +
+        "        if (invertsSelf(n)) count++;\n" +
+        "      }\n" +
+        "      return count;\n" +
+        "    }\n" +
+        "    function setInlineFilter(el, value) {\n" +
+        "      if (value) {\n" +
+        "        el.style.setProperty('filter', value, 'important');\n" +
+        "        el.__amoledInline = value;\n" +
+        "        el.setAttribute(FIX, value === 'none' ? 'none' : 'inv');\n" +
+        "      } else {\n" +
+        "        if (el.__amoledInline) el.style.removeProperty('filter');\n" +
+        "        el.__amoledInline = null;\n" +
+        "        el.removeAttribute(FIX);\n" +
+        "      }\n" +
+        "      inversionGeneration++;\n" +
+        "    }\n" +
+        "    function fixParity(el) {\n" +
+        "      var root = d.documentElement;\n" +
+        "      if (!root || !root.hasAttribute(ATTR)) {\n" +
+        "        if (el.hasAttribute(FIX) || el.__amoledInline) setInlineFilter(el, null);\n" +
+        "        return;\n" +
+        "      }\n" +
+        "      if (countInversions(el) % 2 === 0) return;\n" +
+        "      var hadFix = !!el.__amoledInline || el.hasAttribute(FIX);\n" +
+        "      if (hadFix) {\n" +
+        "        setInlineFilter(el, null);\n" +
+        "        if (countInversions(el) % 2 === 0) return;\n" +
+        "      }\n" +
+        "      setInlineFilter(el, invertsSelf(el) ? 'none' : INV);\n" +
+        "      if (el.firstElementChild) enqueue(el, true);\n" +
         "    }\n" +
         "    function classifyImage(img) {\n" +
         "      var src = img.currentSrc || img.src || '';\n" +
-        "      if (img.__amoledSrc === src && img.hasAttribute(SEEN)) return;\n" +
+        "      if (img.__amoledSrc === src && img.hasAttribute(SEEN)) {\n" +
+        "        if (!img.hasAttribute(ICON)) fixParity(img);\n" +
+        "        return;\n" +
+        "      }\n" +
         "      var svg = /\\.svg([?#]|$)/i.test(src) || /^data:image\\/svg/i.test(src);\n" +
         "      var shown = layoutSize(img);\n" +
         "      watchSize(img);\n" +
@@ -282,6 +446,8 @@ final class WebAssets {
         "      img.__amoledSrc = src;\n" +
         "      setFlag(img, SEEN, true);\n" +
         "      setFlag(img, ICON, icon);\n" +
+        "      if (!icon) fixParity(img);\n" +
+        "      else if (img.hasAttribute(FIX) || img.__amoledInline) setInlineFilter(img, null);\n" +
         "    }\n" +
         "    function classifyBackground(el) {\n" +
         "      var bi = getComputedStyle(el).backgroundImage;\n" +
@@ -298,7 +464,8 @@ final class WebAssets {
         "      var text = (el.textContent || '').replace(/\\s+/g, '');\n" +
         "      var picture = Math.max(width, height) > 40 && height <= 900 &&\n" +
         "        el.getElementsByTagName('*').length <= 40 && text.length <= 60;\n" +
-        "      setFlag(el, BG, picture);\n" +
+        "      if (setFlag(el, BG, picture) && el.firstElementChild) enqueue(el, true);\n" +
+        "      if (picture || el.__amoledInline) fixParity(el);\n" +
         "    }\n" +
         "    function syncShadowSheet() {\n" +
         "      if (!shadowSheet) return;\n" +
@@ -329,7 +496,7 @@ final class WebAssets {
         "            ensureShadowFilter(root);\n" +
         "            onMutations(records);\n" +
         "          }).observe(root, { childList: true, subtree: true, attributes: true,\n" +
-        "            attributeFilter: ['src', 'srcset', 'class'] });\n" +
+        "            attributeFilter: ['src', 'srcset', 'class', 'style'] });\n" +
         "        }\n" +
         "        root.addEventListener('load', onLoadCapture, true);\n" +
         "        ensureShadowFilter(root);\n" +
@@ -341,6 +508,23 @@ final class WebAssets {
         "    function shadowRootOf(el) {\n" +
         "      return el.shadowRoot || (hostRoots && hostRoots.get(el)) || null;\n" +
         "    }\n" +
+        "    function keepVideoCard(video) {\n" +
+        "      var vr = video.getBoundingClientRect();\n" +
+        "      if (vr.width < 120 || vr.height < 120) return;\n" +
+        "      var card = null;\n" +
+        "      for (var n = video.parentElement, depth = 0; n && n !== d.body && depth < 12; n = n.parentElement, depth++) {\n" +
+        "        var r = n.getBoundingClientRect();\n" +
+        "        if (r.width * r.height > vr.width * vr.height * 1.3) break;\n" +
+        "        if (Math.abs(r.width - vr.width) <= 8 && Math.abs(r.height - vr.height) <= 8) card = n;\n" +
+        "      }\n" +
+        "      if (!card) return;\n" +
+        "      var text = (card.textContent || '').replace(/\\s+/g, '');\n" +
+        "      if (!text || text.length > 160 || card.getElementsByTagName('*').length > 80) return;\n" +
+        "      if (setFlag(card, KEEP_ATTR, true)) {\n" +
+        "        fixParity(card);\n" +
+        "        enqueue(card, true);\n" +
+        "      }\n" +
+        "    }\n" +
         "    function checkElement(el) {\n" +
         "      if (!el.isConnected) return;\n" +
         "      var sr = shadowRootOf(el);\n" +
@@ -349,7 +533,27 @@ final class WebAssets {
         "        classifyImage(el);\n" +
         "        return;\n" +
         "      }\n" +
-        "      if (el === d.documentElement || el === d.body || el.namespaceURI === SVG_NS) return;\n" +
+        "      if (el === d.documentElement || el === d.body) return;\n" +
+        "      if (el.namespaceURI === SVG_NS) {\n" +
+        "        if (el.localName === 'image') fixParity(el);\n" +
+        "        return;\n" +
+        "      }\n" +
+        "      if (el.classList && el.classList.contains(AMAZON_KEEP_CLASS)) {\n" +
+        "        var big = el.offsetHeight > 1200 || el.offsetWidth > w.innerWidth * 1.2;\n" +
+        "        if (setFlag(el, KEEP_ATTR, !big) && el.firstElementChild) enqueue(el, true);\n" +
+        "      }\n" +
+        "      var tag = el.tagName;\n" +
+        "      if (tag === 'VIDEO') keepVideoCard(el);\n" +
+        "      if (tag === 'IFRAME' || tag === 'FRAME') {\n" +
+        "        if (el.hasAttribute(FRAME_DARK)) fixParity(el);\n" +
+        "        if (el.__amoledFrame) sendFrameState(el);\n" +
+        "        return;\n" +
+        "      }\n" +
+        "      if (tag === 'PICTURE' || tag === 'VIDEO' || tag === 'CANVAS' || tag === 'EMBED' ||\n" +
+        "          tag === 'OBJECT' || (el.matches && el.matches(KEEP_SELECTOR))) {\n" +
+        "        fixParity(el);\n" +
+        "        return;\n" +
+        "      }\n" +
         "      classifyBackground(el);\n" +
         "    }\n" +
         "    function enqueue(node, deep) {\n" +
@@ -367,7 +571,7 @@ final class WebAssets {
         "      var root = d.documentElement;\n" +
         "      if (!root) return;\n" +
         "      ensureStyle();\n" +
-        "      if (!root.hasAttribute(ATTR) && !root.hasAttribute(NATIVE)) root.setAttribute(ATTR, '');\n" +
+        "      if (!inFrame && !root.hasAttribute(ATTR) && !root.hasAttribute(NATIVE)) root.setAttribute(ATTR, '');\n" +
         "      var start = now();\n" +
         "      while (queueHead < queue.length) {\n" +
         "        var el = queue[queueHead++];\n" +
@@ -388,6 +592,7 @@ final class WebAssets {
         "      else setTimeout(processQueue, 16);\n" +
         "    }\n" +
         "    function isTallViewport() {\n" +
+        "      if (inFrame) return false;\n" +
         "      var dpr = w.devicePixelRatio || 1;\n" +
         "      var screenHeight = (w.screen && w.screen.height) || 0;\n" +
         "      return screenHeight > 0 && w.innerHeight > screenHeight * 1.25 && w.innerHeight * dpr > 3500;\n" +
@@ -431,6 +636,8 @@ final class WebAssets {
         "        var rec = records[i];\n" +
         "        if (rec.type === 'childList') {\n" +
         "          for (var j = 0; j < rec.addedNodes.length; j++) enqueue(rec.addedNodes[j], true);\n" +
+        "        } else if (rec.attributeName === 'style') {\n" +
+        "          if (rec.target.__amoledInline) enqueue(rec.target, false);\n" +
         "        } else {\n" +
         "          var t = rec.target;\n" +
         "          enqueue(t, rec.attributeName === 'class' && t.getElementsByTagName('*').length <= 50);\n" +
@@ -441,6 +648,11 @@ final class WebAssets {
         "    }\n" +
         "    function onLoadCapture(e) {\n" +
         "      var t = e.target;\n" +
+        "      if (t && (t.tagName === 'IFRAME' || t.tagName === 'FRAME')) {\n" +
+        "        t.__amoledFrame = false;\n" +
+        "        t.removeAttribute(FRAME_DARK);\n" +
+        "        return;\n" +
+        "      }\n" +
         "      if (t && t.tagName === 'IMG') {\n" +
         "        t.removeAttribute(SEEN);\n" +
         "        enqueue(t, false);\n" +
@@ -459,16 +671,25 @@ final class WebAssets {
         "        return;\n" +
         "      }\n" +
         "      ensureStyle();\n" +
-        "      if (!root.hasAttribute(NATIVE)) root.setAttribute(ATTR, '');\n" +
+        "      if (inFrame) applyFrameState();\n" +
+        "      else if (!root.hasAttribute(NATIVE)) root.setAttribute(ATTR, '');\n" +
         "      syncShadowSheet();\n" +
+        "      if (!messaging) {\n" +
+        "        messaging = true;\n" +
+        "        w.addEventListener('message', onMessage);\n" +
+        "        if (inFrame) postToParent('hello');\n" +
+        "      }\n" +
         "      if (!observer && w.MutationObserver) {\n" +
         "        observer = new MutationObserver(onMutations);\n" +
         "        observer.observe(root, { childList: true, subtree: true, attributes: true,\n" +
-        "          attributeFilter: ['src', 'srcset', 'class'] });\n" +
+        "          attributeFilter: ['src', 'srcset', 'class', 'style'] });\n" +
         "        d.addEventListener('load', onLoadCapture, true);\n" +
         "        w.addEventListener('resize', scheduleBlocks);\n" +
         "      }\n" +
         "      var ready = function () { checkNativeDark(); enqueue(root, true); layoutBlocks(); };\n" +
+        "      [1500, 4000, 8000, 15000].forEach(function (delay) {\n" +
+        "        setTimeout(function () { if (state.active && d.documentElement) enqueue(d.documentElement, true); }, delay);\n" +
+        "      });\n" +
         "      if (d.readyState === 'loading') {\n" +
         "        d.addEventListener('DOMContentLoaded', ready, { once: true });\n" +
         "      } else {\n" +
@@ -508,7 +729,7 @@ final class WebAssets {
         "      patched.__amoledDark = true;\n" +
         "      Proto.attachShadow = patched;\n" +
         "    }\n" +
-        "    w.__amoledDark = { on: on, off: off };\n" +
+        "    w.__amoledDark = { on: on, off: off, firstReadyState: d.readyState };\n" +
         "    on();\n" +
         "  } catch (e) {\n" +
         "  }\n" +

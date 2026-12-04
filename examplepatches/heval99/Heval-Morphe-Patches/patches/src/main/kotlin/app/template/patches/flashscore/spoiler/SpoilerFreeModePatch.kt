@@ -166,8 +166,13 @@ private fun BytecodePatchContext.single(type: String, what: String, filter: (Met
 // Since stage B2 (2026-11-14) the binder hook, the eventId stub and the long press are flashscoreMatchRowPatch
 // (MatchRowHooks.kt), shared with "Hide competitions": the long press is installed while either switch is on and
 // the dialog lists the entries of the switches that are on; the row mask still needs this patch's switches.
-// Not covered in v1: the odds row, the live minute, the match page header and tabs, the Compose match rows (team
-// and competition pages), the widget, score updates made outside the row binder, and FCM pushes with a
+// The Compose match lists (All Games, LIVE; the "new updater" screens) never reach the row binder, so while this
+// switch or "Hide competitions" is on, flashscoreMatchRowPatch makes the app's new-updater gate answer false at
+// entry (SpoilerFree.legacyListsWanted), which sends every sport to the legacy View lists the binder hook covers.
+// Unproven at runtime: that every list screen honours the gate (team and competition pages may still use Compose
+// rows) and that the legacy lists render correctly in 26.11.6.
+// Not covered in v1: the odds row, the live minute, the match page header and tabs, Compose rows outside the
+// gated lists (team and competition pages), the widget, score updates made outside the row binder, and FCM pushes with a
 // notification payload that the system shows itself (they never reach the app).
 @Suppress("unused")
 val spoilerFreeModePatch = flashscoreControls.featurePatch(

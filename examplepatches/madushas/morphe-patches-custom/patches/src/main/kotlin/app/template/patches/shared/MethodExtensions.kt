@@ -8,6 +8,8 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import java.lang.reflect.Field
 import java.lang.reflect.ParameterizedType
 
+
+
 /**
  * Wipe the method body in place: drops every instruction AND every try/catch
  * range. Required before replacing a method body via addInstructions() when the
@@ -49,8 +51,9 @@ private val tryBlocksField: Field? = run {
             ) return@firstOrNull false
             val generic = f.genericType as? ParameterizedType ?: return@firstOrNull false
             val arg = generic.actualTypeArguments.firstOrNull() ?: return@firstOrNull false
-            arg.typeName == BuilderTryBlock::class.java.name ||
-                arg.typeName.startsWith("${BuilderTryBlock::class.java.name}<")
+            val argName = (arg as? Class<*>)?.name ?: arg.toString()
+            argName == BuilderTryBlock::class.java.name ||
+                argName.startsWith("${BuilderTryBlock::class.java.name}<")
         }
         ?.apply { isAccessible = true }
 }

@@ -1,11 +1,11 @@
 package app.plyrs1.patches.com_garnesapps_strukpom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_STRUKPOM
 
 @Suppress("unused")
-val removeAllAdsPatch = bytecodePatch(
+val removeAllAdsPatch = patch(
     name = "Remove All Ads",
     description = "Disables all AdMob preloading, bypasses interstitial ads, and auto-removes the watermark on receipt screens without user interaction.",
     default = true

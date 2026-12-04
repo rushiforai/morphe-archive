@@ -1,11 +1,11 @@
 package app.plyrs1.patches.com_ogestudio_strukpertamini
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_STRUKPERTAMINI
 
 @Suppress("unused")
-val hidePremiumButtonPatch = bytecodePatch(
+val hidePremiumButtonPatch = patch(
     name = "Hide Premium Button",
     description = "Hides the Premium upgrade button from both the top action bar on the Home screen and the Settings menu.",
     default = true

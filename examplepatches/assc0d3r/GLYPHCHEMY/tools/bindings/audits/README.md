@@ -439,10 +439,14 @@ Both toggles default to off, so the keyboard stays stock until they are enabled;
 made, so only resolution, call placement and settings availability are proven, not the rendered
 chips.
 
-## Two upstream features now available on 18.8.1
+## Upstream features registered for 18.8.1
 
 Long-Press Editing Shortcuts was already proven to apply independently on 18.8.1; its registry entry
 now publishes the existing implementation instead of hiding it.
+
+Hide Long-Press Accents reuses the audited `SoftKeyView.s(SoftKeyDef;J)Z` binding already used by
+Long-Press Editing Shortcuts. Its metadata transformation runs before the existing editing-shortcut
+transformation; no new obfuscated target is introduced.
 
 Simple Calculator now keeps the generated 18.6.3 targets and selects an audited 18.8 target set when
 those targets do not resolve. On 18.8.1, the IME is `Lafae;`, its `k` field is the
@@ -460,14 +464,17 @@ java -cp "libs/morphe-cli.jar" tools/bindings/BindingAudit.java \
 
 ## Upstream feature status on Gboard 18.8.1
 
-The public patch list only exposes features with verified target mappings. These results are from
-static inspection of the supplied 18.8.1 APK; they do not prove runtime behavior or substitute for
-applying the patch to an APK.
+The source registry only names features with verified target mappings. The checked-in
+`patches-list.json` still reflects the last built bundle because this environment has no Android SDK
+or Morphe CLI jar; these source registrations are not yet reflected in that published manifest.
+Results below come from static inspection of the supplied 18.8.1 APK and do not prove runtime
+behavior.
 
 | Feature | Status and remaining evidence |
 | --- | --- |
-| Long-Press Editing Shortcuts | Exposed. The dispatcher, input-event method, and related bindings were statically audited; patch application and keyboard behavior remain unverified. |
-| Simple Calculator | Exposed with a release-selected 18.8 target set. The `Lafae;` input-view field and lifecycle methods were verified; patch application and keyboard behavior remain unverified. |
+| Long-Press Editing Shortcuts | Registered. The dispatcher, input-event method, and related bindings were statically audited; patch application was independently verified, but keyboard behavior remains unverified. |
+| Hide Long-Press Accents | Registered for 18.8.1. Reuses the statically verified `SoftKeyView.s(SoftKeyDef;J)Z` hook; patch application and keyboard behavior remain unverified. |
+| Simple Calculator | Registered with a release-selected 18.8 target set. The `Lafae;` input-view field and lifecycle methods were verified; patch application and keyboard behavior remain unverified. |
 | Add Gboard Signature Bypass | Blocked. The old owner is a synthetic `apply(Object)Object` class in 18.8.1, and the existing binding is stale. The actual signature-check call site and its body shape remain unidentified. |
 | Clipboard Enhancements | Partial. Retention and several clipboard anchors have candidates, but the 18.8.1 `ClipboardKeyboard->b()I` method is not proven to be the grid-column getter, and the loader has three rather than six expected cap sites. The character-limit hook duplicates the separately enabled Clipboard Custom Character Limit patch. |
 | Cursor trackpad mode | Blocked. The old preference-read owners are synthetic `Callable`/`Runnable` wrappers in 18.8.1. The feature flags persist, but unique replacements for the preference reads are not established. |

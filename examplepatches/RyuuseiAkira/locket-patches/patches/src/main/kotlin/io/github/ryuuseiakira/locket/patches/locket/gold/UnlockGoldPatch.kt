@@ -5,36 +5,50 @@ package io.github.ryuuseiakira.locket.patches.locket.gold
 
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
+import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_GOLD_APPEARANCE
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
-import io.github.ryuuseiakira.locket.patches.shared.HermesHbc96
-import io.github.ryuuseiakira.locket.patches.shared.patchLocketBundle
+import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
+import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
- * Enables client-side Locket Gold gates by rewriting `androidGoldSubscriptionOverride` to return
- * `true` without querying Firebase Remote Config.
- *
- * Attachment: `assets/index.android.bundle` (`androidGoldSubscriptionOverride` helper).
- * Mechanism: In-place 5-byte HBC v96 `Call2 -> LoadConstTrue; Ret; Unreachable` rewrite plus
- * `spoofSignaturePatch` so Firebase Auth, Remote Config, and App Check accept re-signed APKs.
- * Constraint: Server-side entitlement validation and Play billing receipts remain server-enforced.
+ * Enables client-side Locket Gold gates by rewriting `androidGoldSubscriptionOverride`,
+ * `GoldSubscriptionWatcher`, and `androidYearOfTheHorseIconEnabled` behind the cached
+ * `RNFBConfigModule` runtime toggle.
  */
 @Suppress("unused")
 val unlockGoldPatch = patch(
     name = "Unlock Gold",
-    description = "Unlocks client-side Locket Gold features by overriding the remote config subscription check.",
+    description = "Unlocks client-side Locket Gold features, preserves custom Gold app icons/widget frames/camera themes across launches, and unlocks the seasonal Year of the Horse app icon. [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_GOLD_APPEARANCE)
 
-    dependsOn(spoofSignaturePatch)
+    dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
     execute {
-        patchLocketBundle(
-            HermesHbc96.Mutation.RemoteConfigReturnConst(
+        markFeatureAppliedInMainApplication(PatchFeatureId.UNLOCK_GOLD)
+
+        queueBundleMutations(
+            "Unlock Gold",
+            HermesMutation.GuardWithRNFBConfig(
                 functionName = "androidGoldSubscriptionOverride",
-                getterMethodName = "getBoolean",
                 configKey = "android_gold_subscription_override",
-                returnOpcode = HermesHbc96.OP_LOAD_CONST_TRUE,
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_TRUE,
+            ),
+            HermesMutation.GuardWithRNFBConfig(
+                functionName = "GoldSubscriptionWatcher",
+                configKey = "android_gold_subscription_override",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_NULL,
+            ),
+            HermesMutation.GuardWithRNFBConfig(
+                functionName = "androidYearOfTheHorseIconEnabled",
+                configKey = "android_gold_subscription_override",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_TRUE,
             ),
         )
     }

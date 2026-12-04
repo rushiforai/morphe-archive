@@ -2,11 +2,11 @@ package app.morphe.patches.platform8.content
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patches.platform8.extension.sharedExtensionPatch
 import app.morphe.patches.platform8.shared.Constants.COMPATIBILITY_PLATFORM8
-import app.morphe.util.getReference
-import app.morphe.util.matchAllMethodIndicesForEach
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -15,9 +15,8 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/platform8/patches/AccessContentPatch;"
 
-@Suppress("unused")
 val accessContentPatch =
-    bytecodePatch(
+    patch(
         name = "Access content",
         description = "Enables access to content.",
         default = true,

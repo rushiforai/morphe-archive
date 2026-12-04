@@ -47,8 +47,8 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
             GboardPatchesSettingsContract.ToggleRow toolbarPanelRow =
                     (GboardPatchesSettingsContract.ToggleRow)
                             screen.getSections().get(1).getItems().get(0);
-            Assert.assertFalse(enabledRow.isChecked());
-            Assert.assertFalse(toolbarPanelRow.isEnabled());
+            Assert.assertTrue(enabledRow.isChecked());
+            Assert.assertTrue(toolbarPanelRow.isEnabled());
             Assert.assertEquals(
                     Arrays.asList(strings.sectionGeneral, strings.sectionFloatingPanel,
                             strings.sectionJavaScript, strings.sectionTransfer,

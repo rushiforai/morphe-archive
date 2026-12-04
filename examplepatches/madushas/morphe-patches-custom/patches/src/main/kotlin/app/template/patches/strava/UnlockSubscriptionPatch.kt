@@ -2,9 +2,11 @@ package app.template.patches.strava
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.STRAVA_COMPATIBILITY
 import com.android.tools.smali.dexlib2.AccessFlags
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Strava 485.12 subscription architecture
@@ -50,7 +52,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Suppress("unused")
-val unlockSubscriptionPatch = bytecodePatch(
+val unlockSubscriptionPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks paid Strava Subscriber features — training analysis, advanced " +
         "stats and the subscriber surfaces — by spoofing the PAID subscription state " +
@@ -58,6 +60,7 @@ val unlockSubscriptionPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(STRAVA_COMPATIBILITY)
+    category("Premium")
 
     execute {
 

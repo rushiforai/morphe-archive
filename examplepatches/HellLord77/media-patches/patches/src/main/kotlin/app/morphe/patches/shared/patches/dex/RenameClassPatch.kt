@@ -1,14 +1,15 @@
 package app.morphe.patches.shared.patches.dex
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableAnnotation.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.extension.com.android.tools.smali.dexlib2.iface.isExtension
 import app.morphe.patches.shared.extension.kotlin.collections.replaceAll
-import app.morphe.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.rewriter.DexRewriter
 import com.android.tools.smali.dexlib2.rewriter.Rewriter
@@ -18,7 +19,7 @@ import com.android.tools.smali.dexlib2.rewriter.Rewriters
 fun renameClassPatch(
     classMap: Map<String, String>,
     custom: ((classDef: ClassDef) -> Boolean)? = null,
-) = bytecodePatch {
+) = patch {
     val rewriter =
         DexRewriter(
             object : RewriterModule() {
@@ -47,21 +48,21 @@ fun renameClassPatch(
     }
 }
 
-fun obfuscateExtensionClassBlockPatch(classMap: Map<String, BytecodePatchContext.() -> String>) =
-    bytecodePatch {
+fun obfuscateExtensionClassPatch(classMap: Map<String, () -> String>) =
+    patch {
         val lazyClassMap = mutableMapOf<String, String>()
 
         dependsOn(renameClassPatch(lazyClassMap, ClassDef::isExtension))
 
         execute {
             classMap.forEach { (classDescriptor, executeBlock) ->
-                lazyClassMap[classDescriptor] = executeBlock(this)
+                lazyClassMap[classDescriptor] = executeBlock()
             }
         }
     }
 
 fun obfuscateExtensionClassPatch(vararg classes: Pair<String, Fingerprint>) =
-    obfuscateExtensionClassBlockPatch(
+    obfuscateExtensionClassPatch(
         classes.associate { (classDescriptor, fingerprint) ->
             classDescriptor to { fingerprint.matchSingle().originalClassDef.type }
         },

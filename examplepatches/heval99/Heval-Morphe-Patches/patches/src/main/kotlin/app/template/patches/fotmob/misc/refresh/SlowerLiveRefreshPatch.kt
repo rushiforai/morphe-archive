@@ -8,6 +8,9 @@ import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalValueHelper
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.filterThroughHevalHelper
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
@@ -34,18 +37,26 @@ val slowerLiveRefreshPatch = fotMobControls.featurePatch(
 ) {
     val method = MatchFactsRefreshFingerprint.method
     val matches = MatchFactsRefreshFingerprint.instructionMatches
-    // filters: iget I (MatchActivity), const/16 15, if-lt, "Refreshing match facts!".
-    val limitIndex = matches[1].index
-    val branchIndex = matches[2].index
+    // filters: iget I (MatchActivity), if-lt, "Refreshing match facts!".
+    val branchIndex = matches[1].index
     val counter = method.getInstruction<TwoRegisterInstruction>(matches[0].index).registerA
-    val limit = method.getInstruction<OneRegisterInstruction>(limitIndex).registerA
     val branch = method.getInstruction<TwoRegisterInstruction>(branchIndex)
-    if (branch.registerA != counter || branch.registerB != limit) {
-        throw PatchException("FotMob match refresh: the if-lt does not compare the tick counter (v$counter) with the limit (v$limit)")
+    val limit = branch.registerB
+    if (branch.registerA != counter) {
+        throw PatchException("FotMob match refresh: the if-lt does not compare the tick counter (v$counter) with v$limit")
     }
+    // The limit is a `const 15` into the if-lt's second register, hoisted anywhere before the compare.
+    val limitIndex = method.instructions.withIndex().lastOrNull { (index, instruction) ->
+        index < branchIndex &&
+            (instruction.opcode == Opcode.CONST_4 || instruction.opcode == Opcode.CONST_16 || instruction.opcode == Opcode.CONST) &&
+            (instruction as NarrowLiteralInstruction).narrowLiteral == 15 &&
+            (instruction as OneRegisterInstruction).registerA == limit
+    }?.index ?: throw PatchException("FotMob match refresh: no `const 15` into v$limit before the if-lt at $branchIndex")
 
+    // The helper scales the incoming limit instead of replacing it, so a limit register that does not
+    // hold 15 at the compare would not turn into a wrong constant: 15 -> 30.
     val helper = mutableClassDefBy(method.definingClass).addHevalValueHelper(
         SLOWER_LIVE_REFRESH.id, "morpheMatchRefreshTicks", "I",
-    ) { v -> "const/16 $v, $SLOWER_REFRESH_SECONDS\nreturn $v" }
+    ) { v -> "mul-int/lit8 $v, p0, ${SLOWER_REFRESH_SECONDS / 15}\nreturn $v" }
     method.filterThroughHevalHelper(branchIndex, limit, helper)
 }

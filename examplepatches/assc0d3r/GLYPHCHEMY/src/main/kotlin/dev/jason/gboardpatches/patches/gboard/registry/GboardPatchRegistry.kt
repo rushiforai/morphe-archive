@@ -49,6 +49,9 @@ import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomT
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomKeySoundsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardAssetsPatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardCapturePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardFeatureMarkerPatch
@@ -134,6 +137,7 @@ import dev.jason.gboardpatches.patches.gboard.features.appicon.gboardCustomAppIc
 import dev.jason.gboardpatches.patches.gboard.features.playstoreupdates.gboardDisablePlayStoreUpdatesResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
 
 @Suppress("unused")
@@ -900,6 +904,51 @@ val gboardSimpleCalculatorPatch = gboardDirectResourcePatch(
     )
 }
 
+@Suppress("unused")
+val gboardKeyPressVisualEffectsPatch = gboardDirectResourcePatch(
+    name = "Key Press Visual Effects",
+    description = "Add layered keyboard-underlay and keycap visual effects with customizable palettes.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardKeyEffectsFeatureMarkerPatch,
+        gboardKeyEffectsLifecyclePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardCustomKeySoundsPatch = gboardDirectResourcePatch(
+    name = "Custom Key Sounds",
+    description = "Import sound packs and assign sounds to regular, backspace, and function keys.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardCustomKeySoundsFeatureMarkerPatch,
+        gboardKeyEffectsLifecyclePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardSmoothSuggestionAnimationsPatch = gboardDirectResourcePatch(
+    name = "Smooth Suggestion Animations",
+    description = "Animate updated suggestions with one of six selectable visual styles.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSmoothSuggestionsFeatureMarkerPatch,
+        gboardToolbarRoundChipsSoftKeyPatch,
+    )
+}
+
 // The iOS layouts are resource-only patches: they replace keyboard definition XML and the layouts it
 // includes. The keyboard-definition cache keeps the parsed definitions across updates, so both
 // depend on the cache refresh to show up on an update of an already patched install.
@@ -1115,6 +1164,9 @@ object GboardPublishedPatchCatalog {
         gboardSettingsHomepagePatch,
         gboardLatinGlobeKeyIgnoreIntervalPatch,
         gboardZhuyinBottomRowWeightPatch,
+        gboardKeyPressVisualEffectsPatch,
+        gboardCustomKeySoundsPatch,
+        gboardSmoothSuggestionAnimationsPatch,
         gboardIosQwertyLayoutPublicPatch,
         gboardIosFlickLayoutPublicPatch,
         gboardImmersiveKeyboardPublicPatch,

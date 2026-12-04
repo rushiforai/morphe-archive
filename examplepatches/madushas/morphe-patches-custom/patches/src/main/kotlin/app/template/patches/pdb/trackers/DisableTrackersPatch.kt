@@ -1,9 +1,11 @@
 package app.template.patches.pdb.trackers
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
+
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -52,13 +54,14 @@ private val COLLECTION_OPT_OUTS = listOf(
  * endpoints.
  */
 @Suppress("unused")
-val pdbDisableTrackersPatch = resourcePatch(
+val pdbDisableTrackersPatch = patch(
     name = "Disable trackers",
     description = "Disables Google Analytics measurement and Yandex AppMetrica telemetry, and " +
         "turns off Crashlytics/Analytics data collection via their official opt-out flags.",
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         document(MANIFEST).use { doc ->

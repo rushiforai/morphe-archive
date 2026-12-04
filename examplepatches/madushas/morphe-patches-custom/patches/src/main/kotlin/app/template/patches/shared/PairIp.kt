@@ -1,23 +1,28 @@
 package app.template.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import java.util.Base64
+
+
 
 private const val SIGNATURE_CHECK = "Lcom/pairip/SignatureCheck;"
 private const val VM_RUNNER = "Lcom/pairip/VMRunner;"
 private const val STARTUP_LAUNCHER = "Lcom/pairip/StartupLauncher;"
 
-fun BytecodePatchContext.gutPairIpVm(vararg extraNoOps: Pair<String, String>) {
+fun gutPairIpVm(vararg extraNoOps: Pair<String, String>) {
     mutableClassDefBy(SIGNATURE_CHECK).methods.first { it.name == "verifyIntegrity" }.returnEarly()
     val vmRunner = mutableClassDefBy(VM_RUNNER)
     vmRunner.methods.first { it.name == "<clinit>" }.returnEarly()
@@ -27,7 +32,7 @@ fun BytecodePatchContext.gutPairIpVm(vararg extraNoOps: Pair<String, String>) {
         mutableClassDefBy(cls).methods.first { it.name == method }.returnEarly()
 }
 
-fun BytecodePatchContext.restorePairIpHolders(resourceDir: String) {
+fun restorePairIpHolders(resourceDir: String) {
     fun resource(name: String) =
         object {}.javaClass.getResourceAsStream("/$resourceDir/$name")?.bufferedReader()?.readText()
             ?: error("Missing: /$resourceDir/$name")
@@ -116,7 +121,7 @@ private fun MutableMethod.overrideReturnDefault() {
     }
 }
 
-fun BytecodePatchContext.killPairIpFull(
+fun killPairIpFull(
     vararg extraNoOps: Pair<String, String>,
 ) {
     val sig   = "Lcom/pairip/SignatureCheck;"
@@ -225,11 +230,13 @@ fun BytecodePatchContext.killPairIpFull(
  * Gracefully skips any method that does not exist (not all apps include all PairIP classes).
  */
 @Suppress("unused")
-val disablePairIPLicenseCheckPatch = bytecodePatch(
+val disablePairIPLicenseCheckPatch = patch(
     name = "Disable PairIP license check",
     description = "Disables PairIP license verification, VM checks, and repeated background checks.",
     default = false,
 ) {
+    category("Compatibility")
+
     execute {
         killPairIpFull()
     }
@@ -258,12 +265,14 @@ val disablePairIPLicenseCheckPatch = bytecodePatch(
  * dependsOn(pairIPManifestPatch("com.example.app.MyApp"))  // also replaces app class
  * ```
  */
-fun pairIPManifestPatch(replacementAppClass: String? = null) = resourcePatch(
+fun pairIPManifestPatch(replacementAppClass: String? = null) = patch(
     name = "PairIP manifest bypass",
     description = "Removes LicenseActivity and CHECK_LICENSE permission from AndroidManifest. " +
         "Optionally replaces the PairIP Application class with the real one.",
     default = false,
 ) {
+    category("Compatibility")
+
     execute {
         document("AndroidManifest.xml").use { doc ->
             if (replacementAppClass != null) {

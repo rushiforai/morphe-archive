@@ -35,10 +35,10 @@ internal object WidgetReconfigurationFingerprint : Fingerprint(
 
 // AppWidgetManagerCompat.updateAppWidgetOptions(Context, id, config, width, height, ...): the
 // method that publishes the host measurement to the provider.
+// 2026-11-30 (6.6 build 029): no R8 names any more (026: Lhec;->e(.., Laz4;, ..); 029: Lvpc;->e(..,
+// Lh15;, ..)); the string is unique to this method in 029 and the config is any object.
 internal object WidgetSizeUpdateFingerprint : Fingerprint(
-    definingClass = "Lhec;",
-    name = "e",
-    parameters = listOf("Landroid/content/Context;", "I", "Laz4;", "F", "F", "Z"),
+    parameters = listOf("Landroid/content/Context;", "I", "L", "F", "F", "Z"),
     returnType = "V",
     strings = listOf("Cannot update widget size"),
     filters = listOf(
@@ -51,8 +51,9 @@ internal object WidgetSizeUpdateFingerprint : Fingerprint(
 )
 
 // The coroutine that clears appWidgetSizes while the home screen re-measures its widgets.
+// 2026-11-30: matched without its R8 class (026 Laac;, 029 Le8c;); the size update above also has
+// both anchors, the kept coroutine name invokeSuspend tells them apart.
 internal object WidgetSizeInvalidationFingerprint : Fingerprint(
-    definingClass = "Laac;",
     name = "invokeSuspend",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",

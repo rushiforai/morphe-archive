@@ -2934,6 +2934,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Скрыть карточку «Далее»
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Сразу запускает следующие Истории без карточки «Далее», которая ведёт обратный отсчёт поверх первой. Действует при следующем открытии Историй.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Скрывать вопросы об интересе к Историям
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Не даёт появиться вопросу поверх Истории Страницы о том, интересны ли вам её Истории, и История продолжает воспроизводиться. Действует со следующей открытой Истории.
 Hide create story cards	Скрыть карточки создания Истории
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Убирает карточки между Историями, которые предлагают создать свою, в том числе полноэкранную карточку, которая предлагает продолжить Историю с фото из вашей галереи. Действует при следующем открытии Историй.
 Progress bar at the bottom	Полоса прогресса внизу
@@ -3431,7 +3435,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Фото в публикациях показываются размером %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Квадратные фото профиля
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Рисует фото профиля в публикациях и комментариях скруглёнными квадратами, как Facebook рисует фото Страницы. Изменение видно на публикациях и комментариях, загруженных после него.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Рисует фото профиля в публикациях, комментариях и списке друзей скруглёнными квадратами, как Facebook рисует фото Страницы. Изменение видно на фото, загруженных после него.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Размер фото в комментариях
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Фото профиля рядом с комментариями, в dp, от %1$s до %2$s. Facebook рисует его одним из своих размеров, поэтому промежуточный размер округляется до ближайшего, а фото в ответах меняются пропорционально. Оставьте поле пустым для %3$s.
@@ -3492,3 +3496,43 @@ Hold the Home tab to pick a post age	Удерживайте «Главную», 
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Удерживайте вкладку «Главная», чтобы выбрать значение %1$s в коротком списке поверх ленты, и «Главная» загрузится заново с ним. Если удержание «Главной» также открывает эти настройки, они будут последней строкой списка.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Возраст публикаций: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Цвет верхней панели
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Второй цвет верхней панели
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Код цвета (#RRGGBB) для верхней панели на «Главной» и полосы над ней, например #1E3A8A. Оставьте поле пустым, чтобы использовать исходный цвет Facebook.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Второй код цвета (#RRGGBB), в который верхняя панель переходит слева направо, например #6A1B9A. Оставьте поле пустым для одного сплошного цвета.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Верхняя панель на «Главной» сохраняет цвет Facebook. Введите код цвета, чтобы его изменить.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Верхняя панель на «Главной» и полоса над ней окрашены в %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Верхняя панель одного сплошного цвета. Введите второй код, чтобы она переходила в него слева направо.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s ждёт цвет верхней панели, от которого начнётся переход.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Верхняя панель переходит от %1$s слева к %2$s справа.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Фон Ленты на Главной
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Удалить фон Ленты
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Убирает изображение из-под Ленты на Главной, чтобы снова был виден фон Facebook.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Изображение не выбрано. Выберите изображение, которое будет отображаться под Лентой на Главной.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	Выбрано %1$s. Оно отображается под Лентой на Главной.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Это изображение невозможно открыть средствами Android. Фон Ленты не изменён.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Размер изображения превышает %1$d МБ. Фон Ленты не изменён.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Не удалось открыть этот файл. Фон Ленты не изменён.
+# context: toast after Remove the feed picture
+Feed picture removed.	Фон Ленты удалён.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Не удалось удалить фон Ленты. Повторите попытку.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Приложение, в котором находится изображение, слишком долго не отвечает, поэтому Hushfacebook прекратил ожидание. Фон Ленты не изменён.

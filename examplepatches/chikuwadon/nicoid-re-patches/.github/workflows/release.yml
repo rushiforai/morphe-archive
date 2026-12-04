@@ -42,13 +42,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Require successful main, immutable gate and CodeQL verification for v2.3.2
+      - name: Require successful main, immutable gate and CodeQL verification
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]2|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
             for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
               gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
             done
@@ -65,7 +65,7 @@ jobs:
         run: python3 .github/scripts/verify-java25-cspu.py
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           package-manager-cache: false
@@ -76,7 +76,9 @@ jobs:
       - name: Check published source baseline and metadata
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 porting/tests/VerifyV240ReleaseContract.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
             python3 porting/revisions/v2.3.0-release/tools/check_sources.py
             python3 porting/tests/VerifyV232ReleaseContract.py
@@ -269,7 +271,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.4.0-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.2-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.1-mpp.sh
@@ -291,7 +295,9 @@ jobs:
           else
             ./gradlew :patches:buildAndroid --no-daemon
           fi
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.0-prepared-release.py 2.4.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
@@ -408,7 +414,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.0-prepared-release.py 2.4.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1

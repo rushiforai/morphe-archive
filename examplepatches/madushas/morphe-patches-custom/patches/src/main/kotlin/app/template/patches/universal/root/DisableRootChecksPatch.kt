@@ -1,7 +1,11 @@
 package app.template.patches.universal.root
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.returnEarly
+
+
 
 /*
  * Adapted from kveld's universal patch set (morphe community patches, GPLv3) —
@@ -31,13 +35,15 @@ private val ROOTBEER_CLASSES = listOf(
  * failing the build. Apps with their own hand-rolled checks need their own patch.
  */
 @Suppress("unused")
-val universalDisableRootChecksPatch = bytecodePatch(
+val universalDisableRootChecksPatch = patch(
     name = "Disable root checks (RootBeer)",
     description = "Forces the RootBeer library's detection methods to report a non-rooted " +
         "device, for apps that use it to refuse to run. Only affects RootBeer; app-specific " +
         "root checks are not covered.",
     default = false,
 ) {
+    category("Security")
+
     execute {
         var classesFound = 0
         var patched = 0

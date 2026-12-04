@@ -1,3 +1,9 @@
+## [1.12.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.12.0...v1.12.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **galaxyraw:** restore compatibility fixes removed by XML-only rewrite ([7506abb](https://github.com/FoxxoOwO/foxxo-patches/commit/7506abbf6e8101589bb924663b12c8973989afbf))
+
 ## [1.12.0](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.11.1...v1.12.0) (2026-12-03)
 
 ### ✨ New Features

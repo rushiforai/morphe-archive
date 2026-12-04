@@ -1,7 +1,7 @@
 package app.plyrs1.patches.com_doovera_eujianbrowser
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_EUJIANBROWSER
 
 // Language=JS
@@ -84,7 +84,7 @@ private val EVENT_SUPPRESSION_SCRIPT = """
 """.trimIndent().replace("\"", "\\\"").replace("\n", "\\n")
 
 @Suppress("unused")
-val suppressWebViewEventsPatch = bytecodePatch(
+val suppressWebViewEventsPatch = patch(
     name = "Suppress WebView Exam Events",
     description = "Injects a JavaScript monkeypatch into the exam WebView on every page load " +
             "that freezes the Page Visibility API (document.hidden, document.visibilityState, " +

@@ -1,3 +1,9 @@
+## [2.0.3](https://github.com/variablenine/morphe-patches/compare/v2.0.2...v2.0.3) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Support official Morphe patches v2.5.0 in YouTube and Reddit ([b4cc230](https://github.com/variablenine/morphe-patches/commit/b4cc2302a2534f06930e83f01e859b95b75b79e7))
+
 ## [2.0.2](https://github.com/variablenine/morphe-patches/compare/v2.0.1...v2.0.2) (2026-11-27)
 
 ### 🐛 Bug Fixes

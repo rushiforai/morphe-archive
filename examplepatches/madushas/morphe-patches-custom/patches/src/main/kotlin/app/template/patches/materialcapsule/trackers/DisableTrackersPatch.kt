@@ -1,9 +1,12 @@
 package app.template.patches.materialcapsule.trackers
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.MATERIAL_CAPSULE_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
+
+
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -42,13 +45,14 @@ private val OPT_OUTS = mapOf(
  * `FirebaseRemoteConfig` calls do not throw.
  */
 @Suppress("unused")
-val materialCapsuleDisableTrackersPatch = resourcePatch(
+val materialCapsuleDisableTrackersPatch = patch(
     name = "Disable trackers",
     description = "Disables Google Analytics for Firebase measurement and switches off " +
         "Firebase Analytics / Advertising-ID data collection via the official opt-out flags.",
     default = true,
 ) {
     compatibleWith(MATERIAL_CAPSULE_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         document(MANIFEST).use { doc ->

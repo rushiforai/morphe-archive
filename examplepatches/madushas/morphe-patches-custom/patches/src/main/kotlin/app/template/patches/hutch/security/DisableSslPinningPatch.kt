@@ -1,12 +1,15 @@
 package app.template.patches.hutch.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.hutch.SslPinningClientBuilder
 import app.template.patches.shared.Constants.HUTCH_COMPATIBILITY
 import app.template.patches.shared.clearBody
 import org.w3c.dom.Element
+
+
 
 private const val MANIFEST = "AndroidManifest.xml"
 private const val NSC_PATH = "res/xml/network_security_config.xml"
@@ -35,9 +38,9 @@ private const val NSC_PATH = "res/xml/network_security_config.xml"
  * also adds a `network-security-config` that trusts the system + user stores and
  * points the manifest at it.
  */
-private val hutchNetworkSecurityConfigPatch = resourcePatch {
+private val hutchNetworkSecurityConfigPatch = patch {
     execute {
-        this["res/xml", true].resolve("network_security_config.xml").writeText(
+        resourceFile("res/xml", true).resolve("network_security_config.xml").writeText(
             """
                 <?xml version="1.0" encoding="utf-8"?>
                 <network-security-config>
@@ -59,14 +62,15 @@ private val hutchNetworkSecurityConfigPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val hutchDisableSslPinningPatch = bytecodePatch(
+val hutchDisableSslPinningPatch = patch(
     name = "Disable SSL pinning",
     description = "Unpins the react-native-ssl-pinning OkHttp client so HTTPS " +
         "traffic can be intercepted, and trusts user-installed CAs (targetSdk 35). " +
         "Normal TLS validation stays intact.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(HUTCH_COMPATIBILITY)
+    category("Security")
 
     dependsOn(hutchNetworkSecurityConfigPatch)
 

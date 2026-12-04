@@ -22,6 +22,7 @@ final class GboardTopRowSwipeSettingsImportExport {
     private static final String EXPORT_VERSION_KEY = "version";
     static final int EXPORT_VERSION_VALUE = 1;
     static final int LEGACY_EXPORT_VERSION_VALUE = 3;
+    private static final int OLDER_LEGACY_EXPORT_VERSION_VALUE = 1;
     private static final String EXPORT_GLOBAL_JAVA_SCRIPT_KEY = "globalJavaScript";
     private static final String EXPORT_PANEL_COLUMNS_KEY = "panelColumns";
     private static final String EXPORT_GROUPS_KEY = "groups";
@@ -41,6 +42,8 @@ final class GboardTopRowSwipeSettingsImportExport {
     private static final String EXPORT_SLOT_GROUP_ID_KEY = "groupId";
     private static final String EXPORT_DISPLAY_KEY = "displayText";
     private static final String EXPORT_COMMIT_KEY = "commitText";
+    private static final String LEGACY_EXPORT_DISPLAY_KEY = "display";
+    private static final String LEGACY_EXPORT_COMMIT_KEY = "commit";
     private static final String EXPORT_IS_JAVA_SCRIPT_KEY = "isJavaScript";
     private static final String EXPORT_SCRIPT_KEY = "scriptText";
     private static final String EXPORT_TIMEOUT_KEY = "timeoutMs";
@@ -288,8 +291,12 @@ final class GboardTopRowSwipeSettingsImportExport {
         }
         Integer version = requiredJsonIntegerField(rawObject, EXPORT_VERSION_KEY,
                 "Import version");
-        int expectedVersion = isNewFormat ? EXPORT_VERSION_VALUE : LEGACY_EXPORT_VERSION_VALUE;
-        if (version.intValue() != expectedVersion) {
+        int importedVersion = version.intValue();
+        boolean supportedVersion = isNewFormat
+                ? importedVersion == EXPORT_VERSION_VALUE
+                : importedVersion == LEGACY_EXPORT_VERSION_VALUE
+                        || importedVersion == OLDER_LEGACY_EXPORT_VERSION_VALUE;
+        if (!supportedVersion) {
             throw new IllegalArgumentException("Unsupported Snippets & Scripts export version.");
         }
         String globalJavaScript = optionalJsonStringField(rawObject,
@@ -334,8 +341,16 @@ final class GboardTopRowSwipeSettingsImportExport {
                     slotFieldLabel(index, EXPORT_SLOT_GROUP_ID_KEY));
             String display = optionalJsonStringField(slotObject, EXPORT_DISPLAY_KEY,
                     slotFieldLabel(index, EXPORT_DISPLAY_KEY));
+            if (display == null && isLegacyFormat) {
+                display = optionalJsonStringField(slotObject, LEGACY_EXPORT_DISPLAY_KEY,
+                        slotFieldLabel(index, LEGACY_EXPORT_DISPLAY_KEY));
+            }
             String commit = optionalJsonStringField(slotObject, EXPORT_COMMIT_KEY,
                     slotFieldLabel(index, EXPORT_COMMIT_KEY));
+            if (commit == null && isLegacyFormat) {
+                commit = optionalJsonStringField(slotObject, LEGACY_EXPORT_COMMIT_KEY,
+                        slotFieldLabel(index, LEGACY_EXPORT_COMMIT_KEY));
+            }
             Boolean isJavaScript = optionalJsonBooleanField(slotObject,
                     EXPORT_IS_JAVA_SCRIPT_KEY,
                     slotFieldLabel(index, EXPORT_IS_JAVA_SCRIPT_KEY));

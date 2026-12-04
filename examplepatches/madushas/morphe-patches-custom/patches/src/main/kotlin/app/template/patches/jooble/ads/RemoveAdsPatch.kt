@@ -1,8 +1,11 @@
 package app.template.patches.jooble.ads
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.JOOBLE_COMPATIBILITY
 import org.w3c.dom.Element
+
+
 
 /**
  * Ad-SDK auto-initialisation providers — the standard set. Jooble declares none of these, but
@@ -44,7 +47,7 @@ private val AD_PERMISSIONS = listOf(
  * ad-services / install-referrer permissions. Ad slots then fail to fill and stay empty.
  */
 @Suppress("unused")
-val joobleRemoveAdsPatch = resourcePatch(
+val joobleRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Stops Google Mobile Ads from initialising (removes the AdMob app id) and " +
         "strips the advertising-ID, ad-services and install-referrer permissions. Ad slots " +
@@ -52,6 +55,7 @@ val joobleRemoveAdsPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(JOOBLE_COMPATIBILITY)
+    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

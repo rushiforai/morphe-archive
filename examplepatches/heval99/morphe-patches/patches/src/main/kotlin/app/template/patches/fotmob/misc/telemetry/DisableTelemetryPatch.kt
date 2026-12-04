@@ -107,7 +107,20 @@ val disableTelemetryPatch = bytecodePatch(
             throw PatchException("EmojiCompatInitializer.create is not a concrete Object-returning method")
         }
 
+        // 7. 2026-11-29 (242): remote debug logging. FotMob checks the Remote Config list
+        // "debug_log_user_ids" and, for a listed user, uploads its debug logs (RemoteDebugLogWorker).
+        // The evaluation method (the one logging "Remote debug log evaluation: ...") and the method that
+        // enqueues the upload ("remote_debug_log_flush") both return at once, so nothing is collected
+        // or queued. Both are void with code; validated here, edited below.
+        val debugLogEvaluation = RemoteDebugLogEvaluationFingerprint.method
+        val debugLogFlush = RemoteDebugLogFlushFingerprint.method
+        listOf(debugLogEvaluation, debugLogFlush).forEach {
+            if (it.implementation == null) throw PatchException("${it.definingClass}->${it.name} has no implementation")
+        }
+
         scheduler.returnEarly()
+        debugLogEvaluation.returnEarly()
+        debugLogFlush.returnEarly()
         appsFlyerGate.addInstructionsChecked(
             moveResult + 1,
             if (flagRegister < 16) "const/4 v$flagRegister, 0x0" else "const/16 v$flagRegister, 0x0",

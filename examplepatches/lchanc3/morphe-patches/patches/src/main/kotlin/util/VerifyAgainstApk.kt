@@ -43,9 +43,9 @@ import kotlin.system.exitProcess
 private const val JPTT_PACKAGE = "com.joshua.jptt"
 
 /** The JPTT release the patches support, and the SHA-256 of its `base.apk`. */
-private const val KNOWN_VERSION = "3.9.8"
+private const val KNOWN_VERSION = "3.9.9"
 private const val KNOWN_APK_SHA256 =
-    "0a195bd2da84fc11d854510f7744e252bb1d1bb681e0a1bd973cff9ff6045a7b"
+    "9fefa2d8448f1ec36a1893dae119825bb78ae787c882909c8181a9e15271492f"
 
 private val MISSING_APK = """
     No APK to verify against. Pass one with -Papk=<path>, point ${'$'}JPTT_APK at one,

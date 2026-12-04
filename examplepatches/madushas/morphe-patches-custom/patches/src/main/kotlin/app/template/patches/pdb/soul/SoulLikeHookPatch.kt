@@ -2,9 +2,10 @@ package app.template.patches.pdb.soul
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
+
 
 /**
  * The app's soul-feed like path: the ViewModel method that queues the vote for
@@ -29,7 +30,7 @@ private val SoulLikeFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val pdbSoulLikeHookPatch = bytecodePatch(
+val pdbSoulLikeHookPatch = patch(
     name = "Soul history",
     description = "Records every Soul profile you see or like into a local, " +
         "on-device history (Pdb Extras / power button → 'Soul history'), so " +
@@ -37,6 +38,7 @@ val pdbSoulLikeHookPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Features")
 
     execute {
         val like = SoulLikeFingerprint.method

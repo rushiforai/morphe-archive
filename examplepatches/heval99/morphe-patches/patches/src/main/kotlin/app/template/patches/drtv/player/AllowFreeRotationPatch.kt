@@ -27,7 +27,7 @@ private const val FULL_SENSOR = 10
  * Android 8.0 and older are not affected, because the app makes no orientation request there and
  * the manifest stays in charge (a manifest change would need a resource patch).
  *
- * Verified 2026-10-29 against 4.39.0 (versionCode 439000): see COMPATIBILITY_DRTV.
+ * See COMPATIBILITY_DRTV for the verified version.
  */
 @Suppress("unused")
 val allowFreeRotationPatch = bytecodePatch(

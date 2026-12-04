@@ -17,7 +17,7 @@ private val SHORTS_BLOCK_HELPER_SMALI = """
 
 # direct methods
 .method static constructor <clinit>()V
-    .locals 4
+    .locals 5
 
     .line 4
     const-string v0, "shorts_video_cell"
@@ -28,7 +28,9 @@ private val SHORTS_BLOCK_HELPER_SMALI = """
 
     const-string v3, "shorts_lockup_"
 
-    filled-new-array {v2, v3, v0, v1}, [Ljava/lang/String;
+    const-string v4, "reels_channel_pivot"
+
+    filled-new-array {v2, v3, v0, v1, v4}, [Ljava/lang/String;
 
     move-result-object v0
 
@@ -47,8 +49,17 @@ private val SHORTS_BLOCK_HELPER_SMALI = """
 .end method
 
 .method public static isShortsLithoComponent(Ljava/lang/String;Ljava/lang/StringBuilder;Ljava/lang/String;)Z
-    .locals 0
+    .locals 1
 
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isHideShorts()Z
+
+    move-result v0
+
+    if-nez v0, :cond_enabled
+
+    return v0
+
+    :cond_enabled
     .line 30
     invoke-static {p0}, Lapp/patchlab/shorts/ShortsBlockHelper;->matches(Ljava/lang/String;)Z
 

@@ -1,8 +1,8 @@
 package app.plyrs1.patches.com_habitrpg_android_habitica
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_HABITICA
 import org.w3c.dom.Element
 
@@ -12,7 +12,7 @@ import org.w3c.dom.Element
  * - Disables Google DataTransport background services and alarm receiver
  * - Disables Firebase Cloud Messaging (FCM) service
  */
-private val disableGoogleServicesManifestPatch = resourcePatch(
+private val disableGoogleServicesManifestPatch = patch(
     name = null,
     description = "Internal: Telemetry suppression metadata and service disabling in AndroidManifest.xml",
     default = true
@@ -84,7 +84,7 @@ private val disableGoogleServicesManifestPatch = resourcePatch(
 }
 
 @Suppress("unused")
-val disableGoogleServicesPatch = bytecodePatch(
+val disableGoogleServicesPatch = patch(
     name = "Disable Google Services",
     description = "Disables Firebase Crashlytics, Performance Monitoring, Sessions, Installations, " +
             "Remote Config network fetch, DataTransport telemetry pipeline, FCM push notifications, AdMob stub, " +

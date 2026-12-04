@@ -48,7 +48,7 @@ class AddMusicSmokeTest {
     }
 
     @Test
-    fun `premium getter, entitlement mapper and startup cache are forced true`() {
+    fun `premium getter, entitlement mapper, startup cache, telemetry switches and ad starts`() {
         val root = repoRoot()
         val apk = File(root, "apks/addmusic/base.apk")
 
@@ -58,8 +58,8 @@ class AddMusicSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.6",
-            patchNames = setOf("Enable Premium"),
+            version = "9.8",
+            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -108,6 +108,76 @@ class AddMusicSmokeTest {
             seed is NarrowLiteralInstruction && seed.opcode == Opcode.CONST_4 && seed.narrowLiteral == 1 &&
                 (seed as OneRegisterInstruction).registerA == register,
             "$APP.onCreate()V does not seed $PREMIUM_KEY true; got ${seed.opcode}",
+        )
+
+        // 4. Disable telemetry: Analytics (deactivated TRUE, ad id FALSE, register-matched), the Crashlytics
+        // getter (found by shape, its log line is stripped), Sessions and Performance are forced off.
+        // Qonversion, Remote Config and Messaging are left alone.
+        val crashlyticsGetter = classes.flatMap { it.methods }.single { method ->
+            AccessFlags.DECLARED_SYNCHRONIZED.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "Z" && method.parameterTypes.isEmpty() && method.implementation != null &&
+                method.strings().contains("FirebaseCrashlytics") && method.calls("Landroid/util/Log;", "isLoggable")
+        }
+        assertFirebaseSwitchesForced(
+            classes, analytics = true, crashlytics = true, sessions = true, performance = true,
+            crashlyticsGetter = crashlyticsGetter,
+        )
+
+        // 5. Disable ads. The Google SDK start (found by its "missing from the manifest" text) ends in front of
+        // the APPLICATION_ID meta-data read: exactly one return-void was added and the rest of the case,
+        // including the SDK start and the "initialized" flag, is the stock code behind it.
+        val start = classes.flatMap { it.methods }.single {
+            it.returnType == "V" && it.parameterTypes.isEmpty() && it.implementation != null &&
+                it.strings().contains("com.google.android.gms.ads.APPLICATION_ID missing from the manifest")
+        }
+        val startInsns = start.instructions()
+        val keyAt = startInsns.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "com.google.android.gms.ads.APPLICATION_ID"
+        }
+        assertTrue(keyAt > 0 && startInsns[keyAt - 1].opcode == Opcode.RETURN_VOID, "${start.definingClass}.run() does not return before the APPLICATION_ID read")
+        val stockStart = StockMethods.find(start) ?: error("no stock ${start.definingClass}.run()")
+        // (The switch payload's alignment NOP may appear or vanish when the code size changes by one unit.)
+        assertEquals(
+            stockStart.instructions().map { it.opcode }.filter { it != Opcode.NOP },
+            startInsns.filterIndexed { i, _ -> i != keyAt - 1 }.map { it.opcode }.filter { it != Opcode.NOP },
+            "${start.definingClass}.run() changed more than the inserted return-void",
+        )
+        assertTrue(
+            startInsns.drop(keyAt).any {
+                val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass?.startsWith("Lads_mobile_sdk/") == true && ref.returnType.startsWith("Lads_mobile_sdk/")
+            } && startInsns.any { it.opcode == Opcode.SPUT_BOOLEAN },
+            "${start.definingClass}.run() lost the SDK start or the initialized flag behind the cut",
+        )
+
+        // The run-when-ready queue (static (Context, Runnable)V in the class holding the once-guard and the list).
+        val queues = classes.flatMap { cls ->
+            cls.methods.filter { m ->
+                AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+                    m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Ljava/lang/Runnable;") &&
+                    m.implementation != null && m.strings().contains("context") &&
+                    cls.fields.any { it.type == "Ljava/util/concurrent/atomic/AtomicBoolean;" } &&
+                    cls.fields.any { it.type == "Ljava/util/ArrayList;" }
+            }
+        }
+        assertEquals(1, queues.size, "run-when-ready queues: ${queues.map { it.name }}")
+        assertReturnsEarlyVoid(queues.single(), "${queues.single().definingClass}.${queues.single().name}(Context,Runnable) (run-when-ready queue)", diagnostics)
+
+        // Yandex Mobile Ads keeps its library names: no start, no provider start, no rewarded request.
+        val yandexAds = byType.getValue("Lcom/yandex/mobile/ads/common/YandexAds;")
+        assertReturnsEarlyVoid(
+            yandexAds.method("initialize", listOf("Landroid/content/Context;", "Lcom/yandex/mobile/ads/common/InitializationListener;")),
+            "YandexAds.initialize(Context,InitializationListener)", diagnostics,
+        )
+        assertReturnsEarlyVoid(
+            byType.getValue("Lcom/yandex/mobile/ads/rewarded/RewardedAdLoader;").method(
+                "loadAd", listOf("Lcom/yandex/mobile/ads/common/AdRequest;", "Lcom/yandex/mobile/ads/rewarded/RewardedAdLoadListener;"),
+            ),
+            "RewardedAdLoader.loadAd(AdRequest,RewardedAdLoadListener)", diagnostics,
+        )
+        assertForcedBoolean(
+            byType.getValue("Lcom/yandex/mobile/ads/core/initializer/YandexAdsInitializeProvider;").method("onCreate", listOf()),
+            true, "YandexAdsInitializeProvider.onCreate()", diagnostics,
         )
     }
 }

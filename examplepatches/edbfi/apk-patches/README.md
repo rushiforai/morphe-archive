@@ -120,7 +120,7 @@ java -jar morphe-desktop-<version>-all.jar patch -p https://github.com/edbfi/apk
 
 ### Reseam preview
 
-Use Reseam Manager 1.4.0 or later and put the [Reseam 1.3.2 CLI](https://github.com/Reseam/reseam/releases/tag/v1.3.2)
+Use Reseam Manager 1.5.0 or later and put the [Reseam 1.4.0 CLI](https://github.com/Reseam/reseam/releases/tag/v1.4.0)
 on your `PATH` as `reseam`. The CLI needs Java 17 or newer. On arm64 Linux, use the x64 JVM and wrapper
 described in [AGENTS.md](AGENTS.md#reseam-reseam).
 In Manager, open **Settings → Patch sources → Add patch source**. For a local build, use the loopback URL below.
@@ -160,8 +160,8 @@ reseam patch app.apk --bundle tmp/reseam-preview/edbfi-patches.reseam \
   --trust "$(cat tmp/reseam-preview/bundle.pub)" --output patched.apk
 ```
 
-Reseam Manager requires Android 8.0 or later. So do the Sync and rif APKs it and the CLI produce: Reseam builds
-the code it adds to them for Android 8.0. They are signed with APK Signature Scheme v2 only.
+Reseam Manager for Android, and the Sync and rif APKs it and the CLI produce, require Android 7.0 or later. Reseam
+builds the code it adds to those APKs for Android 7.0 and signs them with APK Signature Scheme v2 only.
 To update an existing ECDSA P-256 installation, put its original key and certificate in a
 password-protected PKCS#12 (`.p12`) file with a single private-key entry.
 In Manager, use **Settings → Signing key → Import**. With the CLI, add

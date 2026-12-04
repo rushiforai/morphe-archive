@@ -4601,9 +4601,24 @@ public final class SBrowserXHooks {
             android.os.Handler mainH = new android.os.Handler(android.os.Looper.getMainLooper());
             Context appCtx = ctx.getApplicationContext();
 
+            java.util.List<org.json.JSONObject> flatItems = new java.util.ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
-                org.json.JSONObject item = arr.optJSONObject(i);
-                if (item == null) continue;
+                org.json.JSONObject it = arr.optJSONObject(i);
+                if (it == null) continue;
+                if ("folder".equals(it.optString("type", ""))) {
+                    org.json.JSONArray sub = it.optJSONArray("items");
+                    if (sub != null) {
+                        for (int j = 0; j < sub.length(); j++) {
+                            org.json.JSONObject ch = sub.optJSONObject(j);
+                            if (ch != null && !ch.optString("url", "").isEmpty()) flatItems.add(ch);
+                        }
+                    }
+                } else if (!it.optString("url", "").isEmpty()) {
+                    flatItems.add(it);
+                }
+            }
+            for (int i = 0; i < flatItems.size(); i++) {
+                org.json.JSONObject item = flatItems.get(i);
                 String title = item.optString("title", "");
                 String url = item.optString("url", "");
                 if (url.isEmpty()) continue;

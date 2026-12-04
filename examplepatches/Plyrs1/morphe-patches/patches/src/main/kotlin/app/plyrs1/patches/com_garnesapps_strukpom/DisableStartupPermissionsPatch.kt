@@ -1,14 +1,14 @@
 package app.plyrs1.patches.com_garnesapps_strukpom
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_STRUKPOM
 import org.w3c.dom.Element
 
 // Internal resource patch: name = null hides it from the user patch selection in Morphe Manager/CLI,
 // but it is automatically executed when disableStartupPermissionsPatch runs.
-private val disableStartupPermissionsResourcePatch = resourcePatch(
+private val disableStartupPermissionsResourcePatch = patch(
     name = null,
     description = "Internal: Strips unnecessary permissions from AndroidManifest.xml and adds IMAGE_CAPTURE intent query.",
     default = true
@@ -56,7 +56,7 @@ private val disableStartupPermissionsResourcePatch = resourcePatch(
 }
 
 @Suppress("unused")
-val disableStartupPermissionsPatch = bytecodePatch(
+val disableStartupPermissionsPatch = patch(
     name = "Disable Startup Permissions",
     description = "Suppresses indiscriminate startup requests for camera and storage permissions, and configures manifest for direct system camera capture.",
     default = true

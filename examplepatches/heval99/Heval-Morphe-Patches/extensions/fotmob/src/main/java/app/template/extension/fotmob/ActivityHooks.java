@@ -44,6 +44,9 @@ public final class ActivityHooks implements Application.ActivityLifecycleCallbac
     @Override
     public void onActivityResumed(Activity activity) {
         AnimationSpeed.onActivityResumed(activity);
+        SettingsRows.onResumed(activity);
+        MainTabs.onResumed(activity);
+        KeepScreenOn.onResumed(activity);
     }
 
     @Override

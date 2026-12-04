@@ -13,14 +13,14 @@ import java.util.zip.GZIPInputStream;
 /**
  * Full-language offline Bengali orthography &amp; phonetic-skeleton spell-correction engine.
  *
- * <p>Backed by 144,354 authoritative Bengali words (including 54,498 productive inflections
- * from 89,856 stems) built from OpenBangla Keyboard (GPL-3.0) and LibreOffice {@code bn_BD}
+ * <p>Backed by 144,346 authoritative Bengali words (including 54,495 productive inflections
+ * from 89,851 stems) built from OpenBangla Keyboard (GPL-3.0) and LibreOffice {@code bn_BD}
  * Hunspell (GPL-2.0+/LGPL/MPL), with 29,724 spoken Bengali usage entries ranked from HermitDave
  * FrequencyWords (MIT / CC-BY-SA).</p>
  *
  * <p>Design invariants:
  * <ul>
- *   <li><b>Zero false positives on valid Bengali words:</b> All 144,354 valid words are stored in
+ *   <li><b>Zero false positives on valid Bengali words:</b> All 144,346 valid words are stored in
  *       a compact sorted UTF-8 byte blob (~3.5 MB, zero per-word String GC overhead) and checked
  *       via binary search in ~5 microseconds.</li>
  *   <li><b>Level-1 Strict Homophone Skeleton:</b> Collapses Bengali characters pronounced
@@ -139,10 +139,12 @@ public final class GboardRamblerBanglaLexicon {
         final HashMap<String, String> l2Index;
         final HashMap<String, String> l3Index;
         final HashMap<String, String> l4Index;
+        final HashMap<String, Integer> topSpokenRank;
 
         Snapshot(byte[] validBlob, int[] validOffsets, int validCount,
                 HashMap<String, String> l1Index, HashMap<String, String> l2Index,
-                HashMap<String, String> l3Index, HashMap<String, String> l4Index) {
+                HashMap<String, String> l3Index, HashMap<String, String> l4Index,
+                HashMap<String, Integer> topSpokenRank) {
             this.validBlob = validBlob;
             this.validOffsets = validOffsets;
             this.validCount = validCount;
@@ -150,6 +152,7 @@ public final class GboardRamblerBanglaLexicon {
             this.l2Index = l2Index;
             this.l3Index = l3Index;
             this.l4Index = l4Index;
+            this.topSpokenRank = topSpokenRank;
         }
     }
 
@@ -434,6 +437,16 @@ public final class GboardRamblerBanglaLexicon {
         // Level 1: strict homophone skeleton (শ/স/ষ, ন/ণ, ি/ী, ু/ূ, য/জ, ড়/ঢ়/র, ৎ/ত, ং/ঙ, ঁ)
         String k1 = skeleton1(clean);
         String cand1 = s.l1Index.get(k1);
+        Integer rank1 = (cand1 != null && s.topSpokenRank != null) ? s.topSpokenRank.get(cand1) : null;
+        if (rank1 != null && rank1 < 1500) {
+            return cand1;
+        }
+        // Top-600 spoken voicing slips before rare homophones & stem guard
+        // (e.g. আসকে -> আজকে, শেজ -> শেষ, আজবে -> আসবে, মানুজ -> মানুষ, পসন্দ -> পছন্দ, রিলিস -> রিলিজ)
+        String topVoicing = repairSingleVoicingInSpoken(s, clean, 600);
+        if (topVoicing != null) {
+            return topVoicing;
+        }
         if (cand1 != null) {
             return cand1;
         }
@@ -446,6 +459,10 @@ public final class GboardRamblerBanglaLexicon {
         // Protect valid_stem + valid_suffix (e.g. পরতে, দইটা, কতটায়, ডেস্কটপে, শুকাতে) before L2/L3/L4
         if (allowStemGuard && hasValidStemAndSuffix(s, clean)) {
             return clean;
+        }
+        String spokenVoicing = repairSingleVoicingInSpoken(s, clean, 5000);
+        if (spokenVoicing != null) {
+            return spokenVoicing;
         }
         // Full valid-set single missing-hasanta conjunct repair + Level 2..4 phonetic skeletons
         if (clean.length() >= 3) {
@@ -559,6 +576,45 @@ public final class GboardRamblerBanglaLexicon {
             buf[i] = orig;
         }
         return null;
+    }
+
+    private static String repairSingleVoicingInSpoken(Snapshot s, String word, int maxRank) {
+        int n = word.length();
+        if (n < 3 || s.topSpokenRank == null || GboardRamblerLoanSpell.isKnownLoanOutput(word)) {
+            return null;
+        }
+        char[] buf = word.toCharArray();
+        String best = null;
+        int bestRank = maxRank;
+        for (int i = 0; i < n; i++) {
+            char orig = buf[i];
+            char[] alts = voicingAlternatives(orig);
+            if (alts == null) {
+                continue;
+            }
+            for (char alt : alts) {
+                buf[i] = alt;
+                String cand = new String(buf);
+                Integer rank = s.topSpokenRank.get(cand);
+                if (rank != null && rank < bestRank) {
+                    bestRank = rank;
+                    best = cand;
+                }
+            }
+            buf[i] = orig;
+        }
+        return best;
+    }
+
+    private static char[] voicingAlternatives(char c) {
+        switch (c) {
+            case '\u099c': return new char[] { '\u09b8', '\u09b6', '\u09b7', '\u099b' }; // জ -> স, শ, ষ, ছ
+            case '\u09b8': return new char[] { '\u099c', '\u099b' };                   // স -> জ, ছ
+            case '\u09b6': return new char[] { '\u099c', '\u099b' };                   // শ -> জ, ছ
+            case '\u09b7': return new char[] { '\u099c' };                             // ষ -> জ
+            case '\u099b': return new char[] { '\u09b8', '\u099c' };                   // ছ -> স, জ
+            default: return null;
+        }
     }
 
     private static char[] homophoneAlternatives(char c) {
@@ -904,6 +960,7 @@ public final class GboardRamblerBanglaLexicon {
                 HashMap<String, String> l2 = new HashMap<String, String>(32768);
                 HashMap<String, String> l3 = new HashMap<String, String>(32768);
                 HashMap<String, String> l4 = new HashMap<String, String>(16384);
+                HashMap<String, Integer> topSpoken = new HashMap<String, Integer>(8192);
 
                 // 1. Load frequency-ranked spoken authoritative Bengali words first so the highest-
                 //    frequency everyday spoken word ALWAYS wins every phonetic-skeleton collision.
@@ -915,6 +972,9 @@ public final class GboardRamblerBanglaLexicon {
                     while ((w = br.readLine()) != null) {
                         if (w.length() < 2) {
                             continue;
+                        }
+                        if (spokenIdx < 5000) {
+                            topSpoken.putIfAbsent(w, spokenIdx);
                         }
                         String k1 = skeleton1(w);
                         if (!l1.containsKey(k1)) {
@@ -987,12 +1047,13 @@ public final class GboardRamblerBanglaLexicon {
                 }
                 offsets[count] = blobPos;
 
-                snapshot = new Snapshot(java.util.Arrays.copyOf(blob, blobPos), offsets, count, l1, l2, l3, l4);
+                snapshot = new Snapshot(java.util.Arrays.copyOf(blob, blobPos), offsets, count, l1, l2, l3, l4, topSpoken);
                 loadMs = (System.nanoTime() - t0) / 1_000_000L;
             } catch (Throwable err) {
                 snapshot = new Snapshot(new byte[0], new int[] { 0 }, 0,
                         new HashMap<String, String>(), new HashMap<String, String>(),
-                        new HashMap<String, String>(), new HashMap<String, String>());
+                        new HashMap<String, String>(), new HashMap<String, String>(),
+                        new HashMap<String, Integer>());
             } finally {
                 READY.countDown();
             }
@@ -1021,7 +1082,7 @@ public final class GboardRamblerBanglaLexicon {
         return false;
     }
 
-    /** Returns true iff any word in the 144,354-word lexicon starts with {@code prefix}. */
+    /** Returns true iff any word in the 144,346-word lexicon starts with {@code prefix}. */
     static boolean hasPrefix(String prefix) {
         if (prefix == null || prefix.isEmpty()) {
             return false;

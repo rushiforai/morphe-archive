@@ -94,6 +94,31 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   that no consent form shows; and through logs and the proxy that no ad SDK starts and no ad host is asked. Check
   that rif's **Revoke data consent for ads** is gone from Security & privacy and Settings Search, and shows in a
   build without the patch, and that Sync's **Purchases** lists "Ads removed".
+- After changing Keep typed text in view, check the four layouts in each edition with an instrumented inflate in
+  rif's process: no padding, the margin in its place, and the last of many typed lines whole after moving the caret.
+  Every box needs a login, so the owner then types a reply longer than the space above the keyboard in rif's reply,
+  comment edit, self-post edit, new message (with its markdown bar shown and hidden) and, where the account moderates,
+  new modmail and modmail reply boxes, then cancels, and checks that the typed line stays whole and nothing crashes.
+- After changing Fix YouTube player, with autoplay off and rif's YouTube player set to WebView, open a `watch`, an
+  `m.youtube.com`, a `youtu.be` and a `shorts` link as a guest in rif in each edition, and check through logs that the
+  player page loads with the app's origin and no error 0 toast shows.
+- After changing Enable golden platinum, check each edition as a guest through a proxy. On a build without it, turn on
+  Synccit with a made-up username and key and new post notifications, then ads off; update over it with
+  `adb install -r`, then check a fresh install. Check that no Synccit, new post notifications or Upgrade to Pro row,
+  menu item or drawer badge shows, nor a Settings Search result for them while others show; that Cards, native albums,
+  the tablet layout, moderator tools and themes work with **Show ads** off; that **Show ads** switches only feed,
+  banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
+  rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
+  (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
+- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
+  over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
+  Search; check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra.
+  In Reseam, check that Ultra describes local tags and paints without the cloud shortcut or terms, and that Search
+  finds no cloud backup, Restore or purchase row and still finds others, such as **Backup now**, which opens. Paint a
+  user and add, edit and remove a tag, checking the author after a cold start each time; **Force refresh** does nothing
+  where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
+  shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or
+  `*.syncforreddit.com`, except Developer options' stock `ap.syncforreddit.com/stats.json`.
 
 ## rea
 
@@ -146,21 +171,32 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - `behaviour/<runs>/<domain>/<area>/` holds Java that Morphe and Reseam both compile: `app/` runs inside the patched
   app, `patch/` inside the patcher. It is pure logic on strings, bytes, JSON and parsed XML: only `java.*`, `org.json`
   and `org.w3c.dom` nodes the app has already parsed (tests may parse with `javax.xml.parsers`), no `android.*`, app
-  stubs, hooks, `@Export` or Kotlin, and only APIs Android API 21 (rif's minSdk) has. Each leaf has
-  `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`, with JUnit 4 tests.
+  stubs, hooks, `@Export` or Kotlin. `app/` uses only APIs Android API 21 (rif's minSdk) has; `patch/` may use Java
+  17's APIs, which both patchers run on. Each leaf has `src/{main,test}/java/app/edbfi/behaviour/<domain>/<area>/`,
+  with JUnit 4 tests.
 - Morphe adds an `app/` leaf's `src/main/java` and `src/test/java` as source folders of each app extension that uses
   it: its settings plugin makes every project under `extensions/` an app extension, so a leaf is no module there. Lint
   then checks the leaf against that app's minSdk. Smali calls extension classes, never `app.edbfi.behaviour.*`, which
   R8 keeps only when extension code reaches it.
 - Reseam compiles each `app/` leaf once, in `reseam/shared/behaviour-<domain>-<area>/`, which each app's patch module
   adds to `reseamExtensions`. Extensions take it `compileOnly` and wrap it with `@Export`.
+- `morphe/patches` and each Reseam app patch module whose patches call a `patch/` leaf add its `src/main/java` as a
+  source folder. `morphe/patches` and one of those Reseam modules also add its `src/test/java`, so both checks run its
+  JUnit 4 tests (Morphe's through the vintage engine). Patches call it directly, without an extension or `@Export`.
 - Move logic into `behaviour/` with its tests unchanged, and delete each edition's own copy in the same PR. ReVanced's
   frozen copy stays until ReVanced is deleted.
 - After changing `AppToken`, load rif's front page logged out on a fresh install of each edition. After changing
-  `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline video loads its
-  stream (through logs; playback crashes Redroid). After changing `GalleryRepair`, open a gallery with failed images
-  (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing `ImgurLinks`
-  or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a
+  `OAuthRedirect` or `AppTokenClient`, as a guest in each app and edition, check through a proxy that a fresh install
+  loads the front page with one token POST to www.reddit.com/api/v1/access_token carrying Basic of the client ID option
+  and the User-Agent option, and that rif updated with another client ID gets a new token. Open Login, check the
+  authorize URL's host, `client_id` and `redirect_uri`, and type nothing. Navigate the login WebView to the redirect URI
+  with a forged state and an `error=`, and with a malformed answer: the login stays open with no message. With a forged
+  state and a `code=`, the app shows its own login error. The owner then logs in and forces a token refresh, and checks
+  its Basic header and host through the proxy.
+  After changing `PostPage`, open a multi-image gallery as a guest in each app and edition, and check rif's inline
+  video loads its stream (through logs; playback crashes Redroid). After changing `GalleryRepair`, open a gallery with
+  failed images (post 1xnx8tw) and one with a lost image (1xwzq2o) as a guest in each app and edition. After changing
+  `ImgurLinks` or `ImgurAlbums`, open a titled album link, a gallery link to a single image, an `m.imgur.com` link, a
   `/t/<tag>/<id>` link and one with trailing junk such as `#0` as a guest in each app and edition, and check
   rif's album thumbnail in a listing and Sync's comment preview of a titled album. After changing `RedgifsTokens`,
   `RedgifsApi`, `RedgifsGifs`, `RedgifsRequests` or `RedgifsAutoplay`, open a mixed-case Redgifs watch link as a
@@ -254,10 +290,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## Reseam (`reseam/`)
 
-- Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.3.2`. A PR
+- Pin the `app.reseam.workspace` plugin and the CLI together at Reseam's latest stable release, now `1.4.0`. A PR
   that changes `reseam/` moves every pin to it first: `reseam/settings.gradle.kts`, the justfile's version and
   checksums, `scripts/reseam-release.sh`, the README, and this section's guide link and arm64 snippet. The workspace
-  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.3.2/docs).
+  uses JDK 17. See the [pinned SDK guide](https://github.com/Reseam/reseam/tree/v1.4.0/docs).
 - Point `JAVA_HOME` at a native JDK 17. On arm64 Linux the CLI runs under QEMU and loads an x64 JVM from
   `tmp/inputs/temurin-17-x64` in the main checkout. Set `RESEAM_X64_JAVA_HOME` to change that path or
   `RESEAM_BIN` to use a compatible CLI executable instead of the platform default.
@@ -265,7 +301,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
   ```sh
   export RESEAM_X64_BIN="$(just _reseam-cli)"
-  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.3.2/reseam}/temurin-17-x64"
+  export RESEAM_X64_JAVA_HOME="${RESEAM_X64_BIN%/reseam-1.4.0/reseam}/temurin-17-x64"
   reseam() { "$PWD/scripts/reseam-arm64.sh" "$@"; }
   reseam --version
   ```
@@ -275,14 +311,15 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Pin each app's package and supported version in `compatibleWith`. Resolve required targets uniquely before
   editing. Use SDK targets, points and typed code blocks where they express the edit. Put in-app code in
   `apps/<app>/extensions/<name>/` and call it through generated bindings when needed.
-- Its README column is Reseam preview. `just reseam-check` runs the extensions’ JVM tests and checks the compiled
+- Its README column is Reseam preview. `just reseam-check` runs the workspace’s JVM tests and checks the compiled
   bundle against `catalog/` with `scripts/catalog/parity.py` and Python 3.11 or later. CI runs it on every pull
   request and on `main`, and the release gates on it.
   Put JVM regression tests in the extension’s `src/test/`. `just reseam-build` writes
   `reseam/build/reseam/unsigned/edbfi-patches.reseam`. `just reseam-patch <apk>` uses temporary EC signing for the
   CLI output, then re-signs it with the shared test certificate using `apksigner` from Build Tools in `ANDROID_HOME`.
-- Run the on-demand Redroid check after changing rif’s Settings Search. Install SDK Platform 36 and Build Tools 36.0.0
-  under `ANDROID_HOME`, patch rif 5.6.22 with the built bundle, set `ANDROID_SERIAL` and run
+- Run the on-demand Redroid check after changing rif’s Settings Search or the rows Enable golden platinum hides. It runs
+  rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
+  Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
 - After changing Sync’s Backup screen, test backup and restore on a disposable profile. Change a harmless setting
   after saving, restore the backup, and verify the saved value after a cold start.
@@ -300,24 +337,10 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   the availability message and return to the viewer. Check an HTTP image failure with the sheet open, then repeat
   with a delayed failure after dismissing the sheet and after rotating it.
   Confirm the old callback runs without showing an error or closing a replacement sheet.
-- After changing Sync’s Ultra settings, check the Settings entry summary and open Ultra as a guest. Check that the
-  page describes local tag and paint storage and omits the cloud-backup shortcut and terms. Open **Backup now** from
-  Settings Search to verify local backup is still reachable.
 - After changing Sync’s website previews, open an eligible comment link with a public `og:image` inline and in
   Link options on a fresh guest install. Check retry after an image fails. Use **Settings → Link handling → Website
   previews** to turn them off and back on. Verify that Settings Search opens that switch. With a proxy configured,
   check that previews are suppressed and the ordinary link actions still work.
-- After changing Sync’s retired comment restore action, check discussion menus, comment-card long presses, Ultra
-  settings and Settings Search with ordinary, `[removed]` and `[deleted]` fixture comments. Cover the guest flow.
-  With synthetic Ultra eligibility and the restore flag on, use stock as the discussion control and a patch-off
-  build as the native card control.
-- After changing Sync’s tags or paints, add, edit and remove a guest tag. Cold-start Sync after each change and
-  check the author in a discussion. Pick and edit an author color as a guest, then remove it in **Settings →
-  Sync Ultra → Local author colors**. Cold-start Sync after each change and compare the colored author with
-  another author in the same discussion. Rotate an open color editor from both entry points with an incomplete
-  hex value, then check Save and Cancel and their return screens.
-  **Force refresh** does nothing where shown, **Clear all** preserves entries and shows “TODO”, and the tag menu
-  hides **Import local**.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
   index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
   publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching

@@ -1,13 +1,14 @@
 package app.morphe.patches.toffee.config
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.returnBoxedBooleanEarly
 import app.morphe.patches.toffee.shared.Constants.COMPATIBILITY_TOFFEE
-import app.morphe.util.matchSingle
-import app.morphe.util.returnBoxedBooleanEarly
+import app.morphe.patches.toffee.shared.morphe.com.api.model.baseConfig.Configuration
 
 @Suppress("unused")
 val splashAdPatch =
-    bytecodePatch(
+    patch(
         name = "Splash ad",
         description = "Conceal splash ad.",
         default = true,
@@ -15,6 +16,9 @@ val splashAdPatch =
         compatibleWith(COMPATIBILITY_TOFFEE)
 
         execute {
-            GetSplashAdVisibilityFingerprint.matchSingle().method.returnBoxedBooleanEarly(false)
+            Configuration.SplashAd.GetVisibilityFingerprint
+                .matchSingle()
+                .method
+                .returnBoxedBooleanEarly(false)
         }
     }

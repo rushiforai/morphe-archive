@@ -1,6 +1,7 @@
 package app.morphe.patches.all.manifest.appicon
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.util.adoptChild
 import app.morphe.util.asSequence
 import app.morphe.util.childElementsSequence
@@ -11,8 +12,8 @@ import java.util.logging.Logger
 fun showAppIconPatch(
     launcher: Boolean = false,
     leanbackLauncher: Boolean = false,
-) = resourcePatch {
-    if (!launcher && !leanbackLauncher) return@resourcePatch
+) = patch {
+    if (!launcher && !leanbackLauncher) return@patch
 
     execute {
         document("AndroidManifest.xml").use { document ->

@@ -7,6 +7,7 @@ import app.template.patches.truecaller.controls.TruecallerControlsCategory
 import app.template.patches.truecaller.controls.truecallerControls
 import app.template.patches.truecaller.shared.toStringFields
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -38,25 +39,43 @@ val hideImportantSendersPatch = truecallerControls.featurePatch(
     // "important-senders-header" behind if-lt importantSenders.size(), 6. While the feature is on,
     // the builder jumps past the item. The Categories row, the section titles and Recents are
     // untouched.
-    ImportantSendersListFingerprint.method.skipLazyListItem("important-senders-header", FEATURE) { instructions, guard ->
+    ImportantSendersListFingerprint.method.skipLazyListItem("important-senders-header", FEATURE) { instructions, nearest ->
+        // Checks that the call before the move-result at [result] is List.[methodName]() on a register
+        // loaded from the importantSenders field.
+        fun checkListCall(result: Int, methodName: String) {
+            val call = instructions.getOrNull(result - 1)
+            val method = (call as? ReferenceInstruction)?.reference as? MethodReference
+            if (instructions.getOrNull(result)?.opcode != Opcode.MOVE_RESULT ||
+                method?.definingClass != "Ljava/util/List;" || method.name != methodName
+            ) {
+                throw PatchException("The important senders guard does not test a List.$methodName() result")
+            }
+            val listRegister = (call as? FiveRegisterInstruction)?.registerC
+                ?: throw PatchException("The important senders list is read by ${call?.opcode}, expected invoke-interface")
+            val listRead = instructions.getOrNull(instructions.lastWriter(result - 1, listRegister))
+            val field = (listRead as? ReferenceInstruction)?.reference as? FieldReference
+            if (listRead?.opcode != Opcode.IGET_OBJECT || field != importantSenders ||
+                (listRead as OneRegisterInstruction).registerA != listRegister
+            ) {
+                throw PatchException("The important senders guard reads $field, not $importantSenders")
+            }
+        }
+
+        // 26.46.7 added an if-nez on List.isEmpty() of the same list between the size guard and the
+        // item, jumping to the same skip target. The size guard is the if-lt before it.
+        var guard = nearest
+        if (instructions[nearest].opcode == Opcode.IF_NEZ) {
+            val target = (instructions[nearest] as BuilderOffsetInstruction).target.location.index
+            checkListCall(instructions.lastWriter(nearest, (instructions[nearest] as OneRegisterInstruction).registerA), "isEmpty")
+            guard = (nearest - 1 downTo 0).firstOrNull { index ->
+                instructions[index].opcode.name.startsWith("if-") &&
+                    (instructions[index] as BuilderOffsetInstruction).target.location.index == target
+            } ?: throw PatchException("The important senders isEmpty test has no size guard before it")
+        }
         val branch = instructions[guard]
         if (branch.opcode != Opcode.IF_LT) {
             throw PatchException("The important senders item is guarded by ${branch.opcode}, expected if-lt on the senders count")
         }
-        val sizeResult = instructions.lastWriter(guard, (branch as TwoRegisterInstruction).registerA)
-        val sizeCall = instructions.getOrNull(sizeResult - 1)
-        val size = (sizeCall as? ReferenceInstruction)?.reference as? MethodReference
-        if (instructions.getOrNull(sizeResult)?.opcode != Opcode.MOVE_RESULT || size?.definingClass != "Ljava/util/List;" || size.name != "size") {
-            throw PatchException("The important senders guard does not compare a List.size() result")
-        }
-        val listRegister = (sizeCall as? FiveRegisterInstruction)?.registerC
-            ?: throw PatchException("The important senders count is read by ${sizeCall?.opcode}, expected invoke-interface")
-        val listRead = instructions.getOrNull(instructions.lastWriter(sizeResult - 1, listRegister))
-        val field = (listRead as? ReferenceInstruction)?.reference as? FieldReference
-        if (listRead?.opcode != Opcode.IGET_OBJECT || field != importantSenders ||
-            (listRead as OneRegisterInstruction).registerA != listRegister
-        ) {
-            throw PatchException("The important senders guard counts $field, not $importantSenders")
-        }
+        checkListCall(instructions.lastWriter(guard, (branch as TwoRegisterInstruction).registerA), "size")
     }
 }

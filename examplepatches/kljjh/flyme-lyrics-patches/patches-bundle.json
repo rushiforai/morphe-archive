@@ -1,8 +1,8 @@
 {
-  "version": "2.2.0",
-  "created_at": "2026-11-20T11:51:25",
+  "version": "2.2.1",
+  "created_at": "2026-12-04T10:18:31",
   "description": "Flyme status bar lyrics for YouTube Music. Requires official Third-party lyrics. Includes independent timing control.",
-  "download_url": "https://raw.githubusercontent.com/kljjh/flyme-lyrics-patches/main/bundles/flyme-lyrics-patches-2.2.0.mpp",
+  "download_url": "https://raw.githubusercontent.com/kljjh/flyme-lyrics-patches/main/bundles/flyme-lyrics-patches-2.2.1.mpp",
   "signature_download_url": "",
   "public_key": null
 }

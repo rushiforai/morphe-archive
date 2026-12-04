@@ -10,6 +10,8 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.youtube.settings.patchLabSettingsPatch
+import app.morphe.util.addCatchAllToMoveException
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
@@ -18,7 +20,9 @@ import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -104,6 +108,15 @@ internal object MediaDataSpecCtorFingerprint : Fingerprint(
     ),
 )
 
+internal object UmpDataSourceOpenFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "J",
+    custom = { method, _ ->
+        method.parameterTypes.size == 1 && !AccessFlags.STATIC.isSet(method.accessFlags)
+    },
+    strings = listOf("/videoplayback", "ump", "range"),
+)
+
 internal object OnesieCompatibilityCheckFingerprint : Fingerprint(
     definingClass = ONESIE_RESPONSE_SELECTOR_DESCRIPTOR,
     returnType = "Z",
@@ -122,10 +135,11 @@ internal object ReelWatchFeatureFlagFingerprint : Fingerprint(
 @Suppress("unused")
 val spoofVideoStreamsPatch = patch(
     name = "Spoof video streams",
-    description = "Spoofs player streaming requests via ANDROID_VR / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens.",
+    description = "Spoofs player streaming requests via ANDROID_VR / IOS / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens.",
     default = true,
 ) {
     category("Player")
+    dependsOn(patchLabSettingsPatch)
     compatibleWith(*AppCompatibilities.youtube())
     extendWith(::spoofVideoStreamsDex)
 
@@ -142,17 +156,57 @@ val spoofVideoStreamsPatch = patch(
                     insns[idx - 1].getReference<MethodReference>()?.returnType == "Ljava/lang/String;"
             } ?: throw PatchException("Could not locate URL move-result in ${match.method.name}")
             val urlReg = (insns[urlMoveIdx] as OneRegisterInstruction).registerA
+            val builderInsn = insns[builderIdx]
+            val engineReg = when (builderInsn) {
+                is FiveRegisterInstruction -> builderInsn.registerC
+                is RegisterRangeInstruction -> builderInsn.startRegister
+                else -> null
+            }
+            val captureEngine = if (engineReg != null) {
+                "invoke-static/range { v$engineReg .. v$engineReg }, $SPOOF_HELPER_DESCRIPTOR->setCronetEngine(Ljava/lang/Object;)V\n                    "
+            } else {
+                ""
+            }
 
             match.method.addInstructions(
                 builderIdx,
                 """
-                    invoke-static { v$urlReg, p1, p2 }, $SPOOF_HELPER_DESCRIPTOR->fetchFromRequest(Ljava/lang/String;Ljava/util/Map;[B)V
+                    ${captureEngine}invoke-static { v$urlReg, p1, p2 }, $SPOOF_HELPER_DESCRIPTOR->fetchFromRequest(Ljava/lang/String;Ljava/util/Map;[B)V
                 """.trimIndent(),
             )
         }
 
+        // 2a. Resolve MediaFetch SABR enum decision method & serverAbrStreamingUrl field first
+        // so spoofed StreamingData can clear serverAbrStreamingUrl and gate SABR per-video.
+        val sabrMatch = MediaFetchSabrModeFingerprint
+        val sabrStreamingModelType = sabrMatch.method.parameterTypes[1].toString()
+        val sabrUriMethodRef = sabrMatch.method.instructions.firstNotNullOfOrNull { insn ->
+            val ref = insn.getReference<MethodReference>() ?: return@firstNotNullOfOrNull null
+            if (ref.definingClass == sabrStreamingModelType &&
+                ref.parameterTypes.isEmpty() &&
+                ref.returnType.endsWith("Optional;")
+            ) {
+                ref
+            } else {
+                null
+            }
+        } ?: throw PatchException("Could not find serverAbrStreamingUrl getter call in ${sabrMatch.method.name}")
+        val sabrUriMethod = classDefByOrNull(sabrStreamingModelType)?.methods?.firstOrNull {
+            it.name == sabrUriMethodRef.name && it.parameterTypes.isEmpty()
+        } ?: throw PatchException("Missing ${sabrUriMethodRef.name} on $sabrStreamingModelType")
+        val sdServerAbrField = sabrUriMethod.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.IGET_OBJECT) {
+                val f = insn.getReference<FieldReference>()
+                if (f != null && f.definingClass == STREAMING_DATA_DESCRIPTOR && f.type == "Ljava/lang/String;") f else null
+            } else {
+                null
+            }
+        } ?: throw PatchException("Could not resolve StreamingData serverAbrStreamingUrl field")
+
         // 2. Replace StreamingData inside PlayerResponse wrapper ctor when spoofed streams succeeded,
         // keeping the original StreamingData untouched if spoofing failed or returned empty.
+        var resolvedVideoDetailsType: String? = null
+        var resolvedVideoIdFieldName: String? = null
         PlayerStreamingModelCtorFingerprint.let { match ->
             val ctor = match.method
             val modelClass = match.classDef
@@ -188,6 +242,8 @@ val spoofVideoStreamsPatch = patch(
             val videoIdField = videoDetailsClass.fields.firstOrNull {
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Ljava/lang/String;"
             } ?: throw PatchException("No videoId String field on ${videoDetailsField.type}")
+            resolvedVideoDetailsType = videoDetailsField.type
+            resolvedVideoIdFieldName = videoIdField.name
 
             var protoBase = responseClass.superclass
             var parseFromMethod: MethodReference? = null
@@ -258,6 +314,7 @@ val spoofVideoStreamsPatch = patch(
                         iget-object v0, p0, $responseType->${videoDetailsField.name}:${videoDetailsField.type}
                         if-eqz v0, :fallback
                         iget-object v0, v0, ${videoDetailsField.type}->${videoIdField.name}:Ljava/lang/String;
+                        move-object v5, v0
                         invoke-static { v0 }, $SPOOF_HELPER_DESCRIPTOR->getStreamingData(Ljava/lang/String;)[B
                         move-result-object v1
                         if-eqz v1, :fallback
@@ -287,13 +344,18 @@ val spoofVideoStreamsPatch = patch(
                         move-result v4
                         if-nez v4, :fallback
                         :accept
+                        const-string v3, ""
+                        iput-object v3, v2, $STREAMING_DATA_DESCRIPTOR->${sdServerAbrField.name}:Ljava/lang/String;
+                        const/4 v3, 0x1
+                        invoke-static { v0, v3 }, $SPOOF_HELPER_DESCRIPTOR->markVideoSpoofed(Ljava/lang/String;Z)V
                         return-object v2
-                        :try_end
-                        .catchall { :try_start .. :try_end } :fallback
+                        :catch_all
+                        move-exception v0
                         :fallback
                         return-object p1
                     """.trimIndent(),
                 )
+                addCatchAllToMoveException()
             }
             modelClass.methods.add(helperMethod)
 
@@ -359,6 +421,7 @@ val spoofVideoStreamsPatch = patch(
                         iget-object v0, p0, $responseType->${videoDetailsField.name}:${videoDetailsField.type}
                         if-eqz v0, :done
                         iget-object v0, v0, ${videoDetailsField.type}->${videoIdField.name}:Ljava/lang/String;
+                        move-object v5, v0
                         invoke-static { v0 }, $SPOOF_HELPER_DESCRIPTOR->getStreamingData(Ljava/lang/String;)[B
                         move-result-object v1
                         if-eqz v1, :done
@@ -388,6 +451,10 @@ val spoofVideoStreamsPatch = patch(
                         move-result v1
                         if-nez v1, :done
                         :apply_upgrade
+                        const-string v0, ""
+                        iput-object v0, v3, $STREAMING_DATA_DESCRIPTOR->${sdServerAbrField.name}:Ljava/lang/String;
+                        const/4 v0, 0x1
+                        invoke-static { v5, v0 }, $SPOOF_HELPER_DESCRIPTOR->markVideoSpoofed(Ljava/lang/String;Z)V
                         iput-object v3, p0, $responseType->${responseStreamingField.name}:$STREAMING_DATA_DESCRIPTOR
                         iget v0, p0, $responseType->${responseFlagsField.name}:I
                         or-int/lit8 v0, v0, 0x10
@@ -402,12 +469,14 @@ val spoofVideoStreamsPatch = patch(
                         iget v0, v2, ${playabilityField.type}->${playabilityStatusField.name}:I
                         if-nez v0, :done
                         iput-object v2, p0, $responseType->${playabilityField.name}:${playabilityField.type}
-                        :try_end
-                        .catchall { :try_start .. :try_end } :done
+                        goto :done
+                        :catch_all
+                        move-exception v0
                         :done
                         return-void
                     """.trimIndent(),
                 )
+                addCatchAllToMoveException()
             }
             modelClass.methods.add(upgradeMethod)
 
@@ -467,8 +536,8 @@ val spoofVideoStreamsPatch = patch(
             }
         }
 
-        // 3. Disable SABR/Platypus protocol selection when spoofed playback streams are active.
-        MediaFetchSabrModeFingerprint.let { match ->
+        // 3. Disable SABR/Platypus protocol selection per video when spoofed streams are active.
+        sabrMatch.let { match ->
             val enumType = match.method.returnType
             val enumClass = classDefByOrNull(enumType)
                 ?: throw PatchException("Class not found: $enumType")
@@ -492,15 +561,66 @@ val spoofVideoStreamsPatch = patch(
                 ?.getReference<FieldReference>()
                 ?: throw PatchException("Could not find disabled enum field on $enumType")
 
+            val vdType = resolvedVideoDetailsType
+                ?: throw PatchException("VideoDetails type not resolved before SABR hook")
+            val vidFldName = resolvedVideoIdFieldName
+                ?: throw PatchException("VideoId field not resolved before SABR hook")
+            val sabrModelClass = classDefByOrNull(sabrStreamingModelType)
+                ?: throw PatchException("Class not found: $sabrStreamingModelType")
+            val modelVideoDetailsField = sabrModelClass.fields.firstOrNull {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == vdType
+            } ?: throw PatchException("No $vdType field on $sabrStreamingModelType")
+
             match.method.addInstructionsWithLabels(
                 0,
                 """
-                    invoke-static {}, $SPOOF_HELPER_DESCRIPTOR->isSabrDisabled()Z
+                    if-eqz p2, :patchlab_sabr_null
+                    iget-object v0, p2, $sabrStreamingModelType->${modelVideoDetailsField.name}:$vdType
+                    if-eqz v0, :patchlab_sabr_null
+                    iget-object v0, v0, $vdType->$vidFldName:Ljava/lang/String;
+                    goto :patchlab_sabr_chk
+                    :patchlab_sabr_null
+                    const/4 v0, 0x0
+                    :patchlab_sabr_chk
+                    invoke-static { v0 }, $SPOOF_HELPER_DESCRIPTOR->isSabrDisabledForVideo(Ljava/lang/String;)Z
                     move-result v0
                     if-eqz v0, :keep_sabr
                     sget-object v0, ${disabledField.definingClass}->${disabledField.name}:$enumType
                     return-object v0
                     :keep_sabr
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // 3b. Prevent YouTube's UMP DataSource wrapper (`Lapel.b`) from appending `&ump=1` to
+        // spoofed `/videoplayback` URLs, which causes HTTP 403 on ANDROID_VR / VISIONOS streams.
+        UmpDataSourceOpenFingerprint.let { match ->
+            val dataSpecCls = MediaDataSpecCtorFingerprint.classDef
+            val uriField = dataSpecCls.fields.first {
+                !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Landroid/net/Uri;"
+            }
+            val openMethod = match.method
+            val insns = openMethod.instructions.toList()
+            val boolIdx = insns.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
+            if (boolIdx < 0) {
+                throw PatchException("Could not find UMP boolean gate in ${openMethod.definingClass}->${openMethod.name}")
+            }
+            val flagReg = (insns[boolIdx] as TwoRegisterInstruction).registerA
+            val tmpReg = if (flagReg == 0) 1 else 0
+            openMethod.addInstructionsWithLabels(
+                boolIdx + 1,
+                """
+                    if-eqz v$flagReg, :patchlab_ump_keep
+                    iget-object v$tmpReg, p1, ${dataSpecCls.type}->${uriField.name}:Landroid/net/Uri;
+                    if-eqz v$tmpReg, :patchlab_ump_keep
+                    invoke-virtual { v$tmpReg }, Landroid/net/Uri;->toString()Ljava/lang/String;
+                    move-result-object v$tmpReg
+                    invoke-static { v$tmpReg }, $SPOOF_HELPER_DESCRIPTOR->shouldBypassUmp(Ljava/lang/String;)Z
+                    move-result v$tmpReg
+                    if-eqz v$tmpReg, :patchlab_ump_keep
+                    const/4 v$flagReg, 0x0
+                    :patchlab_ump_keep
                     nop
                 """.trimIndent(),
             )
@@ -604,8 +724,30 @@ val spoofVideoStreamsPatch = patch(
             )
         }
 
-        // 6. Bypass Onesie compatibility constraint & Reel GetWatch feature flag.
-        OnesieCompatibilityCheckFingerprint.method.returnEarly(true)
-        ReelWatchFeatureFlagFingerprint.methodOrNull?.returnEarly(false)
+        // 6. Bypass Onesie compatibility constraint & Reel GetWatch feature flag while spoofing is active.
+        OnesieCompatibilityCheckFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $SPOOF_HELPER_DESCRIPTOR->isSabrDisabled()Z
+                move-result v0
+                if-eqz v0, :keep_onesie
+                const/4 v0, 0x1
+                return v0
+                :keep_onesie
+                nop
+            """.trimIndent(),
+        )
+        ReelWatchFeatureFlagFingerprint.methodOrNull?.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $SPOOF_HELPER_DESCRIPTOR->isSabrDisabled()Z
+                move-result v0
+                if-eqz v0, :keep_reel
+                const/4 v0, 0x0
+                return v0
+                :keep_reel
+                nop
+            """.trimIndent(),
+        )
     }
 }

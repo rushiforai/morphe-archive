@@ -1,6 +1,6 @@
 package app.stylus.patches.bitwarden.font
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -44,15 +44,15 @@ val forceSystemFontPatch = patch(
         val targetMethod = resolveTypefaceCompatCreateFromResourcesFontFileTarget()
 
         // Param mapping changes between legacy and modern method shapes.
-        targetMethod.method.addInstructionsWithLabels(
+        targetMethod.method.addInstructions(
             0,
             when (targetMethod.variant) {
                 TypefaceCompatCreateFromResourcesFontFileVariant.LEGACY_STATIC ->
                     """
                         invoke-static { p0, p1, p4 }, $EXTENSION_CLASS->getSystemTypeface(Landroid/content/res/Resources;II)Landroid/graphics/Typeface;
-                        move-result-object v0
-                        if-eqz v0, :original
-                        return-object v0
+                        move-result-object t0
+                        if-eqz t0, :original
+                        return-object t0
                         :original
                         nop
                     """
@@ -60,9 +60,9 @@ val forceSystemFontPatch = patch(
                 TypefaceCompatCreateFromResourcesFontFileVariant.MODERN_VIRTUAL ->
                     """
                         invoke-static { p2, p3, p5 }, $EXTENSION_CLASS->getSystemTypeface(Landroid/content/res/Resources;II)Landroid/graphics/Typeface;
-                        move-result-object v0
-                        if-eqz v0, :original
-                        return-object v0
+                        move-result-object t0
+                        if-eqz t0, :original
+                        return-object t0
                         :original
                         nop
                     """

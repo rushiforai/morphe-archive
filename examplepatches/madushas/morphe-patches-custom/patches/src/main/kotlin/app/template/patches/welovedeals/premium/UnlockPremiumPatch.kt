@@ -1,9 +1,14 @@
 package app.template.patches.welovedeals.premium
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.WE_LOVE_DEALS_COMPATIBILITY
 import app.template.patches.shared.byteArrayOf
+import java.io.File
 import java.io.RandomAccessFile
+
+
 
 /**
  * Unlocks We Love Deals' premium content by forcing the user's entitlement flag.
@@ -101,7 +106,7 @@ private val GATE_SITE = Triple(
 )
 
 @Suppress("unused")
-val welovedealsUnlockPremiumPatch = rawResourcePatch(
+val welovedealsUnlockPremiumPatch = patch(
     name = "Unlock premium",
     description = "Forces User.has_active_subscription to true in the Dart AOT snapshot " +
         "(both JSON parse sites), the flag every premium gate branches on, and NOPs the " +
@@ -111,11 +116,11 @@ val welovedealsUnlockPremiumPatch = rawResourcePatch(
     default = true,
 ) {
     compatibleWith(WE_LOVE_DEALS_COMPATIBILITY)
+    category("Premium")
 
     execute {
         val path = "lib/arm64-v8a/libapp.so"
-        val target = get(path, true)
-        if (!target.exists()) return@execute
+        val target = requireNativeLibrary(resourceFile(path, true))
 
         var patched = 0
         val total = BOOL_SITES.size + 1
@@ -156,4 +161,11 @@ val welovedealsUnlockPremiumPatch = rawResourcePatch(
         }
         println("[We Love Deals premium] patched $patched/$total sites (2 entitlement parses + paywall gate)")
     }
+}
+
+internal fun requireNativeLibrary(target: File): File {
+    if (!target.exists()) {
+        throw PatchException("We Love Deals premium: required arm64 libapp.so is missing from the target package.")
+    }
+    return target
 }

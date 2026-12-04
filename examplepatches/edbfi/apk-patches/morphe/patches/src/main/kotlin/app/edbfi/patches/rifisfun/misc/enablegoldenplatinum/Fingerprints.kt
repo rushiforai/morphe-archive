@@ -164,3 +164,25 @@ internal object AlbumAdsEnabledFingerprint : Fingerprint(
     parameters = listOf(),
     custom = { method, _ -> method.hasFlags(AccessFlags.PRIVATE) },
 )
+
+/**
+ * Settings Search's reader of one settings screen: it walks the screen's XML and lists each element whose tag ends in
+ * "Preference" and whose title or summary holds the query. It doesn't ask whether the screen shows the element. R8
+ * renamed its class and method.
+ */
+internal object SettingsSearchParserFingerprint : Fingerprint(
+    returnType = "Ljava/util/ArrayList;",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "I", "Ljava/lang/String;"),
+    strings = listOf("Preference", "title", "summary", "key"),
+)
+
+/**
+ * The theme screen's request to redditthemes.com, for its list of downloadable themes or for a theme picked from it,
+ * with the app's fixed account there. R8 renamed the method.
+ */
+internal object ThemeShopRequestFingerprint : Fingerprint(
+    definingClass = "Lcom/andrewshu/android/reddit/theme/shop/ThemeShopActivity;",
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf("rif4134@redditthemes.com"),
+)

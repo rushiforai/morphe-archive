@@ -1,13 +1,11 @@
 package app.plyrs1.patches.com_gajihub_app
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_GAJIHUB
-import org.w3c.dom.Element
 
 @Suppress("unused")
-val disableTelemetryPatch = bytecodePatch(
+val disableTelemetryPatch = patch(
     name = "Disable Telemetry",
     description = "Disables third-party telemetry, crash reporting, and tracking services in GajiHub. " +
             "Suppresses Sentry native SDK initialization, OneSignal analytics and device tracking, " +

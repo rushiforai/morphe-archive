@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.misc.FirebaseCollectionToggleFingerprint
+import app.morphe.patches.youtube.settings.patchLabSettingsPatch
 import app.morphe.util.addInstructions
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -138,16 +139,31 @@ private fun MutableMethod.sanitizeExtraTextPutExtra() {
     sanitizeArgBeforeCall(putIdx, 2, helperName, valueType)
 }
 
+private object ExternalUriRedirectStaticFingerprint : Fingerprint(
+    accessFlags = listOf(com.android.tools.smali.dexlib2.AccessFlags.PUBLIC, com.android.tools.smali.dexlib2.AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf("Landroid/content/Context;", "Landroid/net/Uri;"),
+    strings = listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE"),
+)
+
+private object ExternalUriRedirectInstanceFingerprint : Fingerprint(
+    accessFlags = listOf(com.android.tools.smali.dexlib2.AccessFlags.PUBLIC, com.android.tools.smali.dexlib2.AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Landroid/net/Uri;"),
+    strings = listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE"),
+)
+
 @Suppress("unused")
 val disableAnalyticsPatch = patch(
     name = "Disable analytics and telemetry",
     description = "Stops YouTube from enabling Firebase Analytics collection, disables server-configured " +
-        "native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, and removes " +
-        "tracking parameters (`si`, `pp`, `feature`, `utm_*`) from copied and shared links.",
+        "native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes " +
+        "tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings.",
     default = true,
 ) {
     category("Privacy")
     compatibleWith(*AppCompatibilities.youtube())
+    dependsOn(patchLabSettingsPatch)
     extendWith(::sharePrivacyHelperDex)
 
     execute {
@@ -158,6 +174,23 @@ val disableAnalyticsPatch = patch(
         ThumbnailShareCopyFingerprint.sanitizeClipboardNewPlainText()
         ShareImageIntentFingerprint.method.sanitizeExtraTextPutExtra()
         ShareSubjectTextIntentFingerprint.method.sanitizeExtraTextPutExtra()
+
+        ExternalUriRedirectStaticFingerprint.methodOrNull?.addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $REDIRECT_UNWRAP_HELPER_DESCRIPTOR->unwrapRedirectUri(Landroid/net/Uri;)Landroid/net/Uri;
+                move-result-object v0
+                move-object/from16 p1, v0
+            """.trimIndent(),
+        )
+        ExternalUriRedirectInstanceFingerprint.methodOrNull?.addInstructions(
+            0,
+            """
+                invoke-static/range { p2 .. p2 }, $REDIRECT_UNWRAP_HELPER_DESCRIPTOR->unwrapRedirectUri(Landroid/net/Uri;)Landroid/net/Uri;
+                move-result-object v0
+                move-object/from16 p2, v0
+            """.trimIndent(),
+        )
 
         document("AndroidManifest.xml").use { xml ->
             val manifest = xml.documentElement

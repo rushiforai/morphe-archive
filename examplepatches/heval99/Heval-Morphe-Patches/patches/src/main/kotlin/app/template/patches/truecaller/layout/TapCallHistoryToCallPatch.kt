@@ -13,6 +13,7 @@ import app.template.patches.truecaller.controls.TruecallerControlsCategory
 import app.template.patches.truecaller.controls.truecallerControls
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -95,15 +96,37 @@ val tapCallHistoryToCallPatch = truecallerControls.featurePatch(
     } ?: throw PatchException("$where: the ItemClick case does not call a $viewModel (String)Z selection check")
     val result = instructions.getOrNull(check + 1)
     val branch = instructions.getOrNull(check + 2)
-    if (result?.opcode != Opcode.MOVE_RESULT || branch?.opcode != Opcode.IF_EQZ ||
+    if (result?.opcode != Opcode.MOVE_RESULT || (branch?.opcode != Opcode.IF_EQZ && branch?.opcode != Opcode.IF_NEZ) ||
         (result as OneRegisterInstruction).registerA != (branch as OneRegisterInstruction).registerA
     ) {
         throw PatchException("$where: the selection check result is not branched on right away (${result?.opcode}, ${branch?.opcode})")
     }
-    val profile = (check + 3 until caseEnd).firstOrNull {
+    // The case's exit: where the selection-true path goes. The branch may face either way: up to
+    // 26.45.5 `if-eqz sel, :lookup; goto :exit; :lookup ...`, since 26.46.7 `if-nez sel, :exit; <lookup>`.
+    val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+    val eqz = branch!!.opcode == Opcode.IF_EQZ
+    val exit = if (eqz) {
+        val exitGoto = instructions.getOrNull(check + 3)
+        if (exitGoto?.opcode !in gotos) {
+            throw PatchException("$where: the instruction after the selection branch is ${exitGoto?.opcode}, not the case's goto exit")
+        }
+        if ((branch as BuilderOffsetInstruction).target.location.index != check + 4) {
+            throw PatchException("$where: the selection branch does not jump to the row lookup right after the exit goto")
+        }
+        (exitGoto as BuilderOffsetInstruction).target.location.index
+    } else {
+        (branch as BuilderOffsetInstruction).target.location.index
+    }
+    val lookupStart = if (eqz) check + 4 else check + 3
+    val profile = (lookupStart until caseEnd).firstOrNull {
         instructions[it].opcode == Opcode.NEW_INSTANCE && instructions[it].type() in viewProfiles
     } ?: throw PatchException("$where: the ItemClick case builds no ViewProfile after the selection check")
-    if (profile <= check + 3) throw PatchException("$where: ViewProfile is built before the case looks the row up")
+    if (profile <= lookupStart) throw PatchException("$where: ViewProfile is built before the case looks the row up")
+    // The ViewProfile path leaves the case through the same exit.
+    val profileGoto = (profile until caseEnd).firstOrNull { instructions[it].opcode in gotos }
+    if (profileGoto == null || (instructions[profileGoto] as BuilderOffsetInstruction).target.location.index != exit) {
+        throw PatchException("$where: the ViewProfile path does not leave through the selection-true exit")
+    }
 
     // The check's arguments: the view model (this) and the id, which the case read from the ItemClick.
     val invoke = instructions[check] as FiveRegisterInstruction
@@ -123,16 +146,12 @@ val tapCallHistoryToCallPatch = truecallerControls.featurePatch(
     dispatcher.requireNoBranchTargetAt(check + 2, "Tap call history to call")
 
     // 4. Before the branch on the selection result: in selection mode (true) the stock branch runs
-    // unchanged. Otherwise, while the feature is on, call (id, false) and jump to the instruction
-    // after the branch, the same one the stock case runs when the selection check answers true. The
-    // result register is a local the case sets anew (it holds 0, "not selecting", at the stock branch
-    // on both paths, as isEnabled answers false when the feature is off).
-    val done = dispatcher.getInstruction(check + 3)
-    // That instruction must be the case's plain exit (a goto to the shared "handled" return), so the
-    // switched-on path cannot run code a later build puts there after placing the call.
-    if (done.opcode !in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) {
-        throw PatchException("$where: the instruction after the selection branch is ${done.opcode}, not the case's goto exit")
-    }
+    // unchanged. Otherwise, while the feature is on, call (id, false) and jump to the case's exit
+    // (validated above: the selection-true path's target, where the ViewProfile path also leaves; the
+    // stock branch may face either way). The result register is a local the case sets anew (it holds
+    // 0, "not selecting", at the stock branch on both paths, as isEnabled answers false when the
+    // feature is off). The label holds the exit instruction, so index shifts do not matter.
+    val done = dispatcher.getInstruction(exit)
     dispatcher.addInstructionsWithLabelsChecked(
         check + 2,
         """

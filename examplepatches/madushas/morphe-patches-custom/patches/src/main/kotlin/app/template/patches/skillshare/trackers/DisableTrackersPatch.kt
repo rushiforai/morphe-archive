@@ -1,14 +1,16 @@
 package app.template.patches.skillshare.trackers
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.SKILLSHARE_COMPATIBILITY
+import app.template.patches.shared.requireProgress
 import app.template.patches.shared.returnEarly
 import app.template.patches.shared.returnVoid
-import app.template.patches.shared.requireProgress
 import app.template.patches.skillshare.appEventSink
 import app.template.patches.skillshare.crashlyticsUserKeys
 import app.template.patches.skillshare.sentryInit
 import app.template.patches.skillshare.singularInit
+
+
 
 /**
  * Removes Skillshare's crash-reporting, install-attribution and app-owned analytics.
@@ -44,7 +46,7 @@ import app.template.patches.skillshare.singularInit
  * notifications. See [skillshareDisableBlueshiftPatch] for the engagement SDK.
  */
 @Suppress("unused")
-val skillshareDisableTrackersPatch = bytecodePatch(
+val skillshareDisableTrackersPatch = patch(
     name = "Disable trackers",
     description = "No-ops the crash-reporting (Sentry), attribution (Singular), the " +
         "app-owned analytics event sink and the Crashlytics user-identity custom keys, " +
@@ -54,6 +56,7 @@ val skillshareDisableTrackersPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(SKILLSHARE_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         var changed = 0

@@ -6,7 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.cert.autoSha1
 import app.template.patches.shared.cert.extractApkCertificatePatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -14,6 +14,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+
 
 // ─── Fingerprint 1: openHttpUrlConnection — sets X-Android-Cert header ───────
 //
@@ -51,7 +53,7 @@ internal val FirebaseFingerprintHashFingerprint = Fingerprint(
 // ─── Patch ────────────────────────────────────────────────────────────────────
 
 @Suppress("unused")
-val spoofFirebaseCertHashPatch = bytecodePatch(
+val spoofFirebaseCertHashPatch = patch(
     name = "Fix Firebase after re-signing",
     description = """
         Fixes Firebase services (push notifications, Remote Config, Firebase Auth) that break after Morphe re-signs the app with a different certificate.
@@ -61,6 +63,8 @@ val spoofFirebaseCertHashPatch = bytecodePatch(
     default = false,
 ) {
     dependsOn(extractApkCertificatePatch)
+
+    category("Compatibility")
 
     execute {
         val hash = autoSha1

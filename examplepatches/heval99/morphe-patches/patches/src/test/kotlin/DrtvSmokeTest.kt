@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "dk.dr.webplayer"
+private const val DRX11_VIEW_HOLDER = "Laxis/android/sdk/app/templates/pageentry/webview/viewholder/DRX11ViewHolder;"
 private const val NPAW_OPTIONS = "Lcom/npaw/core/options/AnalyticsOptions;"
 private const val BINGE_MARKER_UTILITY = "Laxis/android/sdk/common/bingemarkers/BingeMarkerUtility;"
 
@@ -54,7 +56,7 @@ class DrtvSmokeTest {
             (this as NarrowLiteralInstruction).narrowLiteral == literal
 
     @Test
-    fun `DRTV patches disable telemetry, skip intros and free the player rotation`() {
+    fun `DRTV patches disable ads and telemetry, skip intros and free the player rotation`() {
         val root = repoRoot()
         val apk = File(root, "apks/drtv/base.apk")
 
@@ -66,13 +68,74 @@ class DrtvSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.40.4",
-            patchNames = setOf("Disable telemetry", "Auto skip intro", "Allow free rotation"),
+            version = "4.40.5",
+            patchNames = setOf("Disable ads", "Disable telemetry", "Auto skip intro", "Allow free rotation"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
         val methods = classes.flatMap { it.methods }
         val stockMethods = patchedApkClasses(apk).flatMap { it.methods }
+
+        // --- Disable ads ---
+
+        // 1. The banner row's registerViewItems() starts with the app's own "no banner" path
+        // (binding = null, itemView GONE, return) and the stock body stays behind it unchanged.
+        val isRegisterViewItems: (Method) -> Boolean = { it.name == "registerViewItems" && it.params().isEmpty() }
+        val registerViewItems = classes.classDef(DRX11_VIEW_HOLDER).methods.toList().single("registerViewItems", isRegisterViewItems)
+        val stockRegisterViewItems = patchedApkClasses(apk).classDef(DRX11_VIEW_HOLDER).methods.toList().single("stock registerViewItems", isRegisterViewItems)
+        val bannerInsns = registerViewItems.instructions()
+        assertEquals(
+            listOf(
+                Opcode.CONST_4, Opcode.IPUT_OBJECT, Opcode.IGET_OBJECT, Opcode.CONST_16,
+                Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID,
+            ),
+            bannerInsns.take(6).map { it.opcode },
+            "registerViewItems prefix\n$diagnostics",
+        )
+        assertTrue(bannerInsns[0].isConst(0, 0, Opcode.CONST_4), "registerViewItems does not null the binding")
+        val bindingField = (bannerInsns[1] as ReferenceInstruction).reference as FieldReference
+        assertEquals(DRX11_VIEW_HOLDER, bindingField.definingClass)
+        assertEquals("binding", bindingField.name)
+        assertEquals((bannerInsns[1] as OneRegisterInstruction).registerA, 0, "binding is not set from the null register")
+        val itemViewField = (bannerInsns[2] as ReferenceInstruction).reference as FieldReference
+        assertEquals("itemView", itemViewField.name)
+        assertTrue(bannerInsns[3].isConst(1, 8, Opcode.CONST_16), "registerViewItems does not pass GONE (8)")
+        val hide = bannerInsns[4]
+        assertTrue(
+            hide.methodRef()?.let { it.definingClass == "Landroid/view/View;" && it.name == "setVisibility" } == true &&
+                (hide as FiveRegisterInstruction).registerC == 0 && hide.registerD == 1,
+            "registerViewItems does not call itemView.setVisibility(8)",
+        )
+        // The layout inflation is only reachable behind that return, and the stock body is intact.
+        val inflate = bannerInsns.indexOfFirst { it.methodRef()?.name == "inflate" }
+        assertTrue(inflate > 5, "binding inflation is not behind the early return (index $inflate)")
+        assertEquals(
+            stockRegisterViewItems.instructions().map { it.opcode },
+            bannerInsns.drop(6).map { it.opcode },
+            "registerViewItems body changed beyond the inserted prefix",
+        )
+
+        // populate() stays the only code that asks the Smart AdServer banner to load an ad.
+        val loadCallers = methods.filter { method ->
+            method.instructions().any { it.methodRef()?.let { r -> r.name == "loadAd" && r.definingClass.contains("SASBannerView") } == true }
+        }.map { it.label() }
+        assertEquals(1, loadCallers.size, "banner loadAd callers: $loadCallers")
+        assertTrue(loadCallers.single().contains("DRX11ViewHolder;->populate"), "unexpected loadAd caller $loadCallers")
+
+        // 2. SASConfiguration.configure(Context, int) returns at entry; the 3-argument overload
+        // still delegates to it.
+        val sasConfiguration = classes.classDef("Lcom/smartadserver/android/library/util/SASConfiguration;")
+        assertReturnsEarlyVoid(
+            sasConfiguration.method("configure", listOf("Landroid/content/Context;", "I")),
+            "SASConfiguration.configure(Context, int)", diagnostics,
+        )
+        val configure3 = sasConfiguration.method("configure", listOf("Landroid/content/Context;", "I", "Ljava/lang/String;"))
+        val stockConfigure3 = patchedApkClasses(apk).classDef("Lcom/smartadserver/android/library/util/SASConfiguration;")
+            .method("configure", listOf("Landroid/content/Context;", "I", "Ljava/lang/String;"))
+        assertEquals(
+            stockConfigure3.instructions().map { it.opcode }, configure3.instructions().map { it.opcode },
+            "SASConfiguration.configure(Context, int, String) changed",
+        )
 
         // --- Disable telemetry ---
 

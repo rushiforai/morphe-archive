@@ -20,7 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * Continue watching (ResumePointService) and the player's local debug overlay
  * (PlayerStatisticsManager) are not touched.
  *
- * Verified 2026-10-29 against 4.39.0 (versionCode 439000): see COMPATIBILITY_DRTV.
+ * See COMPATIBILITY_DRTV for the verified version.
  */
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(

@@ -2,6 +2,8 @@ package app.template.patches.hutch
 
 import app.morphe.patcher.Fingerprint
 
+
+
 /**
  * Fingerprints for Hutch App v4.4.1 (versionCode 400426001), package
  * `com.omobio.etisalatone`.

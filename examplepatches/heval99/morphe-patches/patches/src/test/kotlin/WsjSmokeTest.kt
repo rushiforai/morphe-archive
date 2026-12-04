@@ -55,7 +55,7 @@ class WsjSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.13.0.44249",
+            version = "15.14.0.44975",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

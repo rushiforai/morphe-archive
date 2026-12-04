@@ -65,6 +65,14 @@ def inspect(bundle: Path, version: str, baseline: Path | None = None) -> dict:
             native = archive.read("nicoid/method-delta.dex")
             require(helpers.startswith(b"dex\n"), "Invalid helper DEX signature")
             require(native.startswith(b"dex\n"), "Invalid native DEX signature")
+            if version == "2.4.0":
+                from verify_runtime_inventory import verify_bundle
+                require(len(archive.namelist()) == len(set(archive.namelist())) == 87, "Unexpected v2.4.0 package members")
+                require(manifest.count(b"Version: 2.4.0\r\n") == 1, "Wrong stable manifest")
+                require(b"2.4.0-rc.1" not in helpers and b"v2.4.0 @chikuwadon" in helpers, "Wrong helper version")
+                require(int.from_bytes(helpers[96:100], "little") == 8909, "Wrong helper inventory")
+                verify_bundle(archive, version)
+                require("META-INF/nicoid-cast/NOTICE.txt" in archive.namelist(), "Missing Cast notices")
             if version == "2.3.2":
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 87, "Unexpected v2.3.2 package members")
                 require(manifest.count(b"Version: 2.3.2\r\n") == 1, "Wrong v2.3.2 manifest")

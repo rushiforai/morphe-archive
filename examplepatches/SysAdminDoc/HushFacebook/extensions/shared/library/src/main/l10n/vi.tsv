@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Ẩn thẻ Tiếp theo
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Phát ngay các tin tiếp theo, không có thẻ Tiếp theo đếm ngược trên tin đầu tiên. Áp dụng từ lần tiếp theo bạn mở tin.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Ẩn câu hỏi quan tâm trên tin
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Chặn câu hỏi hiện lên trên tin của một Trang để hỏi bạn có quan tâm đến tin của Trang đó không, và tin vẫn tiếp tục phát. Áp dụng từ tin tiếp theo bạn mở.
 Hide create story cards	Ẩn thẻ tạo tin
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Bỏ các thẻ giữa các tin mời bạn tạo tin, kể cả thẻ toàn màn hình mời bạn tiếp tục tin bằng ảnh trong thư viện của bạn. Áp dụng từ lần tiếp theo bạn mở tin.
 Progress bar at the bottom	Thanh tiến trình ở dưới
@@ -3373,7 +3377,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Ảnh trên bài viết hiện ở cỡ %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Ảnh đại diện vuông
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Vẽ ảnh đại diện trên bài viết và bình luận thành hình vuông bo góc, hình dạng Facebook dùng cho ảnh của Trang. Thay đổi hiện trên các bài viết và bình luận được tải sau đó.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Vẽ ảnh đại diện trên bài viết, bình luận và danh sách bạn bè thành hình vuông bo góc, hình dạng Facebook dùng cho ảnh của Trang. Thay đổi hiện trên các ảnh được tải sau đó.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Kích thước ảnh trên bình luận
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Ảnh đại diện cạnh bình luận, tính bằng dp, từ %1$s đến %2$s. Facebook vẽ ảnh theo một trong các kích thước riêng của nó, nên kích thước ở giữa sẽ lấy mức gần nhất, và ảnh ở câu trả lời đổi theo cùng tỷ lệ. Để trống để dùng %3$s.
@@ -3434,3 +3438,43 @@ Hold the Home tab to pick a post age	Giữ tab Trang chủ để chọn độ c�
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Giữ tab Trang chủ để chọn giá trị cho %1$s từ một danh sách ngắn phía trên bảng tin, và Trang chủ sẽ tải lại theo giá trị đó. Nếu giữ Trang chủ cũng mở phần cài đặt này, mục cài đặt sẽ là dòng cuối của danh sách.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Độ cũ của bài viết: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Màu thanh trên cùng
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Màu thứ hai của thanh trên cùng
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Mã màu (#RRGGBB) cho thanh trên cùng ở Trang chủ và dải phía trên nó, ví dụ #1E3A8A. Để trống để dùng màu của Facebook.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Mã màu thứ hai (#RRGGBB) mà thanh trên cùng chuyển dần sang từ trái qua phải, ví dụ #6A1B9A. Để trống để dùng một màu đơn.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Thanh trên cùng ở Trang chủ giữ màu của Facebook. Nhập mã màu để đổi.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Thanh trên cùng ở Trang chủ và dải phía trên nó có màu %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Thanh trên cùng có một màu đơn. Nhập mã thứ hai để chuyển dần sang màu đó từ trái qua phải.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s đang chờ một màu thanh trên cùng để bắt đầu chuyển màu.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Thanh trên cùng chuyển từ %1$s ở bên trái sang %2$s ở bên phải.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Ảnh nền bảng tin Trang chủ
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Xóa ảnh nền bảng tin
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Bỏ ảnh phía sau bảng tin Trang chủ để nền riêng của Facebook hiện lại.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Chưa chọn ảnh. Hãy chọn một ảnh để hiện phía sau bảng tin Trang chủ.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	Đã chọn %1$s. Ảnh hiện phía sau bảng tin Trang chủ.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Đó không phải ảnh mà Android mở được. Ảnh phía sau bảng tin không thay đổi.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Ảnh đó lớn hơn %1$d MB. Ảnh phía sau bảng tin không thay đổi.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Không thể mở tệp đó. Ảnh phía sau bảng tin không thay đổi.
+# context: toast after Remove the feed picture
+Feed picture removed.	Đã xóa ảnh nền bảng tin.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Không thể xóa ảnh nền bảng tin. Hãy thử lại.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Ứng dụng chứa ảnh đó phản hồi quá lâu nên Hushfacebook đã ngừng chờ. Ảnh phía sau bảng tin không thay đổi.

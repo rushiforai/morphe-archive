@@ -2,6 +2,8 @@ package app.template.patches.nikerunclub
 
 import app.morphe.patcher.Fingerprint
 
+
+
 /**
  * Fingerprints for Nike Run Club 4.80.0 (versionCode 1717895889), package
  * `com.nike.plusgps`.

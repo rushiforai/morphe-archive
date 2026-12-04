@@ -71,8 +71,8 @@ val ramblerBanglaLiteScriptPatch = bytecodePatch(
 val ramblerBanglaPhoneticEnginePatch = bytecodePatch(
     name = "Rambler Bangla Phonetic & Multilingual Engine",
     description = "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography " +
-        "engine: live Gemini Rambler+ Bangla Academy script prompting, 20,642 CMU-validated " +
-        "Aksharantar English→Bengali loanwords, 25,048 Shift-free Banglish words, 144,354-word " +
+        "engine: live Gemini Rambler+ Bangla Academy script prompting, 20,663 CMU-validated " +
+        "Aksharantar English→Bengali loanwords, 25,069 Shift-free Banglish words, 144,346-word " +
         "offline Bengali lexicon (L1–L4 homophone, velar-nasal conjunct, missing-hasanta & guarded " +
         "morphological repair), protected spans (#hashtags, @handles, URLs, emails, times), " +
         "Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. " +

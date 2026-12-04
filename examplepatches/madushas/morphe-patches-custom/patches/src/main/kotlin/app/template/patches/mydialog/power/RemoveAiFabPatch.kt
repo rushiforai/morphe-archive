@@ -39,6 +39,7 @@ val myDialogRemoveAiFabPatch = rawResourcePatch(
         "(\"ID ⚡<version>\" next to the device id).",
     default = true,
 ) {
+    category("Ads")
     compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {

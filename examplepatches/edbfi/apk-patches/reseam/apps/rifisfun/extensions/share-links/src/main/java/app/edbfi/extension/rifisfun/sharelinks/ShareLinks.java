@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 import app.edbfi.behaviour.reddit.links.ShareLinks.Reply;
-import app.edbfi.extension.shared.oauth.RedditUserAgent;
 import app.reseam.runtime.Export;
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -75,18 +74,16 @@ public final class ShareLinks {
     }
 
     /**
-     * Called by {@code RedditMailClickDummyActivity} after {@code super.onCreate}, with rif's own User-Agent. Returns
-     * true when it is resolving a share link: the activity then stays open, and opens the result in a new copy of
-     * itself before it finishes.
+     * Called by {@code RedditMailClickDummyActivity} after {@code super.onCreate}, with the User-Agent rif sends Reddit
+     * (Spoof client's when applied). Returns true when it is resolving a share link: the activity then stays open, and
+     * opens the result in a new copy of itself before it finishes.
      */
     @Export
-    public static boolean resolve(Activity activity, String stockUserAgent) {
+    public static boolean resolve(Activity activity, String userAgent) {
         Intent intent = activity.getIntent();
         Uri data = intent == null ? null : intent.getData();
         if (data == null || !isShareLink(data.toString())) return false;
         String url = data.toString();
-        // The one rif sends Reddit: Spoof client's, or rif's own without it.
-        String userAgent = RedditUserAgent.orElse(stockUserAgent);
         Waiter waiter = new Waiter(activity);
         activity.getApplication().registerActivityLifecycleCallbacks(waiter);
         new Thread(() -> {

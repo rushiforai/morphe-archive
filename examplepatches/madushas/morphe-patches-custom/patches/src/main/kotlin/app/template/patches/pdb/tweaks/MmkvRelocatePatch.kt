@@ -2,9 +2,10 @@ package app.template.patches.pdb.tweaks
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
+
 
 /**
  * Pdb copies its bundled MMKV into `files/mmkv_1_3_14_<bits>.so` once and then
@@ -28,7 +29,7 @@ private val MmkvLoader = Fingerprint(
 )
 
 @Suppress("unused")
-val pdbMmkvRelocatePatch = bytecodePatch(
+val pdbMmkvRelocatePatch = patch(
     name = "Relocate runtime MMKV copy",
     description = "Copies the bundled MMKV library to a fresh file name so a " +
         "stale copy from another ABI can never be loaded (fixes emulator " +
@@ -36,6 +37,7 @@ val pdbMmkvRelocatePatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Tools")
 
     execute {
         val method = MmkvLoader.method

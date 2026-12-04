@@ -1,14 +1,16 @@
 package app.template.patches.strava
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+
 
 internal data class StravaMethodTarget(
     val classDef: ClassDef,
@@ -57,7 +59,7 @@ internal fun findStravaMethodMatches(
     return matches
 }
 
-internal fun BytecodePatchContext.resolveStravaMethod(
+internal fun resolveStravaMethod(
     label: String,
     specs: List<StravaMethodSpec>,
 ): StravaMethodTarget {
@@ -71,12 +73,12 @@ internal fun BytecodePatchContext.resolveStravaMethod(
     return StravaMethodTarget(classDef, method)
 }
 
-internal fun BytecodePatchContext.resolveStravaMethod(
+internal fun resolveStravaMethod(
     label: String,
     vararg specs: StravaMethodSpec,
 ): StravaMethodTarget = resolveStravaMethod(label, specs.toList())
 
-internal fun BytecodePatchContext.mutableStravaMethod(
+internal fun mutableStravaMethod(
     target: StravaMethodTarget,
 ): MutableMethod {
     val mutable = mutableClassDefBy(target.classDef).methods.firstOrNull {
@@ -94,7 +96,7 @@ internal data class StravaFieldTarget(
     val field: Field,
 )
 
-internal fun BytecodePatchContext.resolveStravaField(
+internal fun resolveStravaField(
     label: String,
     classTypes: Set<String>,
     fieldName: String,
@@ -155,7 +157,7 @@ internal fun findStravaStaticSelfFieldMatches(
     return matches
 }
 
-internal fun BytecodePatchContext.resolveStravaStaticSelfFieldWithLiteral(
+internal fun resolveStravaStaticSelfFieldWithLiteral(
     label: String,
     classTypes: Set<String>,
     literal: String,
@@ -328,6 +330,19 @@ internal object StravaTargets {
     val telemetryDao = listOf(
         StravaMethodSpec("Lwy0;", "c", "V", listOf("Lnz0;")),
         StravaMethodSpec("Lxa1;", "c", "V", listOf("Lnb1;")),
+    )
+
+    // Snowplow Android tracker, R8-shrunk. The Emitter class is anchored by its
+    // stable library log literals ("Shutting down emitter.", "Emitter created
+    // successfully!", "Emitter paused."), and the event-accept method is the one
+    // that carries the tracker event type and logs "Emitter paused." — no-op'ing
+    // it means events never enter the emitter database and nothing is ever sent.
+    // Names per version (same library code, different R8 session):
+    //   486.9 / 486.11 — zwe.a(Lkpt;)V
+    //   490.15         — wff.a(Lhxu;)V
+    val snowplowEmitterAccept = listOf(
+        StravaMethodSpec("Lzwe;", "a", "V", listOf("Lkpt;")),
+        StravaMethodSpec("Lwff;", "a", "V", listOf("Lhxu;")),
     )
 
     val loggerFieldClasses = setOf("Lpss;", "Lyzt;")

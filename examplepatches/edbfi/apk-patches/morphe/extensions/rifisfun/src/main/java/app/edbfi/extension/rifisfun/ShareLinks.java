@@ -78,7 +78,7 @@ public final class ShareLinks {
         Uri data = intent == null ? null : intent.getData();
         if (data == null || !isShareLink(data.toString())) return false;
         String url = data.toString();
-        String userAgent = SpoofClient.redditUserAgent();
+        String userAgent = App.redditUserAgent();
         Waiter waiter = new Waiter(activity);
         activity.getApplication().registerActivityLifecycleCallbacks(waiter);
         new Thread(() -> {

@@ -1,9 +1,11 @@
 package app.template.patches.nikerunclub.theme
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.nikerunclub.NrcUseDarkModeFingerprint
 import app.template.patches.shared.Constants.NIKE_RUN_CLUB_COMPATIBILITY
 import app.template.patches.shared.returnEarly
+
+
 
 /**
  * Enables Nike Run Club's built-in **dark mode**.
@@ -19,13 +21,14 @@ import app.template.patches.shared.returnEarly
  * app theme; the modern UI is Compose.)
  */
 @Suppress("unused")
-val nikeEnableDarkModePatch = bytecodePatch(
+val nikeEnableDarkModePatch = patch(
     name = "Enable dark mode",
     description = "Turns on Nike Run Club's built-in dark theme by forcing the " +
         "DefaultDesignManager colour-mode gate, so the Compose UI renders dark.",
     default = true,
 ) {
     compatibleWith(NIKE_RUN_CLUB_COMPATIBILITY)
+    category("Theme")
 
     execute {
         NrcUseDarkModeFingerprint.method.returnEarly(true)

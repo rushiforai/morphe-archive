@@ -21,6 +21,7 @@ import app.template.patches.sofascore.betting.HIDE_BETTING_CONTENT
 import app.template.patches.sofascore.competitions.HIDDEN_COMPETITIONS
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.countries.HIDDEN_COUNTRIES
+import app.template.patches.sofascore.countries.QUICK_HIDE
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
 import app.template.patches.sofascore.layout.HIDE_MATCH_CHAT
 import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
@@ -38,6 +39,8 @@ import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
 import app.template.patches.sofascore.misc.widget.SLOWER_WIDGET_REFRESH
 import app.template.patches.sofascore.spoiler.SPOILER_FEATURES
+import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
+import app.template.patches.sofascore.sports.START_SPORT_FEATURES
 import app.template.patches.sofascore.sports.SPORT_FEATURES
 import app.template.patches.truecaller.controls.truecallerHevalControlsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -202,26 +205,31 @@ class HevalControlsTest {
      */
     @Test
     fun sofascoreRowsKeepTheirIdsAndArePlain() {
-        val features = listOf(HIDE_AI_INSIGHTS, HIDE_MATCH_CHAT, HIDE_BETTING_CONTENT, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS,
+        val features = listOf(HIDE_AI_INSIGHTS, HIDE_MATCH_CHAT, HIDE_BETTING_CONTENT, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS, QUICK_HIDE,
             BLOCK_MARKETING_NOTIFICATIONS, DISABLE_RATING_PROMPTS, AMOLED_BLACK, SLOWER_WIDGET_REFRESH, TURN_OFF_VIDEO_AUTOPLAY,
             COMPACT_MATCH_LISTS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS, DISABLE_SCREENSHOT_PROMPT) +
             MAIN_TAB_FEATURES + MATCH_TAB_FEATURES.map { it.second } + SPORT_FEATURES.map { it.second } +
+            START_SPORT_FEATURES.map { it.second } + DATE_ORDER_FEATURES +
             PROMO_POPUP_FEATURES.map { it.second } + PROMO_SECTION_FEATURES.map { it.second } + ANIMATION_FEATURES + SPOILER_FEATURES
         val sports = listOf("football", "tennis", "basketball", "ice_hockey", "volleyball", "handball", "esports", "mma",
             "baseball", "cricket", "motorsport", "american_football", "rugby", "badminton", "snooker", "darts", "futsal",
             "minifootball", "table_tennis", "beach_volley", "waterpolo", "cycling", "aussie_rules", "floorball", "bandy")
         val shipped = listOf(
-            "hide_ai_insights", "hide_match_chat", "hide_betting_content", "hidden_countries", "hidden_competitions",
+            "hide_ai_insights", "hide_match_chat", "hide_betting_content", "hidden_countries", "hidden_competitions", "quick_hide",
             "block_marketing_notifications", "disable_rating_prompts", "amoled_black", "slower_widget_refresh",
             "turn_off_video_autoplay", "compact_match_lists", "keep_screen_on", "clean_share_links", "disable_screenshot_prompt",
             "animations_off", "animations_fast", "spoiler_free", "spoiler_notifications", "spoiler_lists", "spoiler_widget",
             "spoiler_match_page", "spoiler_keep_final", "spoiler_events", "spoiler_competitions",
-        ) + listOf("favorites", "feed", "fantasy", "featured").map { "hide_main_tab_$it" } +
+        ) + listOf("favorites", "feed", "fantasy", "games", "featured").map { "hide_main_tab_$it" } +
             listOf("commentary", "crowdsourcing", "media", "graphs", "standings", "cup_tree", "matches").map { "hide_tab_$it" } +
             sports.map { "hide_sport_$it" } +
             listOf("match_of_the_week", "remove_ads", "promotion", "weekly_challenge", "survey", "propose_follow").map { "hide_modal_$it" } +
             listOf("world_cup", "sofa_season", "referral", "fantasy", "dream_team", "nba", "sfl", "utr", "sevilla_marseille",
-                "in_app_messages").map { "hide_promo_$it" }
+                "in_app_messages", "afcon_tab", "popular_players", "world_cup_calendar").map { "hide_promo_$it" } +
+            listOf("hide_popup_translate") +
+            listOf("football", "basketball", "tennis", "ice_hockey", "volleyball", "handball", "baseball", "american_football",
+                "cricket", "motorsport", "rugby", "mma", "esports").map { "start_sport_$it" } +
+            listOf("day", "month", "year").map { "date_order_$it" }
         assertEquals(shipped.map { "sofascore.$it" }.sorted(), features.map { it.id }.sorted())
 
         val sections = features.map { it.category }.distinct()
@@ -273,6 +281,27 @@ class HevalControlsTest {
             assertTrue(feature.name.length <= 40, "${feature.id}: name too long: ${feature.name}")
             assertTrue(!technical.containsMatchIn(text), "${feature.id}: technical words: $text")
         }
+    }
+
+    /** FotMob batch C-I (2026-12-01): the match tab and keep-screen-on switches are off by default and plain. */
+    @Test
+    fun fotmobMatchTabAndScreenRowsArePlain() {
+        val tabs = app.template.patches.fotmob.matchtabs.MATCH_TAB_FEATURES
+        assertEquals(
+            listOf("ltc", "lineup", "table", "stats", "playoff", "h2h").map { "fotmob.hide_match_tab_$it" },
+            tabs.map { it.id },
+        )
+        val rows = tabs + app.template.patches.fotmob.misc.screen.KEEP_SCREEN_ON_FEATURE
+        val technical = Regex("\\b(SDK|Firebase|FCM|R8|API|modal|flag|enum|WebView)\\b", RegexOption.IGNORE_CASE)
+        rows.forEach { feature ->
+            assertTrue(!feature.default && !feature.calm, "${feature.id} must be off by default and outside Calm mode")
+            val text = feature.description
+            assertTrue(text.endsWith('.') && ". " !in text && '\n' !in text, "${feature.id}: not one sentence: $text")
+            assertTrue(text.length <= 90 && feature.name.length <= 40, "${feature.id}: too long: ${feature.name} / $text")
+            assertTrue(!technical.containsMatchIn(text), "${feature.id}: technical words: $text")
+        }
+        // The extension's switch ids are the patch's (MatchTabs.switchId = prefix + lower-case key).
+        assertEquals(tabs.map { it.id }, app.template.patches.fotmob.matchtabs.HIDEABLE_TABS.map { it.featureId })
     }
 
     @Test

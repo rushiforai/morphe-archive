@@ -1,3 +1,15 @@
+## [1.12.3](https://github.com/ch3thanhs/stylus/compare/v1.12.2...v1.12.3) (2026-12-04)
+
+### 🚀 Updated App Support
+
+* **GitHub:** Update app support to 1.286.0 ([8e5c0b7](https://github.com/ch3thanhs/stylus/commit/8e5c0b74183929c42276a50e33a09e34e7f67eae))
+
+## [1.12.3-dev.1](https://github.com/ch3thanhs/stylus/compare/v1.12.2...v1.12.3-dev.1) (2026-12-04)
+
+### 🚀 Updated App Support
+
+* **GitHub:** Update app support to 1.286.0 ([8e5c0b7](https://github.com/ch3thanhs/stylus/commit/8e5c0b74183929c42276a50e33a09e34e7f67eae))
+
 ## [1.12.2](https://github.com/ch3thanhs/stylus/compare/v1.12.1...v1.12.2) (2026-11-28)
 
 ### 🐛 Bug Fixes

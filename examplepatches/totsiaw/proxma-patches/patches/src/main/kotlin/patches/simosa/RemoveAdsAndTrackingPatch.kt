@@ -13,6 +13,12 @@ import org.w3c.dom.Element
  * separate patches (interstitial / daily-reward / banner ads + analytics + ad-network) into a single
  * toggle. All stubs verified on-device: no ads render and the app phones home to nothing but its own
  * Jazz API (Mixpanel / Firebase / Facebook / AppsFlyer / Google-Ads / AppLovin / Prebid / ipify all 0).
+ *
+ * From 3.3.7 the app uses Google's NEW ads SDK (com.google.android.libraries.ads.mobile.sdk) instead of
+ * com.google.android.gms.ads, so the old-SDK stubs below no longer resolve there. The new-SDK stubs
+ * (AdView.loadAd, AdPreloader.start) stop ads from loading, but the new SDK's MobileAds.initialize is
+ * deliberately NOT stubbed: pollAd/loadAd throw IllegalStateException when the SDK isn't initialized,
+ * so on 3.3.7 the SDK still initializes (and makes its init requests) while serving no ads.
  */
 
 private const val AD_MANAGER_INTERSTITIAL = "Lcom/google/android/gms/ads/admanager/AdManagerInterstitialAd;"
@@ -27,6 +33,11 @@ private const val APPSFLYER_LIB = "Lcom/appsflyer/AppsFlyerLib;"
 private const val PREBID = "Lorg/prebid/mobile/PrebidMobile;"
 private const val PREBID_SDK_INIT = "Lorg/prebid/mobile/rendering/sdk/SdkInitializer;"
 private const val PREBID_LISTENER = "Lorg/prebid/mobile/rendering/listeners/SdkInitializationListener;"
+private const val NEXTGEN_SDK = "Lcom/google/android/libraries/ads/mobile/sdk"
+private const val NEXTGEN_AD_VIEW = "$NEXTGEN_SDK/banner/AdView;"
+private const val NEXTGEN_AD_PRELOADER = "$NEXTGEN_SDK/common/AdPreloader;"
+private const val REWARD_WEB_VIEW_WIDGET =
+    "Lcom/jazz/jazzworld/data/appmodels/dailyreward/response/RewardWebViewWidget;"
 
 // ---------------- ADS (show side) ----------------
 // Interstitial holders b5.a / b5.b: the show sites null-check d(), so null it -> no interstitial.
@@ -60,6 +71,14 @@ internal val dailyRewardBannerFactoryFingerprint = Fingerprint(
     ),
 )
 
+// Daily-rewards server-driven ad WebView slot (3.3.7+): the screen shows it only when
+// getEnabled() == Boolean.TRUE, so returning FALSE hides it.
+internal val rewardWebViewWidgetEnabledFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Boolean;",
+    parameters = listOf(),
+    custom = { m, c -> c.type == REWARD_WEB_VIEW_WIDGET && m.name == "getEnabled" },
+)
+
 // ---------------- AD NETWORK (load side) ----------------
 internal val mobileAdsInitFingerprint = Fingerprint(
     returnType = "V",
@@ -87,6 +106,26 @@ internal val adManagerAdViewLoadFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf("Lcom/google/android/gms/ads/admanager/AdManagerAdRequest;"),
     custom = { m, c -> c.type == AD_MANAGER_AD_VIEW && m.name == "loadAd" },
+)
+// New Google ads SDK (3.3.7+). Banner load: the banner composables (S2/m, S2/q) collapse the slot
+// to height 0 when no ad arrives, so the Daily Rewards / Daily Check-In banners disappear.
+internal val nextGenAdViewLoadFingerprint = Fingerprint(
+    returnType = "V",
+    parameters = listOf("$NEXTGEN_SDK/banner/BannerAdRequest;", "$NEXTGEN_SDK/common/AdLoadCallback;"),
+    custom = { m, c -> c.type == NEXTGEN_AD_VIEW && m.name == "loadAd" },
+)
+// New-SDK preloading: every <Format>AdPreloader.start (static) -> <Format>AdPreloader$Companion.start
+// (both overloads) -> invoke-super AdPreloader.start(String, PreloadConfiguration, PreloadCallback),
+// the only concrete start and the only constructor of the preload job. The 2-param start in the
+// same class is abstract and must not be matched, hence the exact 3-param list.
+internal val nextGenAdPreloaderStartFingerprint = Fingerprint(
+    returnType = "Z",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "$NEXTGEN_SDK/common/PreloadConfiguration;",
+        "$NEXTGEN_SDK/common/PreloadCallback;",
+    ),
+    custom = { m, c -> c.type == NEXTGEN_AD_PRELOADER && m.name == "start" },
 )
 internal val prebidInit4Fingerprint = Fingerprint(
     returnType = "V",
@@ -232,10 +271,10 @@ private val disableAutoCollectionResourcePatch = resourcePatch(
 @Suppress("unused")
 val removeAdsAndTrackingPatch = bytecodePatch(
     name = "Remove ads & tracking",
-    description = "Removes every ad (interstitial, banner, daily-reward) and every tracker " +
-        "(Mixpanel, Firebase, Facebook, AppsFlyer) — app events, network sends, ad-SDK requests " +
+    description = "Removes every ad (interstitial, banner, daily-reward, daily check-in banner) and " +
+        "every tracker (Mixpanel, Firebase, Facebook, AppsFlyer) — app events, network sends, ad loads " +
         "(Google Ads / AppLovin / AnyMind / Prebid), SDK auto-collection, and the ipify IP leak. " +
-        "The app then phones home only to its own Jazz API.",
+        "On 3.3.7+ the Google ads SDK still initializes (stubbing it would crash) but loads no ads.",
 ) {
     compatibleWith(COMPATIBILITY_SIMOSA)
     dependsOn(disableAutoCollectionResourcePatch, restoreStreakWithoutAdPatch)
@@ -281,6 +320,7 @@ val removeAdsAndTrackingPatch = bytecodePatch(
             prebidInit4Fingerprint,
             prebidInit3Fingerprint,
             prebidSdkInitializerFingerprint,
+            nextGenAdViewLoadFingerprint,
         ).forEach { stub(it, "return-void") }
 
         // return false: ad-config gate + Facebook auto-collection getters
@@ -288,7 +328,17 @@ val removeAdsAndTrackingPatch = bytecodePatch(
             enableAdConfigFingerprint,
             facebookAutoLogGetterFingerprint,
             facebookAdIdGetterFingerprint,
+            nextGenAdPreloaderStartFingerprint,
         ).forEach { stub(it, returnFalse) }
+
+        // Daily-rewards ad WebView slot: getEnabled() -> Boolean.FALSE (.locals 1 on 3.3.7, v0 is free).
+        stub(
+            rewardWebViewWidgetEnabledFingerprint,
+            """
+                sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                return-object v0
+            """.trimIndent(),
+        )
 
         // return null: interstitial holders (show sites null-check these)
         listOf(

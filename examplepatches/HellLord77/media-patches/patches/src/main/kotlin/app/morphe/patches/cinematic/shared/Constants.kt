@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.Compatibility
 object Constants {
     val COMPATIBILITY_CINEMATIC =
         Compatibility(
-            name = "Cinematic",
             packageName = "net.live.ent.cinematic",
+            name = "Cinematic",
             apkFileType = ApkFileType.APKM,
             appIconColor = 0xF29422,
             signatures = setOf("b27cc269028dc4f962cb68a1d60bcc727e2e04fcc16b3f115752bcaf675ae7b4"),

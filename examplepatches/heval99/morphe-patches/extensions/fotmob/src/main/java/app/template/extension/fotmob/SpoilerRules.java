@@ -17,13 +17,20 @@ final class SpoilerRules {
     /**
      * The statuses after which the match is over: its score is final. A status outside this set
      * (live, paused, not started, postponed, unknown or unreadable) keeps the score of a marked
-     * match hidden. NotStarted, Postponed, ToBeFinished and KickOffDelayed draw no score anyway.
+     * match hidden. NotStarted, Postponed and KickOffDelayed draw no score anyway (ToBeFinished is a match stopped mid-game, so it can have goals and stays hidden).
      * After90Minutes ("After fulltime") is the break before extra time: FotMob's own finished check
      * leaves it out, so it stays hidden. The patch's FINISHED_STATUSES lists the same names
      * (FotMobSmokeTest compares them with this set in the patched dex).
      */
     static final Set<String> FINISHED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "Finished", "AfterExtraTime", "AfterPenalties", "AwardedWin", "Aborted", "Cancelled")));
+
+    /**
+     * The statuses of a match that has not been played (yet): its page has no course of play to hide.
+     * Used for the match page tabs only (the score rows draw no score for these anyway).
+     */
+    static final Set<String> NOT_PLAYED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "NotStarted", "Postponed", "KickOffDelayed", "Cancelled")));
 
     /**
      * The score at the start of the live-update text: "2 - 1" with thin spaces (U+2009) around the
@@ -47,6 +54,16 @@ final class SpoilerRules {
     static boolean hides(boolean marked, String status, boolean keepFinal) {
         if (!marked) return false;
         return keepFinal || !isFinished(status);
+    }
+
+    /**
+     * Whether a match page's tabs (commentary, line-ups, stats, table, playoff) are hidden: the score
+     * is hidden ({@link #hides}) and the match has been played or is on: a status that is unknown
+     * (null) or one of {@link #NOT_PLAYED} keeps the tabs, so tomorrow's match and a postponed one
+     * show their predicted line-ups and tables.
+     */
+    static boolean hidesTabs(boolean marked, String status, boolean keepFinal) {
+        return status != null && !NOT_PLAYED.contains(status) && hides(marked, status, keepFinal);
     }
 
     /**

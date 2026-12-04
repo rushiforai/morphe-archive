@@ -2,8 +2,8 @@ package app.morphe.patches.iscreen.user
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
-import app.morphe.patches.shared.Type
 import app.morphe.patches.shared.isNotExtension
+import app.morphe.patches.shared.morphe.java.lang.String
 import com.android.tools.smali.dexlib2.Opcode
 
 object GetRefreshTokenMethodCallFingerprint :
@@ -14,7 +14,7 @@ object GetRefreshTokenMethodCallFingerprint :
                     definingClass = "Lcom/rockstreamer/iscreen/util/PreferenceUtil;",
                     name = "getRefreshToken",
                     parameters = emptyList(),
-                    returnType = Type.STRING,
+                    returnType = String.toString(),
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
             ),

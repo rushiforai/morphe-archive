@@ -1,7 +1,7 @@
 package app.morphe.patches.all.pairip.strip
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.shared.indexOfPatternIn
 import app.morphe.patches.shared.limitNBytes
 import app.morphe.patches.shared.read
@@ -15,13 +15,13 @@ private val ASSET_FILE_MAGIC = byteArrayOf(0x00, 0x49, 0x41, 0x50)
 private val DEX_FILE_MAGIC = byteArrayOf(0x64, 0x65, 0x78, 0x0a)
 
 internal val restoreDexPatch =
-    bytecodePatch {
+    patch {
         val vmAssets = mutableListOf<File>()
 
         dependsOn(
-            rawResourcePatch {
+            patch {
                 execute {
-                    get("assets").listFiles()?.forEach { file ->
+                    resourceFile("assets").listFiles()?.forEach { file ->
                         if (!file.isFile) return@forEach
 
                         file.inputStream().use { stream ->

@@ -740,6 +740,7 @@ public class PausedHooksTest {
                 app.morphe.extension.facebook.stories.StoryViewerCleanup::hideReplyBar,
                 () -> !app.morphe.extension.facebook.stories.StoryViewerCleanup.showUpNext(true),
                 app.morphe.extension.facebook.stories.StoryViewerCleanup::hideUpNextChooser,
+                app.morphe.extension.facebook.stories.StoryViewerCleanup::hideInterestPrompt,
                 () -> !app.morphe.extension.facebook.stories.StoryViewerCleanup.hideTime(true),
                 () -> app.morphe.extension.facebook.stories.StoryViewerCleanup.showsTimeLine("10h"),
                 app.morphe.extension.facebook.stories.StoryViewerCleanupForTests::dropsACreateCard,
@@ -1146,6 +1147,10 @@ public class PausedHooksTest {
                 () -> TabBarScrollAway.topBarOffset("app_header_container", -120) == 0,
                 () -> TabBarScrollAway.topBarFade("app_header_container", 1f) == 0f,
                 TranslucentBarsForTests::makesABarSeeThrough,
+                // A Top bar color paints the top bar (#671).
+                TranslucentBarsForTests::paintsTheTopBar,
+                // A Home feed picture goes behind the feed's list (#672).
+                TranslucentBarsForTests::showsAFeedPicture,
                 RoundedTabBarForTests::roundsTheBar,
                 () -> {
                     View button = new View(RuntimeEnvironment.getApplication());

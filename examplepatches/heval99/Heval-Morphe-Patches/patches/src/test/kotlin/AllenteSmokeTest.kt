@@ -11,7 +11,7 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "com.canaldigital.go"
-private const val VERSION = "6.2.1.0"
+private const val VERSION = "6.3.0.0"
 private const val ANALYTICS_MODULE = "Lio/invertase/firebase/analytics/ReactNativeFirebaseAnalyticsModule;"
 
 private val TELEMETRY_META = mapOf(

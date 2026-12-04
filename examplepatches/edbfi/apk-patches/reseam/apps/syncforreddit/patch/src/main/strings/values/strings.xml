@@ -30,7 +30,7 @@
     <string name="fix_galleries">Fix galleries</string>
     <string name="fix_galleries_description">Fixes Reddit galleries failing to open.</string>
     <string name="enable_sync_ultra">Enable Sync Ultra</string>
-    <string name="enable_sync_ultra_description">Enables Sync Ultra\'s local tags, author colors, text extraction and translation, loads website previews on the device, and hides the retired cloud backup and comment restore.</string>
+    <string name="enable_sync_ultra_description">Enables the Sync Ultra features that work without Sync\'s servers, and loads website previews on the device.</string>
     <string name="spoof_client">Spoof client</string>
     <string name="spoof_client_description">Restores login and browsing by using another app\'s Reddit OAuth client.</string>
     <string name="oauth_client_id">OAuth client ID</string>

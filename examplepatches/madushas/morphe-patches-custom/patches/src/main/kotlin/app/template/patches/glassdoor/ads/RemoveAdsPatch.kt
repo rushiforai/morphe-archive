@@ -1,8 +1,11 @@
 package app.template.patches.glassdoor.ads
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.GLASSDOOR_COMPATIBILITY
 import org.w3c.dom.Element
+
+
 
 /**
  * Ad-SDK auto-initialisation providers — the standard set. Glassdoor 13.15.1 declares none
@@ -40,13 +43,14 @@ private val AD_PERMISSIONS = listOf(
  * install-referrer permissions, so no advertising ID can be read by anything in the app.
  */
 @Suppress("unused")
-val glassdoorRemoveAdsPatch = resourcePatch(
+val glassdoorRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Removes the advertising-ID, ad-services and install-referrer permissions " +
         "(and disables any ad-SDK init provider). Glassdoor ships no third-party ad SDK.",
     default = true,
 ) {
     compatibleWith(GLASSDOOR_COMPATIBILITY)
+    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

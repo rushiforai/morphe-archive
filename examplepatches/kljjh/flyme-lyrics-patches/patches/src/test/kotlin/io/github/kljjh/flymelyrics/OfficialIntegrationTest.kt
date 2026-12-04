@@ -24,14 +24,20 @@ import java.util.zip.ZipFile
 import org.junit.Assert.*
 
 /** Tests the UNMODIFIED official release DEX, not a copy of its Java source. */
-class OfficialIntegrationTest {
+@org.junit.runner.RunWith(org.junit.runners.Parameterized::class)
+class OfficialIntegrationTest(private val version: String, private val digest: String) {
+    companion object {
+        @JvmStatic @org.junit.runners.Parameterized.Parameters(name = "official {0}") fun fixtures() = listOf(
+            arrayOf("2.1.0", "114eafa139ea3018f35af3498e8e67fe7850d4dd22a6065a02e891699dcc5e96"),
+            arrayOf("2.5.0", "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412"))
+    }
     private fun officialClasses(): List<ClassDef> {
-        val file = File(System.getProperty("officialBundle"))
-        assertTrue("Download official patches-2.1.0.mpp first", file.isFile)
-        assertEquals("114eafa139ea3018f35af3498e8e67fe7850d4dd22a6065a02e891699dcc5e96",
+        val file = File(System.getProperty("officialFixtures"), "patches-$version.mpp")
+        assertTrue("Download official patches-$version.mpp first", file.isFile)
+        assertEquals(digest,
             MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) })
         return ZipFile(file).use { zip ->
-            zip.entries().asSequence().filter { it.name.endsWith(".mpe") }.flatMap { entry ->
+            zip.entries().asSequence().filter { it.name in setOf("extensions/music.mpe", "extensions/shared-youtube.mpe", "extensions/shared.mpe") }.flatMap { entry ->
                 DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(zip.getInputStream(entry).readBytes())).classes.asSequence()
             }.toList()
         }
@@ -58,7 +64,14 @@ class OfficialIntegrationTest {
         val fmt = MutableClass(all.single { it.type == OfficialHooks.FORMATTER })
         val presentation = MutableClass(all.single { it.type == OfficialHooks.PRESENTATION })
         OfficialHooks.instrumentTiming(fmt, presentation)
-        val changed = listOf(cls, miniplayer, prefs, fmt, presentation)
+        val runtime = javaClass.getResourceAsStream("/extensions/flyme.mpe")!!.use { it.readBytes() }
+        val adapter = MutableClass(DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(runtime)).classes.single { it.type == DialogCompatibility.HOST })
+        assertThrows(PatchException::class.java) { DialogCompatibility.bind(adapter) { null } }
+        DialogCompatibility.bind(adapter) { type -> all.firstOrNull { it.type == type } }
+        val dialogCalls = adapter.methods.single { it.name == "show" }.implementation!!.instructions.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() }
+        assertEquals(version == "2.1.0", dialogCalls.any { it.startsWith("${DialogCompatibility.DIALOG}->create(") })
+        assertEquals(version == "2.5.0", dialogCalls.any { it.startsWith("${DialogCompatibility.BUILDER}->show()") })
+        val changed = listOf(cls, miniplayer, prefs, fmt, presentation, adapter)
         val refs = changed.flatMap { it.methods }.flatMap { m -> m.implementation?.instructions?.mapNotNull {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() }.orEmpty() }
         for (name in listOf("onMetadata", "onPlaybackState", "refresh")) assertTrue(refs.any { it.startsWith("${OfficialHooks.BRIDGE}->$name(") })
@@ -68,7 +81,7 @@ class OfficialIntegrationTest {
         val store = MemoryDataStore()
         DexPool.writeTo(store, ImmutableDexFile(Opcodes.getDefault(), changed))
         assertEquals(changed.map { it.type }.toSet(), DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(store.data)).classes.map { it.type }.toSet())
-        val output = File("build/test-results/official-lockscreen-patched.dex")
+        val output = File("build/test-results/official-$version-patched.dex")
         output.parentFile.mkdirs()
         output.writeBytes(store.data)
         // DEX is also checked with Android dexdump by the CI workflow.

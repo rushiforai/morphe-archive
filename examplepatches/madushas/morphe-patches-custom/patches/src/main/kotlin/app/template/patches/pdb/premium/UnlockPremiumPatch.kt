@@ -1,10 +1,12 @@
 package app.template.patches.pdb.premium
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.template.patches.pdb.IsProUserFingerprint
 import app.template.patches.pdb.ProStatusFingerprint
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import app.template.patches.shared.returnEarly
+
 
 /**
  * Unlocks every Pdb Pro entitlement at the client layer.
@@ -31,7 +33,7 @@ import app.template.patches.shared.returnEarly
  * startup hook so the app's own UI stays internally consistent.
  */
 @Suppress("unused")
-val pdbUnlockPremiumPatch = bytecodePatch(
+val pdbUnlockPremiumPatch = patch(
     name = "Mock Pro (client-side)",
     description = "Forces the app's client-side pro flag (isProUser → true) and " +
         "the local ProStatus model: premium-badge UI, client-gated perks " +
@@ -42,6 +44,7 @@ val pdbUnlockPremiumPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
+    category("Premium")
 
     execute {
         // 1. isProUser() → always true.

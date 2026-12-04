@@ -1,11 +1,14 @@
 package app.template.patches.hutch.ads
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.template.patches.shared.Constants.HUTCH_COMPATIBILITY
 import app.template.patches.shared.HERMES_BUNDLE_PATH
 import app.template.patches.shared.HERMES_MAGIC
 import java.security.MessageDigest
+
+
 
 /**
  * Hutch has **no third-party ad SDK** (verified: no gms/ads, AppLovin, Meta, Unity…
@@ -38,7 +41,7 @@ private val BLOCKED_AD_ROUTES = listOf(
 )
 
 @Suppress("unused")
-val hutchRemoveAdsPatch = rawResourcePatch(
+val hutchRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Blocks Hutch's server-driven ads (the home banner carousel and the popup " +
         "banner) by breaking their API routes in the Hermes bundle, so ad data is never " +
@@ -47,9 +50,10 @@ val hutchRemoveAdsPatch = rawResourcePatch(
     default = true,
 ) {
     compatibleWith(HUTCH_COMPATIBILITY)
+    category("Ads")
 
     execute {
-        val file = get(HERMES_BUNDLE_PATH, true)
+        val file = resourceFile(HERMES_BUNDLE_PATH, true)
         if (!file.exists()) {
             throw PatchException("Hermes bytecode bundle not found at: $HERMES_BUNDLE_PATH")
         }

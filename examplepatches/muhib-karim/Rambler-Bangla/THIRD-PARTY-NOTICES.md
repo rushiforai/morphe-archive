@@ -181,8 +181,8 @@ community keyboard themes from the Rboard Theme repository (`GboardThemesV3`):
   (not vendored).
 - **OpenBangla Keyboard Dictionary** (`OpenBangla/OpenBangla-Keyboard`) — **GNU GPL v3.0**
   (https://github.com/OpenBangla/OpenBangla-Keyboard) — 159,384 authoritative Bengali words
-  compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0`; 144,354 valid words including
-  54,498 inflections + 29,724 spoken frequency entries as of `v35.0.0`).
+  compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0`; 144,346 valid words including
+  54,495 inflections + 29,724 spoken frequency entries as of `v36.0.0`).
 - **LibreOffice `bn_BD` Hunspell Dictionary** (`LibreOffice/dictionaries`) — **GNU GPL v2.0+ / LGPL / MPL**
   (https://github.com/LibreOffice/dictionaries/tree/master/bn_BD) — Bangladesh Bangla Academy
   dictionary roots compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0+`).
@@ -191,11 +191,11 @@ community keyboard themes from the Rboard Theme repository (`GboardThemesV3`):
   phonetic-skeleton candidate ranking (`v31.9.0+`) and top-25k loanwords (`v32.2.0`).
 - **AI4Bharat Aksharantar (`ben`)** (`ai4bharat/Aksharantar`) — **CC-BY-4.0**
   (https://huggingface.co/datasets/ai4bharat/Aksharantar) — human-verified Roman-to-Bengali
-  transliteration dataset compiled into `GboardRamblerLoanTableData.java` (20,642 CMU-validated
-  entries as of `v35.0.0`) and `GboardRamblerBanglishData.java` (25,048 Shift-free entries, `v35.0.0`).
+  transliteration dataset compiled into `GboardRamblerLoanTableData.java` (20,663 CMU-validated
+  entries as of `v36.0.0`) and `GboardRamblerBanglishData.java` (25,069 Shift-free entries, `v36.0.0`).
 - **OPUS OpenSubtitles (`bn` v2018 & v2024)** (`OPUS`) — https://opus.nlpl.eu/OpenSubtitles.php —
   conversational Bengali dialogue corpus compiled with Leipzig Corpora Collection into
-  `GboardRamblerBanglaLMData.java` (`32,768` words, `160,000` context bigrams, `v35.0.0`).
+  `GboardRamblerBanglaLMData.java` (`32,768` words, `160,000` context bigrams, `v36.0.0`).
 - **Leipzig Corpora Collection (`ben_wikipedia_2021_300K`)** (Leipzig University) — **CC-BY-4.0**
   (https://wortschatz.uni-leipzig.de/en/download/Bengali) — standard Bengali prose frequencies
-  compiled into `GboardRamblerBanglaLMData.java` (`v35.0.0`).
+  compiled into `GboardRamblerBanglaLMData.java` (`v36.0.0`).

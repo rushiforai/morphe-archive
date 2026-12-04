@@ -324,7 +324,6 @@
     <string name="gboard_patches_clipboard_columns_one">1</string>
     <string name="gboard_patches_clipboard_columns_two_default">2（預設）</string>
     <string name="gboard_patches_clipboard_columns_three">3</string>
-    <string name="gboard_patches_clipboard_columns_dialog_hint">1-10</string>
     <string name="gboard_patches_content_max_lines_option_five_default">5（預設）</string>
     <string name="gboard_patches_content_max_lines_option_ten">10</string>
     <string name="gboard_patches_option_custom">自訂</string>
@@ -1250,4 +1249,12 @@
     <string name="gboard_patches_hide_long_press_accents_presets_title">語言範本</string>
     <string name="gboard_patches_hide_long_press_accents_presets_summary">從一或多種常見語言快速帶入保留字母</string>
     <string name="gboard_patches_hide_long_press_accents_presets_apply">套用</string>
+
+    <string name="gboard_patches_whats_new_title">GLYPHCHEMY 最新消息</string>
+    <string name="gboard_patches_whats_new_earlier_releases">先前版本</string>
+    <string name="gboard_patches_whats_new_confirm">我知道了</string>
+    <string name="gboard_patches_whats_new_ack">好的</string>
+    <string name="gboard_patches_whats_new_key_effects">以 Keys Cafe 為靈感的按鍵視覺效果：8 種鍵盤底層效果與 6 種按鍵色彩效果，並提供獨立的 4 色調色盤、HSV 選色器及強度控制。</string>
+    <string name="gboard_patches_whats_new_custom_sounds">以 Keys Cafe 為靈感的自訂按鍵音：匯入 .zip 音效包，分別設定按鍵、退格鍵與功能鍵音效，並自動靜音 Gboard 原生按鍵音。</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">流暢的建議列動畫新增 6 種 Keys Cafe 風格：柔和波浪、彈跳、縮小彈出、放大彈出、搖擺與滑動波浪。</string>
 </resources>

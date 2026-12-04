@@ -22,6 +22,14 @@ internal object AuthorizeUrlFingerprint : Fingerprint(
     strings = listOf(APP_AUTHORIZE_URL, "client_id", APP_REDIRECT_URI),
 )
 
+/** The login WebView's callback, which takes Reddit's answer to the login: a navigation to the redirect URI. */
+internal object LoginCallbackFingerprint : Fingerprint(
+    name = "shouldOverrideUrlLoading",
+    returnType = "Z",
+    parameters = listOf("Landroid/webkit/WebView;", "Ljava/lang/String;"),
+    strings = listOf(APP_REDIRECT_URI, "state", "code", "error"),
+)
+
 /** Every method that holds the app's redirect URI. */
 internal object RedirectUriFingerprint : Fingerprint(
     strings = listOf(APP_REDIRECT_URI),
@@ -65,32 +73,10 @@ internal object AppTokenCheckFingerprint : Fingerprint(
     custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
 )
 
-/** The class that builds the app's OkHttp clients, whose cache directory is `okhttp_cache`. */
-internal object OkHttpClientFactoryFingerprint : Fingerprint(
-    strings = listOf("okhttp_cache"),
-)
-
-/**
- * The User-Agent of every request the app sends, `reddit is fun (Android) <version>` from a string resource. It sits
- * in the class that builds the app's OkHttp clients.
- */
-internal object UserAgentFingerprint : Fingerprint(
-    classFingerprint = OkHttpClientFactoryFingerprint,
+/** The extension method the client ID option goes in. */
+internal object ClientIdOptionFingerprint : Fingerprint(
+    definingClass = "$EXTENSION/SpoofClient;",
+    name = "clientId",
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
-    filters = listOf(methodCall(definingClass = "Landroid/content/Context;", name = "getString", parameters = listOf("I", "[Ljava/lang/Object;"))),
-    custom = { method, _ -> method.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
 )
-
-/** The extension method an option goes in. */
-internal open class OptionFingerprint(name: String) :
-    Fingerprint(
-        definingClass = "$EXTENSION/SpoofClient;",
-        name = name,
-        returnType = "Ljava/lang/String;",
-        parameters = listOf(),
-    )
-
-internal object ClientIdOptionFingerprint : OptionFingerprint("clientId")
-
-internal object UserAgentOptionFingerprint : OptionFingerprint("userAgent")

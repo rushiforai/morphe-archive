@@ -1,16 +1,20 @@
 package app.template.patches.materialcapsule.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.template.patches.materialcapsule.BillingProductsFingerprint
 import app.template.patches.materialcapsule.ProStoreDecryptFingerprint
 import app.template.patches.shared.Constants.MATERIAL_CAPSULE_COMPATIBILITY
 import com.android.tools.smali.dexlib2.AccessFlags
 
+
+
 /** True if [type] is a FlowCollector-style interface: abstract + a single 2-arg
  *  `(Object, Continuation)Object` method. */
-private fun BytecodePatchContext.isCollectorInterface(type: String): Boolean {
+private fun isCollectorInterface(type: String): Boolean {
     val cd = mutableClassDefByOrNull(type) ?: return false
     if (!AccessFlags.INTERFACE.isSet(cd.accessFlags)) return false
     return cd.methods.any {
@@ -51,7 +55,7 @@ private fun BytecodePatchContext.isCollectorInterface(type: String): Boolean {
  * predicate/reads answer yes. Restore-purchase and real purchases still work.
  */
 @Suppress("unused")
-val materialCapsuleMockProPatch = bytecodePatch(
+val materialCapsuleMockProPatch = patch(
     name = "Mock Pro (client-side)",
     description = "Forces the client-side Pro entitlement (custom colors, card/anim " +
         "controls, full-size player, app search, widgets, gestures). Material Capsule's " +
@@ -61,6 +65,7 @@ val materialCapsuleMockProPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(MATERIAL_CAPSULE_COMPATIBILITY)
+    category("Premium")
 
     val returnTrue = "sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;\n" +
         "return-object v0"

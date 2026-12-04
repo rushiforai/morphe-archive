@@ -2873,6 +2873,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	隐藏“接下来”卡片
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	立即开始播放下一组快拍，不再显示在第一个快拍上倒计时的“接下来”卡片。下次打开快拍时生效。
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	隐藏快拍兴趣提示
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	不再弹出在公共主页快拍上询问你是否对其快拍感兴趣的问题，快拍会继续播放。从你打开的下一个快拍开始生效。
 Hide create story cards	隐藏创建快拍卡片
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	去掉快拍之间邀请你发快拍的卡片，包括邀请你用图库照片继续快拍的全屏卡片。下次打开快拍时生效。
 Progress bar at the bottom	底部进度条
@@ -3368,7 +3372,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	帖子上的头像显示为 %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	方形头像
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	把帖子和评论中的头像画成圆角方形，也就是 Facebook 给公共主页头像用的形状。更改会显示在之后加载的帖子和评论上.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	把帖子、评论和好友列表中的头像画成圆角方形，也就是 Facebook 给公共主页头像用的形状。更改会显示在之后加载的头像上.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	评论头像大小
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	评论旁边的头像大小，单位为 dp，范围 %1$s 到 %2$s。Facebook 只按自己的几种尺寸绘制，所以介于中间的大小会取最接近的一种，回复中的头像也会按比例变化。留空则使用 %3$s.
@@ -3429,3 +3433,43 @@ Hold the Home tab to pick a post age	长按“主页”标签选择帖子时长
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	长按“主页”标签，可在动态上方的简短列表中选择%1$s的值，“主页”会按新的值重新加载。如果长按“主页”也会打开这些设置，设置位于列表最后一行.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	帖子时长：%1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	顶栏颜色
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	顶栏第二种颜色
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	“主页”顶栏及其上方细条的颜色代码（#RRGGBB），例如 #1E3A8A。留空则使用 Facebook 的颜色.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	顶栏从左到右渐变到的第二个颜色代码（#RRGGBB），例如 #6A1B9A。留空则使用单一纯色.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	“主页”顶栏保持 Facebook 的颜色。输入颜色代码即可更改.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	“主页”顶栏及其上方细条为 %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	顶栏为单一纯色。输入第二个代码，即可从左到右渐变到该颜色.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s 正在等待作为渐变起点的顶栏颜色.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	顶栏从左侧的 %1$s 渐变到右侧的 %2$s.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	主页动态背景图片
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	移除动态背景图片
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	移除主页动态消息后面的图片，重新显示 Facebook 自己的背景.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	未选择图片。选择一张图片，显示在主页动态消息后面.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	已选择 %1$s。它会显示在主页动态消息后面.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	这不是 Android 能打开的图片。动态消息后面的图片没有更改.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	该图片超过 %1$d MB。动态消息后面的图片没有更改.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	无法打开该文件。动态消息后面的图片没有更改.
+# context: toast after Remove the feed picture
+Feed picture removed.	动态背景图片已移除.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	无法移除动态背景图片。请重试.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	持有该图片的应用响应太慢，Hushfacebook 已停止等待。动态消息后面的图片没有更改.

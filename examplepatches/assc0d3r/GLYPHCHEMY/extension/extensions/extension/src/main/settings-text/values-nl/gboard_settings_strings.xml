@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">Verwijdert alle geïmporteerde pakketten en herstelt het standaardgeluid.</string>
+    <string name="gboard_patches_custom_sounds_clear_title">Geïmporteerde pakketten verwijderen</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">Let op: bij inschakelen wordt het standaard toetsgeluid van Gboard automatisch uitgeschakeld.</string>
+    <string name="gboard_patches_custom_sounds_enable_title">Aangepaste toetsgeluiden gebruiken</string>
+    <string name="gboard_patches_custom_sounds_import_done">Geluidspakketten geïmporteerd</string>
+    <string name="gboard_patches_custom_sounds_import_failed">Importeren mislukt</string>
+    <string name="gboard_patches_custom_sounds_import_summary">Selecteer KeysCafe-Sounds.zip of een .zip met .ogg/.wav-toetsgeluiden.</string>
+    <string name="gboard_patches_custom_sounds_import_title">Geluidspakket importeren (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">Nog niet geïmporteerd</string>
+    <string name="gboard_patches_custom_sounds_pack_title">Actief geluidspakket</string>
+    <string name="gboard_patches_custom_sounds_summary">Importeer Keys Cafe- of eigen .zip-geluidspakketten met eigen volume en automatisch dempen van standaardgeluid.</string>
+    <string name="gboard_patches_custom_sounds_title">Aangepaste toetsgeluiden</string>
+    <string name="gboard_patches_custom_sounds_volume_title">Volume aangepaste geluiden</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">Schakel alle visuele toetsenbord- en toetskleureffecten met één tik in of uit.</string>
+    <string name="gboard_patches_key_effects_enable_title">Toetsdrukeffecten gebruiken</string>
+    <string name="gboard_patches_key_effects_intensity_title">Effectintensiteit</string>
+    <string name="gboard_patches_key_effects_keycolor_border">Oplichtende rand</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">Kleurverloop</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">Inktdruppel</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">Pootafdrukken</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">Effen vulling</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">Aquarelpenseel</string>
+    <string name="gboard_patches_key_effects_mode_blossom">Bloemblaadjes</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">Bellen</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">Kleurveeg</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">Kleurgolf</string>
+    <string name="gboard_patches_key_effects_mode_off">Uit</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">Zachte gloed</string>
+    <string name="gboard_patches_key_effects_mode_splash">Kleurspatten</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">Aquarelwolk</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">Aquarelgolf</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Shrink</string>
+    <string name="gboard_patches_key_effects_motion_slide">Slide</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">Eigen 4 kleuren</string>
+    <string name="gboard_patches_key_effects_palette_title">Kleurenpalet</string>
+    <string name="gboard_patches_key_effects_picker_hue">Tint</string>
+    <string name="gboard_patches_key_effects_picker_sat">Verzadiging</string>
+    <string name="gboard_patches_key_effects_picker_val">Helderheid</string>
+    <string name="gboard_patches_key_effects_section_visual">Visuele effecten</string>
+    <string name="gboard_patches_key_effects_summary">Aquarelwolken, kleurgolven en toetsgloed in Keys Cafe-stijl.</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">Toetsenbord</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">Toetskleur</string>
+    <string name="gboard_patches_key_effects_title">Toetsdrukeffecten</string>
+
+    <string name="gboard_patches_whats_new_title">Nieuw in GLYPHCHEMY</string>
+    <string name="gboard_patches_whats_new_ack">OK</string>
+    <string name="gboard_patches_whats_new_confirm">Bedankt, begrepen</string>
+    <string name="gboard_patches_whats_new_earlier_releases">Versiegeschiedenis</string>
+    <string name="gboard_patches_whats_new_key_effects">Visuele effecten in Samsung Keys Cafe-stijl: 8 achtergrondeffecten onder het toetsenbord + 6 toetskleureffecten, met onafhankelijke kleurenpaletten, visuele 4-kleuren HSV-kiezer en live voorbeelden.</string>
+    <string name="gboard_patches_whats_new_custom_sounds">Aangepaste toetsgeluiden in Keys Cafe-stijl: importeer .zip-pakketten (toets, backspace, functie), eigen volumeregelaar, automatisch dempen van standaardgeluid en volledige back-up.</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">Suggestie-animatiestudio &amp; UI-polijstwerk: 6 Keys Cafe-stijl animaties met live voorbeeld, prullenbakchip gesynchroniseerd met de bovenbalk, extra ruimte onder schuifregelaars en inklapbare versiegeschiedenis.</string>
+</resources>

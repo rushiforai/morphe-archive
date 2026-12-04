@@ -1,0 +1,1 @@
+public interface s9c { Object getValue(); void setValue(Object value); }

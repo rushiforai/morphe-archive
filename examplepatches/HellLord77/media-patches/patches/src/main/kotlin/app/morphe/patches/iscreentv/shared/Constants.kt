@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.FormFactor
 object Constants {
     val COMPATIBILITY_ISCREENTV =
         Compatibility(
-            name = "IScreen Tv",
             packageName = "com.rockstreamer.iscreentv",
+            name = "IScreen Tv",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xF22E3E,
             signatures = setOf("b4fd5f9c2fb15414d0f909a66e511c1b40f4ef541c23e9c0077554b8c29505ad"),

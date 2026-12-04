@@ -44,7 +44,7 @@ internal fun BytecodePatchContext.installCastSdk(data: InputStream) {
     val sdk = classMap.keys.filterTo(mutableSetOf()) {
         it.startsWith("Le/d/b/b/") || it.startsWith("Lcom/google/android/gms/")
     }
-    check(classMap.size == 11424 && sdk.size == 527) { "Cast migration requires the audited post-prune inventory" }
+    check(classMap.size == 11425 && sdk.size == 527) { "Cast migration requires the audited post-prune inventory" }
     check(classMap.keys.containsAll(retiredCallbacks + replacedEntrypoints))
     check(retiredCallbacks.none(payload::containsKey))
     check(payload.keys.none { it.startsWith("Le/d/b/b/") })
@@ -67,6 +67,6 @@ internal fun BytecodePatchContext.installCastSdk(data: InputStream) {
             changed.invoke(existing, MutableClass(definition))
         }
     }
-    check(classMap.size == 11424 - remove.size + payload.size - replacing.size)
+    check(classMap.size == 11425 - remove.size + payload.size - replacing.size)
     check(classMap.keys.containsAll(payload.keys)) { "Cast classes were not installed" }
 }

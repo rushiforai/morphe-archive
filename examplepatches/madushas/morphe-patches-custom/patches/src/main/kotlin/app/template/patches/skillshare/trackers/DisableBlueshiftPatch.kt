@@ -1,13 +1,18 @@
 package app.template.patches.skillshare.trackers
 
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.SKILLSHARE_COMPATIBILITY
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
-import app.template.patches.shared.returnVoid
 import app.template.patches.shared.requireProgress
+import app.template.patches.shared.returnVoid
+
+
 
 /**
  * Removes Skillshare's Blueshift engagement SDK (push campaigns + in-app inbox).
@@ -39,7 +44,7 @@ private const val BLUESHIFT = "Lcom/blueshift/Blueshift;"
 private const val BLUESHIFT_LINKS = "Lcom/blueshift/BlueshiftLinksHandler;"
 
 @Suppress("unused")
-val skillshareDisableBlueshiftPatch = bytecodePatch(
+val skillshareDisableBlueshiftPatch = patch(
     name = "Disable Blueshift engagement SDK",
     description = "No-ops Blueshift's SDK initialisation, identification and event " +
         "endpoints, so no campaign, push or in-app-message engagement data is sent. Off by " +
@@ -48,6 +53,7 @@ val skillshareDisableBlueshiftPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(SKILLSHARE_COMPATIBILITY)
+    category("Privacy")
 
     execute {
         // Fail closed on a missing class: a supported build must contain Blueshift.

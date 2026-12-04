@@ -1,9 +1,11 @@
 package app.template.patches.materialcapsule.pairip
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.MATERIAL_CAPSULE_COMPATIBILITY
 import app.template.patches.shared.killPairIpFull
 import app.template.patches.shared.pairIPManifestPatch
+
+
 
 /**
  * Bypasses Material Capsule's PairIP (Google Play application-licensing) protection.
@@ -27,7 +29,7 @@ import app.template.patches.shared.pairIPManifestPatch
  *    component invokes it). Missing methods are skipped gracefully.
  */
 @Suppress("unused")
-val materialCapsuleBypassPairIpPatch = bytecodePatch(
+val materialCapsuleBypassPairIpPatch = patch(
     name = "Bypass PairIP license check",
     description = "Disables Material Capsule's PairIP / Play licence verification so the " +
         "app runs after Morphe re-signs it. Restores the real Application class " +
@@ -35,6 +37,7 @@ val materialCapsuleBypassPairIpPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(MATERIAL_CAPSULE_COMPATIBILITY)
+    category("Compatibility")
 
     dependsOn(
         pairIPManifestPatch("com.pryshedko.mtisland.App"),

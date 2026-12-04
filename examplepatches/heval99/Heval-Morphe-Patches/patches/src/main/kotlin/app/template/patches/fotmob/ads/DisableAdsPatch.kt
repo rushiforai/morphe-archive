@@ -1,9 +1,13 @@
 package app.template.patches.fotmob.ads
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.template.patches.fotmob.remoteconfig.RemoteConfigBooleanFingerprint
 import app.template.patches.shared.Constants.COMPATIBILITY_FOTMOB
+import app.template.patches.shared.addInstructionsWithLabelsChecked
 
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
@@ -38,5 +42,28 @@ val disableAdsPatch = bytecodePatch(
             }
             provider.returnEarly(true)
         }
+
+        // 2026-11-29 (242): FotMob's own house ads (cross-promotion slots) come from the Remote Config
+        // boolean "show_house_ads" (read by a10.invokeSuspend). The Remote Config boolean getter
+        // answers false for that key before it asks Remote Config. Patch-time, no switch: the key is
+        // compared with String.equals, so every other key runs the stock getter.
+        val configGetter = RemoteConfigBooleanFingerprint.method
+        val getterCode = configGetter.implementation
+            ?: throw PatchException("FotMob Remote Config boolean getter has no implementation")
+        if (getterCode.registerCount < 3 || getterCode.registerCount - 2 > 15) {
+            throw PatchException("FotMob Remote Config boolean getter has unexpected registers (${getterCode.registerCount})")
+        }
+        configGetter.addInstructionsWithLabelsChecked(
+            0,
+            """
+                const-string v0, "show_house_ads"
+                invoke-virtual { v0, p0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :heval_stock
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+            ExternalLabel("heval_stock", configGetter.getInstruction(0)),
+        )
     }
 }

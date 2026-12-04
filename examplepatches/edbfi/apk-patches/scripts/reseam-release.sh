@@ -17,8 +17,8 @@ case "${1:-}" in
   download)
     cli=$2
     curl -fsSL --retry 3 -o "$cli" \
-      https://github.com/Reseam/reseam/releases/download/v1.3.2/reseam-linux-x64
-    printf '%s  %s\n' 440ce8085a84b5d53230e3dad0865fd3b54ff3597e602be36e3ba754e8674dc8 "$cli" |
+      https://github.com/Reseam/reseam/releases/download/v1.4.0/reseam-linux-x64
+    printf '%s  %s\n' 347f06e691be83d1fcec84f31b93be69efecba07876ec7efc1d635b0a58f4fe5 "$cli" |
       sha256sum -c --quiet -
     chmod +x "$cli"
     ;;

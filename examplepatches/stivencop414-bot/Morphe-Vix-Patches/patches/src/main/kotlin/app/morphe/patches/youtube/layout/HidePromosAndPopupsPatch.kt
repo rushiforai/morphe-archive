@@ -3,7 +3,8 @@ package app.morphe.patches.youtube.layout
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.keepViewHidden
+import app.morphe.patches.youtube.settings.patchLabSettingsPatch
+import app.morphe.util.keepViewHiddenIf
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal object MealbarCtorFingerprint : Fingerprint(
@@ -64,14 +65,15 @@ val hidePromosAndPopupsPatch = patch(
 ) {
     category("Layout")
     compatibleWith(*AppCompatibilities.youtube())
+    dependsOn(patchLabSettingsPatch)
 
     execute {
-        MealbarCtorFingerprint.classDef.keepViewHidden()
-        ClingTutorialViewCtorFingerprint.classDef.keepViewHidden()
-        ClingViewCtorFingerprint.classDef.keepViewHidden()
-        HatsSurveyCtorFingerprint.classDef.keepViewHidden()
-        HatsContainerCtorFingerprint.classDef.keepViewHidden()
-        HatsHorizontalSurveyCtorFingerprint.classDef.keepViewHidden()
+        MealbarCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        ClingTutorialViewCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        ClingViewCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        HatsSurveyCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        HatsContainerCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
+        HatsHorizontalSurveyCtorFingerprint.classDef.keepViewHiddenIf("isHidePromos", "visHidePromos")
     }
 }
 
@@ -83,8 +85,9 @@ val hideCinematicBackdropPatch = patch(
 ) {
     category("Layout")
     compatibleWith(*AppCompatibilities.youtube())
+    dependsOn(patchLabSettingsPatch)
 
     execute {
-        CinematicImageViewCtorFingerprint.classDef.keepViewHidden()
+        CinematicImageViewCtorFingerprint.classDef.keepViewHiddenIf("isHideCinematic", "visHideCinematic")
     }
 }

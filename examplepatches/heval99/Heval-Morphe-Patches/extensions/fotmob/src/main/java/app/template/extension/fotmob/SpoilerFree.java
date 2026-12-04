@@ -10,6 +10,7 @@ import android.view.MenuItem;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 import java.util.Map;
 
 import app.template.extension.hevalcontrols.HevalSettings;
@@ -77,6 +78,8 @@ public final class SpoilerFree {
             if (matchId != null && HevalSettings.isHidden(MATCHES, matchId.trim())) return true;
             return isCompetitionMarked(leagueId) || isCompetitionMarked(parentId);
         } catch (Throwable failure) {
+            // Whether the match is marked is unknown: one error must not hide every score.
+            SpoilerFailures.report("isMarked", FEATURE_ID, failure);
             return false;
         }
     }
@@ -94,14 +97,31 @@ public final class SpoilerFree {
         }
     }
 
-    /** Whether the user keeps final scores of marked matches hidden too ({@value #KEEP_FINAL}). */
+    /**
+     * Whether the user keeps final scores of marked matches hidden too ({@value #KEEP_FINAL}); false
+     * on a failure. Used by the push rule, which never drops a push because of an error; the score
+     * surfaces read it through {@link #markedHides}, which fails closed.
+     */
     private static boolean keepsFinal() {
         try {
             return HevalSettings.isEnabled(KEEP_FINAL);
         } catch (Throwable failure) {
+            SpoilerFailures.report("keepsFinal", NOTIFICATIONS, failure);
             return false;
         }
     }
+
+    /** A setting read, so tests can make it fail. */
+    interface Flag {
+        boolean get();
+    }
+
+    private static final Flag KEEP_FINAL_SWITCH = new Flag() {
+        @Override
+        public boolean get() {
+            return HevalSettings.isEnabled(KEEP_FINAL);
+        }
+    };
 
     /**
      * Patched into PushMessagingService.onMessageReceived, behind the switch: true drops the push
@@ -122,6 +142,8 @@ public final class SpoilerFree {
             boolean marked = isMarked(matchId, leagueId, parentId);
             return SpoilerRules.hides(marked, message.getString("status"), keepsFinal());
         } catch (Throwable failure) {
+            // Never drop a push because of an error.
+            SpoilerFailures.report("blocksPush", NOTIFICATIONS, failure);
             return false;
         }
     }
@@ -131,15 +153,13 @@ public final class SpoilerFree {
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Match.id, Match.league, League.id, League.parentId and Match.StatusOfMatch: kept model names
-     * (the patch checks them; 242 renamed Id/ParentId).
+     * Match.id, Match.league, League.id, League.parentId and Match.StatusOfMatch. R8 renames them (243),
+     * so the patch resolves each one and writes it into FotMobModels (keys "Match.id" and so on).
      */
     private static volatile Field matchId, matchLeague, leagueId, leagueParentId, matchStatus;
 
-    private static Field field(Class<?> owner, String name) throws NoSuchFieldException {
-        Field field = owner.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
+    private static Field field(Class<?> owner, String key) throws Exception {
+        return FotMobModels.field(owner, key);
     }
 
     /** The match rows (live, fixtures, form): the "match lists" switch. */
@@ -152,14 +172,102 @@ public final class SpoilerFree {
         return hides(match, MATCH_PAGE);
     }
 
+    /**
+     * The match page's tabs that show the course of the match (the "match page" switch): hidden for a
+     * marked match that is live (or over with final scores kept hidden), never for one that has not
+     * been played ({@link SpoilerRules#hidesTabs}); an unreadable status keeps the tabs.
+     */
+    public static boolean hidesTabsOnMatchPage(Object match) {
+        return hidesScoreOnMatchPage(match) && SpoilerRules.hidesTabs(true, statusName(match), keepsFinal());
+    }
+
     /** The live-update (ongoing) match notification: the "notifications" switch. */
     public static boolean hidesScoreInNotifications(Object match) {
         return hides(match, NOTIFICATIONS);
     }
 
+    /**
+     * The live match a league table row overlays on its team's line (the "match lists" switch):
+     * patched in after the row's read of that Match field. null, which is what the row gets when no
+     * match is live, while the match's score is hidden, so the row shows no score and no result colour.
+     */
+    public static Object tableOverlayMatch(Object match) {
+        return hidesScoreInLists(match) ? null : match;
+    }
+
     /** The home-screen live score widget: the "widget" switch. */
     public static boolean hidesScoreInWidget(Object match) {
         return hides(match, WIDGET);
+    }
+
+    /**
+     * The team widget's home and away score texts ("2"): "?" while the match's score is hidden (the
+     * "widget" switch). Runs in the widget update, with no Activity: the settings read needs none.
+     */
+    public static String maskScoreInTeamWidget(String text, Object match) {
+        return hidesScoreInWidget(match) ? SpoilerRules.maskScore(text) : text;
+    }
+
+    /**
+     * A card of the match page's Facts tab that tells how the match went (highlight clips, stories,
+     * the match report, live odds): null, which the tab builder skips, while the match has started
+     * and its score is hidden ({@link #hidesTabsOnMatchPage}, the "match page" switch). Other
+     * matches, and a match that has not started, keep it.
+     */
+    public static Object factsCard(Object card, Object match) {
+        return card != null && hidesFacts(match) ? null : card;
+    }
+
+    /** Like {@link #factsCard} for a list of cards: an empty list while the match's course is hidden. */
+    public static Object factsList(Object list, Object match) {
+        return list != null && hidesFacts(match) ? Collections.emptyList() : list;
+    }
+
+    /**
+     * The one rule of the whole Facts hook (the started check, the cards, the lists): the match has
+     * started and its score is hidden on the match page. An unreadable status keeps the Facts tab as it
+     * is (fail-open, like the tabs), so it is never half masked.
+     */
+    public static boolean hidesFacts(Object match) {
+        return hidesTabsOnMatchPage(match);
+    }
+
+    /** The bracket node's score ("2"): "?" while any match of the tie has its score hidden ("match lists" switch). */
+    public static String maskBracketScore(String text, Object matchup) {
+        return bracketHidden(matchup) ? SpoilerRules.maskScore(text) : text;
+    }
+
+    private static volatile Field matchupMatches;
+
+    /**
+     * A knockout tie (PlayOffMatchups) holds its legs as its one List field. The node shows the sum of
+     * the legs under a rebuilt Match with no id, so the legs themselves are asked.
+     */
+    private static boolean bracketHidden(Object matchup) {
+        try {
+            if (matchup == null) return false;
+            Field legs = matchupMatches;
+            if (legs == null) {
+                for (Field candidate : matchup.getClass().getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                            || !java.util.List.class.isAssignableFrom(candidate.getType())) continue;
+                    if (legs != null) throw new IllegalStateException("more than one List field");
+                    legs = candidate;
+                }
+                if (legs == null) throw new IllegalStateException("no List field");
+                legs.setAccessible(true);
+                matchupMatches = legs;
+            }
+            Object list = legs.get(matchup);
+            if (!(list instanceof java.util.List)) return false;
+            for (Object leg : (java.util.List<?>) list) {
+                if (hidesScoreInLists(leg)) return true;
+            }
+            return false;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("bracketHidden", LISTS, failure);
+            return false;
+        }
     }
 
     /**
@@ -176,11 +284,28 @@ public final class SpoilerFree {
     }
 
     /**
-     * A match row's winner inputs (the aggregate status, the match status read for "won on
-     * penalties"): null while the score is hidden, so the row bolds no team name.
+     * A match row's winner inputs: Match's aggregate status and the match status (read for "won on
+     * penalties"). They replace the field reads of the row's name styling (R8 inlined the getters,
+     * and the read often overwrites the Match register, so the field is read here): null while the
+     * score is hidden, so the row bolds no team name.
      */
-    public static Object hiddenInLists(Object value, Object match) {
-        return hidesScoreInLists(match) ? null : value;
+    public static Object aggregateStatusInLists(Object match) {
+        return winnerInput(match, "Match.StatusAggregate");
+    }
+
+    public static Object matchStatusInLists(Object match) {
+        return winnerInput(match, "Match.StatusOfMatch");
+    }
+
+    private static Object winnerInput(Object match, String key) {
+        try {
+            if (match == null || hidesScoreInLists(match)) return null;
+            return field(match.getClass(), key).get(match);
+        } catch (Throwable failure) {
+            // Unreadable: no bold name is the safe side.
+            SpoilerFailures.report("winnerInput", LISTS, failure);
+            return null;
+        }
     }
 
     /**
@@ -190,37 +315,63 @@ public final class SpoilerFree {
      * true makes that code draw the kickoff time or the minute instead of the score.
      */
     private static boolean hides(Object match, String surface) {
-        boolean marked;
         try {
             if (match == null || !HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(surface)) return false;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hides.switch", surface, failure);
+            return false;
+        }
+        return isMarkedMatch(match, surface) && markedHides(match, KEEP_FINAL_SWITCH);
+    }
+
+    /**
+     * Whether FotMob's Match {@code match} is marked (by id or competition). A failure answers false
+     * (whether it is marked is unknown: one error must not hide every score) and is logged once.
+     */
+    static boolean isMarkedMatch(Object match, String surface) {
+        try {
             if (matchId == null) {
                 Class<?> type = match.getClass();
-                Field league = field(type, "league");
-                leagueId = field(league.getType(), "id");
-                leagueParentId = field(league.getType(), "parentId");
+                Field league = field(type, "Match.league");
+                leagueId = field(league.getType(), "League.id");
+                leagueParentId = field(league.getType(), "League.parentId");
                 matchLeague = league;
-                matchId = field(type, "id");
+                matchId = field(type, "Match.id");
             }
             Object id = matchId.get(match);
             Object league = matchLeague.get(match);
             int competition = league == null ? 0 : leagueId.getInt(league);
             int parent = league == null ? 0 : leagueParentId.getInt(league);
-            marked = isMarked(id == null ? null : id.toString(), competition, parent);
+            return isMarked(id == null ? null : id.toString(), competition, parent);
         } catch (Throwable failure) {
+            SpoilerFailures.report("hides.marks", surface, failure);
             return false;
         }
-        // A marked match whose status cannot be read counts as live: it stays hidden.
-        return SpoilerRules.hides(marked, marked ? statusName(match) : null, keepsFinal());
     }
 
-    /** Match.StatusOfMatch's enum constant name ("SecondHalf", "Finished"), null when unreadable. */
-    private static String statusName(Object match) {
+    /**
+     * The decision for a match already known to be marked: hidden while live, or always with
+     * {@value #KEEP_FINAL}. A status that cannot be read counts as live, and any failure here hides
+     * the score (fails closed: the user asked for no score).
+     */
+    static boolean markedHides(Object match, Flag keepFinal) {
+        try {
+            return SpoilerRules.hides(true, statusName(match), keepFinal.get());
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hides.marked", FEATURE_ID, failure);
+            return true;
+        }
+    }
+
+    /** Match.StatusOfMatch's enum constant name ("SecondHalf", "Finished"), null when unreadable (hides). */
+    static String statusName(Object match) {
         try {
             Field status = matchStatus;
-            if (status == null) matchStatus = status = field(match.getClass(), "StatusOfMatch");
+            if (status == null) matchStatus = status = field(match.getClass(), "Match.StatusOfMatch");
             Object value = status.get(match);
             return value instanceof Enum ? ((Enum<?>) value).name() : null;
         } catch (Throwable failure) {
+            SpoilerFailures.report("statusName", FEATURE_ID, failure);
             return null;
         }
     }

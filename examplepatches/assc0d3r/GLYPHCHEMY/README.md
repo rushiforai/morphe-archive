@@ -16,14 +16,15 @@
   </a>
   <!-- PATCH-STATS:START -->
   <img src="https://img.shields.io/badge/MANIFEST-1.0.64-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-103-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-72-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
-  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-31-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+  <img src="https://img.shields.io/badge/PATCHES-97-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-67-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-30-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
 <p align="center">
   <a href="#-patch-features">🧩 Patch features</a> ·
+  <a href="#-keyboard-effects--sounds-showcase">📸 Showcase</a> ·
   <a href="#-compatibility-check">📱 Compatibility</a> ·
   <a href="#-quick-run-install">⚡ Install</a> ·
   <a href="#-build-from-source">🛠️ Build</a>
@@ -39,10 +40,31 @@ GLYPHCHEMY is a **Morphe source for Gboard patches**. It lets you select individ
 
 This README focuses on the feature inventory. Patch names, ON/OFF defaults, summary badges and compatibility counts are reconciled against the repository's `patches-list.json` manifest. The one-line descriptions are reader-facing summaries of the source descriptions; dependency and option notes are refreshed from the manifest.
 
+## 📸 Keyboard effects & sounds showcase
+
+The port adds animated key-press effects, editable effect palettes, custom sound packs, and a
+six-style suggestion animation studio. Preview images are adapted from
+[vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) under GPL-3.0.
+
+<p align="center">
+  <img src="docs/assets/preview-key-effects-en.gif" alt="Animated key-press effects preview" width="520">
+</p>
+
+<table>
+  <tr>
+    <td align="center"><b>Keyboard effect palette</b><br><img src="docs/assets/preview-key-effects-studio-keyboard.jpg" alt="Keyboard effect palette" width="250"></td>
+    <td align="center"><b>Pressed-key color palette</b><br><img src="docs/assets/preview-key-effects-studio-keycolor.jpg" alt="Pressed-key color palette" width="250"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Custom key sounds</b><br><img src="docs/assets/preview-custom-sounds.jpg" alt="Custom key sounds settings" width="250"></td>
+    <td align="center"><b>Suggestion animation studio</b><br><img src="docs/assets/preview-smooth-suggestions-studio.jpg" alt="Suggestion animation studio" width="250"></td>
+  </tr>
+</table>
+
 ## 🧩 Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `1.0.64` · **103 patches** · **72 ON by default** · **31 OFF by default**
+**Manifest:** `1.0.64` · **97 patches** · **67 ON by default** · **30 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -95,9 +117,6 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Spell Checker Chips** | 🟢 **ON** | Keeps the inline spell-checker chips and add-to-dictionary row enabled, including on builds where Gboard hides them behind a platform check. |
 | **At-Mention & Email Strip Suggestions** | 🟠 **OFF** | Native Gboard suggestion-strip personalized @handle and email domain suggestions: renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated @mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito fields for Gboard 18.5.4. |
 | **SwiftKey Mode** | 🟠 **OFF** | Mirror Gboard's Shift key into the suggestion strip: each tap cycles the predictions for the word at the cursor lower → Title → UPPER, and the text changes only when a suggestion is tapped. Gboard's own Shift and Caps Lock keep their stock behaviour. Also trims the space before punctuation and counts typing stats on the device. Select the At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift re-casing on, but the hooks that draw the strip come from that patch, which is not selected for you. Ported from Rambler Bangla (MIT). |
-| **Long-Press Editing Shortcuts** | 🟢 **ON** | Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts to English QWERTY and Zhuyin. |
-| **Samsung Spacebar Gestures** | 🟢 **ON** | Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor, and optionally hide the language switch key. |
-| **Swipe Right to Undo** | 🟢 **ON** | Swipe right after deleting to put the words back, using Gboard's own undo. |
 
 ### 🎙️ Voice typing & dictation
 
@@ -153,8 +172,6 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Clear Unpinned Clipboard Button** | 🟠 **OFF** | Adds a trash button to the clipboard header that deletes every unpinned clipboard item in one tap and keeps pinned items. |
 | **Clipboard history** | 🟠 **OFF** | Keeps clipboard history longer: forever, or for a chosen number of hours. |
 | **Clipboard Drag-to-Reorder** | 🟠 **OFF** | Enables tap-and-hold drag-to-reorder on Gboard 18.5.4's clipboard grid/list (rearranges within Pinned or Recent and persists across reopens/reboots) while preserving stationary long-press Pin/Delete popup, swipe-to-delete with Undo, and a live Settings toggle. |
-| **Clean clipboard links** | 🟢 **ON** | Remove common tracking parameters from links when copied, including YouTube's si value and website utm_ tags. Turn it off in Gboard Patches → Clipboard. |
-| **Simple Calculator** | 🟢 **ON** | Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row. |
 | **Rambler Productivity Tools** | 🟠 **OFF** | Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Rambler Toolbar & Revert Extras** | 🟠 **OFF** | Enables Gboard 18.5.4's floating Rambler toolbar overflow menu, keeps rewritten text when reverting from the full transcript, and activates one-tap direct clipboard quick-paste. Ported from nl-morphe-patches for Gboard 18.5.4. |
 
@@ -174,7 +191,6 @@ Keyboard layouts, accessibility, language-specific controls and emoji-panel arra
 | **iOS QWERTY layout** | 🟠 **OFF** | Moves the globe key of the letter keyboards to the bottom left and lays out the English symbol keyboard like the iOS 123 and #+= pages. |
 | **iOS flick layout** | 🟠 **OFF** | Changes the Japanese 12-key keyboard to the iOS flick-only layout, with 123, ABC and keys and a two-row Enter key. |
 | **Space bar row height** | 🟠 **OFF** | Shrinks the keyboard row that holds the space bar so the keyboard takes less of the screen. |
-| **Hide Long-Press Accents** | 🟠 **OFF** | Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged. |
 
 ### 🛡️ Settings, controls & privacy
 
@@ -185,6 +201,7 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Change package name** | 🟠 **OFF** | Installs Gboard under its own package name, alongside stock Gboard. Enabling it requires uninstalling the built-in Gboard first because the patched copy is not signed with Google's key. **Options:** 1 configurable option in Morphe. |
 | **Custom branding** | 🟠 **OFF** | Changes Gboard's app name and launcher icon. Choose the Parakeet icon, Gboard's original icon or one of five other designs. **Options:** 2 configurable options in Morphe. |
 | **Access Points menu style** | 🟠 **OFF** | Switches between the new and legacy Access Points menu styles. |
+| **Crash reporter (debug)** | 🟠 **OFF** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 | **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
 | **Settings Homepage Override** | 🟢 **ON** | Allows switching between the new and legacy Gboard settings pages. |
 | **Block App Hijacking** | 🟢 **ON** | Protects against other apps hijacking Gboard and removes debug tools. |
@@ -196,7 +213,6 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Key Mapper Watchdog** | 🟠 **OFF** | Uses Shizuku to restart Key Mapper's Expert Mode system bridge when it stops. Lets Gboard run shell commands, so only use it if you want this. |
 | **Per-app profiles** | 🟢 **ON** | Applies per-app keyboard profiles, including incognito and no-suggestions rules, toolbar order, theme or keyboard height, and temporary session overrides. |
 | **Hidden Flags Override** | 🟠 **OFF** | Applies curated Gboard 18.5.4 hidden/beta flags (direct quick-paste chip, Rambler toolbar overflow, preserve rewritten on revert, auto parallel retry, toolbar entry, UI persistence, emoji skin-tone replacement, email provider completion) through Gboard's own OVERRIDE flag store with live toggles inside Settings. Ported from nl-morphe-patches for Gboard 18.5.4. |
-| **Crash reporter (debug)** | 🟠 **OFF** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 <!-- PATCH-FEATURES:END -->
 
 ---
@@ -208,8 +224,8 @@ The table below is generated from every package/build pair in `compatiblePackage
 <!-- PATCH-COMPAT:START -->
 | Package | Gboard build | Manifest coverage |
 | --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 103 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **103 / 103 patches** |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 97 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **88 / 97 patches** |
 <!-- PATCH-COMPAT:END -->
 
 Do not infer support for another Gboard version or ABI from a similar version label. Use the exact package/build shown in Morphe and in the manifest.

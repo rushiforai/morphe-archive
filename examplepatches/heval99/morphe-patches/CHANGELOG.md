@@ -1,3 +1,497 @@
+## 3.3.0-dev.11 (2026-12-04)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.10. Stable users get these changes with the next stable release.
+
+### New apps
+- **Yara Kids:** `44` · Disable ads, Disable telemetry, Enable Premium
+
+### CamScanner · 7.29.6.2611250000
+
+- **CamScanner - Fixed:** Stop the launch crash from Disable telemetry
+
+### Download and verify
+
+[patches-3.3.0-dev.11.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.11/patches-3.3.0-dev.11.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.11/SHA256SUMS.txt) · [All changes since v3.3.0-dev.10](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.10...v3.3.0-dev.11)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.11.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.10 (2026-12-04)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.9. Stable users get these changes with the next stable release.
+
+### Add Music · 9.8
+
+- **Add Music - Added:** Disable ads — Removes ads
+
+### MyFitnessPal · 26.47.0
+
+- **MyFitnessPal - Added:** Disable ads — Removes ads
+
+### Download and verify
+
+[patches-3.3.0-dev.10.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.10/patches-3.3.0-dev.10.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.10/SHA256SUMS.txt) · [All changes since v3.3.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.9...v3.3.0-dev.10)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.10.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.9 (2026-12-03)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.8. Stable users get these changes with the next stable release.
+
+In this release: 18 new patches for existing apps, 16 apps with patch changes, 8 compatibility updates, 2 removed patches.
+
+### Add Music · 9.8
+
+**Compatibility:** `9.7` → `9.8`
+
+- **Add Music - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### BlueMail · 2.2.448
+
+**Compatibility:** `2.2.440` → `2.2.448`
+
+- **BlueMail - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### CamScanner · 7.29.6.2611250000
+
+- **CamScanner - Added:** Fix cloud sync — Lets the file list sync in a re-signed app
+
+### DRTV · 4.40.5
+
+**Compatibility:** `4.40.4` → `4.40.5`
+
+- **DRTV - Added:** Disable ads — Removes the promo banners on the front and sports pages
+
+### Eyecon · 4.2026.11.30.1453
+
+**Compatibility:** `4.2026.11.25.2040` → `4.2026.11.30.1453`
+
+- **Eyecon - Added:** Hide Premium tab — Hides the Premium tab in the bottom bar
+
+### FishBuddy · 11.0.158
+
+**Compatibility:** `11.0.156` → `11.0.158`
+
+- **FishBuddy - Added:** Disable telemetry — Disables analytics, session recording and crash reporting
+
+### Fishing Points · 4.8.2
+
+- **Fishing Points - Added:** GmsCore support — Makes Google sign-in and Google services work. Requires MicroG RE. Needed to show the map
+- **Fishing Points - Added:** Spoof signature — Fixes place search and other Google services in the patched app
+
+### Flashscore · 26.12.1
+
+**Compatibility:** `26.11.6` → `26.12.1`
+
+- **Flashscore - Added:** Enable Premium — Makes the app treat you as a Flashscore Plus subscriber
+- **Flashscore - Fixed:** Make Spoiler-free mode and Hide competitions work on All Games and LIVE
+
+### Mango Launcher · 1.74
+
+**Compatibility:** `1.72` → `1.74`
+
+- **Mango Launcher - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Monefy · 1.23.4
+
+**Compatibility:** `1.23.2` → `1.23.4`
+
+- **Monefy - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### MyFitnessPal · 26.47.0
+
+**Compatibility:** `26.46.0` → `26.47.0`
+
+- **MyFitnessPal - Added:** Disable telemetry — Turns off analytics, crash reporting and attribution
+- **MyFitnessPal - Removed:** Disable Datadog telemetry
+
+### NotiAlarm · 1.3.44
+
+**Compatibility:** `1.3.40` → `1.3.44`
+
+- **NotiAlarm - Added:** Disable ads — Removes ads
+- **NotiAlarm - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Pocket Color Wheel · 3.27
+
+**Compatibility:** `3.26` → `3.27`
+
+- **Pocket Color Wheel - Added:** Disable telemetry — Turns off analytics
+
+### SmartWOD Timer · 1.48.3
+
+**Compatibility:** `1.47.1` → `1.48.3`
+
+- **SmartWOD Timer - Added:** Disable telemetry — Turns off analytics and crash reporting
+- **SmartWOD Timer - Removed:** Enable Premium
+
+### Sofascore · 26.11.23
+
+- **Sofascore - Added:** Material You backgrounds — Tints the backgrounds with your wallpaper colours on Android 12+
+
+### Structured · 4.1.0
+
+**Compatibility:** `3.9.6` → `4.1.0`
+
+- **Structured - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Compatibility updates
+- **FairEmail:** `1.2342` → `1.2343`
+- **Firefox:** `161.0` → `161.0.1`
+- **Librera:** `10.1.18` → `10.2.23`
+- **mail.com:** `9.21.2` → `9.22.1`
+- **Niagara Launcher:** `1.16.39` → `1.16.40`
+- **Shazam:** `17.0.3-261124` → `17.2.0-261126`
+- **The Guardian:** `6.242.23548` → `6.243.23599`
+- **The Wall Street Journal:** `15.13.0.44249` → `15.14.0.44975`
+
+### Download and verify
+
+[patches-3.3.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.9/patches-3.3.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.9/SHA256SUMS.txt) · [All changes since v3.3.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.8...v3.3.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.8 (2026-12-02)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.7. Stable users get these changes with the next stable release.
+
+### Eyecon · 4.2026.11.25.2040
+
+- **Eyecon - Added:** AMOLED black — Makes the dark theme pure black on OLED screens
+- **Eyecon - Added:** Disable contact upload — Stops the app from uploading your contact list to Eyecon's servers
+- **Eyecon - Added:** Disable update prompts — Stops Eyecon from asking you to update the app
+- **Eyecon - Added:** Hide AI chat button — Hides the AI chat button on the main screen
+- **Eyecon - Added:** Hide ID+ tab — Hides the ID+ tab in the bottom bar
+- **Eyecon - Added:** Hide SMS tab — Hides the SMS tab in the bottom bar
+- **Eyecon - Added:** Hide Spam tab — Hides the Spam tab in the bottom bar
+
+### FotMob · 243.18582.20261126
+
+**Compatibility:** `242.18410.20261117` → `243.18582.20261126`
+
+- **FotMob - Added:** Accent colours — Recolours the app's accent with your club's colours or a colour you choose
+- **FotMob - Added:** Hide main tabs — Adds switches to hide tabs from the bottom bar
+- **FotMob - Added:** Hide match tabs — Adds switches to hide tabs on the match page
+- **FotMob - Added:** Hide notification permission prompt — Stops the app asking for notification permission
+- **FotMob - Added:** Hide onboarding sheets — Hides the welcome, onboarding and offer pop-ups
+- **FotMob - Added:** Keep screen on in matches — Keeps the screen on while a match page is open
+- **FotMob - Added:** Start on Following — Opens FotMob on the Following tab
+- **FotMob - Improved:** Hide scores in the Facts tab, team widget and league bracket
+
+### My Talking Tom · 26.5.4.9664
+
+- **My Talking Tom - Fixed:** Updated My Talking Tom 2 to version 26.6.0.30070
+
+### My Talking Tom 2 · 26.6.0.30070
+
+**Compatibility:** `26.5.2.29411` → `26.6.0.30070`
+
+- **My Talking Tom 2 - Fixed:** Updated My Talking Tom 2 to version 26.6.0.30070
+
+### Sofascore · 26.11.23
+
+**Compatibility:** `26.11.16` → `26.11.23`
+
+- **Sofascore - Added:** 24-hour time — Shows match times on a 24-hour clock whatever your phone is set to
+- **Sofascore - Added:** Accent colours — Recolours the app's accent with your club's colours, Material You or a colour you choose
+- **Sofascore - Added:** Date order — Adds a setting to show dates in the order you choose
+- **Sofascore - Added:** Open links in browser — Opens links in your default browser instead of the in-app browser
+- **Sofascore - Added:** Start sport — Adds a setting to start the app on the sport you choose
+- **Sofascore - Improved:** Add Open links in browser and 24-hour time, hide more modules in Spoiler-free mode
+
+### Compatibility updates
+- **Niagara Launcher:** `1.16.37` → `1.16.39`
+
+### Download and verify
+
+[patches-3.3.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.8/patches-3.3.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.8/SHA256SUMS.txt) · [All changes since v3.3.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.7...v3.3.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.7 (2026-12-01)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.6. Stable users get these changes with the next stable release.
+
+### Brave Browser · 1.100.59
+
+- **Brave Browser - Fixed:** Keep the Most Visited card off the Bookmark speed dial grid ([#201](https://github.com/heval99/Heval-Morphe-Patches/issues/201))
+- **Brave Browser - Fixed:** Keep the Bookmark speed dial when Show top sites is off ([#201](https://github.com/heval99/Heval-Morphe-Patches/issues/201))
+
+### Samsung Keyboard · 5.9.40.75
+
+- **Samsung Keyboard - Fixed:** Fill the renamed keyboard's clipboard history on One UI ([#199](https://github.com/heval99/Heval-Morphe-Patches/issues/199))
+
+### Download and verify
+
+[patches-3.3.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.7/patches-3.3.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.7/SHA256SUMS.txt) · [All changes since v3.3.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.6...v3.3.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.6 (2026-11-30)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 3 new apps, 13 new patches for existing apps, 6 apps with patch changes, 8 compatibility updates.
+
+### New apps
+- **Automatic Tag Editor:** `2.4.7` · Disable ads, Disable nags, Disable telemetry, Enable Premium
+- **Eyecon:** `4.2026.11.25.2040` · Disable ads, Disable nags, Disable telemetry, Enable Premium
+- **Flat Equalizer:** `6.3.5.8` · Disable ads, Disable telemetry, Enable Premium
+
+### Brave Browser · 1.100.59
+
+- **Brave Browser - Added:** Bookmark speed dial — Shows your mobile bookmarks as a grid of tiles on the new tab page
+
+### CamScanner · 7.29.6.2611250000
+
+- **CamScanner - Added:** GmsCore support — Makes Google sign-in and Google services work. Requires MicroG RE
+- **CamScanner - Improved:** Add GmsCore support and stop the login-expired prompt
+
+### FotMob · 242.18410.20261117
+
+- **FotMob - Added:** Disable live match notification — Turns off the ongoing live match notification
+- **FotMob - Added:** Disable update prompts — Stops FotMob from asking you to update the app
+- **FotMob - Added:** Hide cookie banners — Hides cookie banners on news articles opened in the app
+- **FotMob - Added:** Hide promo cards — Hides the promotional cards FotMob shows in its lists
+- **FotMob - Added:** Hide social and advertising rows — Hides the social media and advertising rows on FotMob's Settings screen
+- **FotMob - Added:** Open articles in browser — Opens news articles from other sites in your browser instead of inside the app
+- **FotMob - Improved:** Add update prompt, promo card, settings row, live notification and article browser patches
+
+### Shazam · 17.0.3-261124
+
+- **Shazam - Fixed:** Accept a package repeated on several lines in the package options
+
+### Sofascore · 26.11.16
+
+- **Sofascore - Added:** Glass navigation bar — Makes the bottom bar slightly see-through in dark mode
+- **Sofascore - Added:** Hide predictions and challenges — Hides fan predictions, Pick'em and the weekly challenge reminders
+- **Sofascore - Added:** Hide TV channels — Hides where to watch a match and the TV schedule link
+- **Sofascore - Added:** Skip tips — Skips the one-time tips that point out features
+- **Sofascore - Improved:** Add promo alert blocking, TV and prediction hiding, tip skipping and more promo switches
+
+### Truecaller · 26.46.7
+
+**Compatibility:** `26.45.5` → `26.46.7`
+
+- **Truecaller - Added:** Hide subscription offers — Hides the plan purchase buttons in Premium settings
+
+### Compatibility updates
+- **Allente:** `6.2.1.0` → `6.3.0.0`
+- **FishBuddy:** `11.0.153` → `11.0.156`
+- **Mango Launcher:** `1.71` → `1.72`
+- **Monefy:** `1.23.0` → `1.23.2`
+- **NotiAlarm:** `1.3.37` → `1.3.40`
+- **Smart Launcher:** `6.6 build 026` → `6.6 build 029`
+- **Taskito:** `1.3.4` → `26.11.2`
+- **TV 2 Play:** `2026.11` → `2026.12`
+
+### Other changes
+- **Fixed:** Updated Monefy to version 1.23.2 and NotiAlarm to version 1.3.40
+- **Fixed:** Updated Smart Launcher to version 6.6 build 029
+
+### Download and verify
+
+[patches-3.3.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.6/patches-3.3.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.6/SHA256SUMS.txt) · [All changes since v3.3.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.5...v3.3.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.5 (2026-11-28)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.4. Stable users get these changes with the next stable release.
+
+### New apps
+- **AdGuard:** `4.16.1` · Enable Premium
+- **CamScanner:** `7.29.6.2611250000` · Disable ads, Disable telemetry, Enable Premium, Hide piracy warning, Remove PDF watermark
+- **Wink:** `3.21.5` · Disable ads
+
+### Download and verify
+
+[patches-3.3.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.5/patches-3.3.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.5/SHA256SUMS.txt) · [All changes since v3.3.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.4...v3.3.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.4 (2026-11-27)
+
+> Pre-release on the dev channel. Changes since v3.3.0-dev.3. Stable users get these changes with the next stable release.
+
+In this release: 12 new patches for existing apps, 5 apps with patch changes, 13 compatibility updates, 1 removed app.
+
+### Highlights
+- Beeper patches are removed for now because they no longer work; we will look for a fix and bring them back if we can
+
+### Brave Browser · 1.100.59
+
+**Compatibility:** `1.100.58` → `1.100.59`
+
+- **Brave Browser - Added:** AMOLED black theme — Turns the dark theme's grey backgrounds pure black
+- **Brave Browser - Added:** Block motion sensors — Stops websites from reading the motion and orientation sensors
+- **Brave Browser - Added:** Force copy and paste — Lets you select, copy and paste text on pages that block it
+- **Brave Browser - Added:** Force max refresh rate — Runs Brave at your screen's highest refresh rate
+- **Brave Browser - Added:** Force picture-in-picture — Allows picture-in-picture on videos that disable it
+- **Brave Browser - Added:** Preserve last active tab — Keeps your last open tab on start instead of opening a new tab page after a break
+- **Brave Browser - Added:** Stop background sync wakeups — Stops websites from waking Brave to sync in the background, so offline sync waits until you open them
+- **Brave Browser - Added:** Stop promo notifications — Stops Brave's reminder notifications and the notification opt-in prompt
+- **Brave Browser - Added:** Strip menu and settings bloat — Hides Wallet, Leo, News and VPN from the menu and settings, and Rewards from the menu
+- **Brave Browser - Added:** Strip tracking parameters — Removes tracking parameters from links you copy or share
+- **Brave Browser - Added:** Turn off Brave News — Removes the Brave News feed from the new tab page
+- **Brave Browser - Improved:** Add five opt-in privacy and tab patches
+- **Brave Browser - Improved:** Add six opt-in link, page, display and menu patches
+
+### FotMob · 242.18410.20261117
+
+- **FotMob - Improved:** Add a Push via Google Play services option to GmsCore support
+
+### Shazam · 17.0.3-261124
+
+**Compatibility:** `16.68.0-261112` → `17.0.3-261124`
+
+- **Shazam - Improved:** Add a Spotify package option to Open in Morphe YouTube apps
+
+### Truecaller · 26.45.5
+
+- **Truecaller - Improved:** Hide after-call for missed calls from contacts and the call log promo cards
+
+### WeMuslim · 3.5.5
+
+- **WeMuslim - Added:** Hide Me tab rows — Hides the Me tab's rows, profile header and login prompt, leaving only Settings
+
+### Compatibility updates
+- **365Scores:** `15.0.2` → `15.0.3`
+- **Add Music:** `9.6` → `9.7`
+- **BBC News:** `2026.10.0` → `2026.11.0`
+- **BlueMail:** `2.2.436` → `2.2.440`
+- **Easy Homescreen:** `1.10.33` → `1.10.35`
+- **FairEmail:** `1.2341` → `1.2342`
+- **Firefox Focus:** `160.0.1` → `161.0`
+- **Hevy:** `3.2.8` → `3.3.0`
+- **Minimalist Launcher:** `1.22.10v238` → `2.0.1v242`
+- **NotiAlarm:** `1.3.35` → `1.3.37`
+- **Transfermarkt:** `4.3.3` → `4.4.0`
+- **Via:** `7.4.1` → `7.5.0`
+- **Viaplay:** `26.46.0` → `26.47.0`
+
+### Shared patches
+- **Fixed:** Rename every provider authority in the clone package ([#179](https://github.com/heval99/Heval-Morphe-Patches/issues/179))
+
+### Removed apps
+- Beeper
+
+### Download and verify
+
+[patches-3.3.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.4/patches-3.3.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.4/SHA256SUMS.txt) · [All changes since v3.3.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0-dev.3...v3.3.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.3.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.3.0-dev.3 (2026-11-26)
+
+### 🆕 New apps
+- **My Talking Tom** `26.5.4.9664` - Disable ads, Free purchases, Freeze pet meters
+- **My Talking Tom 2** `26.5.2.29411` - Disable ads
+
+### 📱 Samsung Keyboard `5.9.40.75`
+- Fixed: Keep clipboard and dialogs working with only Change package name on
+
+### 📱 Sofascore `26.11.16`
+- New: Hide gambling warning pop-up
+
+### 📱 Truecaller `26.45.5`
+- Fixed: Hide after-call screen for contacts saved in Android contacts too
+- New: Hide the default caller ID banner and the Verified Business announcement
+- Fixed: Keep the Google account type in the contact editor under GmsCore support
+
+### 📱 WeMuslim `3.5.5`
+- New: Hide Ad-Free button, Hide Me tab extras, Hide Messages tab
+
+### 📱 YouCut `1.730.1226`
+- Fixed: Accept APKs that also carry 32-bit libraries
+
+**Download:** [patches-3.3.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.3/patches-3.3.0-dev.3.mpp)
+
+## 3.3.0-dev.2 (2026-11-25)
+
+### 🆕 New apps
+- **Listonic** `9.25.2` - Disable ads, Disable telemetry
+
+### 📱 Brave Browser `1.100.58`
+- New: Userscripts
+- New: Userscript manager extension
+- Fixed: Use the full page address in Userscripts and harden the install prompt
+- Fixed: Make the userscript store crash-safe and its backups round-trip
+
+### 📱 Firefox Focus `160.0.1`
+- Fixed: Collect classes before mutating in Disable telemetry, refresh stale notes
+
+### 📱 Politiken `4.1.5`
+- Fixed: Use interface dispatch for WebResourceRequest.getUrl in the WebView ad blocker
+
+### 📱 RTÉ News `10.0.2`
+- Fixed: Use interface dispatch for WebResourceRequest.getUrl in the WebView ad blocker
+
+### 📱 Samsung Keyboard `5.9.40.75`
+- Fixed: Make Stop remote updates and Always use GIPHY opt-in; record policy notes
+
+### 📱 Shazam `16.68.0-261112`
+- Fixed: Match the Spotify login redirect exactly instead of by string prefix
+
+### 📱 Sofascore `26.11.16`
+- Fixed: Turn Spoof signature on by default and warn about GmsCore and clones
+- Fixed: Stop QuickHide and SpoilerFree from leaking league activities
+
+### 📱 Truecaller `26.45.5`
+- Fixed: Hide the full-screen after-call for saved contacts too
+
+### ⬆️ Updated apps
+| App | From | To |
+|---|---|---|
+| 433 | `2.3.608` | `2.3.646` |
+| Aqua Mail | `2.8.1` | `2.8.2` |
+| Beeper | `4.66.2` | `4.67.0` |
+| CREX | `26.11.07` | `26.11.08` |
+| Firefox | `160.0.1` | `161.0` |
+| FishBuddy | `11.0.137` | `11.0.153` |
+| Futbin | `27.15` | `27.17` |
+| GPS Map Camera Editor | `1.0.32` | `1.0.34` |
+| Librera | `10.0.35` | `10.1.18` |
+| Mango Launcher | `1.70` | `1.71` |
+| NotiAlarm | `1.3.31` | `1.3.35` |
+| OneFootball | `15.151.0` | `15.152.0` |
+| Pro Launcher | `v2.4.4` | `v2.4.5` |
+| Sofascore | `26.11.09` | `26.11.16` |
+| The Guardian | `6.241.23504` | `6.242.23548` |
+| VesselFinder | `6.7.8` | `6.8.0` |
+| Viaplay | `26.45.0` | `26.46.0` |
+| YouCut | `1.722.1225` | `1.730.1226` |
+
+### 🔧 Other
+- Fixed: Rename permission groups and trees when a clone changes the package
+- Fixed: First audit batch (issue template links, notes, unlock wording, test key)
+- Fixed: Log spoiler-check failures and fail closed for already-marked matches
+- Fixed: Rename a bare-package provider authority and fail on resource authorities in clones
+- Fixed: Keep the Calm restore point safe and keep cached icons offline
+- Fixed: Verify the exact stable asset, guard manual workflows, keep version-only notes
+
+### 🙏 Credits
+- MonkeyScript userscript manager from Alastor-Kaneki/Morphe-Patches (GPL-3.0-or-later; parts adapted from violentmonkey/violentmonkey, MIT)
+
+**Download:** [patches-3.3.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.2/patches-3.3.0-dev.2.mpp)
+
+## 3.3.0-dev.1 (2026-11-23)
+
+### 📱 Sofascore `26.11.09`
+- New: Spoiler-free mode hides the tabs, incidents and search score of a marked match
+- New: Hide a competition or country from its own page
+
+### 🔧 Other
+- Fixed: Review Patch settings defaults for Flashscore and Truecaller
+
+**Download:** [patches-3.3.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.3.0-dev.1/patches-3.3.0-dev.1.mpp)
+
+## 3.2.1-dev.1 (2026-11-22)
+
+### 🔧 Other
+- Fixed: Say when Spoof signature gets an already patched APK
+
+**Download:** [patches-3.2.1-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.2.1-dev.1/patches-3.2.1-dev.1.mpp)
+
 ## 3.2.0 (2026-11-22)
 
 ### 📱 FotMob `242.18410.20261117`

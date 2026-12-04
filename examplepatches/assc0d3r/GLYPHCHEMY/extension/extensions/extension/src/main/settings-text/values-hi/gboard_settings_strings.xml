@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="gboard_patches_custom_sounds_clear_summary">सभी इम्पोर्ट किए गए साउंड पैक हटाएँ और डिफ़ॉल्ट ध्वनि बहाल करें।</string>
+    <string name="gboard_patches_custom_sounds_clear_title">इम्पोर्ट किए गए साउंड पैक हटाएँ</string>
+    <string name="gboard_patches_custom_sounds_enable_summary">नोट: इसे चालू करने पर दोहरे क्लिक से बचने के लिए Gboard की डिफ़ॉल्ट ध्वनि अपने आप बंद हो जाती है।</string>
+    <string name="gboard_patches_custom_sounds_enable_title">कस्टम कुंजी ध्वनियाँ उपयोग करें</string>
+    <string name="gboard_patches_custom_sounds_import_done">साउंड पैक इम्पोर्ट हो गए</string>
+    <string name="gboard_patches_custom_sounds_import_failed">साउंड पैक इम्पोर्ट विफल</string>
+    <string name="gboard_patches_custom_sounds_import_summary">KeysCafe-Sounds.zip या .ogg/.wav ध्वनियों वाला कोई भी .zip चुनें।</string>
+    <string name="gboard_patches_custom_sounds_import_title">साउंड पैक इम्पोर्ट करें (.zip)</string>
+    <string name="gboard_patches_custom_sounds_none">अभी इम्पोर्ट नहीं किया गया</string>
+    <string name="gboard_patches_custom_sounds_pack_title">सक्रिय साउंड पैक</string>
+    <string name="gboard_patches_custom_sounds_summary">अलग वॉल्यूम और स्टॉक साउंड ऑटो-म्यूट के साथ Keys Cafe या कस्टम .zip साउंड पैक इम्पोर्ट करें।</string>
+    <string name="gboard_patches_custom_sounds_title">कस्टम कुंजी ध्वनियाँ</string>
+    <string name="gboard_patches_custom_sounds_volume_title">कस्टम ध्वनि वॉल्यूम</string>
+    <string name="gboard_patches_header_badge">Gboard</string>
+    <string name="gboard_patches_key_effects_enable_summary">एक टैप में सभी कीबोर्ड और कुंजी रंग प्रभाव चालू या बंद करें।</string>
+    <string name="gboard_patches_key_effects_enable_title">कुंजी प्रेस प्रभाव उपयोग करें</string>
+    <string name="gboard_patches_key_effects_intensity_title">प्रभाव तीव्रता</string>
+    <string name="gboard_patches_key_effects_keycolor_border">चमकता बॉर्डर</string>
+    <string name="gboard_patches_key_effects_keycolor_gradient">रंग ग्रेडिएंट</string>
+    <string name="gboard_patches_key_effects_keycolor_ink_drop">स्याही की बूंद</string>
+    <string name="gboard_patches_key_effects_keycolor_paw">पंजे के निशान</string>
+    <string name="gboard_patches_key_effects_keycolor_solid">ठोस रंग भरण</string>
+    <string name="gboard_patches_key_effects_keycolor_watercolor">वॉटरकलर ब्रश</string>
+    <string name="gboard_patches_key_effects_mode_blossom">पंखुड़ियाँ और चमक</string>
+    <string name="gboard_patches_key_effects_mode_bubbles">बुलबुले</string>
+    <string name="gboard_patches_key_effects_mode_color_sweep">रंग स्वीप</string>
+    <string name="gboard_patches_key_effects_mode_color_wave">रंग तरंग</string>
+    <string name="gboard_patches_key_effects_mode_off">बंद</string>
+    <string name="gboard_patches_key_effects_mode_soft_halo">कोमल आभा</string>
+    <string name="gboard_patches_key_effects_mode_splash">रंग छींटे</string>
+    <string name="gboard_patches_key_effects_mode_watercolor">वॉटरकलर बादल</string>
+    <string name="gboard_patches_key_effects_mode_watercolor_wave">वॉटरकलर तरंग</string>
+    <string name="gboard_patches_key_effects_motion_bounce">Bounce</string>
+    <string name="gboard_patches_key_effects_motion_grow">Grow</string>
+    <string name="gboard_patches_key_effects_motion_shrink">Shrink</string>
+    <string name="gboard_patches_key_effects_motion_slide">Slide</string>
+    <string name="gboard_patches_key_effects_motion_tilt">Tilt</string>
+    <string name="gboard_patches_key_effects_palette_custom">कस्टम 4 रंग</string>
+    <string name="gboard_patches_key_effects_palette_title">रंग पैलेट</string>
+    <string name="gboard_patches_key_effects_picker_hue">रंगत</string>
+    <string name="gboard_patches_key_effects_picker_sat">संतृप्ति</string>
+    <string name="gboard_patches_key_effects_picker_val">चमक</string>
+    <string name="gboard_patches_key_effects_section_visual">दृश्य प्रेस प्रभाव</string>
+    <string name="gboard_patches_key_effects_summary">Keys Cafe शैली के वॉटरकलर बादल, रंग तरंगें और कुंजी चमक प्रभाव।</string>
+    <string name="gboard_patches_key_effects_tab_keyboard">कीबोर्ड</string>
+    <string name="gboard_patches_key_effects_tab_keycolor">कुंजी रंग</string>
+    <string name="gboard_patches_key_effects_title">कुंजी प्रेस प्रभाव</string>
+
+    <string name="gboard_patches_whats_new_title">GLYPHCHEMY में नया क्या है</string>
+    <string name="gboard_patches_whats_new_ack">ठीक है</string>
+    <string name="gboard_patches_whats_new_confirm">धन्यवाद, समझ गया</string>
+    <string name="gboard_patches_whats_new_earlier_releases">संस्करण इतिहास</string>
+    <string name="gboard_patches_whats_new_key_effects">Samsung Keys Cafe शैली के दृश्य प्रभाव: कुंजी ग्रिड और सुझाव पट्टी के नीचे 8 प्रभाव + कुंजी रंग के 6 प्रभाव, अलग रंग पैलेट, 4-रंग HSV पिकर और लाइव एनिमेटेड प्रीव्यू के साथ।</string>
+    <string name="gboard_patches_whats_new_custom_sounds">Keys Cafe शैली की कस्टम कुंजी ध्वनियाँ: कुंजी, बैकस्पेस और फ़ंक्शन ध्वनियों के साथ .zip पैक इम्पोर्ट, अलग वॉल्यूम स्लाइडर, डिफ़ॉल्ट ध्वनि ऑटो-म्यूट और पूर्ण बैकअप समर्थन।</string>
+    <string name="gboard_patches_whats_new_suggestion_ui">सुझाव एनिमेशन स्टूडियो और UI सुधार: लाइव प्रीव्यू के साथ 6 Keys Cafe शैली एनिमेशन, टॉप टूलबार से सिंक ट्रैश बटन, स्लाइडर के नीचे अतिरिक्त स्थान और संकुचित संस्करण इतिहास।</string>
+</resources>

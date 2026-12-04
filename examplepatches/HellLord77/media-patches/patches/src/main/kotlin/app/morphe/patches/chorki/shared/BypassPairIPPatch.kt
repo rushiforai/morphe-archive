@@ -1,12 +1,12 @@
 package app.morphe.patches.chorki.shared
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.pairip.bypass.bypassLicenseCheckPatch
 import app.morphe.patches.chorki.shared.Constants.COMPATIBILITY_CHORKI
 
 @Suppress("unused")
 val bypassPairIPPatch =
-    rawResourcePatch(
+    patch(
         name = "Bypass PairIP",
         description = "Bypasses PairIP checks.",
         default = true,

@@ -23,8 +23,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 //   3. The interstitial manager has no ad unit id, so it takes its own "no unit configured" exit
 //      and never loads or shows an interstitial (it does not read ADS_ENABLED).
 //   4. The video player never receives a VMAP response, so IMA video ads are never requested.
-// The SDK itself may still initialise (its app-side caller is an R8-merged lambda with no stable
-// anchor); with no ad requested it shows nothing.
+//   5. Meta Audience Network's content provider (manifest-declared, auto-starts the SDK) returns
+//      early, so that SDK is not started at process start.
+// The Google SDK itself may still initialise (its app-side caller is an R8-merged lambda with no
+// stable anchor); with no ad requested it shows nothing.
 private const val ADS_HELPER_NAME = "morpheAdsGet"
 private const val ADS_ENABLED = "ADS_ENABLED"
 private val FORCED_KEYS = linkedMapOf(
@@ -51,7 +53,8 @@ val disableAdsPatch = bytecodePatch(
         // 2. AdvertZone: do what the app itself does when ads are disabled (GONE, then the
         // (I)V helper that resets the min height and reports the visibility) and return
         // before any provider is picked. The helper is found by its setMinHeight call.
-        val collapse = mutableClassDefBy(ADVERT_ZONE).methods.singleOrNull { method ->
+        val advertZone = AdvertZoneLoadFingerprint.classDef.type
+        val collapse = mutableClassDefBy(advertZone).methods.singleOrNull { method ->
             method.returnType == "V" &&
                 method.parameterTypes.map(CharSequence::toString) == listOf("I") &&
                 method.implementation?.instructions?.any { insn ->
@@ -60,14 +63,14 @@ val disableAdsPatch = bytecodePatch(
                         ref.name == "setMinHeight"
                 } == true
         } ?: throw PatchException("AdvertZone has no single (I)V setMinHeight helper")
-        // The load method has 34 locals, so p0 is beyond the 4-bit range of invoke-virtual.
+        // The load method has many locals, so p0 is beyond the 4-bit range of invoke-virtual.
         AdvertZoneLoadFingerprint.method.addInstructionsChecked(
             0,
             """
                 move-object/from16 v0, p0
                 const/16 v1, 0x8
                 invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
-                invoke-virtual {v0, v1}, $ADVERT_ZONE->${collapse.name}(I)V
+                invoke-virtual {v0, v1}, $advertZone->${collapse.name}(I)V
                 return-void
             """.trimIndent()
         )
@@ -98,5 +101,17 @@ val disableAdsPatch = bytecodePatch(
 
         // 4. Video ads: drop the VMAP response before it is stored on the media item.
         VideoMediaConstructorFingerprint.method.addInstructionsChecked(0, "const/4 p3, 0x0")
+
+        // 5. Meta Audience Network: its ContentProvider (declared in the manifest, so it runs at
+        // process start) returns at once without initialising the SDK. The stock body ends with
+        // false on both paths and Android ignores onCreate()'s return value, so true is harmless.
+        // The Vungle provider is left alone.
+        MetaAudienceNetworkProviderFingerprint.method.addInstructionsChecked(
+            0,
+            """
+                const/4 v0, 0x1
+                return v0
+            """.trimIndent()
+        )
     }
 }

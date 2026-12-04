@@ -2164,6 +2164,7 @@ The New followers row leaves the top of the Inbox. The accounts still follow you
 The Tako assistant's conversation leaves the Inbox list. The Tako bubble on the feed has its own switch under Feed tabs.,Cuộc trò chuyện với trợ lý Tako sẽ bị gỡ khỏi danh sách Hộp thư đến. Bong bóng Tako trên bảng tin có công tắc riêng trong mục Thẻ bảng tin.
 "The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on Override SIM details in Hushfeed settings > Region, set SIM country preset to Japan, NTT DOCOMO (44010), then restart TikTok.","Nút Dịch bình luận trong phòng LIVE cần có SIM Nhật Bản. Hãy bật Ghi đè chi tiết SIM trong cài đặt Hushfeed > Khu vực, đặt cấu hình quốc gia SIM thành Japan, NTT DOCOMO (44010), sau đó khởi động lại TikTok."
 The accounts TikTok suggests you follow no longer take up rows in the Inbox.,Các tài khoản mà TikTok đề xuất bạn theo dõi không còn chiếm các hàng trong Hộp thư đến.
+The accounts TikTok suggests you follow no longer take up rows in the Inbox. An empty Following tab no longer shows Trending creators either.,Các tài khoản mà TikTok đề xuất bạn theo dõi không còn chiếm các hàng trong Hộp thư đến. Mục Đang theo dõi trống cũng không còn hiện các nhà sáng tạo thịnh hành nữa.
 The activity status control leaves the Inbox header. Whether others see you as active is unchanged.,Bộ điều khiển trạng thái hoạt động sẽ bị gỡ khỏi phần đầu Hộp thư đến. Trạng thái hiển thị hoạt động của bạn với người khác không thay đổi.
 "The add people icon leaves the Inbox header. Only the shortcut goes, so friend suggestions elsewhere are unchanged.","Biểu tượng thêm người sẽ bị gỡ khỏi phần đầu Hộp thư đến. Chỉ có lối tắt bị gỡ, các gợi ý bạn bè ở nơi khác vẫn giữ nguyên."
 The already-saved check failed. Try again.,Kiểm tra video đã lưu thất bại. Vui lòng thử lại.
@@ -2230,6 +2231,8 @@ The story couldn't be saved. Try again.,Không thể lưu tin (story). Vui lòng
 The tick on the main feed's tabs. Short pulse is one quick tap of the motor. Phone's click is the click your phone makes elsewhere. Soft tick rings a little longer. Full tick is the phone's strongest tick.,Kiểu rung trên các thẻ của bảng tin chính. Xung ngắn là một lực gõ nhanh của mô tơ. Nhấp chuột theo máy là tiếng nhấp máy bạn dùng ở nơi khác. Rung nhẹ ngân lâu hơn một chút. Rung đầy đủ là lực rung mạnh nhất của điện thoại.
 The time of day the message goes out.,Thời điểm trong ngày mà tin nhắn được gửi đi.
 "The video you're watching keeps playing to its end after you leave TikTok or turn the screen off, with TikTok's own media notification to pause it. TikTok's background play switch stays on while this is on. Restart TikTok to apply this.","Video bạn đang xem vẫn tiếp tục phát đến hết sau khi bạn thoát TikTok hoặc tắt màn hình, đi kèm thông báo phương tiện của TikTok để tạm dừng. Công tắc phát ngầm của TikTok vẫn bật khi tùy chọn này đang hoạt động. Khởi động lại TikTok để áp dụng."
+"The video you're watching keeps playing after you leave TikTok Lite or turn the screen off, with a notification to pause it or close it. Restart TikTok Lite to apply this.","Video bạn đang xem vẫn tiếp tục phát sau khi bạn thoát TikTok Lite hoặc tắt màn hình, kèm một thông báo để tạm dừng hoặc đóng video. Khởi động lại TikTok Lite để áp dụng."
+Playing in the background,Đang phát ở nền
 "The voice and video call buttons leave the top of a chat. Calls still ring, and the chat details button stays.",Các nút gọi thoại và gọi video sẽ bị gỡ khỏi phần đầu đoạn chat. Cuộc gọi đến vẫn đổ chuông và nút chi tiết đoạn chat vẫn giữ nguyên.
 "The words under the bottom tab icons go away. The icons stay, and each tab opens what it always did.",Chữ hiển thị dưới biểu tượng các thẻ dưới cùng sẽ biến mất. Các biểu tượng giữ nguyên và mỗi thẻ vẫn mở nội dung tương ứng như trước.
 There is no Lab change to undo.,Không có thay đổi Lab nào để hoàn tác.
@@ -3370,3 +3373,15 @@ Save color,Màu lưu
 The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.,Dấu trang trên video bạn đã lưu vào Yêu thích và hiệu ứng của nó. Như khi vá giữ màu đã chọn khi vá.
 TikTok yellow,Vàng TikTok
 Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.,Video bạn lưu trong TikTok Lite sẽ không có hình mờ. Thay đổi áp dụng cho các video Lite tải sau đó.
+Reset to TikTok's,Đã đặt lại
+Edit button on profiles,Nút sửa trên hồ sơ
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.,Hiện thêm nút Sửa trên điện thoại này dưới @tên người dùng trên hồ sơ của người khác. Nút này vẫn luôn có trong bảng chia sẻ hồ sơ của họ.
+"Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Thêm Sửa trên điện thoại này vào bảng chia sẻ trên hồ sơ của người khác. Đặt số người theo dõi, đang theo dõi và lượt thích, rồi chọn ảnh đại diện và ảnh bìa cho tài khoản đó. Ảnh bìa hiện thành biểu ngữ ở đầu hồ sơ, kể cả khi họ chưa từng đặt. Mọi thứ được giữ trên điện thoại này, không gửi gì cho TikTok, và nút Giá trị của TikTok trong trình chỉnh sửa đưa hồ sơ về như cũ."
+Animated comments,Bình luận chuyển động
+Animated counts,Số lượng chuyển động
+Moves Animated text's colors along the text of comments too.,Làm màu của Chữ chuyển động chạy dọc cả chữ trong bình luận.
+"Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.","Làm màu của Chữ chuyển động chạy dọc số lượng dưới các nút của video, và số lượt xem trên lưới trang cá nhân."
+Moves Animated text's colors along the counts under a video's buttons.,Làm màu của Chữ chuyển động chạy dọc số lượng dưới các nút của video.
+Moves Animated text's colors along the view counts on profile grids.,Làm màu của Chữ chuyển động chạy dọc số lượt xem trên lưới trang cá nhân.
+Hide Popular LIVE on the search page,Ẩn LIVE phổ biến trên trang tìm kiếm
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Ẩn danh sách LIVE phổ biến gồm các tài khoản đang phát trực tiếp trên trang tìm kiếm của TikTok trước khi bạn nhập. Lịch sử tìm kiếm của bạn được giữ lại.

@@ -3,6 +3,8 @@ package app.template.patches.materialcapsule
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.string
 
+
+
 // ════════════════════════════════════════════════════════════════════════════════
 // Material Capsule (com.pryshedko.mtisland) 17.3 (versionCode 173) — fingerprint anchors.
 //

@@ -2,7 +2,9 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -56,7 +58,23 @@ private fun assertConfigReadsForced(classes: List<ClassDef>, key: String, value:
     for ((_, method) in readers) {
         val insns = method.instructions()
         for (at in insns.indices.filter { insns[it].stringValue() == key }) {
-            val result = (at + 1 until insns.size).first { insns[it].opcode == Opcode.MOVE_RESULT_OBJECT }
+            // R8 may hoist the const-string far above its read: the read is the first invoke that
+            // takes the key register as an argument, and its move-result-object follows at once.
+            val keyRegister = (insns[at] as OneRegisterInstruction).registerA
+            val use = (at + 1 until insns.size).first { index ->
+                when (val insn = insns[index]) {
+                    is FiveRegisterInstruction ->
+                        listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
+                            .take(insn.registerCount).contains(keyRegister)
+                    is RegisterRangeInstruction ->
+                        keyRegister in insn.startRegister until insn.startRegister + insn.registerCount
+                    else -> false
+                }
+            }
+            val result = use + 1
+            check(insns.getOrNull(result)?.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                "${method.definingClass}->${method.name}: the \"$key\" read is not followed by move-result-object"
+            }
             val overwrite = insns.getOrNull(result + 1)
             val field = (overwrite as? ReferenceInstruction)?.reference as? FieldReference
             check(
@@ -89,6 +107,9 @@ fun assertFirebaseSwitchesForced(
     crashlytics: Boolean,
     sessions: Boolean,
     performance: Boolean,
+    // For builds where the arbiter getter is not in the key/log holder class (MyFitnessPal): the caller
+    // finds the getter and the check below asserts it, instead of the search by holder class.
+    crashlyticsGetter: Method? = null,
 ) {
     fun absent(key: String) =
         check(classes.holders { it == key }.isEmpty()) { "\"$key\" is in the dex but its SDK was configured as absent" }
@@ -103,7 +124,9 @@ fun assertFirebaseSwitchesForced(
     }
 
     // Crashlytics: the arbiter's synchronized no-arg boolean getter answers false.
-    if (crashlytics) {
+    if (crashlytics && crashlyticsGetter != null) {
+        assertForcedBoolean(crashlyticsGetter, expected = false, label = "Crashlytics data collection getter")
+    } else if (crashlytics) {
         val arbiterTypes = classes.holders { it == CRASHLYTICS_KEY || it.startsWith(CRASHLYTICS_LOG) }
             .map { it.first.type }
             .toSet()
@@ -145,6 +168,28 @@ fun assertFirebaseSwitchesForced(
         val readers = classes.flatMap { it.methods }.filter { method ->
             method.returnType == BOOLEAN_TYPE && method.parameterTypes.isEmpty() &&
                 method.references(deactivated) && method.references(enabled)
+        }.ifEmpty {
+            // Monefy: the enabled reader (references only the enabled flag) calls the separate
+            // ()Boolean deactivated reader of its class.
+            classes.flatMap { cls ->
+                val deactivatedReaders = cls.methods.filter {
+                    it.returnType == BOOLEAN_TYPE && it.parameterTypes.isEmpty() && it.references(deactivated)
+                }
+                cls.methods.filter { method ->
+                    method.returnType == BOOLEAN_TYPE && method.parameterTypes.isEmpty() &&
+                        method.references(enabled) && !method.references(deactivated) &&
+                        method.instructions().any { insn ->
+                            val call = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                            call != null && deactivatedReaders.any { it.name == call.name && it.definingClass == call.definingClass }
+                        }
+                }
+            }
+        }.ifEmpty {
+            // The unshrunk SDK (Listonic, NotiAlarm): the patch's fallback, the kept-name ConfigResolver reader.
+            classes.filter { it.type == "Lcom/google/firebase/perf/config/ConfigResolver;" }.flatMap { it.methods }.filter { method ->
+                method.name == "getIsPerformanceCollectionEnabled" && method.returnType == BOOLEAN_TYPE &&
+                    method.parameterTypes.isEmpty() && method.implementation != null
+            }
         }
         check(readers.size == 1) { "Performance readers: ${readers.map { "${it.definingClass}->${it.name}" }}" }
         assertReturnsBooleanFalse(readers.single(), "Performance collection reader")

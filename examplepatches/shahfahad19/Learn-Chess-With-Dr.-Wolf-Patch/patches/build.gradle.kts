@@ -10,16 +10,16 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.chesscoach"
+group = "app.morphe"
 
 patches {
     about {
-        name = "Chess Coach Patches"
-        description = "Custom patches for Chess Coach"
-        source = "git@github.com:shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch.git"
+        name = "Fahad's Patches"
+        description = "Custom Morphe patches for Android apps"
+        source = "git@github.com:shahfahad19/morphe-patches.git"
         author = "shahfahad19"
         contact = "na"
-        website = "na"
+        website = "https://github.com/shahfahad19/morphe-patches"
         license = "GPLv3"
     }
 }

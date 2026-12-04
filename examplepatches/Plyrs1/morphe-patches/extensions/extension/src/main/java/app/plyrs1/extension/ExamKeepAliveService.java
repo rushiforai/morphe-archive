@@ -62,7 +62,7 @@ public class ExamKeepAliveService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE);
         } else {
-            stopForeground(true);
+            stopForegroundLegacy();
         }
         super.onDestroy();
     }
@@ -85,14 +85,25 @@ public class ExamKeepAliveService extends Service {
     }
 
     private Notification buildNotification() {
-        Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder = new Notification.Builder(this, CHANNEL_ID);
-        } else {
-            //noinspection deprecation
-            builder = new Notification.Builder(this);
+            return new Notification.Builder(this, CHANNEL_ID)
+                    .setContentTitle("Ujian sedang berlangsung")
+                    .setContentText("Jangan tinggalkan halaman ujian.")
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setOngoing(true)
+                    .build();
         }
-        return builder
+        return buildLegacyNotification();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void stopForegroundLegacy() {
+        stopForeground(true);
+    }
+
+    @SuppressWarnings("deprecation")
+    private Notification buildLegacyNotification() {
+        return new Notification.Builder(this)
                 .setContentTitle("Ujian sedang berlangsung")
                 .setContentText("Jangan tinggalkan halaman ujian.")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)

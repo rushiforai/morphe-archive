@@ -16,7 +16,7 @@ private val ADS_BLOCK_HELPER_SMALI = """
 
 # direct methods
 .method static constructor <clinit>()V
-    .locals 53
+    .locals 52
 
     const-string v0, "ads_video_with_context"
 
@@ -74,57 +74,55 @@ private val ADS_BLOCK_HELPER_SMALI = """
 
     const-string v27, "compact_promoted_"
 
-    const-string v28, "sparkles"
+    const-string v28, "sparkles_ad"
 
-    const-string v29, "ad_badge"
+    const-string v29, "_ad_badge"
 
-    const-string v30, "_ad_badge"
+    const-string v30, "sponsored_badge"
 
-    const-string v31, "sponsored_badge"
+    const-string v31, "ad_lockup"
 
-    const-string v32, "ad_lockup"
+    const-string v32, "ad_card"
 
-    const-string v33, "ad_card"
+    const-string v33, "feed_ad"
 
-    const-string v34, "feed_ad"
+    const-string v34, "in_feed_ad"
 
-    const-string v35, "in_feed_ad"
+    const-string v35, "infeed_"
 
-    const-string v36, "infeed_"
+    const-string v36, "below_player_"
 
-    const-string v37, "below_player_"
+    const-string v37, "ad_companion"
 
-    const-string v38, "ad_companion"
+    const-string v38, "companion_ad"
 
-    const-string v39, "companion_ad"
+    const-string v39, "masthead"
 
-    const-string v40, "masthead"
+    const-string v40, "EgliaWd5b29kbGU"
 
-    const-string v41, "EgliaWd5b29kbGU"
+    const-string v41, "inline_injection_entrypoint_layout"
 
-    const-string v42, "inline_injection_entrypoint_layout"
+    const-string v42, "compact_ypc_offer"
 
-    const-string v43, "compact_ypc_offer"
+    const-string v43, "premium_upsell"
 
-    const-string v44, "premium_upsell"
+    const-string v44, "mealbar_promo"
 
-    const-string v45, "mealbar_promo"
+    const-string v45, "_ad_with_"
 
-    const-string v46, "_ad_with_"
+    const-string v46, "_ad_slot"
 
-    const-string v47, "_ad_slot"
+    const-string v47, "active_view_display_container"
 
-    const-string v48, "active_view_display_container"
+    const-string v48, "landscape_image_wide_button_layout"
 
-    const-string v49, "landscape_image_wide_button_layout"
+    const-string v49, "full_width_square_image_layout"
 
-    const-string v50, "full_width_square_image_layout"
+    const-string v50, "full_width_portrait_image_layout"
 
-    const-string v51, "full_width_portrait_image_layout"
+    const-string v51, "full_width_landscape_image_layout"
 
-    const-string v52, "full_width_landscape_image_layout"
-
-    filled-new-array/range {v0 .. v52}, [Ljava/lang/String;
+    filled-new-array/range {v0 .. v51}, [Ljava/lang/String;
 
     move-result-object v0
 
@@ -144,6 +142,15 @@ private val ADS_BLOCK_HELPER_SMALI = """
 .method public static isFullscreenInterstitialAd([B)Z
     .locals 8
 
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v0
+
+    if-nez v0, :cond_ads_fs
+
+    return v0
+
+    :cond_ads_fs
     const/4 v0, 0x0
 
     if-nez p0, :cond_0
@@ -208,6 +215,15 @@ private val ADS_BLOCK_HELPER_SMALI = """
 .method public static isSponsoredLithoComponent(Ljava/lang/String;Ljava/lang/StringBuilder;Ljava/lang/String;)Z
     .locals 6
 
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v0
+
+    if-nez v0, :cond_ads_litho
+
+    return v0
+
+    :cond_ads_litho
     sget-object v0, Lapp/patchlab/ads/AdsBlockHelper;->AD_PATTERNS:[Ljava/lang/String;
 
     const/4 v1, 0x7
@@ -315,6 +331,15 @@ private val ADS_BLOCK_HELPER_SMALI = """
 .method public static shouldHideEngagementPanel(Ljava/lang/String;)Z
     .locals 2
 
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v0
+
+    if-nez v0, :cond_ads_ep
+
+    return v0
+
+    :cond_ads_ep
     const/4 v0, 0x0
 
     if-nez p0, :cond_0
@@ -351,6 +376,40 @@ private val ADS_BLOCK_HELPER_SMALI = """
 
     :cond_2
     return v0
+.end method
+
+.method public static allowAdsBool(Z)Z
+    .locals 1
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_allow
+
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_allow
+    return p0
+.end method
+
+.method public static filterSlotCount(I)I
+    .locals 1
+
+    invoke-static {}, Lapp/patchlab/settings/PatchLabPrefs;->isBlockAds()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_allow
+
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_allow
+    return p0
 .end method
 """.trimIndent()
 

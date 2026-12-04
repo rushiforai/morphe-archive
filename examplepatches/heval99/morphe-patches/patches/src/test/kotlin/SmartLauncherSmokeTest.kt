@@ -47,7 +47,7 @@ class SmartLauncherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.6 build 026",
+            version = "6.6 build 029",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide promotions",
@@ -56,7 +56,7 @@ class SmartLauncherSmokeTest {
                 "Fix Galaxy Buds3 Pro widget",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 660260,
+            versionCode = 660290,
         )
         // 0. Spoof signature: the extension carries the Play certificate (SHA-1 is the second constant
         //    the app compares against) and no direct getPackageInfo(String, ..) call is left.
@@ -186,9 +186,12 @@ class SmartLauncherSmokeTest {
             "the premium access-changed broadcast is not fired"
         )
 
+        // Found like the patch finds it: the first parameter is R8-renamed (Lk19; in 026, La79; in 029).
         val refreshes = methods.map { it.second }.filter { m ->
-            m.returnType == "V" &&
-                m.params() == listOf("Lk19;", "Ljava/util/ArrayList;", "Z", "Lginlemon/flower/App;")
+            val p = m.params()
+            m.returnType == "V" && p.size == 4 && p[0].startsWith("L") &&
+                p.drop(1) == listOf("Ljava/util/ArrayList;", "Z", "Lginlemon/flower/App;") &&
+                m.instructions().any { it.stringRef() == "billing_legacy_grants" }
         }
         val refresh = refreshes.singleOrNull()
             ?: error("expected one licence refresh, found ${refreshes.map { "${it.definingClass}->${it.name}" }}")
@@ -199,7 +202,7 @@ class SmartLauncherSmokeTest {
             "the licence refresh does not zero its revoke flag",
         )
         assertTrue(
-            revoke.opcode == Opcode.CONST_4 && (revoke as NarrowLiteralInstruction).narrowLiteral == 0,
+            revoke.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && (revoke as NarrowLiteralInstruction).narrowLiteral == 0,
             "the licence refresh's revoke flag is not false",
         )
 
@@ -222,8 +225,10 @@ class SmartLauncherSmokeTest {
         }
 
         val sizing = "Lapp/template/extension/smartlauncher/WidgetSizing;"
-        val sizeUpdate = classes.single { it.type == "Lhec;" }.methods.single { m ->
-            m.name == "e" && m.params() == listOf("Landroid/content/Context;", "I", "Laz4;", "F", "F", "Z")
+        // Found like the patch finds them, without R8 names (026: Lhec;/Laac;, 029: Lvpc;/Le8c;).
+        val sizeUpdate = methods.map { it.second }.single { m ->
+            m.returnType == "V" && m.params().size == 6 &&
+                m.instructions().any { it.stringRef() == "Cannot update widget size" }
         }
         val sizeInstructions = sizeUpdate.instructions()
         val updateIndex = sizeInstructions.indexOfFirst { insn ->
@@ -237,8 +242,9 @@ class SmartLauncherSmokeTest {
         assertEquals(Opcode.IF_EQZ, sizeInstructions[updateIndex + 2].opcode, "the size wrapper result is not branched on")
         assertEquals(Opcode.RETURN_VOID, sizeInstructions[updateIndex + 3].opcode, "the Buds size path does not return before the stock path")
 
-        val invalidation = classes.single { it.type == "Laac;" }.methods.single { m ->
-            m.name == "invokeSuspend" && m.params() == listOf("Ljava/lang/Object;")
+        val invalidation = methods.map { it.second }.single { m ->
+            m.name == "invokeSuspend" && m.params() == listOf("Ljava/lang/Object;") &&
+                m.instructions().any { it.stringRef() == "appWidgetSizes" }
         }
         assertTrue(
             invalidation.instructions().any { insn ->

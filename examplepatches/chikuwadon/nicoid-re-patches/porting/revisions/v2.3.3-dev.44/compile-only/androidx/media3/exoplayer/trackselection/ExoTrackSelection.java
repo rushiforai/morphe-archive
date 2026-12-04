@@ -1,0 +1,1 @@
+package androidx.media3.exoplayer.trackselection; import androidx.media3.common.TrackGroup; public interface ExoTrackSelection {class Definition {public TrackGroup group;public int[] tracks;public int type;public Definition(TrackGroup g,int[] t,int k){}}}

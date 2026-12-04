@@ -19,6 +19,13 @@ on:
       - '.github/scripts/prepare-v2.3.2-mpp.sh'
       - '.github/scripts/verify-v2.3.2-prepared-release.py'
       - '.github/release-notes/v2.3.2.md'
+      - '.github/release-notes/v2.4.0.md'
+      - '.github/scripts/prepare-v2.4.0-mpp.sh'
+      - '.github/scripts/verify-v2.4.0-prepared-release.py'
+      - 'porting/revisions/v2.4.0-release/**'
+      - 'porting/tests/VerifyV240ReleaseContract.py'
+      - 'porting/revisions/v2.3.3-dev.1/test_overlay.py'
+      - '.github/scripts/verify_runtime_inventory.py'
       - 'porting/tests/VerifyV232ReleaseContract.py'
       - 'porting/tests/VerifyCanonicalHelpers.py'
       - 'extensions/extension/src/main/java/e/e/a/**'
@@ -81,6 +88,13 @@ on:
       - '.github/scripts/prepare-v2.3.2-mpp.sh'
       - '.github/scripts/verify-v2.3.2-prepared-release.py'
       - '.github/release-notes/v2.3.2.md'
+      - '.github/release-notes/v2.4.0.md'
+      - '.github/scripts/prepare-v2.4.0-mpp.sh'
+      - '.github/scripts/verify-v2.4.0-prepared-release.py'
+      - 'porting/revisions/v2.4.0-release/**'
+      - 'porting/tests/VerifyV240ReleaseContract.py'
+      - 'porting/revisions/v2.3.3-dev.1/test_overlay.py'
+      - '.github/scripts/verify_runtime_inventory.py'
       - 'porting/tests/VerifyV232ReleaseContract.py'
       - 'porting/tests/VerifyCanonicalHelpers.py'
       - 'extensions/extension/src/main/java/e/e/a/**'
@@ -170,7 +184,9 @@ jobs:
         run: python3 porting/tests/VerifyCanonicalHelpers.py
       - name: Check the approved stable staging contract and release notes
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 porting/tests/VerifyV240ReleaseContract.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             python3 porting/tests/VerifyV232ReleaseContract.py
             python3 porting/revisions/v2.3.0-release/tools/check_sources.py
             bash -n .github/scripts/prepare-v2.3.2-mpp.sh

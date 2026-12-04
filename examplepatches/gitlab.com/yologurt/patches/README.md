@@ -30,6 +30,19 @@ Tested with Vivaldi **8.3.4192.96** (arm64-v8a). Other versions may not patch, a
 
 Made for eBay **6.244.0.1** (APKM bundle). Open to Selling tab is off by default.
 
+## RS File Manager patches
+
+| Patch | What it does |
+|---|---|
+| Hide file actions | Choose which actions show in the bar and More menu when files are selected. |
+| Hide sidebar items | Choose which sections and entries show in the slide out menu. |
+| Skip splash screen | Opens straight to your files instead of the splash screen and its ad. |
+| Remove RS Downloader from Open with | Stops RS Downloader from showing up when you open web links to images, videos or APKs in other apps. |
+| Disable analytics | Turns off Firebase, AppMetrica, TikTok and ByteDance tracking, and removes access to your advertising ID. |
+| Disable rate us dialog | Stops the rate us dialog from popping up on its own. Rate us in Settings still works. |
+
+Made for RS File Manager **2.3.2** (APKM bundle). Add to playing, Share via browser, Play and Web Search are hidden by default, and so is RS Downloader in the sidebar.
+
 ## How to use
 
 Add as a patch source with its URL: `https://gitlab.com/yologurt/patches`
@@ -44,7 +57,7 @@ To build locally, add `gpr.user` and `gpr.key` (a GitHub token with `read:packag
 
 ## License
 
-GPLv3, see [LICENSE](LICENSE). These patches are not made by or affiliated with the Morphe project, Vivaldi or eBay.
+GPLv3, see [LICENSE](LICENSE). These patches are not made by or affiliated with the Morphe project, Vivaldi, eBay or RS File Manager.
 
 ## Note to Devs
 

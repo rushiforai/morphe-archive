@@ -2,14 +2,14 @@ package app.morphe.patches.iscreen.user
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.matchAllMethodIndicesForEach
+import app.morphe.patcher.util.matchSingle
+import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.iscreen.extension.sharedExtensionPatch
 import app.morphe.patches.iscreen.shared.Constants.COMPATIBILITY_ISCREEN
 import app.morphe.patches.iscreen.shared.morphe.com.rockstreamer.iscreen.util.PreferenceUtil
-import app.morphe.util.getReference
-import app.morphe.util.matchAllMethodIndicesForEach
-import app.morphe.util.matchSingle
-import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -20,7 +20,7 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/iscreen/patches/TempU
 
 @Suppress("unused")
 val tempUserPatch =
-    bytecodePatch(
+    patch(
         name = "Temp user",
         description = "Log in as subscribed temp user.",
         default = true,
@@ -34,6 +34,7 @@ val tempUserPatch =
                 .matchSingle()
                 .method
                 .returnEarly(true)
+
             PreferenceUtil.IsTVodSubscribedFingerprint
                 .matchSingle()
                 .method

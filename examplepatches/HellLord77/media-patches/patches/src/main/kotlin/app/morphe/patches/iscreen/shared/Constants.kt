@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.Compatibility
 object Constants {
     val COMPATIBILITY_ISCREEN =
         Compatibility(
-            name = "IScreen",
             packageName = "com.rockstreamer.iscreen",
+            name = "IScreen",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xF22E3E,
             signatures = setOf("55c2444d7e72a523828866ecf6188b95022f61c40117c52f7fbec00ad509dad6"),

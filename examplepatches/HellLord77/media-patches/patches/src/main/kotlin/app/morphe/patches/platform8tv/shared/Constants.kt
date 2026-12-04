@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.FormFactor
 object Constants {
     val COMPATIBILITY_PLATFORM8TV =
         Compatibility(
-            name = "Platform8",
             packageName = "digivive.platform8.androidtv",
+            name = "Platform8",
             apkFileType = ApkFileType.XAPK,
             appIconColor = 0xF20FB6,
             signatures = setOf("6d5e71644f6841f82d8982c26b7be9b1756f23f16f3974e3c40ed3a182598ef1"),

@@ -4,17 +4,26 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.string
 
-internal const val ADVERT_ZONE = "Leu/livesport/core/ui/adverts/AdvertZone;"
-
-// AdvertZone is the app's ad slot view (kept: it is inflated from layouts). Its single load entry
-// point picks the provider for the slot (Google, the "revive" bookmaker WebView banners, ...) and
-// is the only method that throws "Unsupported ad provider: ". That is the head of a concatenated
-// message, so it is matched by prefix: patcher 2.0 compares raw `strings` with the whole constant.
+// AdvertZone is the app's ad slot view (kept: it is inflated from layouts; it moved from
+// eu/livesport/core/ui/adverts to eu/livesport/ads in 26.12.1, so the package is not pinned). Its
+// single load entry point picks the provider for the slot (Google, the "revive" bookmaker WebView
+// banners, ...) and is the only method that throws "Unsupported ad provider: ". That is the head of
+// a concatenated message, so it is matched by prefix: patcher 2.0 compares raw `strings` with the
+// whole constant.
 internal object AdvertZoneLoadFingerprint : Fingerprint(
-    definingClass = ADVERT_ZONE,
     returnType = "V",
     parameters = listOf(),
     filters = listOf(string("Unsupported ad provider: ", StringComparisonType.STARTS_WITH)),
+)
+
+// Meta Audience Network's manifest-declared ContentProvider (kept: it is a library component named
+// in the manifest; new in 26.12.1). Its onCreate() starts the SDK's dynamic loader at process
+// start, before any ad is requested. Matched by its own class name and method.
+internal object MetaAudienceNetworkProviderFingerprint : Fingerprint(
+    definingClass = "Lcom/facebook/ads/AudienceNetworkContentProvider;",
+    name = "onCreate",
+    returnType = "Z",
+    parameters = listOf(),
 )
 
 // The video player's media item (R8-renamed, com.zentity.ottplayer.b in 26.10.2): stream URLs,

@@ -5,13 +5,16 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.fyfix.patches.vneditor.shared.Constants.COMPATIBILITY_VN
 
 /**
- * Adapted from Paresh-Maheshwari/paresh-patches (GPLv3).
+ * Spoofs the VN Pro entitlement everywhere it is checked client-side.
  *
  * Everything gated behind the VN Pro entitlement is client-side checked
- * through the premium flag hooked below: premium filters, effects,
- * transitions, templates, fonts, stickers and graphics, custom LUT (.cube)
- * import, chroma key and mask tools, project folders, project/sharing
- * limits, export presets, and the Pro tab and upgrade prompts in the UI.
+ * through the gates hooked below: premium filters, effects, transitions,
+ * templates, fonts, stickers and graphics, custom LUT (`.cube`) import,
+ * chroma key and mask tools, project folders, the 100-project cap, the
+ * one-share-per-day limit and export presets.
+ *
+ * The Pro tab and upgrade prompts are handled by [hideProUiPatch] so they
+ * can be hidden without unlocking anything.
  *
  * Cloud-side features (AI credits, VN Cloud sync, account-bound purchases)
  * stay locked because they are verified server-side.
@@ -21,23 +24,23 @@ val vnPremiumPatch = bytecodePatch(
     name = "Unlock VN Premium",
     description = "Spoofs the VN Pro entitlement check. Unlocks premium filters, effects, " +
         "transitions, templates, fonts and stickers, custom LUT import, chroma key and masks, " +
-        "project folders, removes project and sharing limits, unlocks export presets, " +
-        "and hides the Pro tab and upgrade prompts. Server-side features " +
-        "(AI credits, cloud sync) stay locked.",
+        "project folders, removes the project and sharing limits, and unlocks export presets. " +
+        "Server-side features (AI credits, cloud sync) stay locked.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_VN)
 
     execute {
-        // Return true for isPremium — unlocks watermark removal, export quality, template limits.
-        IsPremiumFingerprint.method.addInstructions(0, """
+        // PremiumServiceImpl.e() — used across export ads / feature gates.
+        PremiumServiceIsProFingerprint.method.addInstructions(0, """
             const/4 v0, 0x1
             return v0
         """)
 
-        // Hide Pro/Crown tab — force parameter to false so original code sets GONE.
-        SetShowProItemFingerprint.method.addInstructions(0, """
-            const/4 p1, 0x0
+        // PremiumManage.isPro — CreateViewState.showUpgrade + draft AdsLayout filter.
+        PremiumManageIsProFingerprint.method.addInstructions(0, """
+            const/4 v0, 0x1
+            return v0
         """)
     }
 }

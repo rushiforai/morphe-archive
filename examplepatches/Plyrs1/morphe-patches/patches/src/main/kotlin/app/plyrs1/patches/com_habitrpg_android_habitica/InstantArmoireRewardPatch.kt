@@ -1,11 +1,11 @@
 package app.plyrs1.patches.com_habitrpg_android_habitica
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_HABITICA
 
 @Suppress("unused")
-val instantArmoireRewardPatch = bytecodePatch(
+val instantArmoireRewardPatch = patch(
     name = "Instant Armoire Reward",
     description = "Grants free daily Armoire rolls without viewing ads or requiring a paid subscription. " +
             "In versions with rewarded ads (<= 4.10.5), bypasses video playback. In 4.11.2+, unlocks the subscriber free roll.",

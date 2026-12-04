@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.misc.extension
 
+import app.edbfi.patches.rifisfun.OkHttpClientFactoryFingerprint
+import app.edbfi.patches.rifisfun.UserAgentFingerprint
 import app.edbfi.patches.shared.Edit
 import app.edbfi.patches.shared.extensionSwitch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -25,7 +27,23 @@ internal val extensionPatch =
             // classes the app lacks.
             if (classDefByOrNull("$EXTENSION/App;") == null) throw PatchException("$EXTENSION_FILE added no extension classes")
             val onCreate = ApplicationOnCreateFingerprint.matchSingle().method
+            // App.redditUserAgent() calls rif's User-Agent method, so every patch on the extension needs it to match.
+            // The User-Agent method's class fingerprint must be unique too: the class fingerprint resolves to its first match.
+            OkHttpClientFactoryFingerprint.matchSingle()
+            val userAgent = UserAgentFingerprint.matchSingle().method
+            val redditUserAgent = RedditUserAgentFingerprint.matchSingle().method
+            if ((redditUserAgent.implementation?.registerCount ?: 0) < 1) throw PatchException("${redditUserAgent.name} has no register")
+
             onCreate.addInstructions(0, "invoke-static/range { p0 .. p0 }, $EXTENSION/App;->init(Landroid/app/Application;)V")
+            // Requests the extension sends Reddit itself carry the app's own User-Agent, Spoof client's when applied.
+            redditUserAgent.addInstructions(
+                0,
+                """
+                    invoke-static { }, ${userAgent.definingClass}->${userAgent.name}()Ljava/lang/String;
+                    move-result-object v0
+                    return-object v0
+                """,
+            )
         }
     }
 

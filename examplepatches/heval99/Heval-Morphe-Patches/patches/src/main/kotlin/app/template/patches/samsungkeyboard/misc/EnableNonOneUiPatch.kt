@@ -5,15 +5,10 @@ package app.template.patches.samsungkeyboard.misc
 
 import app.template.patches.shared.samsung.EXTENSION_CLASS_PREFIX
 
-import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -22,24 +17,13 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.template.patches.shared.samsung.convertSprDrawables
 import app.template.patches.shared.samsung.makeLibrariesOptional
-import app.template.patches.shared.samsung.redirectCalls
-import app.template.patches.shared.samsung.redirectOneUiFrameworkLookups
 import app.template.patches.shared.samsung.redirectOneUiMembers
 import app.template.patches.shared.Constants.COMPATIBILITY_SAMSUNG_KEYBOARD
 import org.w3c.dom.Element
 
 private const val ONE_UI = "Lapp/template/extension/samsungkeyboard/OneUi;"
 private const val SERVICES = "Lapp/template/extension/samsungkeyboard/Services;"
-private const val LOCAL_CLIPBOARD = "Lapp/template/extension/samsungkeyboard/LocalClipboard;"
-
-/** Logged by the keyboard's check of which packages may read its clipboard history (Samsung's, by name). */
-private const val CLIPBOARD_CALLER_REFUSED = ") can't access to clipboard."
-
-/** Logged by the keyboard's check that a caller of its providers is signed by Samsung. */
-private const val SIGNATURE_CHECK_FAILED = "certification failed"
-private const val SIGNATURE_CHECK_PASSED = "valid signature : "
 private const val KEYBOARD_SERVICE = "com.samsung.android.honeyboard.service.HoneyBoardService"
-private const val KEYBOARD_SERVICE_TYPE = "Lcom/samsung/android/honeyboard/service/HoneyBoardService;"
 
 private val log = java.util.logging.Logger.getLogger("SamsungKeyboard")
 
@@ -104,27 +88,18 @@ private val sprDrawablesPatch = resourcePatch(
 
 /**
  * Sends the keyboard's uses of One UI's additions to Android classes through OneUi (see redirectOneUiMembers; where
- * the phone has the member, OneUi calls it), its resource lookups by name through OneUi.getIdentifier, and the
- * service lookups of [SAMSUNG_SERVICES] through Services (with the clipboard history fed by LocalClipboard). Runs
+ * the phone has the member, OneUi calls it) and the
+ * service lookups of [SAMSUNG_SERVICES] through Services (LocalClipboard starts ClipboardHistory's feed). Runs
  * after the system-access shims, which take One UI's per-user settings read themselves.
  */
 private val oneUiMembersPatch = bytecodePatch(
     description = "Answers One UI's additions to Android classes where the phone has none.",
 ) {
-    dependsOn(systemAccessPatch)
+    dependsOn(systemAccessPatch, renamedPackageFixesPatch)
     extendWith(SAMSUNG_KEYBOARD_EXTENSION)
 
     execute {
         val (calls, fields) = redirectOneUiMembers(ONE_UI, "Lapp/template/extension/samsungkeyboard/Sem;")
-        val lookups = redirectOneUiFrameworkLookups(ONE_UI)
-        // The settings pages' windows ask for no layout limits, which off One UI loses them the status bar's inset, and
-        // the keyboard's dialogs are system windows (input method dialogs): OneUi keeps the limits and attaches the
-        // dialogs to the keyboard's window where the app may not use them.
-        val windowFlags = redirectCalls(ONE_UI, mapOf("Landroid/view/Window;" to setOf("setFlags(II)V", "setType(I)V")))
-        if (classDefByOrNull(KEYBOARD_SERVICE_TYPE) == null) throw PatchException("$KEYBOARD_SERVICE not found")
-        mutableClassDefBy(KEYBOARD_SERVICE_TYPE).methods.firstOrNull { it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V" }
-            ?.addInstructionsChecked(0, "invoke-static { p0 }, $ONE_UI->keyboardCreated(Landroid/inputmethodservice/InputMethodService;)V")
-            ?: throw PatchException("$KEYBOARD_SERVICE.onCreate not found")
 
         // Only the methods that name one of the unchecked services: every other lookup stays as it is.
         fun Method.names() = implementation?.instructions?.any {
@@ -159,78 +134,10 @@ private val oneUiMembersPatch = bytecodePatch(
             }
         }
 
-        // LocalClipboard adds copies to the keyboard's history through its clipboard provider, which only trusts callers
-        // signed by Samsung: the keyboard's own calls are trusted too.
-        val checks = mutableListOf<Method>()
-        classDefForEach { c ->
-            c.methods.filterTo(checks) { m ->
-                m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Ljava/lang/String;") &&
-                    m.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-                        ?.let { SIGNATURE_CHECK_FAILED in it && SIGNATURE_CHECK_PASSED in it } == true
-            }
-        }
-        // One copy per module (the clipboard's and the settings'); 5.9.40.75 has two.
-        if (checks.isEmpty()) throw PatchException("provider signature check not found")
-        for (check in checks) {
-            mutableClassDefBy(check.definingClass).methods.first {
-                it.name == check.name && it.parameterTypes == check.parameterTypes && it.returnType == check.returnType
-            }.apply {
-                val static = AccessFlags.STATIC.isSet(accessFlags)
-                val (context, caller) = if (static) "p0" to "p1" else "p1" to "p2"
-                if (implementation!!.registerCount - (if (static) 2 else 3) < 1) throw PatchException("no free register in ${check.name}")
-                addInstructionsWithLabelsChecked(
-                    0,
-                    """
-                        invoke-static { $context, $caller }, $LOCAL_CLIPBOARD->isSelf(Landroid/content/Context;Ljava/lang/String;)Z
-                        move-result v0
-                        if-eqz v0, :check
-                        return v0
-                    """,
-                    ExternalLabel("check", getInstruction(0)),
-                )
-            }
-        }
-
-        // Its clipboard history answers Samsung's package names only, its own included: under a new package name the
-        // keyboard was refused its own history.
-        val clipboardCallers = mutableListOf<Method>()
-        classDefForEach { c ->
-            c.methods.filterTo(clipboardCallers) { m ->
-                m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
-                    !AccessFlags.STATIC.isSet(m.accessFlags) &&
-                    m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == CLIPBOARD_CALLER_REFUSED } == true
-            }
-        }
-        if (clipboardCallers.isEmpty()) throw PatchException("clipboard caller check not found")
-        for (check in clipboardCallers) {
-            mutableClassDefBy(check.definingClass).methods.first {
-                it.name == check.name && it.parameterTypes == check.parameterTypes && it.returnType == check.returnType
-            }.apply {
-                if (implementation!!.registerCount - 2 < 1) throw PatchException("no free register in ${check.name}")
-                addInstructionsWithLabelsChecked(
-                    0,
-                    """
-                        invoke-static { p1 }, $LOCAL_CLIPBOARD->isSelfPackage(Ljava/lang/String;)Z
-                        move-result v0
-                        if-eqz v0, :check
-                        return v0
-                    """,
-                    ExternalLabel("check", getInstruction(0)),
-                )
-            }
-        }
-
-        log.info(
-            "One UI members: $calls calls, $fields fields; lookups by name: $lookups; Samsung services: $services; " +
-                "window flags and types: $windowFlags; provider signature checks: ${checks.size}; clipboard caller checks: " +
-                "${clipboardCallers.size}",
-        )
-        // Measured against 5.9.40.75: 227 calls, 24 field reads, 78 lookups by name, 14 service lookups.
+        log.info("One UI members: $calls calls, $fields fields; Samsung services: $services")
+        // Measured against 5.9.40.75: 227 calls, 24 field reads, 14 service lookups.
         if (calls < 100 || fields < 10) throw PatchException("only $calls One UI calls and $fields field accesses found")
-        if (lookups < 5) throw PatchException("only $lookups resource lookups by name found")
         if (services < 5) throw PatchException("only $services Samsung service lookups found")
-        // Measured against 5.9.40.75: 16 flag calls, 12 window types.
-        if (windowFlags < 15) throw PatchException("only $windowFlags window flag and type calls found")
     }
 }
 

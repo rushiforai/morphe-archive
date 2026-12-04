@@ -42,14 +42,18 @@ object PurchasableItemGetFingerprint : Fingerprint(
 
 // Play Billing returns no purchases for a sideloaded app; this refresh treats the empty list
 // as authoritative and revokes the local licence. Its last boolean is the revoke flag.
+// 2026-11-30 (6.6 build 029): the first parameter is an R8-renamed class (Lk19; in 026, La79; in
+// 029), so it is matched as any object; the method reads the "billing_legacy_grants" preferences,
+// which pins it to the refresh (the only (L, ArrayList, Z, App)V in 029).
 object LicenseRefreshFingerprint : Fingerprint(
     parameters = listOf(
-        "Lk19;",
+        "L",
         "Ljava/util/ArrayList;",
         "Z",
         "Lginlemon/flower/App;",
     ),
     returnType = "V",
+    strings = listOf("billing_legacy_grants"),
 )
 
 object GetAppFingerprint : Fingerprint(

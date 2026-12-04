@@ -33,13 +33,14 @@ final class GboardRamblerSentenceLang {
       "theke", "moddhe", "sathe", "shathe", "hobe", "hoy", "hoyeche", "hocche", "holo", "chilo", "ache", "achi", "acho", "achen",
       "koro", "kori", "korbo", "korchi", "korcho", "korche", "korechi", "korecho", "kore", "korte", "dao", "dibo", "dite", "jabo",
       "jai", "jao", "jacchi", "jaccho", "ashbo", "ashchi", "ashche", "asche", "ashbe", "bolo", "bolbo", "boleche", "dekho", "dekhi",
-      "lagbe", "thaki", "thake");
+      "lagbe", "thaki", "thake", "eta");
   // Words that are Bangla grammar AND common English/short forms: Bangla evidence only next to other Bangla
   // evidence (tumi to ashbe, age ami jabo); otherwise weak English (dictionary words) or neutral.
   static final HashSet<String> CONTEXT = set(
       "to", "take", "age", "pore", "tar", "o", "se", "re", "ra", "moto", "kobe", "tor", "tate",
-      "e", "er", "ta", "jar", "ki", "na", "ar", "eta", "ora", "ante",
-      "rate", "hate", "jane", "bose", "dine", "sore", "bare", "name", "nite", "mane", "bole", "kane");
+      "e", "er", "ta", "jar", "ki", "na", "ar", "ora", "ante",
+      "rate", "hate", "jane", "bose", "dine", "sore", "bare", "name", "nite", "mane", "bole", "kane",
+      "ken", "asi", "ber", "dar", "dei", "doi", "hai", "kara", "mana", "mere", "pete", "sara", "ses", "soho", "uni", "val", "fire", "sale");
   // High-frequency Bangla content words (weight 1) that the dictionary checks leave unknown.
   static final HashSet<String> BN_CONTENT = set(
       "onek", "beshi", "kotha", "shobai", "sobai", "ektu", "gorom", "thanda", "tay", "thak", "tarpor", "bhalo", "valo", "sundor",
@@ -65,13 +66,15 @@ final class GboardRamblerSentenceLang {
   // Real Banglish words that also sit in the shipped English dictionary: weak Bangla evidence (0.5), never English evidence.
   static final HashSet<String> COLLISION = set(
       "din", "por", "mon", "nam", "aj", "ha", "hole", "ma", "mile", "dam", "bon", "mama", "tin", "char", "ek", "dui", "ba",
-      "niche", "jay", "hat", "pa", "kan", "rod", "at", "or", "sob");
+      "niche", "jay", "hat", "pa", "kan", "rod", "at", "or", "sob", "mas");
   // Common Bangla words the garble/edit-distance check demotes; they are positive Bangla evidence.
   // Bangla words whose shipped loan spelling carries the retroflex T the letter converter misses (eta -> \u098f\u099f\u09be).
   static final HashSet<String> RETRO = set("ta", "ti", "eta", "ota", "sheta", "tai", "tao", "tay", "tate");
   static final HashSet<String> DEMOTION_EXEMPT = set(
       "amake", "tader", "sheta", "raate", "thake", "theke", "notun", "karon", "pashe", "ashle", "chini", "chino", "chinta",
-      "chele", "matha", "baire", "chare");
+      "chele", "matha", "baire", "chare",
+      "poush", "falgun", "falgoon", "choitro", "choitra", "boisakh", "boishakh", "jyoisth", "joistho", "jyoishtho",
+      "asar", "ashar", "shrabon", "srabon", "bhadro", "aswin", "ashwin", "kartik", "agrohayan", "ogrohayon", "magh", "mash");
   static final Pattern BN_SUFFIX = Pattern.compile(
       "[a-z]{2,}(?:te|ke|er|der|ta|gulo|chi|cho|che|chen|chhi|chho|chhe|bo|ben|lam|len|lo|li|ecchi|ecche|eche|echi|echo|iye|iyeche|ish|tese|tesi|techi|teche)$");
   static final Pattern BN_DIGRAPH = Pattern.compile("(?:bh|dh|kh|jh|chh)[aeiou]");
@@ -156,22 +159,49 @@ final class GboardRamblerSentenceLang {
     StringBuilder out = new StringBuilder(n + 16);
     int a = 0;
     while (a < N) {
-      // Split at sentence boundaries (. ? ! । … \n) AND clause punctuation (, ; : —) outside protected spans
-      // so mixed Bangla + English sentences (e.g. "Pura ta Bangla ashtese, English e ashe na, and then...")
-      // classify each clause independently instead of forcing one script onto the whole sentence.
-      int b = a;
-      while (b < N) {
-        String t = tok.get(b); int st = start.get(b);
-        if (t.equals("\n")) { b++; break; }
-        if ((isEnd(t) || isClauseBreak(t)) && !prot[st]) {
-          int k = b; while (k + 1 < N && (isEnd(tok.get(k + 1)) || isClauseBreak(tok.get(k + 1)))) k++;
-          if (k + 1 >= N || Character.isWhitespace(tok.get(k + 1).charAt(0))) { b = k + 1; break; }
-          b = k + 1; continue;
+      int sentEnd = a;
+      ArrayList<int[]> clauses = new ArrayList<>();
+      int clauseStart = a;
+      while (sentEnd < N) {
+        String t = tok.get(sentEnd);
+        int st = start.get(sentEnd);
+        if (t.equals("\n")) {
+          sentEnd++;
+          clauses.add(new int[] {clauseStart, sentEnd});
+          clauseStart = sentEnd;
+          break;
         }
-        b++;
+        if ((isEnd(t) || isClauseBreak(t)) && !prot[st]) {
+          boolean endSent = isEnd(t);
+          int k = sentEnd;
+          while (k + 1 < N && (isEnd(tok.get(k + 1)) || isClauseBreak(tok.get(k + 1)))) {
+            if (isEnd(tok.get(k + 1))) {
+              endSent = true;
+            }
+            k++;
+          }
+          if (k + 1 >= N || Character.isWhitespace(tok.get(k + 1).charAt(0))) {
+            sentEnd = k + 1;
+            clauses.add(new int[] {clauseStart, sentEnd});
+            clauseStart = sentEnd;
+            if (endSent) {
+              break;
+            }
+            continue;
+          }
+          sentEnd = k + 1;
+          continue;
+        }
+        sentEnd++;
       }
-      emitSentence(tok, start, prot, a, b, english, out, tr);
-      a = b;
+      if (clauseStart < sentEnd) {
+        clauses.add(new int[] {clauseStart, sentEnd});
+      }
+      boolean sentStrongBn = hasSentenceStrongBangla(tok, start, prot, a, sentEnd, english);
+      for (int[] cSpan : clauses) {
+        emitSentence(tok, start, prot, cSpan[0], cSpan[1], sentStrongBn, english, out, tr);
+      }
+      a = sentEnd;
     }
     return out.toString();
   }
@@ -231,9 +261,11 @@ final class GboardRamblerSentenceLang {
     while (m.find()) for (int x = m.start(); x < m.end() && x < n; x++) p[x] = true;
   }
 
+  @SuppressWarnings("unchecked")
   static int classify(String t, boolean isProt, Collection<?> english) throws Exception {
     if (isProt) return T_PROT;
     if (!latin(t.charAt(0))) return T_NEUTRAL;
+    if ("ETA".equals(t)) return T_EN;
     String lo = t.toLowerCase(Locale.US);
     if (lo.equals("bangla") || lo.equals("bengali")) return T_CTX;
     if (CONTEXT.contains(lo)) return T_CTX;
@@ -250,15 +282,61 @@ final class GboardRamblerSentenceLang {
     int ap = lo.indexOf('\''); if (ap < 0) ap = lo.indexOf('\u2019');
     if (ap > 0 && english.contains(lo.substring(0, ap))) return T_EN;
     if (bool(H.INFLECTION, lo)) return T_EN;
-    if (GboardRamblerScriptFix.EXCEPTIONS.containsKey(lo)) return T_BN;
+    if (GboardRamblerLoanSpell.OVERRIDE.containsKey(lo)
+        || GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.containsKey(lo)) {
+      return T_EN;
+    }
+    if (!"rambler".equals(lo) && GboardRamblerScriptFix.EXCEPTIONS.containsKey(lo)) return T_BN;
     if (GboardRamblerLoanSpell.banglish(lo) != null) return T_BN;
+    if (english instanceof java.util.Set
+        && GboardRamblerEnglishG2P.isEnglishCompoundOrDerived(lo, (java.util.Set<String>) english)) {
+      return T_EN;
+    }
+    if (GboardRamblerLoanSpell.loanTableDirect(lo) != null) {
+      return T_EN;
+    }
+    if (GboardRamblerTier1.get(lo) != null) return T_BN;
+    if (GboardRamblerPhoneticDecoder.decode(lo, null, null) != null) return T_BN;
     if (GboardRamblerScriptFix.convertToken(lo, lo) == null) return T_UNK;
     if (BN_SUFFIX.matcher(lo).matches() || BN_DIGRAPH.matcher(lo).find()) return T_BN;
     return T_UNK;
   }
 
+  private static boolean hasSentenceStrongBangla(
+      ArrayList<String> tok, ArrayList<Integer> start, boolean[] prot, int a, int b, Collection<?> english)
+      throws Exception {
+    double wb = 0, we = 0;
+    int nb = 0;
+    boolean first = true;
+    for (int x = a; x < b; x++) {
+      String t = tok.get(x);
+      if (!t.isEmpty() && isBengaliChar(t.charAt(0))) {
+        return true;
+      }
+      int c = classify(t, prot[start.get(x)], english);
+      if (c == T_BN && !first && Character.isUpperCase(t.charAt(0)) && t.length() > 1
+          && t.substring(1).equals(t.substring(1).toLowerCase(Locale.US))
+          && !BN_CONTENT.contains(t.toLowerCase(Locale.US))
+          && !DEMOTION_EXEMPT.contains(t.toLowerCase(Locale.US))) {
+        c = T_UNK;
+      }
+      if (c != T_NEUTRAL && c != T_PROT) {
+        first = false;
+      }
+      switch (c) {
+        case T_BN_GRAM: wb += 2; nb++; break;
+        case T_EN_GRAM: we += 2; break;
+        case T_BN: wb += 1; nb++; break;
+        case T_EN: we += 1; break;
+        case T_COLL: wb += 0.5; break;
+        default: break;
+      }
+    }
+    return nb >= 2 && wb >= we;
+  }
+
   static void emitSentence(ArrayList<String> tok, ArrayList<Integer> start, boolean[] prot, int a, int b,
-      Collection<?> english, StringBuilder out, StringBuilder tr) throws Exception {
+      boolean sentStrongBn, Collection<?> english, StringBuilder out, StringBuilder tr) throws Exception {
     int[] cls = new int[b - a];
     double wb = 0, we = 0; int nb = 0;
     boolean first = true;
@@ -298,7 +376,50 @@ final class GboardRamblerSentenceLang {
         hasPreliminaryBangla = true;
       }
     }
-    // Resolve context words from their nearest word neighbours (non-context), including already-Bengali Unicode tokens.
+    // Iterative wave propagation for context words so adjacent T_CTX chains (e.g. "to na এসে") never poison each other.
+    for (int x = 0; x < cls.length; x++) {
+      if (cls[x] == T_CTX && "Ken".equals(tok.get(a + x)) && immediatePrevTok(tok, a, a + x) >= a) {
+        cls[x] = T_EN;
+      }
+    }
+    for (int pass = 0; pass < cls.length; pass++) {
+      boolean changed = false;
+      for (int x = 0; x < cls.length; x++) {
+        if (cls[x] != T_CTX) continue;
+        int pos = a + x;
+        int lp = immediatePrevTok(tok, a, pos);
+        int rn = immediateNextTok(tok, b, pos);
+        boolean leftBn = lp >= a && (isBengaliChar(tok.get(lp).charAt(0)) || bnEvidence(cls, lp - a));
+        boolean rightBn = rn >= a && (isBengaliChar(tok.get(rn).charAt(0)) || bnEvidence(cls, rn - a));
+        boolean leftEn = lp >= a && enEvidence(cls, lp - a);
+        boolean rightEn = rn >= a && enEvidence(cls, rn - a);
+        boolean leftCtx = lp >= a && !isBengaliChar(tok.get(lp).charAt(0)) && cls[lp - a] == T_CTX;
+        boolean rightCtx = rn >= a && !isBengaliChar(tok.get(rn).charAt(0)) && cls[rn - a] == T_CTX;
+        int p = prev(cls, x);
+        int nx = next(cls, x);
+        boolean leftHasBn = leftBn || (!leftEn && bnEvidence(cls, p));
+        boolean rightHasBn = rightBn || (!rightEn && bnEvidence(cls, nx));
+        boolean near = leftHasBn || rightHasBn;
+        boolean bothSideBn = leftHasBn && rightHasBn;
+        boolean hasEngNeighbor = leftEn || rightEn
+            || (!leftBn && enEvidence(cls, p))
+            || (!rightBn && enEvidence(cls, nx));
+        String rawTok = tok.get(pos);
+        String lo = rawTok.toLowerCase(Locale.US);
+        boolean englishLike = english.contains(lo) || "bangla".equals(lo) || "bengali".equals(lo);
+        if ("ar".equals(lo) && x == firstWordIdx && hasPreliminaryBangla && !"AR".equals(rawTok)) {
+          cls[x] = T_BN_GRAM;
+          changed = true;
+        } else if (near && ("ante".equals(lo) || !englishLike || !hasEngNeighbor || bothSideBn)) {
+          cls[x] = T_BN_GRAM;
+          changed = true;
+        } else if (!leftCtx && !rightCtx && englishLike && lo.length() > 1 && !near) {
+          cls[x] = T_EN_WEAK;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
     for (int x = 0; x < cls.length; x++) {
       if (cls[x] != T_CTX) continue;
       int pos = a + x;
@@ -317,18 +438,17 @@ final class GboardRamblerSentenceLang {
       boolean hasEngNeighbor = leftEn || rightEn
           || (!leftBn && enEvidence(cls, p))
           || (!rightBn && enEvidence(cls, nx));
-      String rawTok = tok.get(a + x);
+      String rawTok = tok.get(pos);
       String lo = rawTok.toLowerCase(Locale.US);
       boolean englishLike = english.contains(lo) || "bangla".equals(lo) || "bengali".equals(lo);
-      if ("ar".equals(lo) && x == firstWordIdx && hasPreliminaryBangla && !"AR".equals(rawTok)) {
-        cls[x] = T_BN_GRAM;
-      } else if (near && ("ante".equals(lo) || !englishLike || !hasEngNeighbor || bothSideBn)) {
+      if (near && ("ante".equals(lo) || !englishLike || !hasEngNeighbor || bothSideBn)) {
         cls[x] = T_BN_GRAM;
       } else {
         cls[x] = englishLike && lo.length() > 1 ? T_EN_WEAK : T_NEUTRAL;
       }
     }
     int words = 0;
+    int nColl = 0;
     for (int x = a; x < b; x++) {
       String t = tok.get(x);
       int c = cls[x - a];
@@ -338,7 +458,7 @@ final class GboardRamblerSentenceLang {
         case T_EN_GRAM: we += 2; break;
         case T_BN: wb += 1; nb++; break;
         case T_EN: we += 1; break;
-        case T_COLL: wb += 0.5; break;
+        case T_COLL: wb += 0.5; nColl++; break;
         case T_EN_WEAK: we += 0.5; break;
         default: break;
       }
@@ -373,13 +493,28 @@ final class GboardRamblerSentenceLang {
     boolean bangla;
     String rule;
     int nu = 0; for (int c : cls) if (c == T_UNK) nu++;
-    if (nb == 0 && we == 0 && wb == 0 && nu > 0 && words <= 3) { bangla = false; rule = "short-unknown->keep"; }
+    if (nb == 0 && we == 0 && nColl >= 2) { bangla = true; rule = "multi-coll->bangla"; }
+    else if (nb == 0 && we == 0 && sentStrongBn && (nColl > 0 || nu > 0)) { bangla = true; rule = "sent-bn-comma"; }
+    else if (nb == 0 && we == 0 && wb == 0 && nu > 0 && words <= 3) { bangla = false; rule = "short-unknown->keep"; }
     else if (nb == 0 && we == 0 && wb == 0 && nu > 0) { bangla = true; rule = "all-unknown->bangla"; }
     else if (nb == 0) { bangla = false; rule = "no-bangla-evidence"; }
     else if (we == 0) { bangla = true; rule = "bangla-only"; }
     else if (wb > we) { bangla = true; rule = "majority"; }
     else if (wb == we) { bangla = true; rule = "tie->bangla"; }
     else { bangla = false; rule = "majority"; }
+    if (bangla && firstWordIdx >= 0 && cls[firstWordIdx] == T_EN_WEAK) {
+      String firstTok = tok.get(a + firstWordIdx);
+      if ("to".equals(firstTok.toLowerCase(Locale.US)) && !"TO".equals(firstTok)) {
+        int nextTokIdx = immediateNextTok(tok, b, a + firstWordIdx);
+        boolean nextIsEnGram = nextTokIdx >= a && cls[nextTokIdx - a] == T_EN_GRAM;
+        int afterNextIdx = nextTokIdx >= a ? immediateNextTok(tok, b, nextTokIdx) : -1;
+        boolean followedByEnPair = nextTokIdx >= a && enEvidence(cls, nextTokIdx - a)
+            && afterNextIdx >= a && enEvidence(cls, afterNextIdx - a);
+        if (!nextIsEnGram && !followedByEnPair) {
+          cls[firstWordIdx] = T_BN_GRAM;
+        }
+      }
+    }
     if (tr != null) {
       tr.append('[').append(bangla ? "BN" : "EN").append(" wB=").append(wb).append(" wE=").append(we).append(' ').append(rule).append("] ");
       for (int x = a; x < b; x++) { String t = tok.get(x); if (t.trim().isEmpty()) { tr.append(' '); continue; } tr.append(t).append('/').append(TAG[cls[x - a]]); }

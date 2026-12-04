@@ -3,9 +3,6 @@ package app.morphe.patches.music.layout.miniplayer.m3navigation
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceXml
@@ -13,7 +10,6 @@ import app.morphe.patcher.patch.resourceXmlOrNull
 import app.morphe.patcher.xml.XmlElement
 import app.morphe.patches.music.misc.playservice.is_9_39_or_greater
 import app.morphe.patches.music.misc.playservice.versionCheckPatch
-import app.morphe.patches.music.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
@@ -24,20 +20,6 @@ private const val ADD_ON_PREFERENCES_FILE_PATH = "morphe_addon_prefs.xml"
 private const val M3_PREFERENCE_KEY = "morphe_settings_music_screen_4_player_m3_redesign"
 private const val M3_PREFERENCE_TAG =
     "app.morphe.extension.music.patches.miniplayer.M3NavigationPreference"
-
-private val COMPATIBILITY_YOUTUBE_MUSIC_ANY = Compatibility(
-    name = "YouTube Music",
-    packageName = "com.google.android.apps.youtube.music",
-    apkFileType = ApkFileType.APK_REQUIRED,
-    appIconColor = 0xFF0000,
-    signatures = COMPATIBILITY_YOUTUBE_MUSIC.signatures,
-    targets = listOf(
-        AppTarget(
-            version = null,
-            minSdk = 26
-        )
-    )
-)
 
 @Suppress("unused")
 val m3NavigationPatch = patch(

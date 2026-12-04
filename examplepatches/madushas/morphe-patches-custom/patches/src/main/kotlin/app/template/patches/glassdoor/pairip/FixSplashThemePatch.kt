@@ -1,8 +1,11 @@
 package app.template.patches.glassdoor.pairip
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.GLASSDOOR_COMPATIBILITY
 import org.w3c.dom.Element
+
+
 
 /**
  * Gives the launcher activity a Theme.AppCompat theme.
@@ -21,13 +24,14 @@ import org.w3c.dom.Element
  * the launcher straight at `@style/AppTheme` restores normal startup.
  */
 @Suppress("unused")
-val glassdoorFixSplashThemePatch = resourcePatch(
+val glassdoorFixSplashThemePatch = patch(
     name = "Fix launcher theme (PairIP VM)",
     description = "Points the launcher activity at the AppCompat @style/AppTheme instead of " +
         "the splash theme, whose runtime theme-swap lives in the removed PairIP VM.",
     default = false,
 ) {
     compatibleWith(GLASSDOOR_COMPATIBILITY)
+    category("Compatibility")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

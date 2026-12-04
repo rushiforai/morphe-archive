@@ -1,9 +1,6 @@
 package app.morphe.patches.shared
 
-import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patches.shared.extension.com.android.tools.smali.dexlib2.iface.isNotExtension
-import app.morphe.util.ResourceGroup
-import app.morphe.util.p0Register
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import java.io.FilterInputStream
@@ -16,16 +13,6 @@ fun isNotExtension(
     @Suppress("UNUSED_PARAMETER") method: Method,
     classDef: ClassDef,
 ) = classDef.isNotExtension()
-
-fun Method.getRegisterName(register: Int): String {
-    val firstParameterRegister = if (implementation != null) p0Register else 0
-
-    return if (register >= firstParameterRegister) {
-        "p${register - firstParameterRegister}"
-    } else {
-        "v$register"
-    }
-}
 
 fun ByteArray.indexOfPatternIn(
     file: RandomAccessFile,
@@ -100,19 +87,3 @@ fun InputStream.limitNBytes(n: Int): InputStream =
                     ).also { if (it >= 0) left -= it }
             }
     }
-
-fun ResourcePatchContext.writeResources(
-    vararg streams: InputStream,
-    resourceGroup: ResourceGroup,
-) {
-    require(streams.size == resourceGroup.resources.size)
-    val targetResourceDirectory = this["res", false]
-
-    streams.zip(resourceGroup.resources).forEach { (stream, resource) ->
-        val resourceGroupDirectory =
-            targetResourceDirectory.resolve(resourceGroup.resourceDirectoryName)
-        resourceGroupDirectory.mkdirs()
-
-        resourceGroupDirectory.resolve(resource).outputStream().use(stream::copyTo)
-    }
-}

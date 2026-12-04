@@ -11,12 +11,28 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
+object PlaybackExceptionHandlerConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    filters = listOf(
+        string("retrySkipper"),
+        string("playerState"),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("Ljava/lang/Object;", "Ljava/lang/String;"),
+            returnType = "V",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+    ),
+)
+
 object PlaybackExceptionHandlerOnPlayerErrorFingerprint : Fingerprint(
     name = "onPlayerError",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("L"),
     filters = listOf(
+        string("Retry: resetErrorCount: errorCount cleared"),
         methodCall(
             definingClass = "Ljava/lang/System;",
             name = "currentTimeMillis",
@@ -32,6 +48,30 @@ object PlaybackExceptionHandlerOnPlayerErrorFingerprint : Fingerprint(
         ),
         opcode(Opcode.IF_NEZ, InstructionLocation.MatchAfterImmediately()),
         literal(0x3a98L, location = InstructionLocation.MatchAfterImmediately()),
+    ),
+)
+
+object BehindLiveWindowRetryFingerprint : Fingerprint(
+    filters = listOf(
+        literal(0x3eaL),
+        opcode(Opcode.IF_NE, InstructionLocation.MatchAfterWithin(3)),
+        opcode(Opcode.IGET_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        methodCall(name = "invoke", location = InstructionLocation.MatchAfterImmediately()),
+        methodCall(name = "invoke", location = InstructionLocation.MatchAfterImmediately()),
+        opcode(Opcode.RETURN_VOID, InstructionLocation.MatchAfterImmediately()),
+    ),
+)
+
+object SurfaceTimeoutRetryFingerprint : Fingerprint(
+    filters = listOf(
+        opcode(Opcode.INSTANCE_OF),
+        opcode(Opcode.IF_EQZ, InstructionLocation.MatchAfterWithin(4)),
+        opcode(Opcode.INSTANCE_OF, InstructionLocation.MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, InstructionLocation.MatchAfterImmediately()),
+        opcode(Opcode.CHECK_CAST, InstructionLocation.MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET, type = "I", location = InstructionLocation.MatchAfterImmediately()),
+        opcode(Opcode.IF_NE, InstructionLocation.MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, location = InstructionLocation.MatchAfterImmediately()),
     ),
 )
 
@@ -233,6 +273,173 @@ fun createVideoPlayerStateMetadataFingerprint(videoMetaContentClass: String) = F
             opcode = Opcode.IGET_OBJECT,
             type = videoMetaContentClass,
             location = InstructionLocation.MatchAfterWithin(4),
+        ),
+    ),
+)
+
+object HeartbeatListenerV2ConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    filters = listOf(
+        string("scope"),
+        string("state"),
+        string("sessionState"),
+        string("exoplayerHelper"),
+        string("errorHandler"),
+    ),
+)
+
+object HeartbeatListenerV1ConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    parameters = listOf("L", "L", "L", "L", "L", "L", "L", "L", "L", "Z"),
+    filters = listOf(
+        string("scope"),
+        string("state"),
+        string("sessionState"),
+        string("exoplayerHelper"),
+    ),
+)
+
+fun createHeartbeatOnPlayWhenReadyChangedFingerprint(
+    definingClass: String,
+    videoPlayerStateClass: String,
+    playbackStateClass: String,
+) = Fingerprint(
+    definingClass = definingClass,
+    name = "onPlayWhenReadyChanged",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Z", "I"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf(videoPlayerStateClass),
+            returnType = "Z",
+        ),
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = playbackStateClass,
+            name = "Companion",
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Ljava/lang/Object;",
+            name = "getClass",
+            parameters = emptyList(),
+            returnType = "Ljava/lang/Class;",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("I"),
+            returnType = playbackStateClass,
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = playbackStateClass,
+            name = "END_OF_MEDIA_ITEM",
+            type = playbackStateClass,
+        ),
+        opcode(Opcode.IF_NE, InstructionLocation.MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = playbackStateClass,
+            name = "IDLE",
+            type = playbackStateClass,
+        ),
+        opcode(Opcode.IF_NE, InstructionLocation.MatchAfterImmediately()),
+    ),
+)
+
+fun createHeartbeatGuardMethodFingerprint(
+    definingClass: String,
+    methodName: String,
+    videoPlayerStateClass: String,
+    videoMetaContentClass: String,
+) = Fingerprint(
+    definingClass = definingClass,
+    name = methodName,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    parameters = listOf(videoPlayerStateClass),
+    returnType = "Z",
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = videoPlayerStateClass,
+            type = videoMetaContentClass,
+        ),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = videoMetaContentClass,
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            name = "COMPLETE",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        opcode(Opcode.IF_EQ, InstructionLocation.MatchAfterImmediately()),
+    ),
+)
+
+object ExoDownloadsProviderConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    filters = listOf(
+        string("downloadIndex"),
+    ),
+)
+
+fun createExoDownloadsProviderCreateMediaSourceFingerprint(definingClass: String) = Fingerprint(
+    definingClass = definingClass,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Ljava/lang/String;", "L"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        opcode(Opcode.MOVE),
+        opcode(Opcode.IGET_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        string("request", location = InstructionLocation.MatchAfterImmediately()),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("Ljava/lang/Object;", "Ljava/lang/String;"),
+            returnType = "V",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = definingClass,
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+        opcode(Opcode.IGET_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("L", "L", "L"),
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        string("createMediaSource(...)", location = InstructionLocation.MatchAfterImmediately()),
+    ),
+)
+
+object ContentExpirationMonitorConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    parameters = listOf("L", "L", "L", "L"),
+    filters = listOf(
+        string("playerPlayheadMonitor"),
+        string("appLifecycle"),
+        string("coroutineScope"),
+        opcode(Opcode.IPUT_OBJECT),
+        opcode(Opcode.IPUT_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        opcode(Opcode.INVOKE_INTERFACE, InstructionLocation.MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, InstructionLocation.MatchAfterImmediately()),
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            name = "getLifecycle",
+            parameters = emptyList(),
+            location = InstructionLocation.MatchAfterImmediately(),
         ),
     ),
 )

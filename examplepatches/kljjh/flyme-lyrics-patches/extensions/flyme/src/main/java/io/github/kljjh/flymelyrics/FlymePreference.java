@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 package io.github.kljjh.flymelyrics;
 
-import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
@@ -10,7 +9,6 @@ import android.preference.PreferenceFragment;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
-import android.util.Pair;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.CheckBox;
@@ -19,7 +17,6 @@ import java.util.ArrayList;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import app.morphe.extension.shared.ui.CustomDialog;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -144,17 +141,15 @@ public final class FlymePreference {
         content.addView(follow, MATCH_PARENT, WRAP_CONTENT);
         content.addView(hint, MATCH_PARENT, WRAP_CONTENT);
         content.addView(row, MATCH_PARENT, WRAP_CONTENT);
-        Pair<Dialog, LinearLayout> dialog = CustomDialog.create(c, pref.getTitle(), null, null, null,
+        FlymeDialog.show(c, pref.getTitle(), content,
                 () -> {
                     FlymeTiming.configure(c, follow.isChecked(), sliderValue(slider));
                     pref.setSummary(summary(c, zh));
                 },
-                () -> {}, zh ? "重置" : "Reset", () -> {
+                zh ? "重置" : "Reset", () -> {
                     follow.setChecked(true);
                     slider.setProgress(progress(FlymeTiming.DEFAULT));
-                }, false);
-        dialog.second.addView(content, 1);
-        dialog.first.show();
+                });
     }
     private static int progress(int ms) { return (ms + FlymeTiming.LIMIT) / FlymeTiming.STEP; }
     private static int sliderValue(SeekBar bar) { return bar.getProgress() * FlymeTiming.STEP - FlymeTiming.LIMIT; }

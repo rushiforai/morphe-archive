@@ -15,7 +15,7 @@ Or add manually in Morphe Manager:
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.0](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.12.1](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.12.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>Instagram&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -44,7 +44,7 @@ Or add manually in Morphe Manager:
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| [Unlock 200 MP photos](#unlock-200-mp-photos) | Enables 200 MP capture in Expert RAW on supported Galaxy Ultra devices. |  |
+| [Unlock 200 MP and high resolution](#unlock-200-mp-and-high-resolution) | Unlocks the 200 MP and high resolution picture sizes. The feature lookups always answer "supported" and the resolutions are forced, so the picture size menu offers them; the 24 MP mode stays limited to the devices that support it. The build also starts as a normal installed app, without the signature permissions of the store build. |  |
 
 </details>
 

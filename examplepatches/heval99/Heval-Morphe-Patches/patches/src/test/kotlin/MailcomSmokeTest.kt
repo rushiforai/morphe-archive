@@ -107,7 +107,7 @@ class MailcomSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.21.2",
+            version = "9.22.1",
             patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts", "Hide upsells"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

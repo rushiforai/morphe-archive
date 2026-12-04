@@ -2,13 +2,14 @@ package app.plyrs1.patches.com_gajihub_app
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.plyrs1.patches.shared.Constants.COMPATIBILITY_GAJIHUB
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 @Suppress("unused")
-val trackingPersistencePatch = bytecodePatch(
+val trackingPersistencePatch = patch(
     name = "Persistent Live Tracking",
     description = "Auto-reposts the live tracking notification if dismissed on Android 14+ and " +
             "automatically recovers live tracking when GajiHub is reopened after strict battery " +

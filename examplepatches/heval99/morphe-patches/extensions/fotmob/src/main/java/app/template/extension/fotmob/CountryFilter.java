@@ -340,7 +340,7 @@ public final class CountryFilter {
                 result.add(group);
             } else {
                 changed = true;
-                result.add(constructor(holderClass, List.class).newInstance(kept));
+                result.add(newHolder(holderClass, kept));
             }
         }
         return changed ? result : groups;
@@ -418,15 +418,31 @@ public final class CountryFilter {
         return current;
     }
 
+    /**
+     * The field {@code name} (its pre-R8 name, "rawCountryCode") of {@code className}. R8 renames the
+     * model fields (243), so the real name is the one the patch resolved ({@link FotMobModels}).
+     */
     private static Field field(String className, String name) throws Exception {
         String key = className + '#' + name;
         Field field = fields.get(key);
         if (field == null) {
-            field = Class.forName(className, false, CountryFilter.class.getClassLoader()).getDeclaredField(name);
-            field.setAccessible(true);
+            Class<?> owner = Class.forName(className, false, CountryFilter.class.getClassLoader());
+            field = FotMobModels.field(owner, className.substring(className.lastIndexOf('.') + 1) + '.' + name);
             fields.put(key, field);
         }
         return field;
+    }
+
+    /**
+     * A search group holder with {@code items}: 242 builds it from (List); 243 only keeps the kotlinx
+     * constructor (int seen-bits, List), where bit 0 set means the list was given.
+     */
+    private static Object newHolder(String className, List<Object> items) throws Exception {
+        try {
+            return constructor(className, List.class).newInstance(items);
+        } catch (NoSuchMethodException legacy) {
+            return constructor(className, int.class, List.class).newInstance(1, items);
+        }
     }
 
     private static Constructor<?> constructor(String className, Class<?>... parameters) throws Exception {

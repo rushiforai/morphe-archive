@@ -1,7 +1,7 @@
 package app.morphe.patches.all.flutter.network.tlsverification
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.CpuArchitecture
 import app.morphe.patches.shared.Constants.NATIVE_LIBRARY_DIRECTORY
 import app.morphe.patches.shared.patches.cpuArchitectures
@@ -11,7 +11,7 @@ import java.util.logging.Logger
 
 // https://github.com/NVISOsecurity/disable-flutter-tls-verification
 fun disableTLSVerificationPatch(architecturesProvider: () -> List<CpuArchitecture> = ::emptyList) =
-    rawResourcePatch {
+    patch {
         val architectures = architecturesProvider()
         val logger = Logger.getLogger(this::class.java.name)
 

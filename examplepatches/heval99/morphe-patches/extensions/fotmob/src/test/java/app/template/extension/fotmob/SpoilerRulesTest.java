@@ -91,4 +91,32 @@ public class SpoilerRulesTest {
         assertEquals("", SpoilerRules.maskLeadingScore("67'"));
         assertEquals(null, SpoilerRules.maskLeadingScore(null));
     }
+
+    @Test
+    public void tabsStayForAMatchThatHasNotBeenPlayed() {
+        for (String status : new String[] {"NotStarted", "Postponed", "KickOffDelayed", "Cancelled"}) {
+            assertFalse(status, SpoilerRules.hidesTabs(true, status, false));
+            // Even with final scores kept hidden: there is nothing to hide.
+            assertFalse(status, SpoilerRules.hidesTabs(true, status, true));
+        }
+        // An unreadable status keeps the tabs.
+        assertFalse(SpoilerRules.hidesTabs(true, null, true));
+    }
+
+    @Test
+    public void tabsAreHiddenWhileALiveMarkedMatchIsOn() {
+        // ToBeFinished is a match stopped mid-game: it can have goals, so it hides like a live one.
+        assertTrue(SpoilerRules.hidesTabs(true, "ToBeFinished", false));
+        for (String status : new String[] {"FirstHalf", "Pause", "SecondHalf", "FirstExtraHalf", "PenaltiesAreHappening", "After90Minutes", "Interrupted"}) {
+            assertTrue(status, SpoilerRules.hidesTabs(true, status, false));
+            assertFalse(status, SpoilerRules.hidesTabs(false, status, true));
+        }
+    }
+
+    @Test
+    public void tabsOfAFinishedMatchComeBackUnlessFinalScoresStayHidden() {
+        assertFalse(SpoilerRules.hidesTabs(true, "Finished", false));
+        assertTrue(SpoilerRules.hidesTabs(true, "Finished", true));
+        assertFalse(SpoilerRules.hidesTabs(true, "AfterPenalties", false));
+    }
 }

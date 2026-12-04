@@ -43,7 +43,9 @@ jobs:
       - name: Verify version, metadata and immutable release sources
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 porting/tests/VerifyV240ReleaseContract.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
             python3 porting/revisions/v2.3.0-release/tools/check_sources.py
             python3 porting/tests/VerifyV232ReleaseContract.py
@@ -117,7 +119,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.4.0-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.2-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.1-mpp.sh
@@ -154,7 +158,9 @@ jobs:
       - name: Verify release candidate MPP and regressions
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.0-prepared-release.py 2.4.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
@@ -209,7 +215,9 @@ jobs:
           python3 porting/tests/tap-region-ui-regression.py
       - name: Validate staged official runtime DEX
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.4.0-prepared-release.py 2.4.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
@@ -258,7 +266,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm

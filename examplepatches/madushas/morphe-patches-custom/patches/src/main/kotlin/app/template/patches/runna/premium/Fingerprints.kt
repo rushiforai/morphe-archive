@@ -1,9 +1,12 @@
 package app.template.patches.runna.premium
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.decode
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+
 
 /**
  * Matches `EntitlementInfosMapperKt.map(EntitlementInfos)` of RevenueCat's

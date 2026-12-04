@@ -1,3 +1,5 @@
+import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+
 plugins {
     alias(libs.plugins.android.library) apply false
 
@@ -9,7 +11,7 @@ subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     apply(plugin = "io.gitlab.arturbosch.detekt")
 
-    extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
-        ignoreFailures = true
+    extensions.configure<DetektExtension> {
+        ignoreFailures = true // FIXME
     }
 }

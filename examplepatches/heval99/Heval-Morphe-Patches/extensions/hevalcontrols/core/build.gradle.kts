@@ -1,6 +1,6 @@
 // Heval Controls core: the settings engine, registry codec and crash-guard logic. A plain Android
-// library nested under the hevalcontrols extension project (same rule as extensions/smartwod/stub:
-// the settings plugin includes it but does not turn it into an extension). The extension bundles it
+// library nested under the hevalcontrols extension project (the settings plugin includes it but does
+// not turn it into an extension). The extension bundles it
 // with `implementation`; per-app extensions may use it with `compileOnly`.
 //
 // Kept framework-light: Android types sit behind small seams (Store, CrashGuard.Records,

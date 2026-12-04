@@ -1,11 +1,11 @@
 package app.morphe.patches.platform8tv.user
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
 import app.morphe.patches.platform8tv.extension.sharedExtensionPatch
 import app.morphe.patches.platform8tv.shared.Constants.COMPATIBILITY_PLATFORM8TV
 import app.morphe.patches.platform8tv.shared.morphe.digivive.platform8.androidtv.application.NexgTvApplication
-import app.morphe.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
@@ -14,7 +14,7 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/platform8/patches/Ano
 
 @Suppress("unused")
 val anonymousUserPatch =
-    bytecodePatch(
+    patch(
         name = "Anonymous user",
         description = "Log in as anonymous user.",
         default = true,
