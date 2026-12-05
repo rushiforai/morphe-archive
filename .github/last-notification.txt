@@ -1,5 +1,3 @@
-# Repos reported by the last notification (4)
-hexberk/VK-IM
-pholcroft/uk-tv-morphe-patches
-shahfahad19/morphe-patches
-v1rtu0s/morphe-googlemaps-blitzer
+# Repos reported by the last notification (2)
+AtomicDonuts/mydsu-morphe-patches
+gomelbelarus/plusmessenger-morphe-patches
