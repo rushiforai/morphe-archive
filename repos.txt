@@ -52,6 +52,7 @@ Apostolique/apos-morphe-patches
 Arkert/arkert-patches
 Arsylk/arsylk-patches
 AsrOfficialDev/Saiyan007
+AtomicDonuts/mydsu-morphe-patches
 AudioPatchLab/deezer-morphe-patches
 Axandel/amazon-amoled-patches
 Ayufa/ayufa-patches
@@ -609,6 +610,7 @@ gitlab.com/yologurt/patches
 gitmyasm/Patches-
 gitmyasm/httpinjectorpatches
 gogamid/morphed
+gomelbelarus/plusmessenger-morphe-patches
 gomjirak0803/line-notification-patches
 h19e8p/Auto-Expand-for-X
 h19e8p/h19e8p-patches

@@ -6475,14 +6475,6 @@
                 "updatedAt": 1795932404328
             },
             {
-                "name": "vbook-patche",
-                "source": "https://raw.githubusercontent.com/HaoDH/vbook-patche/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 928,
-                "createdAt": 1795932406544,
-                "updatedAt": 1795932406544
-            },
-            {
                 "name": "zensetting-patches",
                 "source": "https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6945,6 +6937,22 @@
                 "sortOrder": 986,
                 "createdAt": 1796389904514,
                 "updatedAt": 1796389904514
+            },
+            {
+                "name": "mydsu-morphe-patches",
+                "source": "https://raw.githubusercontent.com/AtomicDonuts/mydsu-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 987,
+                "createdAt": 1796451390580,
+                "updatedAt": 1796451390580
+            },
+            {
+                "name": "plusmessenger-morphe-patches",
+                "source": "https://raw.githubusercontent.com/gomelbelarus/plusmessenger-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 988,
+                "createdAt": 1796451399239,
+                "updatedAt": 1796451399239
             }
         ]
     }
