@@ -10,22 +10,22 @@ import java.nio.file.Path;
 public final class GboardCustomThemeVersionBindingsTest {
     @Test
     public void generatedRuntimeBindingsMatchReviewed1853Contract() {
-        Assert.assertEquals("18.5.4", GboardCustomThemeVersionBindings.TARGET_VERSION);
-        Assert.assertEquals("khr", GboardCustomThemeVersionBindings.PLUS_CLASS);
+        Assert.assertEquals("18.5.11", GboardCustomThemeVersionBindings.TARGET_VERSION);
+        Assert.assertEquals("ksz", GboardCustomThemeVersionBindings.PLUS_CLASS);
         Assert.assertEquals("f", GboardCustomThemeVersionBindings.PLUS_METHOD);
-        Assert.assertEquals("khu", GboardCustomThemeVersionBindings.ADAPTER_CLASS);
+        Assert.assertEquals("ktc", GboardCustomThemeVersionBindings.ADAPTER_CLASS);
         Assert.assertEquals(
                 "com.google.android.apps.inputmethod.libs.theme.listing.ThemeListingFragment",
                 GboardCustomThemeVersionBindings.RESULT_CLASS);
         Assert.assertEquals("X", GboardCustomThemeVersionBindings.RESULT_METHOD);
         Assert.assertEquals("a", GboardCustomThemeVersionBindings.FRAGMENT_PEER_FIELD);
-        Assert.assertEquals("khl", GboardCustomThemeVersionBindings.PEER_CLASS);
+        Assert.assertEquals("kst", GboardCustomThemeVersionBindings.PEER_CLASS);
         Assert.assertEquals("b", GboardCustomThemeVersionBindings.PEER_CONTEXT_FIELD);
         Assert.assertEquals("s", GboardCustomThemeVersionBindings.PEER_LAUNCHER_FIELD);
         Assert.assertEquals("i", GboardCustomThemeVersionBindings.PEER_RESULT_METHOD);
-        Assert.assertEquals("srk", GboardCustomThemeVersionBindings.LAUNCHER_CLASS);
+        Assert.assertEquals("sgz", GboardCustomThemeVersionBindings.LAUNCHER_CLASS);
         Assert.assertEquals("H", GboardCustomThemeVersionBindings.LAUNCHER_METHOD);
-        Assert.assertEquals("rnw", GboardCustomThemeVersionBindings.VALIDATOR_CLASS);
+        Assert.assertEquals("rzb", GboardCustomThemeVersionBindings.VALIDATOR_CLASS);
         Assert.assertEquals("h", GboardCustomThemeVersionBindings.VALIDATOR_METHOD);
     }
 

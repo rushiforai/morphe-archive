@@ -3,6 +3,7 @@ package app.polishapps.patches.yanosik.androidauto
 import app.morphe.patcher.patch.bytecodePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.methodFingerprint
 import app.polishapps.patches.shared.replaceBody
@@ -12,6 +13,7 @@ import app.polishapps.patches.shared.targetsFor
 private val hostValidatorByVersion = mapOf(
     YANOSIK_26_9_0 to "Ln49;",
     YANOSIK_26_10_0 to "Lw79;",
+    YANOSIK_26_11_0 to "Llv9;",
 )
 
 /**

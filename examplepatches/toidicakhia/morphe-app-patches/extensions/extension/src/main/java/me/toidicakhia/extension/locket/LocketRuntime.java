@@ -23,6 +23,8 @@ public final class LocketRuntime {
     private static final String BACK_CAMERA_KEY = "android_back_camera";
     /** True lets the patched feature-gate getter report video modes as enabled. */
     private static final String RECORD_VIDEO_KEY = "android_video_recording";
+    /** True lets Locket show Undo Send in a chat message's long-press menu. */
+    private static final String UNSEND_MESSAGE_KEY = "android_unsend_message_enabled";
 
     private LocketRuntime() {
     }
@@ -90,5 +92,17 @@ public final class LocketRuntime {
         }
 
         values.put(RECORD_VIDEO_KEY, LocketSettings.isRecordVideoActive());
+    }
+
+    /**
+     * Publishes whether Locket may show Undo Send. The patched getter reads
+     * this constant, so a change applies after the next app restart.
+     */
+    public static void addUnsendMessageConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(UNSEND_MESSAGE_KEY, LocketSettings.isUnsendMessageActive());
     }
 }

@@ -6,6 +6,9 @@
  * Copyright (C) 2026 anddea
  * https://github.com/anddea/revanced-patches
  *
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-14.
  */
@@ -41,6 +44,10 @@ private const val EXTENSION_CLASS =
     "$GENERAL_PATH/FixPreferenceIconPatch;"
 
 private const val RVX_SETTINGS_KEY = "revanced_settings_key"
+
+private const val PREFERENCE_KEY_METHOD_NAME = "patch_getPreferenceKey"
+internal const val PREFERENCE_KEY_ACCESSOR =
+    "Landroidx/preference/Preference;->$PREFERENCE_KEY_METHOD_NAME()Ljava/lang/String;"
 
 /**
  * Fixes broken preference icons in the old AndroidX settings screen.
@@ -120,7 +127,7 @@ internal val fixPreferenceIconPatch = bytecodePatch {
             it.classDef.apply {
                 getPreferenceKeyMethod = ImmutableMethod(
                     type,
-                    "patch_getPreferenceKey",
+                    PREFERENCE_KEY_METHOD_NAME,
                     listOf(),
                     "Ljava/lang/String;",
                     AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,

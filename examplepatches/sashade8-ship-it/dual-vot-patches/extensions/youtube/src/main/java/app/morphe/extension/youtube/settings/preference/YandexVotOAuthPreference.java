@@ -172,18 +172,15 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
     private void showAuthMethodDialog() {
         Context context = getContext();
 
-        CustomDialog.create(
-                context,
-                str("dualvot_yandex_oauth_auth_method_title"),
-                str("dualvot_yandex_oauth_auth_method_message"),
-                null,
-                str("dualvot_yandex_oauth_sign_in_button"),
-                () -> openWebViewAuth(context),
-                () -> { /* Cancel — do nothing */ },
-                str("dualvot_yandex_oauth_enter_manually_button"),
-                () -> showManualTokenDialog(context),
-                false
-        ).first.show();
+        new CustomDialog.Builder(context)
+                .setTitle(str("dualvot_yandex_oauth_auth_method_title"))
+                .setMessage(str("dualvot_yandex_oauth_auth_method_message"))
+                .setOkButton(str("dualvot_yandex_oauth_sign_in_button"), () -> openWebViewAuth(context))
+                .setCancelButton()
+                .setNeutralButton(str("dualvot_yandex_oauth_enter_manually_button"),
+                        () -> showManualTokenDialog(context))
+                .keepOpenOnNeutralClick()
+                .show();
     }
 
     /**
@@ -197,18 +194,15 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
                 ? cachedDisplayName
                 : str("dualvot_yandex_oauth_signed_in_summary", "Yandex");
 
-        CustomDialog.create(
-                context,
-                str("dualvot_yandex_oauth_account_management_title"),
-                message,
-                null,
-                str("dualvot_yandex_oauth_sign_out_button"),
-                () -> signOut(),
-                () -> { /* Cancel — do nothing */ },
-                str("dualvot_yandex_oauth_switch_token_button"),
-                () -> showAuthMethodDialog(),
-                false
-        ).first.show();
+        new CustomDialog.Builder(context)
+                .setTitle(str("dualvot_yandex_oauth_account_management_title"))
+                .setMessage(message)
+                .setOkButton(str("dualvot_yandex_oauth_sign_out_button"), this::signOut)
+                .setCancelButton()
+                .setNeutralButton(str("dualvot_yandex_oauth_switch_token_button"),
+                        this::showAuthMethodDialog)
+                .keepOpenOnNeutralClick()
+                .show();
     }
 
     /**
@@ -227,24 +221,18 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
             editText.setSelection(currentToken.length());
         }
 
-        CustomDialog.create(
-                context,
-                str("dualvot_yandex_oauth_enter_token_title"),
-                null,
-                editText,
-                null,
-                () -> {
+        new CustomDialog.Builder(context)
+                .setTitle(str("dualvot_yandex_oauth_enter_token_title"))
+                .setEditText(editText)
+                .setOkButton(() -> {
                     String token = editText.getText().toString().trim();
                     if (token.isEmpty()) {
                         return;
                     }
                     onTokenObtained(token, 0);
-                },
-                () -> { /* Cancel — do nothing */ },
-                null,
-                null,
-                true
-        ).first.show();
+                })
+                .setCancelButton()
+                .show();
     }
 
     //endregion

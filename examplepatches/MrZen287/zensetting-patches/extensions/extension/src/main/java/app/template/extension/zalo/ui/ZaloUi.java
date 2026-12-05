@@ -37,14 +37,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.template.extension.zalo.appearance.CustomFont;
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
-/** Zalo-styled view builders shared by Nezumi screens: rows, switches, icons, groups, pages. */
+/** Zalo-styled view builders shared by Zen screens: rows, switches, icons, groups, pages. */
 public final class ZaloUi {
     private ZaloUi() { }
 
     static final int BLUE = 0xFF0068FF;
+
+    public static int brandingColor(Context context) {
+        return resourceColor(context, "Light_AppBrandingColor", BLUE);
+    }
+
+    public static int foldHeaderColor(Context context, boolean darkMode) {
+        return darkMode ? 0xFF192537 : brandingColor(context);
+    }
 
     private static final int BLUE_DARK = 0xFF3D8BFF;
 
@@ -110,7 +118,7 @@ public final class ZaloUi {
             android.content.res.ColorStateList colors = context.getColorStateList(color.resourceId);
             return colors == null ? fallback : colors.getDefaultColor();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "theme color unavailable, using fallback", failure);
+            ZenLog.swallowedOnce(Patch.CORE, "ZaloUi", "theme color unavailable, using fallback", failure);
             return fallback;
         }
     }
@@ -122,12 +130,12 @@ public final class ZaloUi {
         try {
             return context.getColorStateList(resourceId).getDefaultColor();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "color " + name + " unavailable, using fallback", failure);
+            ZenLog.swallowedOnce(Patch.CORE, "ZaloUi", "color " + name + " unavailable, using fallback", failure);
             return fallback;
         }
     }
 
-    // Dark-mode colors come from Zalo's own theme tokens so Nezumi screens follow
+    // Dark-mode colors come from Zalo's own theme tokens so Zen screens follow
     // the stock dark palette and the AMOLED dark theme patch alike.
     private static int surfaceColor(Context context, boolean darkMode) {
         if (darkMode) return attrColor(context, "layer_background", 0xFF121212);
@@ -165,7 +173,7 @@ public final class ZaloUi {
                     .getConstructor(Context.class);
             text = (TextView) constructor.newInstance(context);
         } catch (ReflectiveOperationException | ClassCastException | SecurityException failure) {
-            NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "RobotoTextView unavailable, using TextView", failure);
+            ZenLog.swallowedOnce(Patch.CORE, "ZaloUi", "RobotoTextView unavailable, using TextView", failure);
             text = new TextView(context);
         }
         text.setText(value);
@@ -252,7 +260,7 @@ public final class ZaloUi {
             icon.setColorFilter(BLUE, PorterDuff.Mode.SRC_IN);
             return icon;
         } catch (Exception failure) {
-            NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "gear icon unavailable, using line icon", failure);
+            ZenLog.swallowedOnce(Patch.CORE, "ZaloUi", "gear icon unavailable, using line icon", failure);
             return new LineIcon(BLUE, 0);
         }
     }
@@ -439,7 +447,7 @@ public final class ZaloUi {
             native_.measure(unspecified, unspecified);
             if (native_.getMeasuredWidth() > 0 && native_.getMeasuredHeight() > 0) return native_;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "native switch unavailable, using ZaloToggle", failure);
+            ZenLog.swallowedOnce(Patch.CORE, "ZaloUi", "native switch unavailable, using ZaloToggle", failure);
         }
         return new ZaloToggle(context, darkMode);
     }
@@ -455,7 +463,7 @@ public final class ZaloUi {
             icon.setTint(darkMode ? BLUE_DARK : BLUE);
             return icon;
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "icon " + name + " unavailable", failure);
+            ZenLog.swallowedOnce(Patch.CORE, "ZaloUi", "icon " + name + " unavailable", failure);
             return null;
         }
     }
@@ -547,7 +555,7 @@ public final class ZaloUi {
         ScrollView scroll = new ScrollView(context);
         scroll.setBackgroundColor(sectionColor(context, darkMode));
         LinearLayout list = new LinearLayout(context);
-        list.setTag("nezumi-list");
+        list.setTag("zen-list");
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
         screen.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));

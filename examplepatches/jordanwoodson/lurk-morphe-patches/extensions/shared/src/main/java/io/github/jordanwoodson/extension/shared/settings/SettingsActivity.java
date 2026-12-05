@@ -21,7 +21,14 @@ public final class SettingsActivity extends Activity implements SettingsScreen.H
         screen = new SettingsScreen(this, this,
                 savedInstanceState == null ? null : savedInstanceState.getString(SettingsScreen.STATE_QUERY, ""));
         setContentView(screen.create());
+        screen.restore(savedInstanceState);
         screen.attached();
+    }
+
+    @Override
+    protected void onDestroy() {
+        screen.detached();
+        super.onDestroy();
     }
 
     @Override
@@ -33,7 +40,7 @@ public final class SettingsActivity extends Activity implements SettingsScreen.H
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(SettingsScreen.STATE_QUERY, screen.query());
+        screen.save(outState);
     }
 
     @Override

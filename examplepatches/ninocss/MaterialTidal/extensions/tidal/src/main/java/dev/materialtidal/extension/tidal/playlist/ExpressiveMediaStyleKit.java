@@ -80,6 +80,11 @@ public final class ExpressiveMediaStyleKit {
     private static boolean shapeReflectionResolved;
 
     private static Method cardSetRadiusMethod;
+    private static Method cardSetElevationMethod;
+    private static Method cardSetMaxElevationMethod;
+    private static Method cardSetCardBgColorMethod;
+    private static Method cardSetCompatPaddingMethod;
+    private static Method cardSetPreventOverlapMethod;
     private static boolean cardReflectionResolved;
 
     private static Method getUseLightThemeMethod;
@@ -111,10 +116,17 @@ public final class ExpressiveMediaStyleKit {
         private ValueAnimator animator;
         private Drawable lastDrawable;
         private boolean destroyed;
+        private boolean firstApplied;
+        private Runnable onFirstApplied;
 
         public PaletteTransitionController(Runnable onUpdated) {
             this.onUpdated = onUpdated;
             copyPalette(active, target);
+        }
+
+        /** Invoked once, right after the first (non-animated) cover/Monet palette was applied. */
+        public void setOnFirstApplied(Runnable r) {
+            this.onFirstApplied = r;
         }
 
         public void extractFromDrawable(Drawable drawable) {
@@ -162,6 +174,23 @@ public final class ExpressiveMediaStyleKit {
             }
             if (animator != null) {
                 animator.cancel();
+            }
+            if (!firstApplied) {
+                // First palette snaps in without animation so no Monet -> cover color shift is visible.
+                firstApplied = true;
+                copyPalette(next, active);
+                copyPalette(next, target);
+                if (onUpdated != null) {
+                    try {
+                        onUpdated.run();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                Runnable cb = onFirstApplied;
+                if (cb != null) {
+                    cb.run();
+                }
+                return;
             }
             copyPalette(active, start);
             copyPalette(next, target);
@@ -1582,6 +1611,11 @@ public final class ExpressiveMediaStyleKit {
                         return;
                     }
                     if (getCornerSizeRectFMethod != null) {
+                        // Probe at 100x100 so 50% RelativeCornerSize (50px >= 40px) is detected even when obfuscated or pre-layout.
+                        Object probeObj = getCornerSizeRectFMethod.invoke(cornerSize, new RectF(0f, 0f, 100f, 100f));
+                        if (probeObj instanceof Float && ((Float) probeObj) >= 40f) {
+                            return;
+                        }
                         float w = imageView.getWidth() > 0 ? imageView.getWidth() : dpf(density, 56f);
                         float h = imageView.getHeight() > 0 ? imageView.getHeight() : dpf(density, 56f);
                         Object szObj = getCornerSizeRectFMethod.invoke(cornerSize, new RectF(0f, 0f, w, h));
@@ -1623,17 +1657,70 @@ public final class ExpressiveMediaStyleKit {
         }
     }
 
+    private static Method tryResolveMethod(Class<?> cls, String name, Class<?>... params) {
+        try {
+            return cls.getMethod(name, params);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void ensureCardReflection(Class<?> cardClass) {
+        if (cardReflectionResolved || cardClass == null) {
+            return;
+        }
+        cardSetRadiusMethod = tryResolveMethod(cardClass, "setRadius", float.class);
+        cardSetElevationMethod = tryResolveMethod(cardClass, "setCardElevation", float.class);
+        cardSetMaxElevationMethod = tryResolveMethod(cardClass, "setMaxCardElevation", float.class);
+        cardSetCardBgColorMethod = tryResolveMethod(cardClass, "setCardBackgroundColor", int.class);
+        cardSetCompatPaddingMethod = tryResolveMethod(cardClass, "setUseCompatPadding", boolean.class);
+        cardSetPreventOverlapMethod = tryResolveMethod(cardClass, "setPreventCornerOverlap", boolean.class);
+        cardReflectionResolved = true;
+    }
+
     public static void setCardViewRadius(View cardView, float radiusPx) {
         if (cardView == null) {
             return;
         }
         try {
-            if (!cardReflectionResolved) {
-                cardSetRadiusMethod = cardView.getClass().getMethod("setRadius", float.class);
-                cardReflectionResolved = true;
-            }
+            ensureCardReflection(cardView.getClass());
             if (cardSetRadiusMethod != null) {
                 cardSetRadiusMethod.invoke(cardView, radiusPx);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Strips CardView compat shadow padding, corner overlap, and default opaque card fill
+     * while applying the requested corner radius and elevation.
+     */
+    public static void configureCardViewFlat(View cardView, float radiusPx, float elevationPx) {
+        if (cardView == null) {
+            return;
+        }
+        try {
+            ensureCardReflection(cardView.getClass());
+            if (cardSetRadiusMethod != null) {
+                cardSetRadiusMethod.invoke(cardView, radiusPx);
+            }
+            if (cardSetElevationMethod != null) {
+                cardSetElevationMethod.invoke(cardView, elevationPx);
+            }
+            if (cardSetMaxElevationMethod != null) {
+                cardSetMaxElevationMethod.invoke(cardView, elevationPx);
+            }
+            if (cardSetCardBgColorMethod != null) {
+                cardSetCardBgColorMethod.invoke(cardView, Color.TRANSPARENT);
+            }
+            if (cardSetCompatPaddingMethod != null) {
+                cardSetCompatPaddingMethod.invoke(cardView, false);
+            }
+            if (cardSetPreventOverlapMethod != null) {
+                cardSetPreventOverlapMethod.invoke(cardView, false);
+            }
+            if (elevationPx <= 0f) {
+                cardView.setElevation(0f);
             }
         } catch (Throwable ignored) {
         }

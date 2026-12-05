@@ -71,6 +71,7 @@ The patches in this repository bring two-finger swipe typing (**MultiGlide**), a
 
 - **Direct on-keyboard editing**: Long-press any key and slide to the pencil icon to add a new symbol, or hold on an existing popup item for 2 seconds to edit or replace it.
 - **Characters, symbols, emojis, and snippets**: Assign custom characters, punctuation, emojis, or frequently used text snippets to any key's long-press popup.
+- **Swipe up on Enter for `?`**: Flick upward from the Enter key to type a question mark instead of a new line (toggle in Custom Hold Popups settings).
 
 ### Package Rename (Side-by-Side Installation)
 - Enabled by default so non-rooted phones can install the patched keyboard **alongside** official Play Store Gboard (`dev.srwi.com.google.android.inputmethod.latin`), complete with a customizable app name (`GinType` by default).

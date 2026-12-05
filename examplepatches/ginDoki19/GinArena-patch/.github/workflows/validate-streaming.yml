@@ -1,0 +1,229 @@
+name: Validate streaming-app patches
+
+# Proves the shipped bundle still patches the real stock APKs.
+#
+# For each app: build the bundle, fetch the pinned stock APK (hash-gated), then patch it TWICE —
+# once with defaults, once with EVERY patch force-enabled. The second run still matters even
+# though `Pin favourite categories` is now default=true on PlayZ: the other five TV apps still
+# ship it default=false, and it is the only patch that calls
+# extendWith("extensions/playfy.mpe"). "It applied" is not the contract being tested there:
+# a wrong profile in the extension applies perfectly and then does nothing at runtime, which is
+# exactly how the PlayZ 2.5 port shipped inert pinning. This job proves the patch applies; it
+# cannot prove the names it hands the extension exist in the app.
+#
+# Pins: docs/stock-apk-pins.md (in the workspace repo). If a pin fails, the run fails loudly —
+# it never silently validates against a different build.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'patches/src/main/kotlin/app/template/patches/**'
+      - 'patches/src/extension/**'
+      - 'patches/build.gradle.kts'
+      - '.github/workflows/validate-streaming.yml'
+  push:
+    branches:
+      - dev
+    paths:
+      - 'patches/src/main/kotlin/app/template/patches/**'
+      - 'patches/src/extension/**'
+
+concurrency:
+  group: validate-streaming-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Strict-validate streaming patches
+    runs-on: ubuntu-latest
+    # settings.gradle.kts resolves plugins from maven.pkg.github.com/MorpheApp/registry with
+    # GITHUB_TOKEN. Without packages:read AND the token in env, :patches:buildAndroid fails
+    # with a dependency-resolution error. Both green workflows in this repo do exactly this.
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: playz
+            pkg: com.playz.tv
+            version: '2.5'
+            versionCode: '9'
+            url: https://files.catbox.moe/lbxlb9.apk
+            sha256: 90b2ab6f58925384efa34518b18ad662e5d14fc3be708d913737f1f0acac3d4d
+          - app: playfy
+            pkg: com.playfy.tv
+            version: '1.7'
+            versionCode: '8'
+            url: https://files.catbox.moe/dghsws.apk
+            sha256: 2a05ce967df3eb355de8f64b3c675cbc6e97b768e80fd10c54bdb6c7ac80df51
+          - app: cricz
+            pkg: com.pro.cricztv
+            version: '7.3'
+            versionCode: '10'
+            url: https://files.catbox.moe/3eb8we.apk
+            sha256: 74a8a13da7ab1865dc9e3bbb511fe82bb0f8c093fcf2404ac4a59ecdce44fb82
+          - app: cricfy
+            pkg: com.cricfytv.sports
+            version: '7.5'
+            versionCode: '55'
+            url: https://files.catbox.moe/4hjvf7.apk
+            sha256: a6c12f1c5bdc1eff9da78788b27560c9c6fed7527b32e267f207eb746f0a23b7
+          - app: crexify
+            pkg: com.crexify.tv
+            version: '4.5'
+            versionCode: '12'
+            url: https://files.catbox.moe/67ju0f.apk
+            sha256: 76f9bac391a3b109025f465dd922b6d14555acd4806dd994e2156022c0bc76c7
+          - app: sktech
+            pkg: com.live.sktechtv
+            version: '2.8'
+            versionCode: '18'
+            url: https://files.catbox.moe/8au7mw.apk
+            sha256: a7999aab90edf0cda3d2175d7f4bf5eff989eed2ac1a198ef6ecf48c4110f742
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build patch bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Download and verify stock APK
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/validate
+          curl -fsSL --retry 3 --max-time 300 -o /tmp/validate/stock.apk "${{ matrix.url }}"
+          # A dead link can serve an HTML error page with HTTP 200; reject anything that is not a zip.
+          unzip -l /tmp/validate/stock.apk >/dev/null 2>&1 \
+            || { echo "::error::download is not a valid APK/ZIP (likely an HTML error page)"; exit 1; }
+          echo "${{ matrix.sha256 }}  /tmp/validate/stock.apk" | sha256sum -c - \
+            || { echo "::error::SHA-256 mismatch — refusing to validate against a different build"; exit 1; }
+
+      - name: Download Morphe Desktop
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 300 \
+            -o /tmp/validate/morphe.jar \
+            https://github.com/MorpheApp/morphe-desktop/releases/download/v2.1.1/morphe-desktop-2.1.1-all.jar
+          echo "3a2efefd567b44dde15971a58d5aa649a32aba30781d3400dc08d688c720168f  /tmp/validate/morphe.jar" \
+            | sha256sum -c -
+
+      - name: Locate bundle
+        id: bundle
+        run: |
+          set -euo pipefail
+          B=$(ls patches/build/libs/patches-*.mpp | head -n 1)
+          echo "path=$B" >> "$GITHUB_OUTPUT"
+          echo "Using bundle: $B"
+
+      # Names are read from the generated patches-list.json so this never drifts from the code.
+      - name: Derive patch names for ${{ matrix.app }}
+        id: names
+        run: |
+          set -euo pipefail
+          mapfile -t NAMES < <(jq -r --arg pkg '${{ matrix.pkg }}' \
+            '.patches[] | select(.compatiblePackages[]?.packageName == $pkg) | .name' patches-list.json)
+          [ "${#NAMES[@]}" -gt 0 ] \
+            || { echo "::error::no patches found for ${{ matrix.pkg }} in patches-list.json"; exit 1; }
+          printf 'Found %d patches:\n' "${#NAMES[@]}"
+          printf '  - %s\n' "${NAMES[@]}"
+          {
+            echo "args<<EOF"
+            for n in "${NAMES[@]}"; do printf -- '-e=%s\n' "$n"; done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Validate — defaults
+        run: |
+          set -euo pipefail
+          export JAVA_TOOL_OPTIONS="-Xmx3g"
+          java -jar /tmp/validate/morphe.jar patch --validate \
+            -r /tmp/validate/defaults.json \
+            -p="${{ steps.bundle.outputs.path }}" \
+            -o /tmp/validate/defaults.apk \
+            /tmp/validate/stock.apk
+          jq -e '.success == true' /tmp/validate/defaults.json >/dev/null \
+            || { echo "::error::defaults run failed"; cat /tmp/validate/defaults.json; exit 1; }
+          jq -r '.appliedPatches[]' /tmp/validate/defaults.json | sed 's/^/  applied: /'
+          # A run where every card was filtered as "incompatible with <pkg> <version>" still exits 0
+          # and still writes a signed APK, so a stale version pin silently ships stock. That is
+          # exactly how PlayZ 2.5 was "patched" without a single patch being applied.
+          APPLIED=$(jq '.appliedPatches | length' /tmp/validate/defaults.json)
+          [ "${APPLIED:-0}" -gt 0 ] \
+            || { echo "::error::0 patches applied for ${{ matrix.pkg }} ${{ matrix.version }} (versionCode ${{ matrix.versionCode }}): every patch was filtered as incompatible, so the compatibility gate and this matrix are out of sync"; exit 1; }
+
+      # The run that actually proves the extension contract: force-enable EVERY patch.
+      - name: Validate — every patch enabled
+        run: |
+          set -euo pipefail
+          export JAVA_TOOL_OPTIONS="-Xmx3g"
+          mapfile -t ARGS <<'EOF_ARGS'
+          ${{ steps.names.outputs.args }}
+          EOF_ARGS
+          printf 'Enabling %d patches\n' "${#ARGS[@]}"
+          java -jar /tmp/validate/morphe.jar patch --validate \
+            -r /tmp/validate/all.json \
+            -p="${{ steps.bundle.outputs.path }}" \
+            -o /tmp/validate/all.apk \
+            "${ARGS[@]}" \
+            /tmp/validate/stock.apk
+          jq -e '.success == true' /tmp/validate/all.json >/dev/null \
+            || { echo "::error::all-patches run failed"; cat /tmp/validate/all.json; exit 1; }
+          FAILED=$(jq '.failedPatches | length' /tmp/validate/all.json)
+          [ "$FAILED" -eq 0 ] \
+            || { echo "::error::$FAILED patch(es) failed"; jq '.failedPatches' /tmp/validate/all.json; exit 1; }
+          jq -r '.appliedPatches[]' /tmp/validate/all.json | sed 's/^/  applied: /'
+
+            # A -e name that matches no patch is SILENTLY IGNORED by Morphe: no warning, exit 0.
+            # Counting is not enough to catch it: the patcher also applies every default=true
+            # patch, so a dropped name can be masked by the defaults padding the applied count.
+            # (Proven: asking for 1 stale + 1 valid name still applied 4 because of defaults.)
+            # The only reliable test is set membership: every requested name must appear.
+            MISSING=0
+            for want in "${ARGS[@]}"; do
+              name="${want#-e=}"
+              if ! jq -e --arg n "$name" '.appliedPatches | index($n) != null' /tmp/validate/all.json >/dev/null; then
+                echo "::error::requested patch did not apply (name not recognised): $name"
+                MISSING=1
+              fi
+            done
+            if [ "$MISSING" -ne 0 ]; then
+              echo "  requested:"; printf '    %s\n' "${ARGS[@]}"
+              echo "  applied:";   jq -r '.appliedPatches[]' /tmp/validate/all.json | sed 's/^/    /'
+              echo "  A rename that was not mirrored into patches-list.json looks exactly like this."
+              exit 1
+            fi
+            echo "all ${#ARGS[@]} requested patches applied"
+
+      # Explicit assertion that the shared extension resolved, since it is the most fragile link.
+      - name: Assert extension resolved
+        run: |
+          set -euo pipefail
+          if jq -e '.appliedPatches[] | select(test("Pin favourite categories"))' \
+               /tmp/validate/all.json >/dev/null; then
+            echo "Pin patch applied — extensions/playfy.mpe resolved OK."
+          else
+            echo "::error::Pin patch did not apply; the shared extension contract is broken."
+            exit 1
+          fi
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validate-${{ matrix.app }}
+          path: |
+            /tmp/validate/*.json
+          retention-days: 7
+          if-no-files-found: ignore

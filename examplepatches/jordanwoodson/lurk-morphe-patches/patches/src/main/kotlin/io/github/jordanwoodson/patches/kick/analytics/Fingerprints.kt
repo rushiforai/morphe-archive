@@ -49,8 +49,8 @@ internal object MuxOptionsFingerprint : Fingerprint(
 )
 
 /**
- * The player view's Datazoom options: the only place its Datazoom monitor is made, which is the only caller of
- * Datazoom's init and of MediaTailor's sessions and PAL setup.
+ * The player view's Datazoom options: the only place a view's options are set, and the player's Datazoom monitor (the
+ * only caller of Datazoom's init and of MediaTailor's sessions and PAL setup) starts only for a view that has some.
  */
 internal object DatazoomOptionsFingerprint : Fingerprint(
     definingClass = "$PLAYER_V3/VideoView;", name = "setDatazoom", returnType = "V",

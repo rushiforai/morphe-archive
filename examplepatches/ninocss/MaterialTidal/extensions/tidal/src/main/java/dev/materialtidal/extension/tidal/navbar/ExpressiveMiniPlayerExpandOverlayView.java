@@ -215,19 +215,29 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         this.sourceMiniRef = new WeakReference<>(miniPlayer);
         bringToFront();
 
-        // Sync WindowInsets from root so previewPlayer layout matches real FullPlayer 1:1
-        WindowInsets insets = root.getRootWindowInsets();
-        if (insets != null) {
-            Insets topBars = insets.getInsetsIgnoringVisibility(
-                    WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
-            Insets navBars = insets.getInsetsIgnoringVisibility(
-                    WindowInsets.Type.navigationBars());
+        // Sync WindowInsets from last real player layout if available, else from root,
+        // so previewPlayer layout matches real FullPlayer 1:1 with zero cover snap.
+        if (ExpressivePlayerView.hasLastRealLayout()) {
             previewPlayer.setWindowInsetsPx(
-                    Math.max(topBars.left, navBars.left),
-                    topBars.top,
-                    Math.max(topBars.right, navBars.right),
-                    navBars.bottom
+                    ExpressivePlayerView.getLastRealLeftInset(),
+                    ExpressivePlayerView.getLastRealTopInset(),
+                    ExpressivePlayerView.getLastRealRightInset(),
+                    ExpressivePlayerView.getLastRealBottomInset()
             );
+        } else {
+            WindowInsets insets = root.getRootWindowInsets();
+            if (insets != null) {
+                Insets topBars = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
+                Insets navBars = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.navigationBars());
+                previewPlayer.setWindowInsetsPx(
+                        Math.max(topBars.left, navBars.left),
+                        topBars.top,
+                        Math.max(topBars.right, navBars.right),
+                        navBars.bottom
+                );
+            }
         }
 
         previewPlayer.syncPreviewFromMiniPlayer(
@@ -277,11 +287,7 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
     private float mapDragPxToProgress(float rawDragUpPx) {
         float travelPx = getTravelDistancePx();
         if (rawDragUpPx >= 0f) {
-            if (rawDragUpPx <= travelPx) {
-                return rawDragUpPx / travelPx;
-            }
-            float excess = rawDragUpPx - travelPx;
-            return 1f + 0.045f * (excess / (excess + 120f * density));
+            return Math.min(1f, rawDragUpPx / travelPx);
         }
         float below = -rawDragUpPx;
         return -0.045f * (below / (below + 90f * density));
@@ -312,16 +318,24 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
 
         ExpressiveMiniPlayerView mp = sourceMiniRef.get();
         if (shouldOpen) {
-            expandProgress = Math.max(expandProgress, releaseProgress);
+            expandProgress = Math.min(1f, Math.max(expandProgress, releaseProgress));
             if (mp != null) {
                 mp.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
             }
-            state = STATE_SETTLING_OPEN;
-            settleStartUptimeMs = SystemClock.uptimeMillis();
-            expandVel = Math.max(1.20f, Math.min(5.2f, normVel));
-            if (expandProgress >= 0.994f && expandVel < 0.25f && !openDispatched) {
-                openDispatched = true;
-                ExpressiveScaffoldBridge.dispatchMiniPlayerOpenFullInstant();
+            if (expandProgress >= 0.992f) {
+                expandProgress = 1f;
+                expandVel = 0f;
+                state = STATE_WAITING_HANDOFF;
+                handoffStartUptimeMs = SystemClock.uptimeMillis();
+                if (!openDispatched) {
+                    openDispatched = true;
+                    ExpressiveScaffoldBridge.dispatchMiniPlayerOpenFullInstant();
+                }
+            } else {
+                state = STATE_SETTLING_OPEN;
+                settleStartUptimeMs = SystemClock.uptimeMillis();
+                float minAssistVel = 1.65f * Math.max(0f, Math.min(1f, (1f - expandProgress) / 0.25f));
+                expandVel = Math.max(minAssistVel, Math.min(6.0f, normVel));
             }
         } else {
             expandProgress = releaseProgress;
@@ -392,8 +406,13 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         long now = SystemClock.uptimeMillis();
 
         if (state == STATE_SETTLING_OPEN) {
-            stepSpringSubstepped(1f, 390f, 0.74f, dt);
-            expandProgress = Math.max(-0.04f, Math.min(1.075f, expandProgress));
+            stepSpringSubstepped(1f, 540f, 0.98f, dt);
+            if (expandProgress >= 1f) {
+                expandProgress = 1f;
+                expandVel = 0f;
+            } else if (expandProgress < -0.04f) {
+                expandProgress = -0.04f;
+            }
             applyBackdropDepth(expandProgress);
             ExpressiveScaffoldBridge.notifyMiniPlayerPullUp(Math.max(0f, expandProgress));
 
@@ -401,7 +420,7 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
                 framesSinceRealPlayerDrawn++;
             }
 
-            boolean settledAtTop = Math.abs(expandProgress - 1f) < 0.005f && Math.abs(expandVel) < 0.14f;
+            boolean settledAtTop = (1f - expandProgress) < 0.004f && Math.abs(expandVel) < 0.25f;
             boolean settleTimedOut = settleStartUptimeMs > 0L && (now - settleStartUptimeMs) > 460L;
             if (settledAtTop || settleTimedOut) {
                 expandProgress = 1f;
@@ -496,10 +515,28 @@ public final class ExpressiveMiniPlayerExpandOverlayView extends View {
         if (w <= 0 || h <= 0) {
             return;
         }
+        float targetOffX = 0f;
+        float targetOffY = 0f;
+        int targetW = w;
+        int targetH = h;
+        if (ExpressivePlayerView.hasLastRealLayout()) {
+            int rw = ExpressivePlayerView.getLastRealWidth();
+            int rh = ExpressivePlayerView.getLastRealHeight();
+            if (rw > 0 && rh > 0 && rw <= w && rh <= h) {
+                targetOffX = Math.max(0f, Math.min(w * 0.25f, ExpressivePlayerView.getLastRealRelX()));
+                targetOffY = Math.max(0f, Math.min(h * 0.25f, ExpressivePlayerView.getLastRealRelY()));
+                targetW = rw;
+                targetH = rh;
+            }
+        }
         previewPlayer.drawInteractiveExpansion(
                 canvas,
                 w,
                 h,
+                targetOffX,
+                targetOffY,
+                targetW,
+                targetH,
                 expandProgress,
                 startCardRect,
                 startArtRect,

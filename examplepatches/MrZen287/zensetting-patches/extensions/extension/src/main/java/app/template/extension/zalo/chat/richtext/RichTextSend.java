@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.chat.ChatOptions;
 import app.template.extension.zalo.shared.ZaloEnv;
@@ -71,7 +71,7 @@ public final class RichTextSend {
     private static Field mentionWire;
     private static Field mentionDisplay;
 
-    /** True when the Nezumi toggle is on; also the toolbar's visibility switch. */
+    /** True when the Zen toggle is on; also the toolbar's visibility switch. */
     public static boolean isEnabled() {
         return ChatOptions.isRichTextEnabled(ZaloEnv.appContext(Patch.RICH_TEXT_FORMATTING));
     }
@@ -98,7 +98,7 @@ public final class RichTextSend {
         setTrace(null);
         if (composer == null) {
             setTrace("editable=null");
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "flatten: editable=null, nothing captured");
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "flatten: editable=null, nothing captured");
             return;
         }
         try {
@@ -119,7 +119,7 @@ public final class RichTextSend {
             }
         } catch (Throwable failure) {
             setTrace("capture=exception(" + failure.getClass().getSimpleName() + ")");
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextSend", "capturing composer styles failed, sending plain", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextSend", "capturing composer styles failed, sending plain", failure);
         }
     }
 
@@ -134,19 +134,19 @@ public final class RichTextSend {
             if (taken == null) return;
             if (flattened == null) {
                 appendTrace("flattened=null");
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "flatten returned null, sending plain");
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "flatten returned null, sending plain");
                 return;
             }
             if (taken.thread != Thread.currentThread()) {
                 appendTrace("remap=skipped(thread)");
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "flatten result on another thread (captured on "
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "flatten result on another thread (captured on "
                     + taken.thread.getName() + "), sending plain");
                 return;
             }
             List<RichTextRun> runs = MentionRemap.remap(taken.original, taken.runs, taken.mentions, flattened);
             if (runs == null) {
                 appendTrace("remap=mismatch");
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND
                     + "mention remap did not reproduce the sent text, sending plain: originalLen=" + taken.original.length()
                     + " expectedLen=" + RichTextLog.expectedFlattenLength(taken.original.length(), taken.mentions)
                     + " actualLen=" + flattened.length()
@@ -157,7 +157,7 @@ public final class RichTextSend {
             }
             appendTrace("remap=ok(" + taken.runs.size() + "->" + runs.size() + ")");
             if (runs.size() < taken.runs.size()) {
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "remap dropped " + (taken.runs.size() - runs.size())
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "remap dropped " + (taken.runs.size() - runs.size())
                     + " run(s) collapsed by mentions: before={" + RichTextLog.runShapes(taken.runs, RichTextLog.MAX_SHAPES)
                     + "} after={" + RichTextLog.runShapes(runs, RichTextLog.MAX_SHAPES)
                     + "} mentions={" + RichTextLog.mentionShapes(taken.mentions, RichTextLog.MAX_SHAPES) + "}");
@@ -169,7 +169,7 @@ public final class RichTextSend {
             }
         } catch (Throwable failure) {
             appendTrace("remap=exception(" + failure.getClass().getSimpleName() + ")");
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextSend", "remapping composer styles failed, sending plain", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextSend", "remapping composer styles failed, sending plain", failure);
         }
     }
 
@@ -218,7 +218,7 @@ public final class RichTextSend {
             String params = RichTextSerializer.serializeForSend(text, taken.runs, config);
             String dropped = RichTextLog.droppedStyles(text, taken.runs, config);
             if (dropped != null) {
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "styles dropped or changed: " + dropped
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "styles dropped or changed: " + dropped
                     + " textLen=" + text.length() + " trim=" + RichTextLog.trimShift(text)
                     + " runs={" + RichTextLog.runShapes(taken.runs, RichTextLog.MAX_SHAPES) + "}");
             }
@@ -231,13 +231,13 @@ public final class RichTextSend {
             content.put("title", text.trim());
             content.put("action", "rtf");
             content.put("params", params);
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "attached: " + head
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.SEND + "attached: " + head
                 + " entries=" + RichTextLog.paramsEntries(params) + " paramsLen=" + params.length()
                 + " st=" + RichTextLog.paramsTokens(params) + " trim=" + RichTextLog.trimShift(text) + " age=" + ageMs + "ms");
             return content;
         } catch (Throwable failure) {
             plain(head, "exception (" + failure.getClass().getSimpleName() + ")", true);
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextSend", "building rtf content failed, sending plain", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextSend", "building rtf content failed, sending plain", failure);
             return null;
         }
     }
@@ -245,8 +245,8 @@ public final class RichTextSend {
     /** The one summary line for a send that goes out plain. */
     private static void plain(String head, String reason, boolean unexpected) {
         String line = RichTextLog.SEND + "plain: " + reason + " " + head;
-        if (unexpected) NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, line);
-        else NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, line);
+        if (unexpected) ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, line);
+        else ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, line);
     }
 
     /** Zalo's mention spans in {@code composer}, in the same getSpans order the flattening uses. */

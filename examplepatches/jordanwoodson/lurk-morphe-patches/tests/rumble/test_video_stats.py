@@ -81,6 +81,43 @@ public class RumbleStatsProbe {
         check(Arrays.equals(corner(frame),new int[]{0,0}),"letterboxed corner "+Arrays.toString(corner(frame)));
         frame.parent=null;
         check(Arrays.equals(corner(frame),new int[]{0,0}),"no parent "+Arrays.toString(corner(frame)));break;
+      case "hidden":
+        // The once-a-second refresh runs while the frame's window is shown, stops behind another app (a stopped
+        // activity keeps its views attached) and starts again at that window's next draw. Each refresh of a
+        // window that is shown asks the frame whether it is shown, which is what is counted.
+        io.github.jordanwoodson.extension.shared.settings.Settings.values.put("video_stats","true");
+        android.view.View shown=new android.view.View();shown.attached=true;
+        method("onFrame",android.view.View.class).invoke(null,shown);
+        android.os.Handler.advance(5000);
+        check(shown.asked>=5,"no refresh each second while shown: "+shown.asked);
+        shown.window=android.view.View.GONE;
+        android.os.Handler.advance(1000);
+        int before=shown.asked;
+        android.os.Handler.advance(30_000);
+        check(shown.asked==before,"refreshed "+(shown.asked-before)+" times behind another app");
+        check(shown.observer.listeners.size()==1,"waits for the next draw with "+shown.observer.listeners.size()+" listeners");
+        // A format that changes meanwhile (background play) doesn't start it either, or add a second listener.
+        method("onFrame",android.view.View.class).invoke(null,shown);
+        android.os.Handler.advance(5000);
+        check(shown.asked==before&&shown.observer.listeners.size()==1,"woken while hidden: "+shown.asked+", "+shown.observer.listeners.size());
+        shown.window=android.view.View.VISIBLE;
+        check(shown.observer.listeners.get(0).onPreDraw(),"the draw was cancelled");
+        check(shown.observer.listeners.isEmpty(),"the draw listener stayed");
+        android.os.Handler.advance(3000);
+        check(shown.asked>=before+3,"no refresh after the window came back: "+(shown.asked-before));break;
+      case "switched":
+        // Turned on while a video is paused: no measure and no new format wakes the refresh, the switch does.
+        io.github.jordanwoodson.extension.shared.settings.Settings.values.put("video_stats","false");
+        android.view.View paused=new android.view.View();paused.attached=true;
+        method("onFrame",android.view.View.class).invoke(null,paused);
+        android.os.Handler.advance(5000);
+        check(paused.asked==0,"refreshed with the switch off: "+paused.asked);
+        check(io.github.jordanwoodson.extension.shared.settings.Settings.listeners.size()==1,
+          "listens for setting changes "+io.github.jordanwoodson.extension.shared.settings.Settings.listeners.size()+" times");
+        io.github.jordanwoodson.extension.shared.settings.Settings.values.put("video_stats","true");
+        for(Runnable r:io.github.jordanwoodson.extension.shared.settings.Settings.listeners)r.run();
+        android.os.Handler.advance(2000);
+        check(paused.asked>=2,"no refresh after the switch was turned on: "+paused.asked);break;
       default:throw new AssertionError(args[0]);
     }
     System.out.println("PASS: Rumble video stats "+args[0]+" "+checks+" checks");
@@ -116,9 +153,18 @@ ANDROID = {
         'public int getWidth(){return 0;} public int getHeight(){return 0;}',
         'public int l,t,w,h; public View parent; public int getLeft(){return l;} public int getTop(){return t;} '
         'public int getWidth(){return w;} public int getHeight(){return h;} '
-        'public boolean isAttachedToWindow(){return false;} public ViewOverlay getOverlay(){return new ViewOverlay();}').replace(
-        'public ViewParent getParent(){return null;}', 'public ViewParent getParent(){return parent;}'),
+        'public static final int GONE=8; public boolean attached; public int window=VISIBLE, asked; public ViewTreeObserver observer=new ViewTreeObserver(); '
+        'public boolean isAttachedToWindow(){return attached;} public int getWindowVisibility(){return window;} '
+        'public ViewTreeObserver getViewTreeObserver(){return observer;} '
+        'public ViewOverlay getOverlay(){return new ViewOverlay();}').replace(
+        'public ViewParent getParent(){return null;}', 'public ViewParent getParent(){return parent;}').replace(
+        'public boolean isShown(){return false;}', 'public boolean isShown(){asked++;return false;}'),
+    'android/view/ViewTreeObserver.java': '''package android.view; public class ViewTreeObserver {
+        public interface OnPreDrawListener {boolean onPreDraw();}
+        public final java.util.List<OnPreDrawListener> listeners=new java.util.ArrayList<>();
+        public boolean isAlive(){return true;} public void addOnPreDrawListener(OnPreDrawListener l){listeners.add(l);}
+        public void removeOnPreDrawListener(OnPreDrawListener l){listeners.remove(l);} }''',
 }
 
 if __name__ == '__main__':
-    run('RumbleStatsProbe', ['rumble/RumbleStats.java'], PROBE, ['live', 'vod', 'empty', 'format', 'corner'], ANDROID)
+    run('RumbleStatsProbe', ['rumble/RumbleStats.java'], PROBE, ['live', 'vod', 'empty', 'format', 'corner', 'hidden', 'switched'], ANDROID)

@@ -160,10 +160,30 @@ val liquidGlassNavigationBarPatch = bytecodePatch(
         targets = listOf(AppTarget(version = "26.11.01")),
     ))
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, foldMessagesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
+        val dockProgress = mutableClassDefBy("Lcom/zing/zalo/ui/maintab/widget/CustomMainTab\$TabMainView;")
+            .methods.single { it.name == "setProgess" && it.parameterTypes == listOf("F") }
+        val dockProgressBody = checkNotNull(dockProgress.implementation).instructions
+        val dockLabels = dockProgressBody.indices.filter { index ->
+            val call = dockProgressBody[index] as? FiveRegisterInstruction
+            call?.registerC == 6 && (call as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference.toString() == "Landroid/view/View;->setVisibility(I)V"
+        }
+        check(dockLabels.size == 2)
+        for (index in dockLabels) {
+            val call = dockProgressBody[index] as FiveRegisterInstruction
+            dockProgress.replaceInstruction(index,
+                "invoke-static {v${call.registerC}, v${call.registerD}}, $LIQUID_GLASS_NAV->setDockLabelVisibility(Landroid/view/View;I)V")
+        }
+
+        val dockMeasure = mutableClassDefBy("Lcom/zing/zalo/ui/maintab/widget/CustomMainTab;")
+            .methods.single { it.name == "onMeasure" && it.parameterTypes == listOf("I", "I") }
+        dockMeasure.addInstruction(0,
+            "invoke-static {p0, p1}, $LIQUID_GLASS_NAV->spaceDockIcons(Landroid/view/ViewGroup;I)V")
+
         registerApplied(PatchId.LIQUID_GLASS_NAVIGATION_BAR)
         check(MainTabFrameLayoutMeasureFingerprint.matchAll(1..1).size == 1)
         check(MainTabInsetsFingerprint.matchAll(1..1).size == 1)
@@ -292,6 +312,6 @@ val liquidGlassNavigationBarPatch = bytecodePatch(
                 "invoke-static {v${call.registerC}, v${call.registerD}, v${translate.registerE}}, $CONTACTS_GLASS->drawStickyAlphabet(Landroid/view/View;Landroid/graphics/Canvas;F)V")
         }
 
-        attachNezumiSettings("attachLiquidGlassNav")
+        attachZenSettings("attachLiquidGlassNav")
     }
 }

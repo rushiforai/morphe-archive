@@ -169,7 +169,7 @@ private fun validateCallbackMetadata(bundle: HermesBundle, function: HermesFunct
             0x34, 0x3b, 0x89, 0x90, 0x6e, 0x6f -> check(operands[0] >= firstGeneral) { "untraced result in $what" }
             0x44, 0x45 -> check(operands[0] >= firstGeneral && operands[2] < readCaches) { "result or read cache in $what" }
             0x4a -> check(operands[2] < writeCaches) { "write cache in $what" }
-            0x93, 0xb2, 0xd3 -> Unit
+            0x93, 0xb3, 0xd4 -> Unit
             0x76 -> return
             else -> error("unexpected replacement instruction ${opcode.toString(16)} in $what")
         }

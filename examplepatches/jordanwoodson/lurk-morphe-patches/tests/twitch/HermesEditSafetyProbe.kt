@@ -15,7 +15,7 @@ fun main(args: Array<String>) {
     val stock = File(args[0]).readBytes()
     val bundle = HermesBundle(stock)
 
-    // The v98 length table must walk every function of the bundle to its end or its switch table, and every
+    // The v99 length table must walk every function of the bundle to its end or its switch table, and every
     // jump, switch case and exception range must land on an instruction: that only holds when the lengths,
     // the jump operands, both kinds of switch table and the exception tables are read right.
     var uintSwitches = 0
@@ -84,8 +84,8 @@ fun main(args: Array<String>) {
     if (pLength > 1) {
         refused("an edit starting mid-instruction", case.p + 1, ByteArray(case.tEnd - case.p - 1), "does not start and end on instructions")
     }
-    // Jmp +1 (0xae 0x01) lands inside its own two bytes.
-    refused("a replacement jumping mid-instruction", case.t, byteArrayOf(0xae.toByte(), 1) + ByteArray(tLength - 2),
+    // Jmp +1 (0xaf 0x01) lands inside its own two bytes.
+    refused("a replacement jumping mid-instruction", case.t, byteArrayOf(0xaf.toByte(), 1) + ByteArray(tLength - 2),
         "jumps into itself mid-instruction")
     // An undecodable replacement: padding, then a GetById (six bytes long) cut off by the edit's end.
     refused("a replacement that is not whole instructions", case.t, ByteArray(tLength - 1) + byteArrayOf(0x45),

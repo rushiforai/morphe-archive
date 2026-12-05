@@ -1,7 +1,7 @@
 package app.template.extension.zalo.video;
 
 import app.template.extension.zalo.buglog.Hits;
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -11,7 +11,7 @@ import app.template.extension.zalo.buglog.Patch;
 public final class VideoAds {
     private VideoAds() { }
 
-    /** True when Zalo Video ads are hidden (Nezumi Settings toggle, default on). */
+    /** True when Zalo Video ads are hidden (Zen Settings toggle, default on). */
     public static boolean hide() {
         return true;
     }
@@ -35,7 +35,7 @@ public final class VideoAds {
     public static boolean blockZinstantRequest(String url) {
         if (url == null || !url.contains("/vsocial/ads/") || !hide()) return false;
         Hits.hideZaloVideoAds();
-        NezumiLog.i(Patch.HIDE_ZALO_VIDEO_ADS, "VideoAds", "blocked Zinstant ad request");
+        ZenLog.i(Patch.HIDE_ZALO_VIDEO_ADS, "VideoAds", "blocked Zinstant ad request");
         return true;
     }
 }

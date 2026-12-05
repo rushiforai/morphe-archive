@@ -21,4 +21,5 @@ android {
 
 dependencies {
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
+    compileOnly("com.facebook.react:react-android:0.81.0")
 }

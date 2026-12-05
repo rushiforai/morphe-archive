@@ -110,12 +110,27 @@ internal fun previewScrollInjection(
     val call = calls.singleOrNull() ?: return null
     val resultIndex = call.index + 1
     val result = instructions.getOrNull(resultIndex) as? OneRegisterInstruction ?: return null
-    if (result.opcode != Opcode.MOVE_RESULT || result.registerA != scrollRegister || resultIndex + 1 >= constructor.index) return null
+    if (result.opcode != Opcode.MOVE_RESULT || result.registerA > 255 || resultIndex + 1 >= constructor.index) return null
     // 分岐・handler が途中へ入る経路、boolean の上書き、別経路への分岐はいずれも拒否します。
+    // R8 が結果を別 register に受けてから `move scrollRegister, resultRegister` で渡す形も許容します。
+    var trackedRegister = result.registerA
     for (index in resultIndex + 1..constructor.index) {
         if (isDivertedInjectionIndex(instructions, index, handlerAddresses)) return null
-        if (index < constructor.index && (instructions[index] is OffsetInstruction ||
-                    !fallsThrough(instructions[index]) || instructionWritesRegister(instructions[index], scrollRegister))) return null
+        if (index < constructor.index) {
+            val instruction = instructions[index]
+            if (instruction is OffsetInstruction || !fallsThrough(instruction)) return null
+            val move = instruction as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+            val isMoveToScroll = move != null &&
+                (instruction.opcode == Opcode.MOVE || instruction.opcode == Opcode.MOVE_FROM16 || instruction.opcode == Opcode.MOVE_16) &&
+                move.registerA == scrollRegister &&
+                move.registerB == trackedRegister
+            if (isMoveToScroll) {
+                trackedRegister = scrollRegister
+            } else if (instructionWritesRegister(instruction, trackedRegister)) {
+                return null
+            }
+        }
     }
-    return PreviewScrollInjection(resultIndex + 1, scrollRegister)
+    if (trackedRegister != scrollRegister) return null
+    return PreviewScrollInjection(resultIndex + 1, result.registerA)
 }

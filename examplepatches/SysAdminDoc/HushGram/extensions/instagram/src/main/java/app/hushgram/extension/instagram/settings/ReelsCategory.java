@@ -180,11 +180,16 @@ final class ReelsCategory {
         if (build.contains(PatchFamily.EXPAND_CAPTIONS)) {
             reels.add(toggle(context, Settings.EXPAND_REEL_CAPTIONS, L10n.t("Expand captions on reels"),
                     L10n.t("Reels show their whole caption, with no \"more\" to tap. A long caption covers more of the video.")));
+            reels.add(HushgramPreferenceFragment.reelCaptionLinesRow(context));
+            reels.add(toggle(context, Settings.HIDE_REEL_HASHTAGS, L10n.t("Hide hashtags in captions"),
+                    L10n.t("Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing "
+                            + "a reel gives its whole caption.")));
         }
         if (build.contains(PatchFamily.FEED_HEADER_LINE)) {
             reels.add(toggle(context, Settings.HIDE_REEL_HEADER_LINE, L10n.t("Hide the line under names on reels"),
                     L10n.t("Takes the song, the place and the other labels off the line under the name on reels. "
                             + "Sponsored and Paid partnership stay. Reels already on screen change when they load again.")));
+            reels.add(page.headerLineRow(context, true));
         }
         if (build.contains(PatchFamily.FEED_SUGGESTIONS)) {
             reels.add(toggle(context, Settings.HIDE_REEL_INTEREST, L10n.t("Hide Not interested and Interested"),
@@ -382,6 +387,12 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.KEEP_REEL_SPEED, L10n.t("Keep the reel speed"),
                     L10n.t("Lock a reel at 2x (hold its edge, then slide down) and the next reels play at 2x too. "
                             + "Slide the lock off, or hold the edge and let go, to go back to normal speed.")));
+            // Its hooks can miss a build the rest of the patch fits (#990).
+            if (PatchFamily.reelHoldSlideInBuild()) {
+                reels.add(toggle(context, Settings.SLIDE_HOLD_SPEED, L10n.t("Slide to change the hold speed"),
+                        L10n.t("While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down "
+                                + "to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.")));
+            }
         }
         if (build.contains(PatchFamily.REEL_ABOVE_COMMENTS)) {
             reels.add(toggle(context, Settings.REEL_ABOVE_COMMENTS, L10n.t("Control the reel above comments"),
@@ -565,6 +576,13 @@ final class ReelsCategory {
                 reels.add(toggle(context, Settings.SPEED_BUTTON_ON_REELS, L10n.t("Speed button on reels"),
                         L10n.t("Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep "
                                 + "the reel speed on, the next reels play at it too.")));
+                reels.add(toggle(context, Settings.SPEED_ON_BUTTON, L10n.t("Show the speed on the button"),
+                        L10n.t("The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its "
+                                + "dial.")));
+                reels.add(toggle(context, Settings.SPEED_BUTTON_STEPS, L10n.t("Tap to step through speeds"),
+                        L10n.t("A tap on the speed icon goes to the next of the speeds you pick below. A long press "
+                                + "opens every speed.")));
+                reels.add(page.speedStepsRow(context));
             }
             if (build.contains(PatchFamily.REEL_DECLUTTER)) {
                 reels.add(toggle(context, Settings.FULL_SCREEN_BUTTON_ON_REELS, L10n.t("Full screen button on reels"),
@@ -582,6 +600,9 @@ final class ReelsCategory {
                                 + "keeps playing.")));
                 reels.add(toggle(context, Settings.MUTE_BUTTON_IN_CLEAR_MODE, L10n.t("Mute button in clear mode"),
                         L10n.t("Keeps the speaker icon next to clear mode's exit button.")));
+                reels.add(toggle(context, Settings.PLAY_PAUSE_BUTTON_ON_REELS, L10n.t("Play and pause button on reels"),
+                        L10n.t("Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show "
+                                + "view counts on reels on, the view count sits under it.")));
             }
             reels.add(toggle(context, Settings.WHOLE_REEL_IN_REEL_MENU, L10n.t("Whole reel in the reel menu"),
                     L10n.t("Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside "

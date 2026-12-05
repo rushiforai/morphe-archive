@@ -121,7 +121,8 @@ val playlistProxyPatch = bytecodePatch(
                     "URL uses {channel}.", Section.PLAYBACK, default = proxy.isNotEmpty()),
             TextSetting(PROXY_URL, "Proxy URL",
                 "https:// URL. {channel} for the lowercase channel name, {url} for the full Twitch playlist URL, or " +
-                    "neither to take the place of usher.ttvnw.net.", Section.PLAYBACK, default = proxy, parent = KEY),
+                    "neither to take the place of usher.ttvnw.net.", Section.PLAYBACK, default = proxy, parent = KEY,
+                check = ADS.removeSurrounding("L", ";").replace('/', '.') + "#proxyUrlProblem"),
         )
     }
 }

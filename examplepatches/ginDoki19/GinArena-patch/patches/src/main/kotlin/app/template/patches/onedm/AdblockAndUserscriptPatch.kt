@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
@@ -76,6 +77,10 @@ val adblockAndUserscriptPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_ONEDM)
 
+    // Run after the manifest patch: it is the card that reads and stamps the run marker, and
+    // extendWith below injects this extension's dex, which must not happen twice.
+    dependsOn(manifestAndBloatPatch)
+
     extendWith("extensions/onedm.mpe")
 
     val adblockerMode by stringOption(
@@ -100,6 +105,13 @@ val adblockAndUserscriptPatch = bytecodePatch(
     )
 
     execute {
+        // Idempotent. This patch rewrites the binary writer body, swaps the writer class and forces
+        // the auto-update flag; all three break the anchors below on a second run. Re-running the
+        // bundle over its own output is the normal way to add another patch, so no-op here instead
+        // of aborting on our own work.
+        if (idmAlreadyPatched) return@execute
+        if (adblockEngineAlreadyPatched()) return@execute
+
         val selectedMode = adblockerMode?.trim()?.lowercase()
             ?: throw PatchException("adblockerMode option must not be null")
         if (selectedMode !in setOf(MODE_CLOUD_SYNC, MODE_LOCAL_TURBO, MODE_STOCK)) {
@@ -680,4 +692,32 @@ val adblockAndUserscriptPatch = bytecodePatch(
             )
         }
     }
+}
+
+/**
+ * True when this patch has already run on the APK.
+ *
+ * Step 3(a) below forces `enableAutoUpdate` to `0x1`; that is the very instruction the stock check
+ * rejects as "unexpected". A `const/4 ... 0x1` feeding that field therefore means an earlier run did
+ * the work. Patching is atomic per run, so the flag cannot be set by a run that then abandoned the
+ * remaining steps.
+ */
+private fun BytecodePatchContext.adblockEngineAlreadyPatched(): Boolean {
+    // Read the class by name, not through the Fingerprint: resolving a Fingerprint marks its class
+    // mutable, so the guard would repackage dex on every rerun even when it answers "already done".
+    // Everything below reads raw instructions only.
+    val settingsInit = classDefByOrNull(ADBLOCKER_SETTINGS_INFO)
+        ?.methods
+        ?.firstOrNull { it.name == "<init>" && it.parameterTypes.isEmpty() }
+        ?: return false
+    val putIdx = settingsInit.instructions.indexOfFirst { insn ->
+        insn.opcode == Opcode.IPUT_BOOLEAN &&
+            insn.getReference<FieldReference>()?.let {
+                it.definingClass == ADBLOCKER_SETTINGS_INFO && it.name == "enableAutoUpdate"
+            } == true
+    }
+    if (putIdx <= 0) return false
+    val prev = settingsInit.getInstruction(putIdx - 1)
+    return prev.opcode == Opcode.CONST_4 &&
+        (prev as? NarrowLiteralInstruction)?.narrowLiteral == 1
 }

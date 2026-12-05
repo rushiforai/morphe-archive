@@ -247,8 +247,6 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             // Neutralize TIDAL's Lgtj;.b status-bar padding listener so full-bleed reaches y=0
             ViewCompat.setOnApplyWindowInsetsListener(animatedAlbumCover, null);
             animatedAlbumCover.setOnApplyWindowInsetsListener(null);
-            animatedAlbumCover.setPadding(0, 0, 0, 0);
-            animatedAlbumCover.setElevation(0f);
 
             // Prevent AnimatedAlbumCoverView from forcing square height when stretched full-bleed
             try {
@@ -260,16 +258,9 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             } catch (Throwable ignored) {
             }
 
-            if (coverImageView != null) {
-                coverImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                coverImageView.setAdjustViewBounds(false);
-            }
+            enforceCoverPresentation(heroFade);
 
             if (heroFade) {
-                if (albumArtworkCard != null) {
-                    ExpressiveMediaStyleKit.setCardViewRadius(albumArtworkCard, 0f);
-                    albumArtworkCard.setElevation(0f);
-                }
                 FrameLayout.LayoutParams coverLp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         heroCoverHeightPx,
@@ -285,10 +276,6 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                 ));
-                if (albumArtworkCard != null) {
-                    ExpressiveMediaStyleKit.setCardViewRadius(albumArtworkCard, dpf(24f));
-                    albumArtworkCard.setElevation(dpf(10f));
-                }
                 int size = dp(220f);
                 FrameLayout.LayoutParams coverLp = new FrameLayout.LayoutParams(
                         size, size, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -469,6 +456,7 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
         if (artworkBackground != null) {
             artworkBackground.setVisibility(View.GONE);
         }
+        enforceCoverPresentation(MaterialYouConfig.isPlaylistHeroCoverFadeEnabled());
 
         if (metadataRow != null) {
             boolean hasYear = releaseYearView != null && releaseYearView.getVisibility() == View.VISIBLE
@@ -609,6 +597,24 @@ final class ExpressiveAlbumHeaderController implements ExpressivePlaylistBridge.
             fadeOverlay.setStatusBarInsetPx(statusBarInsetPx);
         }
         updateForegroundColumnPadding(heroFade);
+    }
+
+    private void enforceCoverPresentation(boolean heroFade) {
+        if (animatedAlbumCover != null) {
+            animatedAlbumCover.setPadding(0, 0, 0, 0);
+            animatedAlbumCover.setElevation(0f);
+            animatedAlbumCover.setForeground(null);
+        }
+        if (coverImageView != null) {
+            coverImageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            coverImageView.setAdjustViewBounds(false);
+        }
+        if (albumArtworkCard != null) {
+            float radius = heroFade ? 0f : dpf(24f);
+            float elevation = heroFade ? 0f : dpf(10f);
+            ExpressiveMediaStyleKit.configureCardViewFlat(albumArtworkCard, radius, elevation);
+            albumArtworkCard.setElevation(elevation);
+        }
     }
 
     private static void detachFromParent(View v) {

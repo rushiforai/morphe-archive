@@ -38,6 +38,11 @@ public final class LocketPatchesEntry {
             return;
         }
         LocketPatchesSettings.init(activity);
+        if (LocketPatchesLogger.isDetailed()) {
+            LocketPatchesLogger.debug("Entry", "MainActivity.onResume install (applied="
+                    + LocketPatchesSettings.getAppliedPatchCount()
+                    + ", paused=" + LocketPatchesSettings.isPaused() + ")");
+        }
         enforceScreenshotPrivacy(activity);
         registerLauncherShortcut(activity);
         handleIntent(activity, activity.getIntent());
@@ -53,6 +58,7 @@ public final class LocketPatchesEntry {
             Window window = activity.getWindow();
             if (window != null) {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                LocketPatchesLogger.debug("Entry", "Cleared FLAG_SECURE on MainActivity window");
             }
         } catch (RuntimeException ex) {
             LocketPatchesLogger.warn("Entry", "Failed to clear FLAG_SECURE: " + ex.getMessage());
@@ -66,6 +72,10 @@ public final class LocketPatchesEntry {
         }
 
         Uri data = intent.getData();
+        if (LocketPatchesLogger.isDetailed() && data != null) {
+            LocketPatchesLogger.debug("Entry", "Inspecting intent URI: scheme=" + data.getScheme()
+                    + ", host=" + data.getHost() + ", path=" + data.getPath());
+        }
         boolean requested = data != null
                 && "com.locket.locket".equals(data.getScheme())
                 && "x".equals(data.getHost())
@@ -140,8 +150,9 @@ public final class LocketPatchesEntry {
                 builder.setIcon(Icon.createWithResource(activity, iconResId));
             }
             manager.addDynamicShortcuts(Collections.singletonList(builder.build()));
-        } catch (RuntimeException ignored) {
-            // Ignore launchers or restricted profiles that disallow dynamic shortcuts.
+            LocketPatchesLogger.debug("Entry", "Registered dynamic launcher shortcut: " + SHORTCUT_ID);
+        } catch (RuntimeException ex) {
+            LocketPatchesLogger.debug("Entry", "Dynamic launcher shortcut skipped: " + ex.getMessage());
         }
     }
 }

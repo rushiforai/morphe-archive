@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""厳密な LINE 26.16.0 arm64-v8a APKM reference input を検証します。
+"""厳密な LINE arm64-v8a APKM reference input を検証します。
 
 このプログラムは意図的に Python の standard library だけを使用します。入力 APKM は変更しません。
 APK ファイルは TemporaryDirectory にのみ materialize し、Android SDK の apksigner が APK Signature
@@ -563,27 +563,44 @@ def preflight(apkm_path: Path, descriptor_path: Path, apksigner_path: str | None
         fail(f"cannot open APKM ZIP: {error}")
 
 
-def default_paths() -> tuple[Path, Path]:
-    root = Path(__file__).resolve().parents[1]
-    return (
-        root / "line-apk" / "jp.naver.line.android_26.16.0-261600106_2arch_6dpi_27e24416bed2114af71681c9f1fc7b86_apkmirror.com.apkm",
-        root / "reference" / "line-26.16.0-arm64-v8a.json",
-    )
+def default_descriptor_path(root: Path | None = None) -> Path:
+    repo_root = Path(__file__).resolve().parents[1] if root is None else root
+    reference_dir = repo_root / "reference"
+    candidates = sorted(reference_dir.glob("line-*-arm64-v8a.json"))
+    if len(candidates) != 1:
+        fail(f"expected exactly one reference descriptor in {reference_dir}, found {len(candidates)}")
+    return candidates[0]
+
+
+def default_paths(root: Path | None = None) -> tuple[Path, Path]:
+    repo_root = Path(__file__).resolve().parents[1] if root is None else root
+    descriptor_path = default_descriptor_path(repo_root)
+    descriptor = load_json(descriptor_path)
+    apkm = require_mapping(descriptor.get("apkm"), "apkm")
+    file_name = require_string(apkm.get("fileName"), "apkm.fileName")
+    return (repo_root / "line-apk" / file_name, descriptor_path)
 
 
 def main(argv: list[str] | None = None) -> int:
-    default_apkm, default_descriptor = default_paths()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apkm", type=Path, default=default_apkm, help="read-only APKM input")
-    parser.add_argument("--descriptor", type=Path, default=default_descriptor, help="reference descriptor JSON")
+    parser.add_argument("--apkm", type=Path, default=None, help="read-only APKM input")
+    parser.add_argument("--descriptor", type=Path, default=None, help="reference descriptor JSON")
     parser.add_argument("--apksigner", help="Android SDK apksigner executable")
     arguments = parser.parse_args(argv)
     try:
-        preflight(arguments.apkm, arguments.descriptor, arguments.apksigner)
+        if arguments.apkm is None or arguments.descriptor is None:
+            default_apkm, default_descriptor = default_paths()
+            apkm_path = arguments.apkm or default_apkm
+            descriptor_path = arguments.descriptor or default_descriptor
+        else:
+            apkm_path = arguments.apkm
+            descriptor_path = arguments.descriptor
+        preflight(apkm_path, descriptor_path, arguments.apksigner)
+        reference_id = require_string(load_json(descriptor_path).get("referenceId"), "referenceId")
     except PreflightError as error:
         print(f"preflight failed: {error}", file=sys.stderr)
         return 1
-    print("preflight passed: exact LINE 26.16.0 arm64-v8a APKM reference verified")
+    print(f"preflight passed: exact {reference_id} APKM reference verified")
     return 0
 
 

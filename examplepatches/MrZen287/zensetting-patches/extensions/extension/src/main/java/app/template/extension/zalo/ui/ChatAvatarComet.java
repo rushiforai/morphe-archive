@@ -10,7 +10,7 @@ import android.graphics.SweepGradient;
 import android.os.SystemClock;
 import android.view.View;
 
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 
 public final class ChatAvatarComet {
     public static final String MASTER_ENABLED = "avatar_borders_enabled";
@@ -65,7 +65,7 @@ public final class ChatAvatarComet {
 
     private static boolean drawRing(View view, Canvas canvas, float centerX, float centerY, float halfSize, String enableKey) {
         if (!view.isShown()) return false;
-        SharedPreferences prefs = NezumiPrefs.of(view.getContext());
+        SharedPreferences prefs = ZenPrefs.of(view.getContext());
         if (!isEnabled(prefs) || !prefs.getBoolean(enableKey, true)) return false;
         int color = prefs.getInt(COLOR, 0);
         if (color < 0 || color >= COLORS.length) color = 0;

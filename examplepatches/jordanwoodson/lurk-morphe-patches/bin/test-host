@@ -26,6 +26,7 @@ checks=(
     tests/twitch/test_rn_chat.py
     tests/shared/test_sleep_timer.py
     tests/shared/test_settings.py
+    tests/shared/test_strings.py
     tests/rumble/test_state_transitions.py
     tests/rumble/test_video_stats.py
     tests/kick/verify_player.py

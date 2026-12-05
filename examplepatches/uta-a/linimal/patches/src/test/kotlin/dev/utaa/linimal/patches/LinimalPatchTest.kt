@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchAvailability
 import dev.utaa.linimal.patches.core.linimalBootstrapPatch
 import dev.utaa.linimal.patches.core.linimalExtensionMergePatch
 import dev.utaa.linimal.patches.core.linimalManifestComponentRegistrationPatch
+import dev.utaa.linimal.patches.core.linimalResourceCatalogPatch
 import dev.utaa.linimal.patches.core.noOpProbePatch
 import dev.utaa.linimal.patches.features.ads.homeTopAdPatch
 import dev.utaa.linimal.patches.features.ads.smartChannelAdsPatch
@@ -159,8 +160,12 @@ class LinimalPatchTest {
         assertEquals(setOf(linimalBootstrapPatch), linimalSettingsResourcePatch.dependencies)
         assertEquals(setOf(linimalExtensionMergePatch), linimalBootstrapPatch.dependencies)
         assertEquals(
-            setOf(linimalManifestComponentRegistrationPatch),
+            setOf(linimalResourceCatalogPatch),
             linimalExtensionMergePatch.dependencies,
+        )
+        assertEquals(
+            setOf(linimalManifestComponentRegistrationPatch),
+            linimalResourceCatalogPatch.dependencies,
         )
         assertTrue(linimalManifestComponentRegistrationPatch.dependencies.contains(patchStatusResourcePatch))
     }

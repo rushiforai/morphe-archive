@@ -66,7 +66,9 @@ function nicoRun(dev, list, { from = 250, gap = 330, lanes = 3, fs, ms, k, area 
 }
 // the video's corner badge, readable on any picture: a near-opaque fill, a thin light rim and a shadow (Max, Dec 2: On
 // Premieres and On ended Premieres, the badge was hard to see on the evening sky)
-const badge7n = (t, bg) => `<span style="position:absolute;left:5px;top:5px;z-index:2;padding:1.5px 4px;border-radius:3px;background:${bg};box-shadow:0 0 0 .6px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.6);color:#fff;font-size:6px;font-weight:700;letter-spacing:.2px">${t}</span>`;
+// (readable: Max, round 7.5, "make also the Premiered 2 days ago larger. remember readability is important for users";
+// the flying comments are the showcase, the badge is what a user reads)
+const badge7n = (t, bg) => `<span class="nb7" style="position:absolute;left:6px;top:6px;z-index:2;padding:2.5px 6px;border-radius:4px;background:${bg};box-shadow:0 0 0 .6px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.6);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.2px">${t}</span>`;
 // YouTubeChatSource: a video's kind decides whether its chat flies (live stream, Premiere playing, ended Premiere)
 for (const [key, badge, bg, on1, off1] of [
   ["niconico_comments_live_streams", "● LIVE", "#cc0000", "The live chat flies across the video", "No flying comments on live streams"],
@@ -115,8 +117,8 @@ scen("danmaku", "niconico_comments_max_length", (box, v) => {
 scen("danmaku", "niconico_comments_pip", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats") + row7(5, "Aurora timelapse"))) + `<div style="position:absolute;right:4px;bottom:22px;width:52px;height:30px;border-radius:3px;overflow:hidden;background:${ART[3]};box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:3">${naLayer()}</div>`);
   const dev = box.querySelector(".dev");
-  if (on) nicoRun(dev, NICO7.slice(0, 5), { k: .6, lanes: 4 }); else at(400, () => toast7(dev, "No comments in the window", "40%"));
-  return on ? "The comments shrink to fit the window" : "No comments in picture-in-picture";
+  if (on) nicoRun(dev, NICO7.slice(0, 5), { k: .6, lanes: 4 }); else at(400, () => toast7(dev, "No comments", "40%")); // (the small window: two words fit its pill)
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 // NiconicoCommentsController.shouldShow: in portrait only with "Show in portrait"; in landscape always
 scen("danmaku", "niconico_comments_portrait", (box, on) => {
@@ -140,8 +142,8 @@ scen("danmaku", "niconico_comments_separate_portrait", (box, on) => {
   at(1300, () => turn(dev, "port", () => naApply(dev, P), MOVE_MS * .8));
   // the landscape size in the small portrait player reads as big; its own size fits it
   nicoRun(dev, NICO7.slice(3), { from: 1900, gap: 320, lanes: 2 });
-  at(2200, () => toast7(dev, on ? `Portrait: ${sp(P)} sp, its own` : `Portrait: ${sp(L)} sp, as landscape`, "78%"));
-  return on ? "Portrait gets its own size, speed and area" : "Portrait uses the landscape size, speed and area";
+  at(2200, () => toast7(dev, on ? `Own ${sp(P)} sp` : `Same ${sp(L)} sp`, "78%"));
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 SCN_HOLD.morphe_niconico_comments_portrait = SCN_HOLD.morphe_niconico_comments_separate_portrait = 3800;
 // The three "in portrait" sliders (Max, Nov 25: they did nothing): the upright player with comments flying at
@@ -155,14 +157,21 @@ for (const [k, other, unit] of [["portrait_font_size", 12, " sp"], ["portrait_tr
     return "";
   });
 }
-// YouTubeChatSource: on a video without a chat, top comments with a time in them (1:23) fly at that time
+// YouTubeChatSource: on a video without a chat, top comments with a time in them (1:23) fly at that time. Several
+// timed comments, each flying as the clock reaches its time (Max's review, Dec 2: one comment flying was hardly
+// different from the Off side)
+const TIMED7 = [[21, "the roof goes on"], [22, "so cosy"], [23, "the stove is lit!"]];
 scen("danmaku", "niconico_comments_timed_comments", (box, on) => {
   box.innerHTML = device("port", playerArea(3, naLayer(nicoCfg(true)) + `<b class="tc7" style="position:absolute;left:4px;bottom:3px;font-size:5.5px;text-shadow:0 0 2px #000">1:20</b>`));
   const dev = box.querySelector(".dev"), below = dev.querySelector(".dv-below");
-  below.style.cssText = "font-size:6px;gap:4px;padding:5px"; below.innerHTML = `<b style="font-size:6.5px">Comments</b>${cmt7(2, `<span style="color:#3ea6ff">1:23</span> the stove is lit!`)}${cmt7(5, "Lovely build")}`;
-  [21, 22, 23].forEach((s, i) => at(450 + i * 450, () => { const t = dev.querySelector(".tc7"); if (t) t.textContent = "1:" + s; }));
-  at(1350, () => { if (on) nico7(dev.querySelector(".na7"), "the stove is lit!", 1, { k: .85 }); else toast7(dev, "Nothing flies", "22%"); });
-  return on ? "At 1:23 that comment flies across" : "Only chat flies; this video has none";
+  below.style.cssText = "font-size:6px;gap:3px;padding:5px"; below.innerHTML = `<b style="font-size:6.5px">Comments</b>${TIMED7.map(([s, t], i) => cmt7([2, 5, 3][i], `<span style="color:#3ea6ff">1:${s}</span> ${t}`)).join("")}`;
+  TIMED7.forEach(([s, t], i) => at(450 + i * 450, () => {
+    const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:" + s;
+    if (on) nico7(dev.querySelector(".na7"), t, i % 3, { k: .85 });
+  }));
+  at(1800, () => { const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:24"; });
+  if (!on) at(1350, () => toast7(dev, "Nothing flies", "22%"));
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 // YouTubeChatSource: on replays of live streams and Premieres, the timed comments are added to the chat replay
 scen("danmaku", "niconico_comments_timed_comments_with_replay", (box, on) => {
@@ -184,6 +193,6 @@ const likePill7 = (like, dislike) => `<div class="lkp7" style="display:flex;widt
 export { likePill7 };
 expose({ NICO7: () => NICO7, nicoCfg: () => nicoCfg, naLayer: () => naLayer, naApply: () => naApply,
   naLanes: () => naLanes, nico7: () => nico7, nicoFlows: () => nicoFlows, nicoFlow: () => nicoFlow,
-  nicoRun: () => nicoRun, badge7n: () => badge7n, likePill7: () => likePill7 },
+  nicoRun: () => nicoRun, badge7n: () => badge7n, TIMED7: () => TIMED7, likePill7: () => likePill7 },
   { nicoCfg: v => (nicoCfg = v), naApply: v => (naApply = v), nico7: v => (nico7 = v), nicoFlow: v => (nicoFlow = v),
   nicoRun: v => (nicoRun = v) });

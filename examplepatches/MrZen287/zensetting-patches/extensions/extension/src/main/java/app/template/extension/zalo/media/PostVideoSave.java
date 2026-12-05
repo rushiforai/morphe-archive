@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -53,7 +53,7 @@ public final class PostVideoSave {
     public static void addForFeed(List list, Object group, String feedId, int icon) {
         try {
             if (group == null || feedId == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, " + (group == null ? "feed group" : "feed id") + " is null");
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, " + (group == null ? "feed group" : "feed id") + " is null");
                 return;
             }
             Object post = null;
@@ -69,12 +69,12 @@ public final class PostVideoSave {
                 }
             }
             if (post == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (timeline): no row, no post for the feed id in " + group.getClass().getName());
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (timeline): no row, no post for the feed id in " + group.getClass().getName());
                 return;
             }
             add(list, post, icon, "type 1 timeline");
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (timeline): addForFeed failed", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (timeline): addForFeed failed", failure);
         }
     }
 
@@ -85,19 +85,19 @@ public final class PostVideoSave {
             String where = "type " + menuType + (menuType == 3 ? " post detail" : menuType == 4 ? " profile"
                 : menuType == 5 ? " mutual feed" : "");
             if (post == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post is null");
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post is null");
                 return;
             }
             add(list, post, icon, where);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: addForPost failed", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu: addForPost failed", failure);
         }
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void add(List list, Object post, int icon, String where) throws ReflectiveOperationException {
         if (list == null) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, item list is null");
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, item list is null");
             return;
         }
         ClassLoader loader = post.getClass().getClassLoader();
@@ -105,7 +105,7 @@ public final class PostVideoSave {
         try {
             addPhotoRow(list, post, icon, where, loader);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): photo row failed", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): photo row failed", failure);
         }
         List<String[]> videos = findVideos(post, where);
         if (videos.isEmpty()) return;
@@ -117,7 +117,7 @@ public final class PostVideoSave {
         if (row == null) return;
         ROWS.put(row, new Entry(ITEM_ID, videos, null));
         list.add(row);
-        NezumiLog.i(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): row added for " + count + " video(s)");
+        ZenLog.i(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): row added for " + count + " video(s)");
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })
@@ -125,19 +125,19 @@ public final class PostVideoSave {
         throws ReflectiveOperationException {
         Object media = post.getClass().getField("n").get(post); // ze9.n (mf9)
         if (media == null) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no photo row, post has no media (ze9.n null)");
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no photo row, post has no media (ze9.n null)");
             return;
         }
         PostPhotoSave.Photos photos = PostPhotoSave.find(post, media, where);
         int count = photos.urls.size();
         if (photos.candidates > 0) {
             // Tells whether a menu (notably post detail, type 3) carries the full photo list.
-            NezumiLog.i(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): content type " + photos.contentType + ", " + count
+            ZenLog.i(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): content type " + photos.contentType + ", " + count
                 + " photo URL(s) of " + photos.candidates + " photo item(s), more_photo=" + photos.morePhotos);
         }
         if (count == 0) return;
         if (photos.morePhotos > 0) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no photo row, photo list incomplete (" + count
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no photo row, photo list incomplete (" + count
                 + " known, more_photo=" + photos.morePhotos + ")");
             return;
         }
@@ -148,7 +148,7 @@ public final class PostVideoSave {
         if (row == null) return;
         ROWS.put(row, new Entry(PHOTO_ITEM_ID, null, new ArrayList<>(photos.urls)));
         list.add(row);
-        NezumiLog.i(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): photo row added for " + count + " photo(s)");
+        ZenLog.i(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): photo row added for " + count + " photo(s)");
     }
 
     /** Collects every video of the post with a usable mp4 or HLS link (album items first, else the single video). */
@@ -156,7 +156,7 @@ public final class PostVideoSave {
         List<String[]> videos = new ArrayList<>();
         Object media = post.getClass().getField("n").get(post); // ze9.n (mf9)
         if (media == null) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post has no media (ze9.n null)");
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post has no media (ze9.n null)");
             return videos;
         }
         Set<String> seen = new LinkedHashSet<>();
@@ -184,9 +184,9 @@ public final class PostVideoSave {
         }
         if (videos.isEmpty()) {
             if (albumVideos == 0 && !single) {
-                NezumiLog.d(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post has no video");
+                ZenLog.d(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, post has no video");
             } else {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, " + (albumVideos > 0 ? albumVideos + " album video(s)" : "video")
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu (" + where + "): no row, " + (albumVideos > 0 ? albumVideos + " album video(s)" : "video")
                     + " without mp4/HLS URL");
             }
         }
@@ -204,7 +204,7 @@ public final class PostVideoSave {
         try {
             return target.getClass().getField(name).get(target);
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "post field " + name + " unavailable", failure);
+            ZenLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "post field " + name + " unavailable", failure);
             return null;
         }
     }
@@ -231,9 +231,9 @@ public final class PostVideoSave {
                     return method.invoke(null, companion, id, icon, title, null, false, null, null, null, 0x1f0);
                 }
             }
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, factory mc2.a not found");
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, factory mc2.a not found");
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, row creation failed", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu: no row, row creation failed", failure);
         }
         return null;
     }
@@ -252,22 +252,22 @@ public final class PostVideoSave {
                 if (id != ITEM_ID && id != PHOTO_ITEM_ID) return false;
                 // Our id on a row instance we did not build: refuse rather than guess (a stale list could belong to
                 // another post). Consumed so the host never sees the unknown id.
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: clicked " + (id == PHOTO_ITEM_ID ? "photo" : "video")
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu: clicked " + (id == PHOTO_ITEM_ID ? "photo" : "video")
                     + " row is not cached, nothing saved");
                 ZaloVideoSave.toast(id == PHOTO_ITEM_ID ? PostPhotoSave.failedText()
                     : ZaloVideoSave.text("Tải video thất bại", "Video download failed"));
                 return true;
             }
             if (entry.id == PHOTO_ITEM_ID) {
-                NezumiLog.i(Patch.SAVE_MEDIA, TAG, "post menu: download " + entry.photos.size() + " photo(s)");
+                ZenLog.i(Patch.SAVE_MEDIA, TAG, "post menu: download " + entry.photos.size() + " photo(s)");
                 PostPhotoSave.save(entry.photos);
             } else {
-                NezumiLog.i(Patch.SAVE_MEDIA, TAG, "post menu: download " + entry.videos.size() + " video(s)");
+                ZenLog.i(Patch.SAVE_MEDIA, TAG, "post menu: download " + entry.videos.size() + " video(s)");
                 ZaloVideoSave.saveVideos(entry.videos);
             }
             return true;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "post menu: onClick failed", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "post menu: onClick failed", failure);
             return false;
         }
     }

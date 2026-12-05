@@ -23,7 +23,10 @@ assert len(result['appliedPatches']) == expected_patches, result
 latest = result['packageVersion'] == '8.3.1.1'
 reminder_guards = {('Leo;', 'i')} if latest else {('Ljd/d;', 'h'), ('Lbo;', 'i')}
 analytics_provider = 'Lz24;' if latest else 'Lc24;'
-privacy_gate = {'8.3.0.2': 'Lov8;', '8.3.1.1': 'Loy8;'}.get(result['packageVersion'])
+if result['packageVersion'] == '8.3.2.0':
+    reminder_guards = {('Leo;', 'j')}
+    analytics_provider = 'Lv14;'
+privacy_gate = {'8.3.0.2': 'Lov8;', '8.3.1.1': 'Loy8;', '8.3.2.0': 'Lxv8;'}.get(result['packageVersion'])
 firebase_client = 'Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;'
 checked_classes = {owner for owner, _ in reminder_guards} | {analytics_provider, privacy_gate, firebase_client}
 
@@ -59,6 +62,8 @@ privacy_gate_checked = False
 legacy_analytics_checked = False
 firebase_certificate_checked = False
 with zipfile.ZipFile(APK) as archive:
+    assert any(name.startswith('lib/') and name.endswith('/libmmkv.so') for name in archive.namelist()), \
+        'TickTick cannot start without libmmkv.so; use the complete stock split bundle'
     for name in archive.namelist():
         if not name.endswith('.dex'):
             continue

@@ -94,3 +94,6 @@ build-test/
 
 # Names of the private apps, for tools/audit.py; never committed
 tools/private-names.txt
+
+# Built patch bundles, never committed
+deliverables/

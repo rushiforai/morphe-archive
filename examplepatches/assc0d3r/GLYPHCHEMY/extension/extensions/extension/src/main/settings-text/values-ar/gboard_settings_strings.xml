@@ -56,4 +56,18 @@
     <string name="gboard_patches_whats_new_key_effects">تأثيرات بصرية بأسلوب Samsung Keys Cafe: 8 تأثيرات خلف شبكة المفاتيح وشريط الاقتراحات + 6 تأثيرات للون المفتاح، مع لوحات ألوان مستقلة ومنتقي HSV بصري ومعاينات متحركة.</string>
     <string name="gboard_patches_whats_new_custom_sounds">أصوات مفاتيح مخصصة بأسلوب Keys Cafe: استيراد حزم .zip بأصوات منفصلة للمفاتيح والمسح والوظائف، شريط صوت مستقل، كتم تلقائي لصوت Gboard ودعم كامل للنسخ الاحتياطي.</string>
     <string name="gboard_patches_whats_new_suggestion_ui">استوديو حركات الاقتراحات وتحسينات الواجهة: 6 حركات بأسلوب Keys Cafe مع معاينة حية، مزامنة زر السلة مع الشريط العلوي، مساحة إضافية تحت أشرطة التمرير وسجل إصدارات قابل للطي.</string>
+
+    <string name="gboard_edit_ap_label_select_all">تحديد الكل</string>
+    <string name="gboard_edit_ap_label_copy">نسخ</string>
+    <string name="gboard_edit_ap_label_cut">قص</string>
+    <string name="gboard_edit_ap_label_paste">لصق</string>
+    <string name="gboard_edit_ap_label_forward_delete">حذف للأمام</string>
+    <string name="gboard_edit_ap_label_paste_plain_text">لصق كنص عادي</string>
+    <string name="gboard_edit_ap_label_home">بداية السطر</string>
+    <string name="gboard_edit_ap_label_end">نهاية السطر</string>
+    <string name="gboard_edit_ap_label_tab">Tab</string>
+    <string name="gboard_edit_ap_label_arrow_left">يسار</string>
+    <string name="gboard_edit_ap_label_arrow_right">يمين</string>
+    <string name="gboard_edit_ap_label_arrow_up">أعلى</string>
+    <string name="gboard_edit_ap_label_arrow_down">أسفل</string>
 </resources>

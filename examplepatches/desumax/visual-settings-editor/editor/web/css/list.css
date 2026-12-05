@@ -27,7 +27,7 @@
 .row:hover { background: rgba(227,226,230,.04); }
 .row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
 .row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
-.row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .state, .row.dis .sw { opacity: var(--disabled); }
+.row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .sw { opacity: var(--disabled); }
 .row.pressing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--yt-red); animation: bar var(--press-dur, .48s) linear forwards; }
 @keyframes bar { from { width: 0; } to { width: 100%; } }
 .row.unlock { animation: unlock 1.1s var(--ease); }
@@ -40,6 +40,16 @@
 .row.offstate .kind svg { fill: var(--m-outline); }
 .row .txt { flex: 1; min-width: 0; }
 .row .ttl { font-size: calc(15px * var(--tx, 1)); line-height: 1.3; color: var(--m-on); }
+/* a title measured on one line, and its words while they glide to new places (fitTitles, titleReflow in list.js) */
+.row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
+.row > .txt > .ttl .twm { display: inline-block; }
+.row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
+.row.tmeas > .txt > .sum.open { max-height: 2.8em; }
+.row > .txt > .ttl.tsplit .tico { display: block; }
+.row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
+/* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles) */
+.row > .txt > .ttl.tpill .tico > .kidbtn:last-child:not(.tghost) { position: absolute; left: var(--tpx, auto); top: var(--tpy, auto); margin: 0; }
+.row:has(> .txt > .ttl.tpill) > .side { padding-top: var(--tproom, 0px); }
 .row .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.4; margin-top: 2px; white-space: pre-line; overflow: hidden; max-height: 2.8em; transition: max-height 280ms var(--ease); }
 .row .sum.long:not(.open) { -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 52%, transparent 100%); }
 /* the selected card's description unfolds to its real height, max-content, which the Chromium 138
@@ -48,10 +58,11 @@
    preview resizing, the fonts arriving), and the text was cut off. */
 .row .sum { interpolate-size: allow-keywords; }
 .row .sum.open { max-height: max-content; }
+.row .sum ul.cols2 { columns: 2; column-gap: 1.4em; margin: 2px 0 0; padding: 0; list-style: none; white-space: normal; } .row .sum ul.cols2 li { break-inside: avoid; position: relative; padding-left: .9em; } .row .sum ul.cols2 li::before { content: "•"; position: absolute; left: 0; }
+.row .sum ul.cols2.packed { columns: auto; display: flex; gap: 0 1.4em; } .row .sum ul.cols2.packed > li.col { padding: 0; flex: 0 0 var(--c1); min-width: 0; } .row .sum ul.cols2.packed > li.col + li.col { flex: 1 1 0; } .row .sum ul.cols2.packed > li.col::before { content: none; } .row .sum ul.cols2.packed ul { margin: 0; padding: 0; list-style: none; } .row.listUnder > .side { align-self: flex-start; } .row .sum ul.cols2.measure { columns: auto; display: block; } .row .sum ul.cols2.measure li { display: table; white-space: nowrap; } /* packed by width: list.js packBullets */
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }
-.row .state { min-width: 62px; text-align: center; }
 .kidbtn.kidoff { opacity: .55; cursor: pointer; }
 .kidbtn.kidoff[aria-expanded="true"] { opacity: .85; }
 .kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
@@ -65,9 +76,6 @@ html:not(.touchwait) .goto:active { transform: scale(.96); }
 .tag { display: inline-flex; align-items: center; gap: 3px; font-size: calc(10px * var(--tx, 1)); font-weight: 600; padding: 1px 6px 1px 4px; border-radius: 999px; background: rgba(164,201,255,.14); color: var(--m-primary); margin-left: 6px; vertical-align: 2px; text-transform: uppercase; letter-spacing: .04em; }
 .tag svg { width: 10px; height: 10px; fill: currentColor; }
 .tag.rs { background: rgba(245,189,72,.14); color: var(--m-warning); }
-.row .state { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; padding: 3px 9px; border-radius: 999px; flex: none; background: var(--m-c-highest); color: var(--m-on-var); }
-.row .state.on { background: var(--on-green); color: var(--on-green-ink); } /* same tokens as toggles and picked options */
-.row .state.off { background: #5c2b2b; color: #ffd9d6; }
 .replay { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--m-c-highest); display: grid; place-items: center; cursor: pointer; flex: none; }
 .replay svg { width: 18px; height: 18px; fill: var(--m-primary); }
 .ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -264,8 +272,6 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .tut .steps button:hover i { background: rgba(164,201,255,.7); }
 .tut .tlist { position: relative; width: 300px; max-width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-l); background: #2a2c31; overflow: hidden; transition: background var(--dur) var(--ease); }
 .tut .tlist.sel { background: var(--m-secondary-c); }
-.tut .tlist .state { font-size: calc(12px * var(--tx, 1)); font-weight: 500; padding: 3px 8px; border-radius: 6px; background: var(--on-green); color: var(--on-green-ink); }
-.tut .tlist .state.off { background: #5c2b2b; color: #ffd9d6; }
 .tut .tlist .lt7 { pointer-events: none; height: 26px; font-size: calc(11px * var(--tx, 1)); }
 .tut .tlist .lt7 { width: 92px; }
 .tut .tl-t { flex: 1; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }

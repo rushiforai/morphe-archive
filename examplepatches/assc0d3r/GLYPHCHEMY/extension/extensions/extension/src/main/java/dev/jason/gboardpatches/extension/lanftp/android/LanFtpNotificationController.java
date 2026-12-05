@@ -9,11 +9,14 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.SystemClock;
 
+import dev.jason.gboardpatches.extension.core.GboardResourceIds;
 import dev.jason.gboardpatches.extension.lanftp.runtime.LanFtpSessionInfo;
 
 /** Owns notification rendering and foreground-service publication. */
 final class LanFtpNotificationController {
     private static final String CHANNEL_ID = "lan_ftp_server";
+    /** The drawable the LAN FTP manifest patch injects; the notification never uses Gboard's icon. */
+    private static final String SMALL_ICON_NAME = "ic_lan_ftp_tile";
     private static final int NOTIFICATION_ID = 1012;
     private static final long PROGRESS_UPDATE_INTERVAL_MS = 500L;
 
@@ -125,14 +128,21 @@ final class LanFtpNotificationController {
         }
     }
 
+    /**
+     * The injected tile, looked up by name through {@link GboardResourceIds} so a renamed install
+     * still finds it.
+     *
+     * <p>The old code also required the id's own package to equal {@code getPackageName()}, which
+     * would have rejected a correct answer resolved under the resource table's name; the type and
+     * entry name are what this needs to know.
+     */
     private int resolveSmallIcon() {
         try {
             android.content.res.Resources resources = service.getResources();
-            String packageName = service.getPackageName();
-            int icon = resources.getIdentifier("ic_lan_ftp_tile", "drawable", packageName);
-            if (icon != 0 && packageName.equals(resources.getResourcePackageName(icon))
+            int icon = GboardResourceIds.byName(service, "drawable", SMALL_ICON_NAME);
+            if (icon != 0
                     && "drawable".equals(resources.getResourceTypeName(icon))
-                    && "ic_lan_ftp_tile".equals(resources.getResourceEntryName(icon))) {
+                    && SMALL_ICON_NAME.equals(resources.getResourceEntryName(icon))) {
                 return icon;
             }
         } catch (RuntimeException unavailable) {

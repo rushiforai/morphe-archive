@@ -51,6 +51,11 @@ val hidePlaybackControlsPatch = bytecodePatch(
         fun methodRef(index: Int) = (insns.getOrNull(index) as? ReferenceInstruction)?.reference as? MethodReference
         val selectedCall = insns.getOrNull(2) as? FiveRegisterInstruction
         val playerField = (insns.getOrNull(15) as? ReferenceInstruction)?.reference as? FieldReference
+        // This patch inserts the "d" call below and stock has none, so finding one means the
+        // work is already done. No-op rather than abort: re-patching an output to add another patch
+        // is the normal workflow, and the bundle re-enables every default patch on every run.
+        if (insns.any { (it as? ReferenceInstruction)?.reference.let { r ->
+                r is MethodReference && r.definingClass == "Landroidx/media3/ui/PlayerView;" && r.name == "d" } }) return@execute
         check(update.implementation?.registerCount == 5 && insns.size == 32 &&
               methodRef(0)?.definingClass == "Lcom/playfy/tv/activities/PlayerActivity;" && methodRef(0)?.name == "a0" &&
               methodRef(0)?.returnType == "Landroid/widget/ImageButton;" &&

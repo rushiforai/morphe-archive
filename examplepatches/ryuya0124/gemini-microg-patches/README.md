@@ -16,6 +16,7 @@ Morphe登録用JSON / Morphe source JSON · [GitLab](https://gitlab.com/ryuya012
 - **公式アプリと併用**。標準のパッチ選択でGoogleとGeminiのクローンが作成され、端末標準のGoogleアプリと並べてインストールできます。
 - **Geminiの単体APKに対応**。対応版のGeminiは分割APKをそろえずにインストールできます。
 - **振動を個別に切り替え**。Geminiの設定に「Geminiの振動」と「Googleアプリの振動」があります。チャットの送信や回答時の振動と、Google検索やLensの振動を別々にオン／オフにできます。
+- **Chat / Taskの切り替えを表示**。MorpheでGoogle APKに「Show Chat / Task switch」を追加すると、Taskを利用できるアカウントで切り替えを表示できます。
 - **既存チャットの更新警告を軽減**。会話を続けるときにアプリの更新を促されるケースを減らします。
 
 ### インストール
@@ -38,6 +39,7 @@ Gemini’s work-profile restrictions limit use of the official app inside Samsun
 - **Install alongside the official apps.** The default selection creates separate Google and Gemini clones that can coexist with the system Google app.
 - **Use a single Gemini APK.** Supported Gemini versions can be installed without their resource splits.
 - **Control vibration separately.** In Gemini settings, use separate switches for Gemini vibration during chats and for Google app vibration in Search and Lens.
+- **Show the Chat / Task switch.** Enable “Show Chat / Task switch” when patching the Google APK in Morphe. Task availability depends on your account.
 - **Reduce the update warning for existing chats.** The patches mitigate the “Conversation requires an update” warning that can interrupt some conversations.
 
 ### Installation

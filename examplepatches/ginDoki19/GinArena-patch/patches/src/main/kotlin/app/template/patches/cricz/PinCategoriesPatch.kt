@@ -10,12 +10,12 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_CRICZ_TV
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.template.patches.shared.patching.alreadyPatched
+import app.template.patches.shared.patching.receiverRegisterOf
 
 /**
  * CricZ TV 7.3 - pin categories to the top of the Category section, at runtime, from the app.
@@ -48,45 +48,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  */
 private const val PINS = "app/template/extension/playfy/Pins"
 
-/**
- * Refuse to apply this patch to an APK that already carries it.
- *
- * Every hook below calls into `Pins`, a descriptor that cannot appear in one of these apps before
- * the patch has run. So one match is proof the work is already done - and because the patch writes
- * at a fixed offset in a fixed method, a second run would insert the same call again rather than
- * noticing. That double injection does not break the app (`init` is guarded, `useProfile` is
- * idempotent), but handing out a silently doubled APK is worse than refusing.
- *
- * Applying *different* patches to an already-patched APK is unaffected and stays supported.
- */
-private fun checkNotAlreadyPatched(method: com.android.tools.smali.dexlib2.iface.Method) {
-    val already = method.implementation?.instructions?.any { insn ->
-        (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
-            ?.reference
-            ?.let { it is com.android.tools.smali.dexlib2.iface.reference.MethodReference && it.definingClass == "L$PINS;" }
-            ?: false
-    } ?: false
-    check(!already) {
-        "This APK already has the category pinning patch applied. Patching it again would insert " +
-            "the same hooks a second time. Patch the stock APK instead, or apply a different patch."
-    }
-}
-
 private fun ReferenceInstruction.methodRef() = reference as? MethodReference
 private fun ReferenceInstruction.fieldRef() = reference as? FieldReference
-
-/**
- * The register holding the view a `setText` is called on.
- *
- * `invoke-virtual {vX, vY}, TextView->setText(CharSequence)` is a five-register instruction: vX is
- * the TextView (the receiver) and vY the text. Only the receiver is wanted, and only when the
- * instruction really is a five-register form; anything else is refused rather than guessed at.
- */
-private fun receiverRegisterOf(instruction: Instruction): Int? {
-    val five = instruction as? FiveRegisterInstruction ?: return null
-    if (five.registerCount < 1) return null
-    return five.registerC
-}
 
 /** Application entry point. */
 private object CricZAppCreateFingerprint : Fingerprint(
@@ -170,7 +133,7 @@ val pinCategoriesPatch = bytecodePatch(
         "down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one " +
         "place at a time. The order you choose is the order you get, and it survives a restart. " +
         "Nothing moves until you pin something.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRICZ_TV)
     extendWith("extensions/playfy.mpe")
@@ -183,18 +146,11 @@ val pinCategoriesPatch = bytecodePatch(
                 packageMetadata.versionCode == "10"
         ) { "Unsupported CricZ TV build for the category pinning patch." }
 
-        // ---- 0. refuse a second application -----------------------------------------------
-        // This patch inserts at a fixed offset, so it cannot tell an unpatched method from one it
-        // has already patched: running it twice would inject CRICZ twice into the same method and
-        // put two copies of the extension in the APK. Nothing breaks at runtime - `init` is
-        // guarded and `useProfile` is idempotent - but a silently doubled APK is not something to
-        // hand out. The hook call is the evidence: it only exists if this patch (or a bundle
-        // carrying it) has already run. Refuse loudly instead.
-        //
-        // Applying DIFFERENT patches to an already-patched APK is fine and stays supported; only
-        // re-applying THIS one is refused.
-        checkNotAlreadyPatched(CricZAppCreateFingerprint.method)
-
+        // ---- 0. no-op on a second application ---------------------------------------------
+          // Re-running a bundle over its own output, and adding one patch to an already-patched
+          // APK, are both normal workflows: neither should abort over work that is already done.
+          // The hook call is the evidence that this patch has run here before.
+        if (alreadyPatched(CricZAppCreateFingerprint.method, PINS)) return@execute
 
         // ---- 1. which app this is --------------------------------------------------------
         // App.onCreate declares two registers; this writes neither of them.
@@ -302,6 +258,25 @@ private fun BytecodePatchContext.sortCategoryWrites(
         if (all[i].opcode != Opcode.IPUT_OBJECT) return@filter false
         val f = (all[i] as? ReferenceInstruction)?.fieldRef()
         f != null && f.definingClass == "Lg4/m;" && f.name == "g"
+    }
+
+    // Idempotency, method by method.
+    //
+    // Every other app puts its list hook in a method that alreadyPatched() inspects - their
+    // onCreate, which this patch always injects into. CricZ has no such funnel: its four hooks go
+    // into mc/c.W, mc/c.U and hc/a.onClick, and nothing guarded those, so a second application
+    // doubled each one (5 hooks became 9) while the run still reported success. Sorting twice is
+    // the same as sorting once, so it was invisible at runtime - which is exactly why it survived.
+    //
+    // The hook is identified by what it calls, and matched on the register it passes so that two
+    // writes in the same method are told apart rather than counted as one.
+    val alreadyHooked = all.count { i ->
+        val m = (i as? ReferenceInstruction)?.methodRef()
+        m != null && m.definingClass == "L$PINS;" && m.name == "onSubmitList" &&
+            m.parameterTypes.map { it.toString() } == listOf("Ljava/util/List;")
+    }
+    if (alreadyHooked >= expected) {
+        return
     }
     check(writes.size == expected) {
         "Expected $expected category list writes in $where, found ${writes.size}; refusing to " +

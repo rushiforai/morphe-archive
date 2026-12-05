@@ -4,7 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.patch.bytecodePatch
-import app.template.patches.zalo.attachNezumiSettings
+import app.template.patches.zalo.attachZenSettings
 import app.template.patches.zalo.installChatAvatarComet
 import app.zeldrisho.patches.shared.Constants.COMPATIBILITY_ZALO_261002_AND_EXPERIMENTAL
 
@@ -14,7 +14,7 @@ internal val zeldrisSettingsPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 
     execute {
-        attachNezumiSettings("attachProSetting")
+        attachZenSettings("attachProSetting")
         if (packageMetadata.versionName == "26.11.01") installChatAvatarComet()
     }
 }

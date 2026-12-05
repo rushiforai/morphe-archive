@@ -8,7 +8,7 @@ require_file "$ANDROID_JAR"
 dex_dir="$(mktemp -d "$BUILD_DIR/mpp-dex.XXXXXX")"
 trap 'rm -rf "$dex_dir"' EXIT
 "$JAVA" -cp "$ROOT/tools/r8.jar" com.android.tools.r8.D8 \
-  --release --min-api 26 --lib "$ANDROID_JAR" --classpath "$MORPHE" \
+  --release --min-api 26 --lib "$ANDROID_JAR" --classpath "$MORPHE_API" \
   --output "$dex_dir" "$BUILD_DIR/gemini-patches.jar"
 bash "$ROOT/scripts/package-mpp.sh" "$dex_dir"
 version="$(jq -er '.version' "$ROOT/patches-bundle.json")"

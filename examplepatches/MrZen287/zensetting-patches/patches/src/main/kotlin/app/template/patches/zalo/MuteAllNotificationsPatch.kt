@@ -297,19 +297,19 @@ val muteAllNotificationsPatch = bytecodePatch(
             invoke-virtual {v$messageRegister}, $forceNotify
             move-result v$scratchB
             or-int/2addr v$scratchA, v$scratchB
-            if-eqz v$scratchA, :nezumi_mute_all_continue
+            if-eqz v$scratchA, :zen_mute_all_continue
             iget-boolean v$scratchA, v$holderRegister, $mentionMe
-            if-nez v$scratchA, :nezumi_mute_all_continue
+            if-nez v$scratchA, :zen_mute_all_continue
             iget-boolean v$scratchA, v$holderRegister, $mutedChat
             iget-boolean v$scratchB, v$holderRegister, $allowedByException
             or-int/2addr v$scratchA, v$scratchB
-            if-eqz v$scratchA, :nezumi_mute_all_continue
+            if-eqz v$scratchA, :zen_mute_all_continue
             invoke-static {v$uidRegister}, $MUTE_MENTION_ALL->shouldBlock(Ljava/lang/String;)Z
             move-result v$scratchA
-            if-nez v$scratchA, :nezumi_mute_all_skip
+            if-nez v$scratchA, :zen_mute_all_skip
         """.trimIndent(),
-            ExternalLabel("nezumi_mute_all_continue", resume),
-            ExternalLabel("nezumi_mute_all_skip", skip),
+            ExternalLabel("zen_mute_all_continue", resume),
+            ExternalLabel("zen_mute_all_skip", skip),
         )
 
         // Group ChatInfo row, directly under the action strip holding the native Mute button.
@@ -358,7 +358,7 @@ val muteAllNotificationsPatch = bytecodePatch(
             iget-object v$uidScratch, v$uidScratch, $conversationUidField
             invoke-static {v$templateRegister, v$uidScratch}, $MUTE_MENTION_ALL->createGroupRow(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;
             move-result-object v$rowRegister
-            if-eqz v$rowRegister, :nezumi_mute_all_row_done
+            if-eqz v$rowRegister, :zen_mute_all_row_done
             check-cast v$rowRegister, $rowType
             invoke-static {v$uidScratch}, $MUTE_MENTION_ALL->shouldBlock(Ljava/lang/String;)Z
             move-result v$uidScratch
@@ -366,7 +366,7 @@ val muteAllNotificationsPatch = bytecodePatch(
             const/4 v$uidScratch, 0x1
             iput-boolean v$uidScratch, v$rowRegister, $hasSwitch
             invoke-virtual {v$listRegister, v$rowRegister}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-        """.trimIndent(), ExternalLabel("nezumi_mute_all_row_done", rowResume))
+        """.trimIndent(), ExternalLabel("zen_mute_all_row_done", rowResume))
 
         // Click: the group builder's option handler (x04.M(a04)V, the override of fc1.M). Our row toggles the
         // per-group override and asks ChatInfoView to rebuild the list through the base fc1.Q() forwarder.
@@ -402,10 +402,10 @@ val muteAllNotificationsPatch = bytecodePatch(
         click.addInstructionsWithLabels(0, """
             invoke-static {p1}, $MUTE_MENTION_ALL->handleGroupOption(Ljava/lang/Object;)Z
             move-result v0
-            if-eqz v0, :nezumi_original_group_option
+            if-eqz v0, :zen_original_group_option
             invoke-super {p0}, $baseType->${refresh.name}()V
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_original_group_option", clickImpl.instructions.first()))
+        """.trimIndent(), ExternalLabel("zen_original_group_option", clickImpl.instructions.first()))
 
         // Right menu v2 (server flag chat_right_menu@new_version): group/community list builder a14.X. The
         // row is Zalo's own switch model kxl built with the synthetic constructor every row in X uses.
@@ -460,7 +460,7 @@ val muteAllNotificationsPatch = bytecodePatch(
             move-result-object v5
             invoke-static {}, $MUTE_MENTION_ALL->v2TitleRes()I
             move-result v6
-            if-eqz v6, :nezumi_v2_row_done
+            if-eqz v6, :zen_v2_row_done
             invoke-static {}, $MUTE_MENTION_ALL->v2TitleArgs()Ljava/util/List;
             move-result-object v9
             new-instance v10, $resType
@@ -492,7 +492,7 @@ val muteAllNotificationsPatch = bytecodePatch(
             invoke-direct/range {v26 .. v39}, $rowCtor
             move-object/from16 v9, v26
             invoke-virtual {v$v2ListRegister, v9}, $listAdd
-        """.trimIndent(), ExternalLabel("nezumi_v2_row_done", v2Resume))
+        """.trimIndent(), ExternalLabel("zen_v2_row_done", v2Resume))
 
         // v2 click: hc1.M(a04) reads the option id and calls b0(I)V, which a14 overrides. Our id toggles the
         // override and rebuilds through the inherited fc1.Q() forwarder (a14 overrides Q with other behavior).
@@ -517,13 +517,13 @@ val muteAllNotificationsPatch = bytecodePatch(
         }
         v2Click.addInstructionsWithLabels(0, """
             const/16 v0, $MUTE_ALL_ROW_ID
-            if-ne p1, v0, :nezumi_original_v2_option
+            if-ne p1, v0, :zen_original_v2_option
             invoke-virtual {p0}, $conversationUid
             move-result-object v0
             invoke-static {v0}, $MUTE_MENTION_ALL->toggleGroup(Ljava/lang/String;)V
             invoke-super {p0}, $v2BaseType->${refresh.name}()V
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_original_v2_option", v2ClickFirst))
+        """.trimIndent(), ExternalLabel("zen_original_v2_option", v2ClickFirst))
 
         registerHooks(PatchId.MUTE_ALL_NOTIFICATIONS, notification, options, click, v2Items, v2Click)
         bakeStringStub(MUTE_MENTION_ALL, "installedMarker", "installed")

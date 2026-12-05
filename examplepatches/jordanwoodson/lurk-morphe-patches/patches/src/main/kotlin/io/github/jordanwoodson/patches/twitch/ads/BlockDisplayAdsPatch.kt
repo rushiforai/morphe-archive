@@ -65,7 +65,7 @@ val blockDisplayAdsPatch = bytecodePatch(
         // React Native's feed (Home): no ad slots, so no feed ad requests, and no FeedAd cards.
         val slots = twitchHermes.function("extractAdSlots")
         // After `NewArray r0, 0`, return that empty array instead of reading the feed's edges.
-        twitchHermes.replace(slots, KEY, hex("08 00 00 00 89 03 01"), hex("08 00 00 00 76 00 00"))
+        twitchHermes.replace(slots, KEY, hex("09 00 00 00 89 03 01"), hex("09 00 00 00 76 00 00"))
         // The FeedAd branch (`!context.removedAdIds.has(node.id)`, entered only by its jump) returns false.
         // Nothing jumps into the replaced instructions; the next one is the FeedRecap branch. The registers are
         // the compiler's for the supported version (removedAdIds r6, node r4).

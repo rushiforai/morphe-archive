@@ -168,7 +168,7 @@ public final class SleepTimer {
         } finally {
             if (gated) DISPATCH.unlock();
         }
-        toast("Sleep timer: playback paused");
+        toast(Strings.t("Sleep timer: playback paused"));
     }
 
     /**

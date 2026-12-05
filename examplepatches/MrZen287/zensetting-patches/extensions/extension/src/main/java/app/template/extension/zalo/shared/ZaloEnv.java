@@ -3,7 +3,7 @@ package app.template.extension.zalo.shared;
 import android.app.Activity;
 import android.content.Context;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /** Reflection helpers for Zalo's runtime: app context, signed-in account, language, coroutines. */
@@ -44,7 +44,7 @@ public final class ZaloEnv {
             Object account = Class.forName("com.zing.zalocore.CoreUtility").getField("i").get(null);
             return account instanceof String ? (String) account : null;
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(caller, "ZaloEnv", "current account unavailable (CoreUtility.i)", failure);
+            ZenLog.swallowedOnce(caller, "ZaloEnv", "current account unavailable (CoreUtility.i)", failure);
             return null;
         }
     }
@@ -55,7 +55,7 @@ public final class ZaloEnv {
             return (Context) Class.forName("com.zing.zalo.MainApplication")
                 .getMethod("getAppContext").invoke(null);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(caller, "ZaloEnv", "app context unavailable (MainApplication.getAppContext)", failure);
+            ZenLog.swallowedOnce(caller, "ZaloEnv", "app context unavailable (MainApplication.getAppContext)", failure);
             return null;
         }
     }
@@ -77,7 +77,7 @@ public final class ZaloEnv {
             if ("vi".equals(language)) return true;
             if ("en".equals(language)) return false;
         } catch (ReflectiveOperationException | SecurityException failure) {
-            NezumiLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable (z0r.b), using system locale", failure);
+            ZenLog.swallowedOnce(caller, "ZaloEnv", "Zalo language unavailable (z0r.b), using system locale", failure);
         }
         return "vi".equals(context.getResources().getConfiguration().locale.getLanguage());
     }

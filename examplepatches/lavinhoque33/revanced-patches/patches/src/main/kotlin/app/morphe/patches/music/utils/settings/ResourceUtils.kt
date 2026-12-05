@@ -11,6 +11,7 @@
  * - VazerOG (https://github.com/VazerOG)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-29
  *
  * ------------------------------------------------------------------------
@@ -45,6 +46,7 @@
 package app.morphe.patches.music.utils.settings
 
 import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patches.music.layout.visual.applySectionScreenIcons
 import app.morphe.patches.music.utils.compatibility.Constants.YOUTUBE_MUSIC_PACKAGE_NAME
 import app.morphe.patches.music.utils.patch.PatchList
 import app.morphe.patches.shared.misc.settings.preference.InputType
@@ -80,8 +82,11 @@ internal val GENERAL_PREFERENCE_ORDER = listOf(
 internal object ResourceUtils {
     private lateinit var context: ResourcePatchContext
 
+    var useSettingsSections = false
+
     fun setContext(context: ResourcePatchContext) {
         this.context = context
+        useSettingsSections = false
     }
 
     private const val RVX_SETTINGS_KEY = "revanced_settings"
@@ -540,7 +545,7 @@ internal object ResourceUtils {
         }
     }
 
-    fun writeSearchPreferenceFile() {
+    fun writeSearchPreferenceFile(withVisualIcons: Boolean) {
         context.document(SETTINGS_HEADER_PATH).use { document ->
             var rvxSettingsElement: Element? = null
             document.doRecursively node@{
@@ -562,6 +567,10 @@ internal object ResourceUtils {
 
             removeRootIntent(searchRoot)
             normalizeSearchPreferenceTags(searchRoot)
+            if (useSettingsSections) {
+                arrangeMusicSettings(searchRoot)
+                if (withVisualIcons) context.applySectionScreenIcons(searchRoot)
+            }
 
             TransformerFactory.newInstance()
                 .newTransformer()

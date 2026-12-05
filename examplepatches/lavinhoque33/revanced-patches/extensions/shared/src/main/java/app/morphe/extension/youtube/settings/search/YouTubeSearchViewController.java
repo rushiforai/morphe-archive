@@ -13,6 +13,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30
  *
  * ------------------------------------------------------------------------
@@ -98,6 +99,13 @@ public class YouTubeSearchViewController extends BaseSearchViewController {
 
     private YouTubeSearchViewController(Activity activity, Toolbar toolbar, YouTubePreferenceFragment fragment) {
         super(activity, toolbar, new PreferenceFragmentAdapter(fragment));
+    }
+
+    @Override
+    protected void addGroupedToolbarShortcuts() {
+        addGroupedToolbarShortcut("revanced_language", "revanced_language_title", "revanced_settings_section_language");
+        addGroupedToolbarShortcut("revanced_preference_screen_about", "revanced_preference_screen_about_title",
+                "revanced_settings_section_info");
     }
 
     // The YouTube icon style has icons on the rows that open a screen only.

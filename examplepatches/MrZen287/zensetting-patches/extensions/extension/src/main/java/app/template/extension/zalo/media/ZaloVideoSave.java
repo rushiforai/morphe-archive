@@ -19,7 +19,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
@@ -43,7 +43,7 @@ public final class ZaloVideoSave {
     public static void addItem(Object sheet, ArrayList list) {
         try {
             if (list == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem: row list is null, nothing added");
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem: row list is null, nothing added");
                 return;
             }
             if (!isDownloadable(findVideoSafe(sheet))) {
@@ -60,9 +60,9 @@ public final class ZaloVideoSave {
                     return;
                 }
             }
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "item constructor not found");
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "item constructor not found");
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem", failure);
         }
     }
 
@@ -84,7 +84,7 @@ public final class ZaloVideoSave {
             start(mp4, hls);
             return true;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "onItemClick", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "onItemClick", failure);
             return false;
         }
     }
@@ -94,7 +94,7 @@ public final class ZaloVideoSave {
             Method method = sheet.getClass().getMethod("w6");
             method.invoke(sheet);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "dismiss", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "dismiss", failure);
         }
     }
 
@@ -104,7 +104,7 @@ public final class ZaloVideoSave {
         try {
             return findVideo(sheet);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "findVideo", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "findVideo", failure);
             return null;
         }
     }
@@ -114,7 +114,7 @@ public final class ZaloVideoSave {
         try {
             return videoMp4(video) != null || videoHls(video) != null;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "isDownloadable", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "isDownloadable", failure);
             return false;
         }
     }
@@ -150,23 +150,23 @@ public final class ZaloVideoSave {
             String kindName = kind instanceof Enum ? ((Enum<?>) kind).name() : String.valueOf(kind);
             if (!"SHARE_MORE".equals(kindName)) return false;
             if (content == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, content null -> keep Zinstant sheet");
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, content null -> keep Zinstant sheet");
                 return false;
             }
             Class<?> videoClass = Class.forName(VIDEO, false, content.getClass().getClassLoader());
             if (!videoClass.isInstance(content)) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, content " + content.getClass().getName()
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, content " + content.getClass().getName()
                     + " is not a Video -> keep Zinstant sheet");
                 return false;
             }
             boolean mp4 = videoMp4(content) != null;
             boolean hls = videoHls(content) != null;
             boolean force = mp4 || hls;
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, mp4 " + (mp4 ? "present" : "missing")
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: kind=SHARE_MORE, mp4 " + (mp4 ? "present" : "missing")
                 + ", hls " + (hls ? "present" : "missing") + (force ? " -> native sheet" : " -> keep Zinstant sheet"));
             return force;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: failed -> keep Zinstant sheet", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "forceNativeSheet: failed -> keep Zinstant sheet", failure);
             return false;
         }
     }
@@ -178,25 +178,25 @@ public final class ZaloVideoSave {
     private static void explainMissing(Object sheet) {
         try {
             if (sheet == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, sheet is null");
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, sheet is null");
                 return;
             }
             Object handler = findHandler(sheet);
             if (handler == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, action handler Q1 missing/null on " + sheet.getClass().getName());
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, action handler Q1 missing/null on " + sheet.getClass().getName());
                 return;
             }
             Object video = findVideo(sheet);
             if (video == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, no Video entity found in handler " + handler.getClass().getName());
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, no Video entity found in handler " + handler.getClass().getName());
                 return;
             }
             Object mp4 = video.getClass().getField("h").get(video); // Video.h = "mp4_265"
             Object hls = video.getClass().getField("g").get(video); // Video.g = "hls" / "hls_url"
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, mp4 (Video.h) " + describe(mp4) + ", hls (Video.g) " + describe(hls)
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, mp4 (Video.h) " + describe(mp4) + ", hls (Video.g) " + describe(hls)
                 + " -> no usable link");
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, diagnostics failed", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "addItem: no row, diagnostics failed", failure);
         }
     }
 
@@ -218,7 +218,7 @@ public final class ZaloVideoSave {
                 if (handler != null) return handler;
             } catch (NoSuchFieldException notHere) {
                 // Expected while walking up the hierarchy; logcat only.
-                NezumiLog.d(Patch.SAVE_MEDIA, TAG, "Q1 not declared on " + c.getName() + ", trying superclass");
+                ZenLog.d(Patch.SAVE_MEDIA, TAG, "Q1 not declared on " + c.getName() + ", trying superclass");
             }
         }
         return null;
@@ -259,7 +259,7 @@ public final class ZaloVideoSave {
         final int total = videos == null ? 0 : videos.size();
         final Context context = ZaloEnv.appContext(Patch.SAVE_MEDIA);
         if (context == null || total == 0) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "saveVideos: " + (context == null ? "no app context" : "no videos"));
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "saveVideos: " + (context == null ? "no app context" : "no videos"));
             toast(text("Tải video thất bại", "Video download failed"));
             return;
         }
@@ -278,7 +278,7 @@ public final class ZaloVideoSave {
                     String name = "Zalo_" + stamp + (total == 1 ? "" : "_" + (i + 1)) + ".mp4";
                     if (saveOne(context, name, mp4, hls, (i + 1) + "/" + total)) saved++;
                 }
-                NezumiLog.i(Patch.SAVE_MEDIA, TAG, "saveVideos: saved " + saved + "/" + total);
+                ZenLog.i(Patch.SAVE_MEDIA, TAG, "saveVideos: saved " + saved + "/" + total);
                 if (saved == total) {
                     toast(total == 1
                         ? text("Đã tải video vào Thư viện", "Video saved to Gallery")
@@ -290,7 +290,7 @@ public final class ZaloVideoSave {
                         saved + " of " + total + " videos saved to Gallery"));
                 }
             }
-        }, "nezumi-save-video");
+        }, "zen-save-video");
         worker.start();
     }
 
@@ -303,27 +303,27 @@ public final class ZaloVideoSave {
                         download(mp4, out);
                     }
                 });
-                NezumiLog.i(Patch.SAVE_MEDIA, TAG, "save " + label + ": mp4 saved as " + name);
+                ZenLog.i(Patch.SAVE_MEDIA, TAG, "save " + label + ": mp4 saved as " + name);
                 return true;
             } catch (Throwable failure) {
-                NezumiLog.e(Patch.SAVE_MEDIA, TAG, "save " + label + ": mp4 failed" + (hls != null ? ", trying HLS" : ""), failure);
+                ZenLog.e(Patch.SAVE_MEDIA, TAG, "save " + label + ": mp4 failed" + (hls != null ? ", trying HLS" : ""), failure);
             }
         }
         if (hls != null) {
             try {
-                if (mp4 == null) NezumiLog.w(Patch.SAVE_MEDIA, TAG, "save " + label + ": HLS-only video, downloading stream");
+                if (mp4 == null) ZenLog.w(Patch.SAVE_MEDIA, TAG, "save " + label + ": HLS-only video, downloading stream");
                 MediaStoreWriter.saveVideo(context, name, new MediaStoreWriter.Source() {
                     @Override public void writeTo(OutputStream out) throws IOException {
                         HlsDownloader.download(hls, context.getCacheDir(), out);
                     }
                 });
-                NezumiLog.i(Patch.SAVE_MEDIA, TAG, "save " + label + ": HLS saved as " + name);
+                ZenLog.i(Patch.SAVE_MEDIA, TAG, "save " + label + ": HLS saved as " + name);
                 return true;
             } catch (Throwable failure) {
-                NezumiLog.e(Patch.SAVE_MEDIA, TAG, "save " + label + ": HLS failed", failure);
+                ZenLog.e(Patch.SAVE_MEDIA, TAG, "save " + label + ": HLS failed", failure);
             }
         }
-        if (mp4 == null && hls == null) NezumiLog.w(Patch.SAVE_MEDIA, TAG, "save " + label + ": no mp4 or HLS link");
+        if (mp4 == null && hls == null) ZenLog.w(Patch.SAVE_MEDIA, TAG, "save " + label + ": no mp4 or HLS link");
         return false;
     }
 
@@ -377,7 +377,7 @@ public final class ZaloVideoSave {
                     Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
                 } catch (Throwable failure) {
                     // Never crash the host.
-                    NezumiLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "toast failed", failure);
+                    ZenLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "toast failed", failure);
                 }
             }
         });

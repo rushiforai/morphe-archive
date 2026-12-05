@@ -2,6 +2,7 @@ package app.morphe.patches.google.common.versions
 
 import app.morphe.patches.google.common.AppVersionProfile
 import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.conversation.conversationUpdateTarget
 import app.morphe.patches.google.common.TargetSpec
 
 /** Verified against these exact inputs. Retain this file when adding another version. */
@@ -21,6 +22,16 @@ val google177217 = AppVersionProfile(
         "2026-11-12: actual APK first-call/cached/seeded process-name paths verified; old widget receiver DI crash reproduced and fixed"
     ),
     hooks = mapOf(
+        HookId.GEMINI_TASK_SWITCH to TargetSpec(
+            className = "Lbean;", methodName = "P",
+            methodDescriptor = "()V", fieldName = "k", fieldType = "Z",
+            values = mapOf("controller" to "Lbees;"),
+            description = "Select native rendering for the Chat / Task switch."
+        ),
+        HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
+            "Latze;", "Lhggx;", "Lgffq;", "Lgfeh;", "Lghto;",
+            listOf("Laopx;", "Laoss;")
+        ),
         HookId.DEVICE_COMPLIANCE_FEATURE to TargetSpec(
             className = "Lduhm;", methodName = "a", methodDescriptor = "(Lhikx;Lhikx;)V",
             anchorStrings = listOf("Checking for device compliance...", "Feature is disabled!"), expectedMatches = 1,
@@ -152,11 +163,6 @@ val google177217 = AppVersionProfile(
             integers = mapOf("registers" to 11, "viewRegister" to 7, "titleRegister" to 9,
                 "geminiSettingsTitle" to 0x7f151ea4, "settingsTitle" to 0x7f151eb1),
             description = "Add the switch when the Compose fragment renders the main settings page."
-        ),
-        HookId.CONVERSATION_UPDATE_WARNING to TargetSpec(
-            className = "Latze;", methodName = "a", methodDescriptor = "(Ljava/lang/Object;)V", expectedMatches = 1,
-            values = mapOf("superclass" to "Lhggx;", "streamClass" to "Laopx;", "streamMethod" to "<init>", "streamDescriptor" to "(Lgfeh;)V", "streamResponse" to "Lgfeh;"),
-            description = "History receive (gffq.d) and reply wrapper (gfeh.p/q). Runtime removes only the exact English update punt, behavior 1; the response object is copied, never mutated."
         ),
         HookId.ACCOUNT_SWITCH_LOCK_BYPASS to TargetSpec(
             enabled = false, anchorStrings = listOf("Acquired account-switch Mutex."),

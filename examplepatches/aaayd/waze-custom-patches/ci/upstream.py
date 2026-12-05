@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+import time
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
@@ -13,6 +14,9 @@ from release_config import BUNDLE_SERIES
 
 BASE = "https://www.apkmirror.com"
 LISTING = BASE + "/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/"
+# APKMirror's edge intermittently rejects CI runners; these responses are worth retrying.
+TRANSIENT_STATUSES = {403, 429, 500, 502, 503, 504}
+RETRY_DELAYS = (20, 60, 150)
 
 
 def fixture_plan(version, force=False):
@@ -45,7 +49,12 @@ def download_fixture(metadata, destination):
 def page(session, url):
     if urlparse(url).hostname != "www.apkmirror.com":
         raise ValueError("Unexpected metadata host")
-    response = session.get(url, timeout=60)
+    for delay in (*RETRY_DELAYS, None):
+        response = session.get(url, timeout=60)
+        if response.status_code not in TRANSIENT_STATUSES or delay is None:
+            break
+        print(f"APKMirror returned HTTP {response.status_code}; retrying in {delay}s", flush=True)
+        time.sleep(delay)
     response.raise_for_status()
     return BeautifulSoup(response.text, "html.parser")
 

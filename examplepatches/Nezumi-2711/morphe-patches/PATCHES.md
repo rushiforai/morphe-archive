@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.10.0-dev.4** (`dev`) · **35 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.10.0-dev.6** (`dev`) · **37 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -37,9 +37,11 @@
 | **Keep recalled messages** | Keep received messages and locally available photos after another user recalls them, when enabled in Nezumi Settings. |
 | **Liquid glass navigation bar** | Turn the main-screen tab bar into a floating glass pill that content scrolls behind. Can be switched off in Nezumi Settings. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, and Mark all as read when two or more conversations have notifications. Read receipts follow the Hide read receipts setting. |
+| **Message input lines** | Adds a setting to change how many lines the chat message input shows before scrolling. |
 | **Mute @All notifications** | Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options. |
 | **Native signature fix** | Allow Zalo 26.11.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Open links in external browser** | Applies Zalo's "Mở bằng trình duyệt web" choice (Settings &gt; Privacy &gt; Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select "Mở bằng trình duyệt web" in that setting; with the default "Mở bằng Zalo" nothing changes. |
+| **Passcode relock grace** | Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a "When app closes or screen turns off" option that keeps Zalo unlocked while you switch apps and locks it when the screen turns off or Zalo is closed. |
 | **Rich text formatting** | Adds a formatting toolbar (Aa) to the message composer and sends bold, italic, underline, strikethrough, size, color, lists and indent as rich text that the Zalo app and Zalo Web display. Copying a formatted message or composer text and pasting it into the composer keeps the formatting. Toggle in Nezumi's Settings. |
 | **Save media** | Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos. |
 | **Send photos in original quality** | Unlocks Zalo's native original-photo quality option and selects it by default while preserving its normal quality picker. |

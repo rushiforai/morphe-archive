@@ -1032,6 +1032,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_carousel_hide_number", FALSE);
 
     /**
+     * A swipe past a carousel post's last page slides back to its first, and one back from the first
+     * slides on to the last ({@link app.hushgram.extension.instagram.feed.CarouselEndless}, #1009).
+     * Read at the end of each swipe. Off to start.
+     */
+    public static final BooleanSetting CAROUSEL_ENDLESS =
+            new BooleanSetting("hushgram_carousel_endless", FALSE);
+
+    /**
      * How {@link #CAROUSEL_DOTS_PILL}'s pill looks (#471): solid, as it always was, see-through, or frosted
      * glass that blurs the page under it. Starts solid, so no one's pill changes until they pick. Read as
      * each frame is about to draw. It isn't a switch: the switch above it is.
@@ -2286,7 +2294,8 @@ public class Settings extends BaseSettings {
     /**
      * The wide videos, the whole grid's width or two tiles wide and a row tall, that
      * {@link app.hushgram.extension.instagram.explore.ExploreGrid} leaves out of Explore's grid
-     * (#985). Pages read after the switch changes follow it. Off to start.
+     * (#985), and the single landscape videos (not reels) among a grid section's square tiles.
+     * Pages read after the switch changes follow it. Off to start.
      */
     public static final BooleanSetting HIDE_EXPLORE_WIDE_VIDEOS =
             new BooleanSetting("hushgram_hide_explore_wide_videos", FALSE);
@@ -3093,6 +3102,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting ANSWER_ACCOUNT_CHECKS =
             new BooleanSetting("hushgram_answer_account_checks", FALSE);
+
+    /**
+     * Two of Instagram's own components that keep its process running after you leave it are turned off
+     * through Android's package manager, and turned back on with the switch off
+     * ({@link app.hushgram.extension.instagram.misc.BackgroundHelpers}, #341). Read as Instagram starts, so a
+     * change takes a restart. Off to start.
+     */
+    public static final BooleanSetting STOP_BACKGROUND_HELPERS =
+            new BooleanSetting("hushgram_stop_background_helpers", FALSE, true);
 
     /**
      * Instagram's windows ask Android for the display's fastest mode at the resolution it runs at
@@ -4407,12 +4425,48 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_hide_feed_header_line", FALSE);
 
     /**
-     * With Hide the line under names on, the place stays on that line, alone, so it stays put instead
-     * of taking turns with the song and the labels (#771). Read as each post's header is built, so it
-     * needs no restart. Off to start.
+     * What {@link #HIDE_FEED_HEADER_LINE} takes off, as the groups
+     * {@link app.hushgram.extension.instagram.feed.HeaderLine#OFFERED} names with commas between: the
+     * song, the place, the suggestion lines and the other labels, all of them to start (#771). Of the
+     * labels left alone only the first shows, so it stays put. Read as each post's header is built.
      */
-    public static final BooleanSetting KEEP_FEED_HEADER_PLACE =
-            new BooleanSetting("hushgram_keep_feed_header_place", FALSE, parent(HIDE_FEED_HEADER_LINE));
+    public static final StringSetting FEED_HEADER_LINE_HIDDEN = new StringSetting("hushgram_feed_header_line_hidden",
+            app.hushgram.extension.instagram.feed.HeaderLine.ALL, parent(HIDE_FEED_HEADER_LINE));
+
+    /**
+     * Where Keep the place saved itself before the pick under Hide the line under names took its
+     * place (#771). Read once to carry it over ({@link #carryOverKeptPlace}) and from old backups.
+     */
+    static final String KEEP_FEED_HEADER_PLACE_KEY = "hushgram_keep_feed_header_place";
+
+    static {
+        carryOverKeptPlace();
+    }
+
+    /**
+     * Once, in the main process: a saved Keep the place that was on leaves the place out of
+     * {@link #FEED_HEADER_LINE_HIDDEN}, unless that pick was already changed, and the old key goes. A
+     * second process can't save, so it leaves this for the main one.
+     */
+    static void carryOverKeptPlace() {
+        if (!Utils.isMainProcess()) return;
+        try {
+            if (Setting.preferences.getBoolean(KEEP_FEED_HEADER_PLACE_KEY, false)
+                    && FEED_HEADER_LINE_HIDDEN.savedValue().equals(FEED_HEADER_LINE_HIDDEN.defaultValue)
+                    && !FEED_HEADER_LINE_HIDDEN.save(withoutPlace())) return;
+            Setting.preferences.removeKey(KEEP_FEED_HEADER_PLACE_KEY);
+        } catch (IllegalStateException failure) {
+            Logger.printInfo(() -> "Could not carry Keep the place over", failure);
+        }
+    }
+
+    /** Every group of the line under names but the place: what Keep the place left on the line. */
+    static String withoutPlace() {
+        java.util.Set<String> picked = app.hushgram.extension.instagram.feed.HeaderLine.parse(
+                app.hushgram.extension.instagram.feed.HeaderLine.ALL);
+        picked.remove(app.hushgram.extension.instagram.feed.HeaderLine.PLACE);
+        return app.hushgram.extension.instagram.feed.HeaderLine.join(picked);
+    }
 
     /**
      * The line under a reel's author: the song, the place and the other labels taking turns there
@@ -4421,6 +4475,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_REEL_HEADER_LINE =
             new BooleanSetting("hushgram_hide_reel_header_line", FALSE);
+
+    /**
+     * What {@link #HIDE_REEL_HEADER_LINE} takes off, the same groups as {@link #FEED_HEADER_LINE_HIDDEN},
+     * all of them to start (#771). A reel's label left alone stays on its own. Read as each reel's
+     * author row is built.
+     */
+    public static final StringSetting REEL_HEADER_LINE_HIDDEN = new StringSetting("hushgram_reel_header_line_hidden",
+            app.hushgram.extension.instagram.feed.HeaderLine.ALL, parent(HIDE_REEL_HEADER_LINE));
 
     /**
      * Only the AI labels off the line under names, on reels and posts: AI info, the AI-generated
@@ -4581,12 +4643,37 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_caption_lines", CaptionLines.WHOLE, true, parent(EXPAND_CAPTIONS));
 
     /**
+     * The hashtags out of the captions of posts in Home, Explore and the other feeds (#771,
+     * {@link app.hushgram.extension.instagram.feed.CaptionHashtags}). Mentions and links stay, and
+     * copying or sharing a post is the same. Instagram keeps captions it has laid out, so it takes a
+     * restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_FEED_HASHTAGS =
+            new BooleanSetting("hushgram_hide_feed_hashtags", FALSE, true);
+
+    /**
      * The whole caption on reels, in the Reels tab and wherever else a reel plays (#752,
      * {@link app.hushgram.extension.instagram.feed.CaptionLength}), on a switch apart from the feeds'.
      * Instagram keeps captions it has laid out, so it takes a restart. Off to start.
      */
     public static final BooleanSetting EXPAND_REEL_CAPTIONS =
             new BooleanSetting("hushgram_expand_reel_captions", FALSE, true);
+
+    /**
+     * How much of a reel's caption {@link #EXPAND_REEL_CAPTIONS} shows (#771): the whole caption to
+     * start, or a number of lines with "..." after them. Read as each caption is built, so it takes a
+     * restart too.
+     */
+    public static final EnumSetting<CaptionLines> REEL_CAPTION_LINES =
+            new EnumSetting<>("hushgram_reel_caption_lines", CaptionLines.WHOLE, true, parent(EXPAND_REEL_CAPTIONS));
+
+    /**
+     * The hashtags out of reels' captions (#771,
+     * {@link app.hushgram.extension.instagram.feed.CaptionHashtags}), on a switch apart from the feeds'.
+     * Instagram keeps captions it has laid out, so it takes a restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_REEL_HASHTAGS =
+            new BooleanSetting("hushgram_hide_reel_hashtags", FALSE, true);
 
     /**
      * The small speaker icon in the corner of a feed video
@@ -5318,6 +5405,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_keep_reel_speed", TRUE);
 
     /**
+     * While a reel's edge is held at 2x, sliding away from Instagram's lock steps the speed up to 3x
+     * and sliding back steps it down to 1.25x; a slide toward the lock still locks 2x, and letting go
+     * plays at normal speed (#990, {@link app.hushgram.extension.instagram.reels.ReelHoldSlide}).
+     * Read on each move. Off to start.
+     */
+    public static final BooleanSetting SLIDE_HOLD_SPEED =
+            new BooleanSetting("hushgram_slide_hold_speed", FALSE);
+
+    /**
      * With a reel's comments open, a tap on the reel above them pauses or plays it and a hold plays it
      * at 2x while held, and the comments stay open (#665, {@link app.hushgram.extension.instagram.reels.ReelAboveComments}).
      * Read each time. Off to start.
@@ -5864,6 +5960,27 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SPEED_BUTTON_ON_REELS = new BooleanSetting("hushgram_speed_button_on_reels", FALSE);
 
     /**
+     * The speed icon shows the speed the reel plays at as text, 1x or 1.5x, in place of its glyph
+     * (#990). Starts off, so the icon stays Instagram's speed glyph.
+     */
+    public static final BooleanSetting SPEED_ON_BUTTON =
+            new BooleanSetting("hushgram_speed_on_button", FALSE, parent(SPEED_BUTTON_ON_REELS));
+
+    /**
+     * A tap on the speed icon steps to the next speed in {@link #SPEED_STEP_LIST}, and a long press
+     * opens the menu of speeds (#990). Starts off, so a tap opens the menu.
+     */
+    public static final BooleanSetting SPEED_BUTTON_STEPS =
+            new BooleanSetting("hushgram_speed_button_steps", FALSE, parent(SPEED_BUTTON_ON_REELS));
+
+    /**
+     * The speeds a tap on the speed icon steps through, from the menu's, as "1,1.5,2" (#990). At
+     * least two stay picked.
+     */
+    public static final StringSetting SPEED_STEP_LIST =
+            new StringSetting("hushgram_speed_step_list", "1,1.5,2", parent(SPEED_BUTTON_STEPS));
+
+    /**
      * A Playback speed row in the menu a reel's three dots open, whose tap picks the reel's speed
      * from the same list as the speed icon (#553), so the icon can stay off. Starts off, so the menu
      * stays Instagram's own.
@@ -5904,6 +6021,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting MUTE_BUTTON_IN_CLEAR_MODE =
             new BooleanSetting("hushgram_mute_button_in_clear_mode", FALSE, parent(MUTE_BUTTON_ON_REELS));
+
+    /**
+     * A pause icon in the column beside a reel whose tap pauses the reel or plays it again, drawn as
+     * play while it's paused (#990). With Show view counts on reels on, the view count sits under it.
+     * Starts off, so the column stays Instagram's own.
+     */
+    public static final BooleanSetting PLAY_PAUSE_BUTTON_ON_REELS =
+            new BooleanSetting("hushgram_play_pause_button_on_reels", FALSE);
 
     /**
      * The sounds Hide reels by sound hides, a line for each: the sound's id, a tab, its title, a tab

@@ -166,8 +166,8 @@ internal val gboardCustomHoldPopupsBytecodePatch = bytecodePatch(
         if (existingInterceptHooks == 0 && !existingHelper) {
             val fireKeyDataName = fireKeyDataMethod.name
             val paramTypes = fireKeyDataMethod.parameterTypes.map { it.toString() }
-            val paramWords = 1 + paramTypes.sumOf { p ->
-                if (p == "J" || p == "D") 2 else 1
+            val paramWords = 1 + paramTypes.fold(0) { acc, p ->
+                acc + if (p == "J" || p == "D") 2 else 1
             }
             val origImpl = fireKeyDataMethod.implementation
                 ?: throw PatchException("No instructions in $GBOARD_BASIC_MOTION_EVENT_HANDLER_CLASS->$fireKeyDataName(...)V")

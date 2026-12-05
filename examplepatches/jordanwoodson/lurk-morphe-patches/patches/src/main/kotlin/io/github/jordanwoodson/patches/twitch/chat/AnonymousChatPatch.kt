@@ -45,7 +45,7 @@ val anonymousChatPatch = bytecodePatch(
         // React Native theatre: chatAuthOptions(token, login) returns {} (a guest login) when the token is
         // missing, else {token, login}. Testing the token with JmpTrue instead of JmpFalse returns {} for a
         // signed-in user. Its chat client already refuses to send without a token.
-        twitchHermes.replace("chatAuthOptions", KEY, hex("89 03 01 b2 09 03"), hex("89 03 01 b0 09 03"),
+        twitchHermes.replace("chatAuthOptions", KEY, hex("89 03 01 b3 09 03"), hex("89 03 01 b1 09 03"),
             defaultEnabled = false)
         twitchSettings.add(SwitchSetting(KEY, "Guest chat",
             "Read chat as a guest so you aren't listed as a chatter. Sending messages is disabled while this is on.",

@@ -166,9 +166,9 @@ public final class BundleProbe {
     }
 
     /**
-     * Kick's player: Mux Data's monitor keeps no options, so it never starts Mux, and the player view makes no Datazoom
-     * monitor, with Disable analytics on. Off, Kick's own code runs: the monitor keeps the options, and the view goes
-     * on to make its Datazoom monitor, which fails here on a view made without its constructor.
+     * Kick's player: Mux Data's monitor keeps no options, so it never starts Mux, and the player view keeps no Datazoom
+     * options, so the player's Datazoom monitor has no view to start for, with Disable analytics on. Off, Kick's own
+     * code runs: both keep their options (the view has no player here, so it tells no monitor).
      */
     private static void verifyPlayerAnalytics(Object unsafe, Method allocate) throws Exception {
         String[] mux = locate("mux_options", "com.kick.mobile.playerv3.mux.MuxDataMonitor", "setOptions");
@@ -189,18 +189,15 @@ public final class BundleProbe {
         Class<?> viewType = Class.forName(datazoom[0]);
         Class<?> datazoomOptions = Class.forName("com.kick.mobile.playerv3.datazoom.DatazoomOptions");
         Method setDatazoom = viewType.getMethod(datazoom[1], datazoomOptions);
-        Field datazoomMonitor = field(viewType, "datazoomMonitor");
+        // The view's options are all its player's monitor starts from: setDatazoom and setVideoPlayer hand them over.
+        Field viewOptions = field(viewType, "datazoomOptions");
         Object datazoomValue = allocate.invoke(unsafe, datazoomOptions);
-        switches.put("disable_analytics", true);
-        Object view = allocate.invoke(unsafe, viewType);
-        setDatazoom.invoke(view, datazoomValue);
-        check(datazoomMonitor.get(view) == null, "Datazoom monitor made with Disable analytics on");
-        switches.put("disable_analytics", false);
-        try {
-            setDatazoom.invoke(allocate.invoke(unsafe, viewType), datazoomValue);
-            throw new AssertionError("Kick's setDatazoom didn't run with Disable analytics off");
-        } catch (java.lang.reflect.InvocationTargetException expected) {
-            check(expected.getCause() instanceof NullPointerException, "setDatazoom off: " + expected.getCause());
+        for (boolean on : new boolean[]{true, false}) {
+            switches.put("disable_analytics", on);
+            Object view = allocate.invoke(unsafe, viewType);
+            setDatazoom.invoke(view, datazoomValue);
+            check((viewOptions.get(view) == null) == on,
+                "Datazoom options kept with Disable analytics " + (on ? "on" : "off"));
         }
         switches.put("disable_analytics", true);
         System.out.println("PASS: Mux and Datazoom stay unstarted in Kick's player with Disable analytics on, and run "

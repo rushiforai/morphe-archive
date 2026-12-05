@@ -38,6 +38,7 @@ This writes `ExpertRAW-noPP-6.0.02.8.apk`. On first run it creates `patcher-key.
 **Keep that key:** an update signed with a different key can't be installed over this one.
 To use your own key instead: `--ks my.jks --ks-pass … --ks-alias …`. Use `-o out.apk` to choose the output
 path, and `--keep-work` to keep the decoded project for inspection.
+Add `--astro-portrait` to also turn on the **Astro portrait** lab mode, which stock Expert RAW hides on the Galaxy S23.
 
 ## Installing
 

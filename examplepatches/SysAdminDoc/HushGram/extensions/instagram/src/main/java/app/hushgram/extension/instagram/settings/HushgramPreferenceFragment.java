@@ -122,6 +122,7 @@ import app.hushgram.extension.instagram.feed.CaptionLines;
 import app.hushgram.extension.instagram.feed.CornerSize;
 import app.hushgram.extension.instagram.feed.LikeAnimation;
 import app.hushgram.extension.instagram.feed.LikePicture;
+import app.hushgram.extension.instagram.feed.HeaderLine;
 import app.hushgram.extension.instagram.feed.MenuItems;
 import app.hushgram.extension.instagram.feed.FeedSeekShape;
 import app.hushgram.extension.instagram.feed.OverlayLook;
@@ -194,6 +195,7 @@ import app.hushgram.extension.instagram.download.PostDetails;
 import app.hushgram.extension.instagram.download.HoldFingers;
 import app.hushgram.extension.instagram.download.HoldTime;
 import app.hushgram.extension.instagram.download.ReelSoundButton;
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.download.SaveControl;
 import app.hushgram.extension.instagram.download.SaveLeftovers;
 import app.hushgram.extension.instagram.download.SaveFolder;
@@ -964,6 +966,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 }
                 if (Settings.REMOVE_BUILD_EXPIRED_POPUP.key.equals(key)) aliases.append(' ').append(L10n.t("Updates"));
                 if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) aliases.append(" haptic haptics feedback");
+                // The line under names and what's on it (#771).
+                if (Settings.HIDE_FEED_HEADER_LINE.key.equals(key) || Settings.HIDE_REEL_HEADER_LINE.key.equals(key)
+                        || Settings.FEED_HEADER_LINE_HIDDEN.key.equals(key) || Settings.REEL_HEADER_LINE_HIDDEN.key.equals(key)) {
+                    aliases.append(" song music audio place location suggested suggestion suggestions label labels");
+                }
+                if (Settings.HIDE_FEED_HASHTAGS.key.equals(key) || Settings.HIDE_REEL_HASHTAGS.key.equals(key)) {
+                    aliases.append(" hashtag hashtags tag tags caption");
+                }
+                if (Settings.REEL_CAPTION_LINES.key.equals(key)) aliases.append(" caption captions lines more expand");
                 if (Settings.SWIPE_SAVED_REELS.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Saved")).append(" saved collection collections bookmark");
                 }
@@ -974,6 +985,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 // The shortcut chat is one of your messages (discussion #988).
                 if (Settings.SHORTCUT_CHAT_TAB_TARGET.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Messages")).append(" chat chats dm dms direct message");
+                }
+                // The speed icon's rows answer the words its request used (#990).
+                if (Settings.SPEED_ON_BUTTON.key.equals(key) || Settings.SPEED_BUTTON_STEPS.key.equals(key)
+                        || Settings.SPEED_STEP_LIST.key.equals(key)) {
+                    aliases.append(" speed playback");
                 }
                 // Instagram's menu calls clear mode Full screen (#480).
                 if (Settings.KEEP_REEL_CLEAR_MODE.key.equals(key) || Settings.START_REEL_CLEAR_MODE.key.equals(key)
@@ -1022,7 +1038,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.REEL_SEEK_BAR && Settings.REEL_SEEK_GESTURE_GAP.key.equals(key);
                     belongs |= family == PatchFamily.FEED_AUTO_SCROLL && Settings.FEED_AUTO_SCROLL_SECONDS.key.equals(key);
-                    belongs |= family == PatchFamily.EXPAND_CAPTIONS && Settings.CAPTION_LINES.key.equals(key);
+                    belongs |= family == PatchFamily.EXPAND_CAPTIONS && (Settings.CAPTION_LINES.key.equals(key)
+                            || Settings.REEL_CAPTION_LINES.key.equals(key));
+                    belongs |= family == PatchFamily.FEED_HEADER_LINE && (Settings.FEED_HEADER_LINE_HIDDEN.key.equals(key)
+                            || Settings.REEL_HEADER_LINE_HIDDEN.key.equals(key));
                     belongs |= family == PatchFamily.MEDIA_CACHE && (Settings.MEDIA_CACHE_LIMIT_MB.key.equals(key)
                             || CLEAR_MEDIA_CACHE_NOW.equals(key) || StorageCategory.SPACE_USED.equals(key));
                     belongs |= family == PatchFamily.STORY_SWIPE_REPLY
@@ -1062,13 +1081,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= (family == PatchFamily.STORY_DOWNLOAD || family == PatchFamily.FULL_SCREEN_BARS)
                             && Settings.WHOLE_STORY_IN_STORY_MENU.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.KEEP_REEL_SPEED)
-                            && (Settings.SPEED_BUTTON_ON_REELS.key.equals(key) || Settings.SPEED_IN_REEL_MENU.key.equals(key));
+                            && (Settings.SPEED_BUTTON_ON_REELS.key.equals(key) || Settings.SPEED_IN_REEL_MENU.key.equals(key)
+                            || Settings.SPEED_ON_BUTTON.key.equals(key) || Settings.SPEED_BUTTON_STEPS.key.equals(key)
+                            || Settings.SPEED_STEP_LIST.key.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_AUTO_SCROLL)
                             && Settings.AUTO_SCROLL_IN_REEL_MENU.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_DECLUTTER)
                             && Settings.FULL_SCREEN_BUTTON_ON_REELS.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.REEL_TAP_AND_VOLUME)
-                            && (Settings.MUTE_BUTTON_ON_REELS.key.equals(key) || Settings.MUTE_BUTTON_IN_CLEAR_MODE.key.equals(key));
+                            && (Settings.MUTE_BUTTON_ON_REELS.key.equals(key) || Settings.MUTE_BUTTON_IN_CLEAR_MODE.key.equals(key)
+                            || Settings.PLAY_PAUSE_BUTTON_ON_REELS.key.equals(key));
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && (Settings.HIDE_SOUND_REELS.key.equals(key)
                             || HIDDEN_SOUNDS_ROW.equals(key) || Settings.HIDE_SOUND_HOME.key.equals(key));
                     belongs |= family == PatchFamily.ACCENT_COLOR && (Settings.ACCENT_HUE.key.equals(key)
@@ -1759,6 +1781,140 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (name != null) return name;
         Preference own = findPreference(setting.key);
         return own == null || own.getTitle() == null ? setting.key : own.getTitle();
+    }
+
+    /** The row under Reels that opens the list of speeds a tap on the speed icon steps through (#990). */
+    Row speedStepsRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.SPEED_STEP_LIST.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Speeds to step through"));
+        row.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickSpeedSteps(row);
+            return true;
+        });
+        return row;
+    }
+
+    /**
+     * The row under Hide the line under names, on reels with [reels], that opens the list of what that line
+     * loses (#771). It rests, greyed, while its switch is off.
+     */
+    Row headerLineRow(Context context, boolean reels) {
+        StringSetting setting = reels ? Settings.REEL_HEADER_LINE_HIDDEN : Settings.FEED_HEADER_LINE_HIDDEN;
+        Row row = new Row(context);
+        row.setKey(setting.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("What to hide under names"));
+        row.setSummary(headerLineSummary(setting.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickHeaderLine(row, setting);
+            return true;
+        });
+        return row;
+    }
+
+    /** The speeds [saved] picks, for the row's summary: the ones a tap steps through. */
+    static String speedStepsSummary(String saved) {
+        List<String> labels = new ArrayList<>();
+        for (float speed : ReelSpeedButton.stepsOf(saved)) labels.add(L10n.isolate(ReelSpeedButton.labelOf(speed)));
+        String speeds = String.join(", ", labels);
+        return L10n.f("A tap goes through %1$s, then starts over.", speeds);
+    }
+
+    /**
+     * The menu's speeds, ticked while a tap on the speed icon steps through them. A change saves at
+     * once. At least two stay ticked, so a tap always has somewhere to go.
+     */
+    void pickSpeedSteps(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        float[] speeds = ReelSpeedButton.offered();
+        List<Float> picked = new ArrayList<>();
+        for (float speed : ReelSpeedButton.stepsOf(Settings.SPEED_STEP_LIST.savedValue())) picked.add(speed);
+        CharSequence[] labels = new CharSequence[speeds.length];
+        boolean[] ticked = new boolean[speeds.length];
+        for (int i = 0; i < speeds.length; i++) {
+            labels[i] = ReelSpeedButton.labelOf(speeds[i]);
+            ticked[i] = picked.contains(speeds[i]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Speeds to step through"));
+        builder.setMultiChoiceItems(labels, ticked, (dialog, which, on) -> {
+            Float speed = speeds[which];
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, picked.contains(speed));
+                return;
+            }
+            if (!on && picked.size() <= 2 && picked.contains(speed)) {
+                ticked[which] = true;
+                setChecked((AlertDialog) dialog, which, true);
+                Utils.showToastShort(L10n.t("Keep at least two speeds."));
+                return;
+            }
+            picked.remove(speed);
+            if (on) picked.add(speed);
+            Settings.SPEED_STEP_LIST.save(ReelSpeedButton.join(ReelSpeedButton.parse(ReelSpeedButton.join(picked))));
+            row.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        });
+        show(builder.setPositiveButton(L10n.t("OK"), null));
+    }
+
+    /** What the line under names loses with [saved] picked, for the row's summary. */
+    static String headerLineSummary(String saved) {
+        Set<String> picked = HeaderLine.parse(saved);
+        List<String> labels = new ArrayList<>();
+        for (String name : HeaderLine.OFFERED) {
+            if (picked.contains(name)) labels.add(L10n.isolate(headerLineLabel(name)));
+        }
+        if (labels.isEmpty()) {
+            return L10n.t("Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.");
+        }
+        String joined = String.join(", ", labels);
+        return L10n.f("Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.", joined);
+    }
+
+    /** What the list under names calls the group [name]. */
+    static String headerLineLabel(String name) {
+        switch (name) {
+            case HeaderLine.SONG:
+                return L10n.t("Song");
+            case HeaderLine.PLACE:
+                return L10n.t("Place");
+            case HeaderLine.SUGGESTED:
+                return L10n.t("Suggested for you and similar");
+            default:
+                return L10n.t("Other labels");
+        }
+    }
+
+    /**
+     * Each group the line under names can lose, ticked while it goes (#771). A change saves at once and
+     * shows as headers are built again. Sponsored and Paid partnership aren't listed: they always stay.
+     */
+    void pickHeaderLine(Row row, StringSetting setting) {
+        Context context = getActivity();
+        if (context == null) return;
+        Set<String> picked = new LinkedHashSet<>(HeaderLine.parse(setting.savedValue()));
+        List<String> names = HeaderLine.OFFERED;
+        CharSequence[] labels = new CharSequence[names.size()];
+        boolean[] checked = new boolean[names.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = headerLineLabel(names.get(i));
+            checked[i] = picked.contains(names.get(i));
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("What to hide under names"));
+        builder.setMultiChoiceItems(labels, checked, (dialog, which, on) -> {
+            if (!allowMutation(row, true)) {
+                setChecked((AlertDialog) dialog, which, picked.contains(names.get(which)));
+                return;
+            }
+            if (on) picked.add(names.get(which));
+            else picked.remove(names.get(which));
+            setting.save(HeaderLine.join(picked));
+            row.setSummary(headerLineSummary(setting.savedValue()));
+        });
+        show(builder.setPositiveButton(L10n.t("OK"), null));
     }
 
     /** The row under Messages that opens the list of message box buttons to show (#217). */
@@ -7209,7 +7365,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * The color typed for Custom under Tint color (#875), saved as #RRGGBB. What isn't a color is refused under
-     * the field. Saving one picks Custom in the Tint color list too, so it takes one step.
+     * the field. Saving one picks Custom in the Tint color list too, so it takes one step. Saving the field
+     * blank takes the color back to none typed and leaves Tint color's pick alone.
      */
     static GlassTintCustomRow glassTintCustomRow(Context context) {
         GlassTintCustomRow row = new GlassTintCustomRow(context);
@@ -7217,7 +7374,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setDialogTitle(L10n.t("Custom tint color"));
         row.setDialogMessage(L10n.t("A color as six hex digits, like #4A6B82. Saving it picks Custom under Tint color."));
         row.setOnPreferenceChangeListener((preference, typed) -> {
-            if (CustomAccent.normalize(typed == null ? "" : typed.toString()) == null) return false;
+            String text = typed == null ? "" : typed.toString();
+            if (text.trim().isEmpty()) return true;
+            if (CustomAccent.normalize(text) == null) return false;
             Preference tint = preference.getPreferenceManager() == null ? null
                     : preference.getPreferenceManager().findPreference(Settings.GLASS_TAB_BAR_TINT.key);
             if (tint instanceof GlassTintRow) ((GlassTintRow) tint).setValue(GlassTint.CUSTOM.name());
@@ -7502,7 +7661,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /**
      * The color typed for Custom (#520), saved as #RRGGBB. What isn't a color is refused under the
-     * field. Saving one picks Custom in the Color list too, so it takes one step.
+     * field. Saving one picks Custom in the Color list too, so it takes one step. Saving the field
+     * blank takes the color back to none typed and leaves the Color list's pick alone.
      */
     static AccentCustomRow accentCustomRow(Context context) {
         AccentCustomRow row = new AccentCustomRow(context);
@@ -7521,7 +7681,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         field.setHint("#4A6B82");
         row.setText(Settings.ACCENT_CUSTOM.savedValue());
         row.setOnPreferenceChangeListener((preference, typed) -> {
-            String color = CustomAccent.normalize(typed == null ? "" : typed.toString());
+            String text = typed == null ? "" : typed.toString();
+            if (text.trim().isEmpty()) return true;
+            String color = CustomAccent.normalize(text);
             if (color == null) return false;
             Preference hue = preference.getPreferenceManager() == null ? null
                     : preference.getPreferenceManager().findPreference(Settings.ACCENT_HUE.key);
@@ -8770,7 +8932,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * summary starts with that count, so the row shows which one is picked.
      */
     static ChoiceRow<CaptionLines> captionLinesRow(Context context) {
-        String title = L10n.t("Caption lines before more");
+        return captionLinesFor(context, Settings.CAPTION_LINES, L10n.t("Caption lines before more"),
+                L10n.t("Turn on Expand captions to use this choice."));
+    }
+
+    /**
+     * How much of a reel's caption Expand captions on reels shows (#771): the whole caption to start, or a
+     * number of lines with "more" after them, the same choices as the feed's {@link #captionLinesRow}.
+     */
+    static ChoiceRow<CaptionLines> reelCaptionLinesRow(Context context) {
+        return captionLinesFor(context, Settings.REEL_CAPTION_LINES, L10n.t("Lines before \"more\""),
+                L10n.t("Turn on Expand captions on reels to use this choice."));
+    }
+
+    /** The caption lines row for [setting], titled [title], saying [waits] while its switch is off. */
+    private static ChoiceRow<CaptionLines> captionLinesFor(Context context, EnumSetting<CaptionLines> setting, String title,
+                                                           String waits) {
         String cut = L10n.t("Captions longer than that end with \"more\", which opens the rest.");
         String[] labels = {
                 L10n.t("Whole caption"),
@@ -8786,9 +8963,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         String[] summaries = new String[labels.length];
         summaries[0] = L10n.t("The whole caption shows, with no \"more\" to tap.");
         for (int i = 1; i < labels.length; i++) summaries[i] = labels[i] + "\n" + cut;
-        ChoiceRow<CaptionLines> row = new ChoiceRow<>(context, Settings.CAPTION_LINES, CaptionLines.values(), summaries,
-                L10n.t("Turn on Expand captions to use this choice."));
-        fill(row, Settings.CAPTION_LINES, CaptionLines.values(), labels, title);
+        ChoiceRow<CaptionLines> row = new ChoiceRow<>(context, setting, CaptionLines.values(), summaries, waits);
+        fill(row, setting, CaptionLines.values(), labels, title);
         return row;
     }
 
@@ -9160,6 +9336,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         } else if (setting == Settings.HIDDEN_MESSAGE_BOX_BUTTONS) {
             // Gallery and microphone in the plus menu changes what the bar shows, so its flip redoes this.
             preference.setSummary(messageBoxSummary(Settings.HIDDEN_MESSAGE_BOX_BUTTONS.savedValue()));
+        } else if (setting == Settings.SPEED_STEP_LIST) {
+            // A restored backup changes the speeds under the row, so it lists the ones now saved (#990).
+            preference.setSummary(speedStepsSummary(Settings.SPEED_STEP_LIST.savedValue()));
+        } else if (setting == Settings.FEED_HEADER_LINE_HIDDEN || setting == Settings.REEL_HEADER_LINE_HIDDEN) {
+            // A restored backup changes the pick under the row, so it shows the one now saved (#771).
+            preference.setSummary(headerLineSummary(((StringSetting) setting).savedValue()));
         } else if (preference instanceof FileNameRow) {
             // Name saves by account and post time leaves the template only the saves it can't name.
             preference.setSummary(fileNameSummary(FileNameTemplate.sanitize(((FileNameRow) preference).getText())));
@@ -9900,8 +10082,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A greyed-out row's line says why, so it stays in sight.
-            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null);
+            // A greyed-out row's line says why, so it stays in sight, and its title takes no tap for a picture.
+            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }
@@ -10926,7 +11108,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
+        /** A blank field takes the color back to none typed. */
         @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);
         }
 
@@ -11814,6 +11998,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A slider with a picture of what it changes gets its "?" for it; a greyed-out one keeps its reason.
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
@@ -11922,6 +12108,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12025,6 +12212,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12057,6 +12245,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12804,6 +12993,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12978,7 +13168,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
+        /** A blank field takes the color back to none typed. */
         @Override String validatedValue(String typed) {
+            if (typed == null || typed.trim().isEmpty()) return "";
             return CustomAccent.normalize(typed);
         }
 

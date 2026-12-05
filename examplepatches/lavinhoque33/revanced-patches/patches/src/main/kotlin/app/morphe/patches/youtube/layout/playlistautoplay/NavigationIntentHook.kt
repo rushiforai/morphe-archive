@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.layout.playlistautoplay
@@ -16,6 +17,15 @@ import app.morphe.util.findFreeRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
+ * The class of the navigation requests, which hold the navigation intent enum.
+ */
+context(_: BytecodePatchContext)
+internal fun navigationRequestClassDef(enumType: String) = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    parameters = listOf(enumType, "L", "L")
+).originalClassDef
+
+/**
  * Hooks the methods that start navigation to another video.
  * The extension method receives the navigation intent enum and returns true to cancel the navigation.
  */
@@ -23,10 +33,7 @@ context(_: BytecodePatchContext)
 internal fun navigationIntentHook(extensionClass: String, extensionMethod: String) {
     val enumType = NavigationIntentEnumFingerprint.originalClassDef.type
 
-    val wrapperClassDef = Fingerprint(
-        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-        parameters = listOf(enumType, "L", "L")
-    ).originalClassDef
+    val wrapperClassDef = navigationRequestClassDef(enumType)
     val wrapperType = wrapperClassDef.type
     val enumField = wrapperClassDef.fields.first { it.type == enumType }
 

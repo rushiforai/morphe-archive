@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.TreeMap;
 import java.util.Map;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /** Selects verified Hermes edits and the bounded compiled predicate at process startup; no eval. */
@@ -37,7 +38,7 @@ public final class TwitchBundle {
             if (context == null) throw new IllegalStateException("No application context");
             byte[] manifestBytes = read(assets, "lurk-hermes.json", 1024 * 1024);
             JSONObject manifest = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
-            if (manifest.getInt("format") != 1 || manifest.getInt("version") != 98) {
+            if (manifest.getInt("format") != 1 || manifest.getInt("version") != 99) {
                 throw new IllegalArgumentException("Unknown bundle manifest");
             }
             JSONArray edits = manifest.getJSONArray("edits");
@@ -146,10 +147,10 @@ public final class TwitchBundle {
             // also of a paused Lurk, and must not be what stops the app.
             Logger.w("Twitch Hermes: Lurk settings that change Twitch's JavaScript can't be applied, so their "
                     + "patch-time defaults are in effect: " + e);
-            Settings.report("Twitch's JavaScript settings don't apply right now.",
-                    "Lurk couldn't prepare Twitch's JavaScript for your settings, so the settings that need a "
-                            + "restart are at their patch-time defaults. Restart Twitch; if this stays, report a "
-                            + "problem below.");
+            Settings.report(Strings.later("Twitch's JavaScript settings don't apply right now."),
+                    Strings.later("Lurk couldn't prepare Twitch's JavaScript for your settings, so the settings "
+                            + "that need a restart are at their patch-time defaults. Restart Twitch; if this "
+                            + "stays, report a problem below."));
             return null;
         }
     }

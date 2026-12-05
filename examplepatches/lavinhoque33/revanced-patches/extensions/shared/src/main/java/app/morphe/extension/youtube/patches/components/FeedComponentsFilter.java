@@ -7,7 +7,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-11-28
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -48,6 +48,33 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private static final String COMMUNITY_PAGE_BROWSE_ID = "FEcommunity_page";
     private static final String POST_DETAIL_BROWSE_ID = "FEpost_detail";
     private static final String LOCKUP_ROOT_SUFFIX = "|CellType|";
+
+    /**
+     * Path of the first container below the root of an element: {@code identifier|CellType|ContainerType|}.
+     */
+    private static final String FIRST_CONTAINER_PATH = "|CellType|ContainerType|";
+
+    /**
+     * Icon of the 'Members only' badge of the videos of channel memberships.
+     */
+    private static final String MEMBERS_ONLY_BADGE_ICON = "yt_fill_experimental_star_circle";
+
+    /**
+     * Icon of the 'Members only' badge in older app versions. The root of their videos has no icon,
+     * only the localized text.
+     */
+    private static final String MEMBERS_ONLY_BADGE_LEGACY_ICON = "yt_fill_memberships_black";
+
+    /**
+     * ID of the 'Members only' chip of the channel filter bar.
+     */
+    private static final String MEMBERS_ONLY_CHIP_ID = "EhAKDgoD6gEACgcaBQoDggEA";
+
+    /**
+     * Browse ID prefix of the playlist of the members only videos of a channel ('VL' + 'UUMO').
+     * The header of the 'Members-only videos' shelf of the channel home tab links to it.
+     */
+    private static final String MEMBERS_ONLY_PLAYLIST_BROWSE_ID_PREFIX = "VLUUMO";
 
     /**
      * Browse id of the page that is shown, or empty for the search feed.
@@ -140,6 +167,10 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
     private final StringFilterGroup subscribedChannelsBarName;
     private final StringFilterGroup liveStream;
     private final ByteArrayFilterGroup liveStreamBuffer;
+    private final StringFilterGroup membersOnlyShelfHeader;
+    private final ByteArrayFilterGroup membersOnlyShelfHeaderBuffer;
+    private final StringFilterGroup membersOnlyVideo;
+    private final ByteArrayFilterGroup membersOnlyVideoBuffer;
     private final StringFilterGroup videoLabels;
     private final StringFilterGroup videoMetadataLabels;
     private final ByteArrayFilterGroupList videoLabelsGroupList = new ByteArrayFilterGroupList();
@@ -273,6 +304,34 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 "yt_outline_experimental_live_black"
         );
 
+        // Feed, channel page and related video items. The feed cards of the newer layout are lockups,
+        // the videos of the channel tabs are compact videos, and the videos of the shelves of
+        // the channel home tab are grid videos.
+        membersOnlyVideo = new StringFilterGroup(
+                Settings.HIDE_MEMBERS_ONLY_VIDEOS,
+                "compact_video.e",
+                "grid_video_wrapper.e",
+                "lockup.e",
+                "video_lockup_with_attachment.e"
+        );
+
+        membersOnlyVideoBuffer = new ByteArrayFilterGroup(
+                null,
+                MEMBERS_ONLY_BADGE_ICON,
+                MEMBERS_ONLY_BADGE_LEGACY_ICON
+        );
+
+        // Header of the 'Members-only videos' shelf of the channel home tab.
+        membersOnlyShelfHeader = new StringFilterGroup(
+                Settings.HIDE_MEMBERS_ONLY_VIDEOS,
+                "shelf_header.e"
+        );
+
+        membersOnlyShelfHeaderBuffer = new ByteArrayFilterGroup(
+                null,
+                MEMBERS_ONLY_PLAYLIST_BROWSE_ID_PREFIX
+        );
+
         addIdentifierCallbacks(
                 chipsShelf,
                 communityPosts,
@@ -281,7 +340,9 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                 movieShelfIdentifier,
                 ticketShelfIdentifier,
                 inviteToMessageCard,
-                liveStream
+                liveStream,
+                membersOnlyShelfHeader,
+                membersOnlyVideo
         );
 
         // Paths.
@@ -676,6 +737,25 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
         return StringUtils.endsWith(path, LOCKUP_ROOT_SUFFIX);
     }
 
+    /**
+     * @return If the path ends with the first cell of the element, which is its root:
+     *         {@code identifier|CellType|}. Unlike {@link #isLockupRoot(CharSequence)}, the cells of
+     *         the components nested in the element are not roots.
+     */
+    private static boolean isElementRoot(String path) {
+        final int index = path.indexOf(LOCKUP_ROOT_SUFFIX);
+        return index >= 0 && index + LOCKUP_ROOT_SUFFIX.length() == path.length();
+    }
+
+    /**
+     * @return If the path is the first container below the root of the element:
+     *         {@code identifier|CellType|ContainerType|}.
+     */
+    private static boolean isFirstContainer(String path) {
+        final int index = path.indexOf(FIRST_CONTAINER_PATH);
+        return index >= 0 && index + FIRST_CONTAINER_PATH.length() == path.length();
+    }
+
     private static boolean isPostLockupRoot(String path, int contentIndex) {
         if (contentIndex != 0 || !isLockupRoot(path)) {
             return false;
@@ -805,6 +885,19 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
             // Only check the whole lockup. The buffers of its nested components include
             // a shared list of icon names that also has the 'LIVE' badge icon.
             return isLockupRoot(path) && liveStreamBuffer.check(buffer.get()).isFiltered();
+        }
+
+        if (matchedGroup == membersOnlyShelfHeader) {
+            // The title of the shelf is localized, so the shelf is found by the playlist it links to.
+            return isElementRoot(path) && membersOnlyShelfHeaderBuffer.check(buffer.get()).isFiltered();
+        }
+
+        if (matchedGroup == membersOnlyVideo) {
+            // The text of the badge is localized, so the video is found by the icon of the badge.
+            // Only newer app versions have the icon in the root of the video, but all have it
+            // in the first container below the root, which holds the whole video.
+            return (isElementRoot(path) || isFirstContainer(path))
+                    && membersOnlyVideoBuffer.check(buffer.get()).isFiltered();
         }
 
         // modified by lavinhoque33, 2026-10-16: Hide channel names in subscribed channels bar (ported from Morphe).
@@ -999,6 +1092,73 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
         }
 
         return false;
+    }
+
+    /**
+     * Field numbers of the chips in the channel filter bar element, and of the id of a chip.
+     */
+    private static final int[] CHANNEL_CHIP_PATH = {37117, 1, 2222};
+    private static final int CHANNEL_CHIP_ID_FIELD = 1;
+
+    private static final ByteArrayFilterGroup channelChipBarBuffer = new ByteArrayFilterGroup(
+            null,
+            "channels_chip_bar.e"
+    );
+
+    private static final ByteArrayFilterGroup membersOnlyChipIdBuffer = new ByteArrayFilterGroup(
+            null,
+            MEMBERS_ONLY_CHIP_ID
+    );
+
+    /**
+     * Injection point.
+     * Removes the 'Members only' chip from the data of the channel filter bar, so the filter bar lays out
+     * the other chips without the empty space of the hidden chip. The chip would only show
+     * an empty list when the members only videos are hidden.
+     */
+    public static byte[] hideMembersOnlyChip(byte[] bytes) {
+        try {
+            if (!Settings.HIDE_MEMBERS_ONLY_VIDEOS.get()
+                    || !channelChipBarBuffer.check(bytes).isFiltered()
+                    || !membersOnlyChipIdBuffer.check(bytes).isFiltered()) {
+                return bytes;
+            }
+
+            List<ProtoNode> element = ProtoNode.parse(bytes);
+            if (element == null) {
+                return bytes;
+            }
+
+            ProtoNode membersOnlyItem = findMembersOnlyChipItem(element);
+            if (membersOnlyItem == null) {
+                return bytes;
+            }
+
+            membersOnlyItem.remove();
+            Logger.printDebug(() -> "Removed 'Members only' chip");
+
+            return ProtoNode.write(element);
+        } catch (Exception ex) {
+            Logger.printException(() -> "hideMembersOnlyChip failure", ex);
+        }
+
+        return bytes;
+    }
+
+    /**
+     * @return The list item of the 'Members only' chip, which holds only the chip,
+     *         or null if the filter bar has no such chip.
+     */
+    @Nullable
+    private static ProtoNode findMembersOnlyChipItem(List<ProtoNode> element) {
+        for (ProtoNode chip : ProtoNode.findMessages(element, CHANNEL_CHIP_PATH)) {
+            ProtoNode id = ProtoNode.field(chip.children, CHANNEL_CHIP_ID_FIELD);
+            if (id != null && MEMBERS_ONLY_CHIP_ID.equals(id.decodeText())) {
+                return chip.getParent();
+            }
+        }
+
+        return null;
     }
 
 }

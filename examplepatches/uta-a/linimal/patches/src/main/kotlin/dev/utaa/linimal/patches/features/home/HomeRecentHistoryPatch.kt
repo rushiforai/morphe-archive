@@ -12,7 +12,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.PatchStatus
@@ -20,15 +19,14 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.unsafeFeatureStatus
 import dev.utaa.linimal.patches.util.BOOLEAN
+import dev.utaa.linimal.patches.util.ComposeCoreRuntimeTypes
 import dev.utaa.linimal.patches.util.INT
 import dev.utaa.linimal.patches.util.VOID
+import dev.utaa.linimal.patches.util.hasDebugMetadata
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 import dev.utaa.linimal.patches.util.composeSkipReachesGroupEnd
+import dev.utaa.linimal.patches.util.resolveComposeCoreRuntimeTypes
 
-private const val DEBUG_METADATA = "Ldt8/f;"
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
-private const val END_RESTART_GROUP_RESULT = "Lj3/p3;"
 private const val HOME_RECENT_HISTORY_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeRecentHistoryHooks;->shouldSuppress()Z"
 
@@ -69,22 +67,11 @@ internal const val RECENT_HISTORY_CARD_MINIMUM_PARAMETER_COUNT = 3
  */
 private val activityCardSourceMetadataFingerprint = Fingerprint(
     custom = { _, classDef ->
-        classDef.annotations.any { annotation ->
-            if (annotation.type != DEBUG_METADATA) {
-                false
-            } else {
-                val declaringSource = annotation.elements.firstOrNull { it.name == "c" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value
-                    ?.contains(ACTIVITY_CARD_SOURCE) == true
-                val sourceFile = annotation.elements.firstOrNull { it.name == "f" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value == ACTIVITY_CARD_SOURCE_FILE
-                declaringSource && sourceFile
-            }
-        }
+        hasDebugMetadata(
+            classDef,
+            sourceFile = ACTIVITY_CARD_SOURCE_FILE,
+            classNameContains = ACTIVITY_CARD_SOURCE,
+        )
     },
 )
 
@@ -124,6 +111,14 @@ val homeRecentHistoryPatch = bytecodePatch(
     dependsOn(homeFeaturedCollectionsPatch)
 
     execute {
+        val compose = resolveComposeCoreRuntimeTypes()
+        if (compose == null) {
+            patchStatusCollector.record(
+                homeRecentHistoryUnappliedRecord(0, "HomeRecentHistoryRuntimeTypesNotResolved"),
+            )
+            return@execute
+        }
+
         val activityCardPackages = activityCardSourceMetadataFingerprint.matchAllOrNull().orEmpty()
             .map { it.originalClassDef.type }
             .toSet()
@@ -162,28 +157,28 @@ val homeRecentHistoryPatch = bytecodePatch(
             returnType = VOID,
             custom = { method, classDef ->
                 classDef.type.startsWith(activityCardPackage) &&
-                    isRecentHistoryCardRendererSignature(method, cardContentType)
+                    isRecentHistoryCardRendererSignature(method, cardContentType, compose.composer)
             },
             filters = listOf(
                 methodCall(
-                    definingClass = COMPOSER_IMPL,
-                    name = "A",
+                    definingClass = compose.composerImpl,
+                    name = compose.shouldExecuteMethod,
                     parameters = listOf(INT, BOOLEAN),
                     returnType = BOOLEAN,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
                 methodCall(
-                    definingClass = COMPOSER_IMPL,
-                    name = "l",
+                    definingClass = compose.composerImpl,
+                    name = compose.skipToGroupEndMethod,
                     parameters = emptyList(),
                     returnType = VOID,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
                 methodCall(
-                    definingClass = COMPOSER_IMPL,
-                    name = "Z",
+                    definingClass = compose.composerImpl,
+                    name = compose.endRestartGroupMethod,
                     parameters = emptyList(),
-                    returnType = END_RESTART_GROUP_RESULT,
+                    returnType = compose.endRestartGroupResult,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
             ),
@@ -197,7 +192,7 @@ val homeRecentHistoryPatch = bytecodePatch(
         }
 
         val method = renderers.single().method
-        val gate = homeRecentHistoryGate(method)
+        val gate = homeRecentHistoryGate(method, compose)
         if (gate == null) {
             // cardinality は揃っていても注入位置の shape が崩れている場合は、何も変更しません。
             patchStatusCollector.record(
@@ -262,11 +257,15 @@ internal fun activityCardPackagePrefixes(sourceTypes: Set<String>): Set<String> 
  * card renderer の引数の並び。card ごとに中間の引数（表示位置・log 情報・callback）が変わるため、
  * 先頭の内容型と末尾の composer・`$$changed` の位置だけを検証します。
  */
-internal fun isRecentHistoryCardRendererSignature(method: Method, cardContentType: String): Boolean {
+internal fun isRecentHistoryCardRendererSignature(
+    method: Method,
+    cardContentType: String,
+    composerType: String,
+): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
     return parameters.size >= RECENT_HISTORY_CARD_MINIMUM_PARAMETER_COUNT &&
         parameters.first() == cardContentType &&
-        parameters[parameters.size - 2] == COMPOSER &&
+        parameters[parameters.size - 2] == composerType &&
         parameters.last() == INT
 }
 
@@ -275,11 +274,12 @@ internal data class HomeRecentHistoryGate(
     val shouldExecuteRegister: Int,
 )
 
-private fun homeRecentHistoryGate(method: Method): HomeRecentHistoryGate? {
+private fun homeRecentHistoryGate(method: Method, compose: ComposeCoreRuntimeTypes): HomeRecentHistoryGate? {
     val implementation = method.implementation ?: return null
     return homeRecentHistoryGateShape(
         instructions = implementation.instructions.toList(),
         hasTryBlocks = implementation.tryBlocks.isNotEmpty(),
+        compose = compose,
     )
 }
 
@@ -293,18 +293,31 @@ private fun homeRecentHistoryGate(method: Method): HomeRecentHistoryGate? {
 internal fun homeRecentHistoryGateShape(
     instructions: List<Instruction>,
     hasTryBlocks: Boolean,
+    compose: ComposeCoreRuntimeTypes,
 ): HomeRecentHistoryGate? {
     if (hasTryBlocks) {
         return null
     }
-    if (composerCallIndices(instructions, "l", VOID).size != 1) {
+    val skips = composerCallIndices(instructions, compose.composerImpl, compose.skipToGroupEndMethod, VOID)
+    if (skips.size != 1) {
         return null
     }
-    if (composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).size != 1) {
+    val ends = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.endRestartGroupMethod,
+        compose.endRestartGroupResult,
+    )
+    if (ends.size != 1) {
         return null
     }
 
-    val shouldExecuteIndex = composerCallIndices(instructions, "A", BOOLEAN).singleOrNull() ?: return null
+    val shouldExecuteIndex = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.shouldExecuteMethod,
+        BOOLEAN,
+    ).singleOrNull() ?: return null
     val resultMove = instructions.getOrNull(shouldExecuteIndex + 1) as? OneRegisterInstruction ?: return null
     val branchIndex = shouldExecuteIndex + 2
     val branch = instructions.getOrNull(branchIndex) as? OneRegisterInstruction ?: return null
@@ -325,8 +338,8 @@ internal fun homeRecentHistoryGateShape(
             instructions,
             shouldExecuteIndex,
             branchIndex,
-            skipIndex = composerCallIndices(instructions, "l", VOID).single(),
-            endIndex = composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).single(),
+            skipIndex = skips.single(),
+            endIndex = ends.single(),
         )
     ) {
         return null
@@ -340,6 +353,7 @@ internal fun homeRecentHistoryGateShape(
 
 private fun composerCallIndices(
     instructions: List<Instruction>,
+    composerImpl: String,
     name: String,
     returnType: String,
 ): List<Int> = instructions.indices.filter { index ->
@@ -348,7 +362,7 @@ private fun composerCallIndices(
         false
     } else {
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        reference?.definingClass == COMPOSER_IMPL &&
+        reference?.definingClass == composerImpl &&
             reference.name == name &&
             reference.returnType == returnType
     }

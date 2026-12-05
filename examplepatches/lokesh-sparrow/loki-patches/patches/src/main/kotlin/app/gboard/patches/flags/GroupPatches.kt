@@ -7,6 +7,8 @@ package app.gboard.patches.flags
 
 import app.gboard.patches.shared.Constants
 import app.loki.patches.universal.lokiGlyphPatch
+import app.gboard.patches.voice.autoBluetoothMic
+import app.gboard.patches.voice.silentVoiceTone
 import app.loki.patches.universal.menuFlagPatch
 import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -110,7 +112,7 @@ private const val HEADER = "com.google.android.libraries.inputmethod.settings.wi
  */
 internal val gboardMenuEntryPatch = bytecodePatch {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
-    dependsOn(gboardFlagHook, menuPatch, settingsRow)
+    dependsOn(gboardFlagHook, menuPatch, settingsRow, silentVoiceTone, autoBluetoothMic)
     execute { }
 }
 

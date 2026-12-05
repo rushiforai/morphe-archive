@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.view.DisplayCutout;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -282,6 +283,7 @@ public final class TwitchFillScreen {
 
     /** Android 10: lets the window into the cutout area, which Twitch only asks for from Android 11. */
     private static void window(View player, Claim claim) {
+        if (Build.VERSION.SDK_INT < 28) return;  // no cutouts, and no cutout mode to set, before Android 9
         Activity activity = activity(player.getContext());
         Window window = activity != null ? activity.getWindow() : null;
         if (window == null) return;
@@ -461,6 +463,7 @@ public final class TwitchFillScreen {
 
     /** The display cutout's safe insets (left, top, right, bottom) for {@code view}'s window, zeros without. */
     private static int[] cutout(View view) {
+        if (Build.VERSION.SDK_INT < 28) return new int[4];  // Twitch runs on Android 8, which has no cutouts
         WindowInsets insets = view.getRootWindowInsets();
         DisplayCutout cutout = insets != null ? insets.getDisplayCutout() : null;
         if (cutout == null) return new int[4];

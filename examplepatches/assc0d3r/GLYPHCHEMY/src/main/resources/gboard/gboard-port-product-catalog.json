@@ -2264,6 +2264,32 @@
           ]
         }
       ]
+    },
+    {
+      "feature_id": "vietnamese_tone_style",
+      "public_patch_name": "Vietnamese Tone Style",
+      "feature_marker": "dev.jason.gboardpatches.feature.vietnamese_tone_style",
+      "target_family_ids": [],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [],
+      "contributions": [
+        {
+          "contribution_id": "vietnamese_tone_style.input_connection"
+        }
+      ]
+    },
+    {
+      "feature_id": "learn_typed_words",
+      "public_patch_name": "Learn typed words",
+      "feature_marker": "dev.jason.gboardpatches.feature.learn_typed_words",
+      "target_family_ids": [],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [],
+      "contributions": [
+        {
+          "contribution_id": "learn_typed_words.bytecode"
+        }
+      ]
     }
   ]
 }

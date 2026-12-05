@@ -14,11 +14,19 @@ internal const val ULTRA_XML = "cat_ultra"
 internal const val SETTINGS_XML = "cat_root"
 private const val CLOUD_SHORTCUT = "ultra_cloud"
 internal const val SUBSCRIBER_SECTION = "ultra_cloud_section"
-internal const val GUEST_SECTION = "ultra_perks"
-internal const val TRANSLATE = "ultra_translate"
+private const val GUEST_SECTION = "ultra_perks"
+private const val TRANSLATE = "ultra_translate"
 private const val SUMMARY = "android:summary"
 private const val CATEGORY_TITLE = "app:categoryTitle"
 private const val INFO_TITLE = "app:categoryInfoTitle"
+
+private val ultraTerms = listOf(
+    CATEGORY_HEADER to "Terms and conditions",
+    INFO_HEADER to "Monthly and yearly subscriptions will automatically renew and can be cancelled any time.",
+    INFO_HEADER to "Cloud backups are available for the duration of your subscription and will be automatically removed " +
+        "when your subscription expires. Backups can also be manually removed from the backups page of the settings.",
+    INFO_HEADER to "",
+)
 
 internal val ultraSettings = methods("Set up the Ultra settings page") {
     strings("ultra_removed", TRANSLATE, "ultra_manage_preference")
@@ -90,24 +98,17 @@ internal fun XmlDocument.resolveUltraSettingsLayoutEdits(): () -> Unit {
     )
     val header = requireElement(ULTRA_XML, CATEGORY_TITLE, "Cloud services", CATEGORY_HEADER)
     check(header.parent?.get(KEY) == SUBSCRIBER_SECTION) { "Unexpected Cloud services header in $ULTRA_XML" }
-    val cloudTerms = requireElement(
-        ULTRA_XML,
-        INFO_TITLE,
-        "Cloud backups are available for the duration of your subscription and will be automatically removed " +
-            "when your subscription expires. Backups can also be manually removed from the backups page of the settings.",
-        INFO_HEADER,
-    )
-    val terms = cloudTerms.parent
+    // The subscription's renewal and the cloud backup's keeping, under "Terms and conditions".
+    val terms = requireElement(ULTRA_XML, CATEGORY_TITLE, "Terms and conditions", CATEGORY_HEADER).parent
     check(
-        terms?.tag == "PreferenceCategory" && terms.parent?.tag == "PreferenceScreen" &&
-            terms.children.count { it.tag == CATEGORY_HEADER && it[CATEGORY_TITLE] == "Terms and conditions" } == 1 &&
-            cloudTerms.children.isEmpty()
-    ) { "Unexpected cloud backup terms in $ULTRA_XML" }
+        terms?.tag == "PreferenceCategory" && terms.parent?.tag == "PreferenceScreen" && terms[KEY] == null &&
+            terms.children.map { it.tag to (it[CATEGORY_TITLE] ?: it[INFO_TITLE] ?: "") } == ultraTerms
+    ) { "Unexpected terms in $ULTRA_XML" }
 
     return {
         shortcut.remove()
         perk.remove()
-        cloudTerms.remove()
+        terms.remove()
         header[CATEGORY_TITLE] = "On this device"
         paints.forEach { it[SUMMARY] = "Highlight users with colors saved on this device" }
         tags.forEach { it[SUMMARY] = "Add custom tags saved on this device" }

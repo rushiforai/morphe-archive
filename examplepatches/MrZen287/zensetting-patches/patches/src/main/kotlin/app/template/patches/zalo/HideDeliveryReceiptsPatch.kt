@@ -52,29 +52,29 @@ val hideDeliveryReceiptsPatch = bytecodePatch(
         val originalStart = sender.implementation!!.instructions.first()
         sender.addInstructionsWithLabels(0, """
             const/16 v0, 0x66
-            if-eq p3, v0, :nezumi_individual_delivery
+            if-eq p3, v0, :zen_individual_delivery
             const/16 v0, 0xca
-            if-eq p3, v0, :nezumi_individual_delivery
+            if-eq p3, v0, :zen_individual_delivery
             const/16 v0, 0x2781
-            if-eq p3, v0, :nezumi_group_delivery
+            if-eq p3, v0, :zen_group_delivery
             const/16 v0, 0x27e5
-            if-ne p3, v0, :nezumi_original_delivery
-            :nezumi_group_delivery
-            if-nez p4, :nezumi_original_delivery
-            goto :nezumi_check_delivery_setting
-            :nezumi_individual_delivery
+            if-ne p3, v0, :zen_original_delivery
+            :zen_group_delivery
+            if-nez p4, :zen_original_delivery
+            goto :zen_check_delivery_setting
+            :zen_individual_delivery
             const/4 v0, 0x3
-            if-ne p4, v0, :nezumi_original_delivery
-            :nezumi_check_delivery_setting
+            if-ne p4, v0, :zen_original_delivery
+            :zen_check_delivery_setting
             invoke-static {}, Lcom/zing/zalo/MainApplication;->getAppContext()Landroid/content/Context;
             move-result-object v0
             invoke-static {v0}, $CHAT_OPTIONS->isDeliveryReceiptsHidden(Landroid/content/Context;)Z
             move-result v0
-            if-eqz v0, :nezumi_original_delivery
+            if-eqz v0, :zen_original_delivery
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_original_delivery", originalStart))
+        """.trimIndent(), ExternalLabel("zen_original_delivery", originalStart))
 
         registerHooks(PatchId.HIDE_DELIVERY_RECEIPTS, sender)
-        attachNezumiSettings("attachDeliveryReceipts")
+        attachZenSettings("attachDeliveryReceipts")
     }
 }

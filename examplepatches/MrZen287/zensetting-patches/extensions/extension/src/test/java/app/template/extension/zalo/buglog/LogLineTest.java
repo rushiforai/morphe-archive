@@ -58,7 +58,7 @@ public class LogLineTest {
     @Test
     public void parseRejectsContinuationAndLegacyLines() {
         assertNull(LogLine.parse("\tat a.b.C.d(C.java:1)"));
-        assertNull(LogLine.parse("2026-11-27 10:15:30.123 W/NezumiRecall [main] old format without patch id"));
+        assertNull(LogLine.parse("2026-11-27 10:15:30.123 W/ZenRecall [main] old format without patch id"));
         assertNull(LogLine.parse("===== session 123 start ====="));
     }
 

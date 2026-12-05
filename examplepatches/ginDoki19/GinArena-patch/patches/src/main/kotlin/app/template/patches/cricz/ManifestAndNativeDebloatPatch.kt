@@ -2,6 +2,8 @@ package app.template.patches.cricz
 
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
+import app.template.patches.shared.patching.removeByAndroidName
+import app.template.patches.shared.patching.setAndroidAttr
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -169,34 +171,8 @@ internal val manifestAndNativeDebloatPatch = resourcePatch {
     }
 }
 
-private fun Element.androidName(): String =
-    getAttributeNS(ANDROID_NS, "name").ifEmpty { getAttribute("android:name") }
-
 private fun Element.androidId(): String =
     getAttributeNS(ANDROID_NS, "id").ifEmpty { getAttribute("android:id") }
-
-private fun Element.setAndroidAttr(localName: String, value: String) {
-    if (hasAttributeNS(ANDROID_NS, localName)) {
-        setAttributeNS(ANDROID_NS, "android:$localName", value)
-    } else {
-        setAttribute("android:$localName", value)
-    }
-}
-
-private fun Document.removeByAndroidName(tagName: String, targets: Set<String>) {
-    if (targets.isEmpty()) return
-    val nodes = getElementsByTagName(tagName)
-    val toRemove = ArrayList<Element>()
-    for (i in 0 until nodes.length) {
-        val el = nodes.item(i) as? Element ?: continue
-        if (el.androidName() in targets) {
-            toRemove.add(el)
-        }
-    }
-    for (el in toRemove) {
-        el.parentNode?.removeChild(el)
-    }
-}
 
 private fun Document.findElementsByAndroidId(idName: String): List<Element> {
     val result = ArrayList<Element>()

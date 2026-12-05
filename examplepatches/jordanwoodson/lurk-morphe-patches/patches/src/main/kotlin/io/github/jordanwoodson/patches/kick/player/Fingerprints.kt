@@ -52,6 +52,15 @@ internal object PlayerSetMutedFingerprint : Fingerprint(
     definingClass = VIDEO_PLAYER, name = "setMuted", returnType = "V", parameters = listOf("Z"),
 )
 
+/**
+ * React Native's `player.availableVideoTracks`, which Kick's player store reads to work out a starting ceiling, and
+ * its picker to draw its list.
+ */
+internal object AvailableVideoTracksFingerprint : Fingerprint(
+    definingClass = VIDEO_PLAYER, name = "getAvailableVideoTracks", returnType = "Ljava/util/List;",
+    parameters = emptyList(),
+)
+
 /** React Native's `player.maxResolution`: every quality ceiling, Auto's and a pick's, reaches the player here. */
 internal object SetMaxResolutionFingerprint : Fingerprint(
     definingClass = VIDEO_PLAYER, name = "setMaxResolution", returnType = "V", parameters = listOf(VIDEO_SIZE),

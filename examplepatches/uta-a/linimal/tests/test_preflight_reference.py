@@ -73,20 +73,20 @@ class ArchiveMemberValidationTest(unittest.TestCase):
 
 class DescriptorContractTest(unittest.TestCase):
     def test_descriptor_records_complete_arm64_contract(self) -> None:
-        descriptor = json.loads((ROOT / "reference" / "line-26.16.0-arm64-v8a.json").read_text())
-        self.assertEqual(descriptor["apkm"]["sha256"], "4a82c3173a935c52dbe96b8768b73a2dda7284b860f37e4982d72b5672dbf1af")
+        descriptor = json.loads((ROOT / "reference" / "line-26.19.2-arm64-v8a.json").read_text())
+        self.assertEqual(descriptor["apkm"]["sha256"], "dc45750af46b8cf6b27fd468f4a6061dbd06a7ab5b5b867de54a05dc72fb2adc")
         self.assertEqual(descriptor["package"], {
             "name": "jp.naver.line.android",
-            "versionName": "26.16.0",
-            "versionCode": 261600106,
-            "minSdk": 32,
+            "versionName": "26.19.2",
+            "versionCode": 261920183,
+            "minSdk": 30,
             "targetSdk": 36,
         })
         self.assertEqual(descriptor["apkContents"]["base"]["dexCount"], 14)
         self.assertEqual(descriptor["apkContents"]["arm64V8a"]["nativeLibraryCount"], 73)
         self.assertEqual(descriptor["requiredSplits"]["baseRequiredSplitTypes"], ["base__abi", "base__density"])
-        self.assertEqual(len(descriptor["splits"]), 9)
-        self.assertEqual(len(descriptor["requiredSplits"]["density"]), 6)
+        self.assertEqual(len(descriptor["splits"]), 4)
+        self.assertEqual(len(descriptor["requiredSplits"]["density"]), 2)
 
     def test_parses_signing_lineage_from_apksigner_output(self) -> None:
         output = "\n".join((
@@ -99,6 +99,14 @@ class DescriptorContractTest(unittest.TestCase):
             ("V3.1", 33, 2147483647, "e6e8036e01234e919fbe9cf9ea5d210435cfc0542328641aa70a018f52f63cf8"),
             ("V3.0", 24, 32, "e682fe0bcd60907dfed515e0b8a4de03aa1c281d111a07833986602b6098afd2"),
         })
+
+    def test_default_paths_discovers_the_single_reference_descriptor(self) -> None:
+        apkm_path, descriptor_path = preflight.default_paths(ROOT)
+        self.assertEqual(descriptor_path, ROOT / "reference" / "line-26.19.2-arm64-v8a.json")
+        self.assertEqual(
+            apkm_path.name,
+            "jp.naver.line.android_26.19.2-261920183_1arch_2dpi_3b83f7468bbee06e066e98e96026c182_apkmirror.com.apkm",
+        )
 
 
 if __name__ == "__main__":

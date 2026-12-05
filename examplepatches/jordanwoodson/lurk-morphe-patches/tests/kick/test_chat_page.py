@@ -391,6 +391,15 @@ async def search_scenario(page):
     await page.eval("document.querySelector('#lurk-search button').click()")
     check(await page.eval("getComputedStyle(document.querySelector('#lurk-search input')).display") == "block",
           "the button opens the box")
+    # Kick draws its leaderboard over the top of the chat, so the button sits at the bottom and stays there; the
+    # field opens above it, clear of the page's own button in the middle of the bottom edge.
+    check(await page.eval("""(() => {
+        const button = document.querySelector('#lurk-search button').getBoundingClientRect();
+        const field = document.querySelector('#lurk-search input').getBoundingClientRect();
+        const page = document.documentElement;
+        return page.clientHeight - button.bottom <= 8 && page.clientWidth - button.right <= 8
+            && field.bottom <= button.top;
+    })()""") is True, "the button is in the bottom right corner and the field opens above it")
     type_ = """((value) => { const input = document.querySelector('#lurk-search input'); input.value = value;
         input.dispatchEvent(new Event('input')); })"""
     await page.eval(type_ + "('CLUTCH')")

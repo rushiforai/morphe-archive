@@ -1,3 +1,45 @@
+## Unreleased
+
+### Features
+
+* **YouTube / YouTube Music – Settings sections:** The new **Settings sections** patch, on by default, groups the
+  RVX settings into sections like YouTube's own settings: **Content**, **Playback**, **Integrations**, **App** and
+  **Miscellaneous**. Related settings get their own screens, such as **Comments**, **Captions**, **Gestures**,
+  **Appearance**, **Navigation**, **Privacy & links**, **Settings & backup** and **Advanced**, so **RVX → Player →
+  Comments** becomes **RVX → Comments**. Chapter titles inside the screens are larger and bold, and the top bar
+  has a search bar with the RVX name, plus Language and About buttons in YouTube and App info in YouTube Music. In
+  YouTube's settings the RVX row sits under its own heading with the RVX name. Every setting keeps its key, so
+  exported settings import as before, and search finds every setting in its new place. Exclude **Settings
+  sections** in Manager to keep the classic layout.
+  ([#127](https://github.com/lavinhoque33/revanced-patches/issues/127))
+* **YouTube – Feed components:** New **Hide 'Members only' videos** setting in **RVX → Feed**, off by default,
+  hides videos with the 'Members only' badge of channel memberships in the feeds, channel pages and related videos,
+  the 'Members-only videos' shelf of a channel's Home tab, and the 'Members only' chip of the channel filter bar.
+  ([#131](https://github.com/lavinhoque33/revanced-patches/issues/131))
+* **YouTube – Video action bar:** New **Show full video title** setting in **RVX → Player → Action buttons**, off
+  by default, shows a long video title below the player on two lines instead of one line that ends with an
+  ellipsis. It works with every **Video action bar layout**, applies to the next video you open without a restart,
+  and needs YouTube 20.30 or later.
+  ([#129](https://github.com/lavinhoque33/revanced-patches/issues/129),
+  [#130](https://github.com/lavinhoque33/revanced-patches/issues/130))
+* **YouTube Music – Feed:** New switches in **RVX → Feed** hide the **Keep listening**, **Live performances**,
+  **Recaps**, **Shows for you**, **Albums for you** and **'Ask for music'** shelves on Home. They are off by default,
+  need a restart and YouTube Music 7.25 or newer. The 'Ask for music' shelf is found in every language; the other
+  shelves are found by their English title.
+  ([#126](https://github.com/lavinhoque33/revanced-patches/issues/126))
+
+### Bug Fixes
+
+* **YouTube – Add to queue:** With **Premium-style queue** on, the player's **Next** button now plays the next
+  video of the queue and removes it from the queue, as when a video ends, instead of a recommended video. With an
+  empty queue, Next works as before. The Next button of the media notification does the same.
+* **YouTube – Live chat:** **Hide gift button** now also hides the Super Chat button (**$**) next to the live chat
+  message box, not only the gift button. It is in **RVX → Comments** (**RVX → Player → Comments** without
+  **Settings sections**), off by default, and takes effect after a restart.
+  ([#122](https://github.com/lavinhoque33/revanced-patches/issues/122))
+* **YouTube Music – Visual preferences icons:** The **Hide Explore shelf** row in **RVX → Feed** showed an empty
+  circle as its icon. It now shows the Explore compass, like **Hide Explore button**.
+
 ## [1.59.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.58.0...v1.59.0) (2026-12-03)
 
 ### Features

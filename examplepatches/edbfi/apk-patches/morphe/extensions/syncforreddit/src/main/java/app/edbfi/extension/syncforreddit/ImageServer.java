@@ -3,6 +3,9 @@ package app.edbfi.extension.syncforreddit;
 
 import app.edbfi.behaviour.tenor.api.TenorLinks;
 import app.edbfi.behaviour.tenor.api.TenorThumbnails;
+import app.edbfi.behaviour.web.previews.OpenGraph;
+import app.edbfi.behaviour.web.previews.PublicAddress;
+import app.edbfi.behaviour.web.previews.Refused;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -75,7 +78,7 @@ public final class ImageServer implements Interceptor {
         String url = request.url().toString();
         if (!url.startsWith(PREFIX)) return chain.proceed(request);
         if (failedRecently(url)) throw new IOException("Preview failed recently: " + url);
-        WebsitePreviews.Pages pages = WebsitePreviews.isEnabled() ? link -> fetchHead(chain, link) : null;
+        OpenGraph.Pages pages = WebsitePreviews.isEnabled() ? link -> fetchHead(chain, link) : null;
         boolean website = pages != null && WebsitePreviews.isWebsite(url.substring(PREFIX.length()));
         // Every preview's call is to the image server's host, and OkHttp runs five at once per host: however slowly a
         // site answers, its page and its image's headers get WebsitePreviews.DEADLINE_MS in all. The watchdog only
@@ -111,8 +114,9 @@ public final class ImageServer implements Interceptor {
 
     /**
      * A failure that is an answer, worth remembering: Imgur, Tenor or a page had nothing to show, or refused to say (a
-     * 429 or 5xx, which also spares the shared client's quota), or a request was refused. A lost connection is tried
-     * again when the preview next shows, and a preview nothing handles costs nothing to fail again.
+     * 429 or 5xx, which also spares the shared client's quota), or a request was refused ({@link Refused} for a host or
+     * address previews must not reach). A lost connection is tried again when the preview next shows, and a preview
+     * nothing handles costs nothing to fail again.
      */
     static final class Answer extends IOException {
         Answer(String message) {
@@ -126,7 +130,7 @@ public final class ImageServer implements Interceptor {
 
     static boolean worthRemembering(IOException failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof Answer || cause instanceof RefusedHost) return true;
+            if (cause instanceof Answer || cause instanceof Refused || cause instanceof RefusedHost) return true;
         }
         return false;
     }
@@ -136,7 +140,7 @@ public final class ImageServer implements Interceptor {
      * OkHttp would name the host to it in a CONNECT, and the proxy would reach any address.
      */
     private static void checkHop(HttpUrl url) throws IOException {
-        WebsitePreviews.checkHost(url.host());
+        PublicAddress.checkHost(url.host());
         // Asked as OkHttp's RouteSelector asks: uri() escapes what java.net.URI refuses, and no selector, no host URI
         // can parse (an underscore) or no answer means a direct connection.
         ProxySelector selector = ProxySelector.getDefault();
@@ -164,7 +168,8 @@ public final class ImageServer implements Interceptor {
 
     /**
      * The image client's DNS, which the app sets to DNS over HTTPS or leaves to the system. For a website preview, it
-     * refuses a host with any address that isn't public: what it answers is what OkHttp connects to.
+     * refuses a name {@link PublicAddress} doesn't allow, or with any address that isn't public: what it answers is what
+     * OkHttp connects to.
      */
     static final class PreviewDns implements Dns {
         private final Dns dns;
@@ -175,11 +180,14 @@ public final class ImageServer implements Interceptor {
 
         @Override
         public List<InetAddress> lookup(String host) throws UnknownHostException {
-            List<InetAddress> addresses = dns.lookup(host);
-            if (Boolean.TRUE.equals(PREVIEWING.get()) && !WebsitePreviews.allPublic(addresses)) {
-                throw new RefusedHost("Not a public address: " + host + " " + addresses);
+            if (!Boolean.TRUE.equals(PREVIEWING.get())) return dns.lookup(host);
+            try {
+                return PublicAddress.lookUp(host, dns::lookup);
+            } catch (UnknownHostException lost) {
+                throw lost;
+            } catch (IOException refused) {
+                throw (UnknownHostException) new RefusedHost(refused.getMessage()).initCause(refused);
             }
-            return addresses;
         }
     }
 
@@ -196,14 +204,14 @@ public final class ImageServer implements Interceptor {
      * Where to load a preview from the developer's image server instead: Imgur for an album, Tenor for a Tenor link,
      * the image a website names for other https links, nowhere for the rest. A null API is a fix that is off.
      */
-    static String thumbnailUrl(String url, Imgur.Api imgur, TenorThumbnails.Transport tenor, WebsitePreviews.Pages pages) throws IOException {
+    static String thumbnailUrl(String url, Imgur.Api imgur, TenorThumbnails.Transport tenor, OpenGraph.Pages pages) throws IOException {
         String link = url.substring(PREFIX.length());
         String thumbnail = null;
         try {
             if (imgur != null) thumbnail = Imgur.albumPreview(url, imgur);
             if (thumbnail == null && tenor != null && TenorLinks.handles(link)) thumbnail = TenorThumbnails.thumbnail(link, tenor);
             if (thumbnail == null && pages != null && WebsitePreviews.isWebsite(link)) {
-                thumbnail = WebsitePreviews.image(link, pages);
+                thumbnail = OpenGraph.image(link, pages);
             }
         } catch (IOException error) {
             throw new IOException("Preview failed: " + url, error);
@@ -219,7 +227,7 @@ public final class ImageServer implements Interceptor {
      * The head of the page at the link, fetched through the rest of the image client so {@link Guard} checks every hop:
      * a fresh request, so the page gets no header the app sends Reddit, and the client keeps no cookies.
      */
-    private static WebsitePreviews.Page fetchHead(Chain chain, String link) throws IOException {
+    private static OpenGraph.Page fetchHead(Chain chain, String link) throws IOException {
         Request page;
         try {
             page = new Request.Builder()
@@ -238,20 +246,20 @@ public final class ImageServer implements Interceptor {
             String contentType = response.header("Content-Type");
             ResponseBody body = response.body();
             byte[] head = new byte[0];
-            if (WebsitePreviews.isHtml(contentType) && body != null) {
+            if (OpenGraph.isHtml(contentType) && body != null) {
                 // From the answer on, not before: slow DNS or a slow connection is the network's, not the site's.
                 long deadline = System.currentTimeMillis() + WebsitePreviews.PAGE_READ_MS;
                 try (InputStream in = body.byteStream()) {
-                    head = WebsitePreviews.readHead(in, WebsitePreviews.MAX_HEAD_BYTES, deadline);
+                    head = OpenGraph.readHead(in, OpenGraph.MAX_HEAD_BYTES, deadline);
                 }
             }
-            return new WebsitePreviews.Page(response.request().url().toString(), contentType, head);
+            return new OpenGraph.Page(response.request().url().toString(), contentType, head);
         }
     }
 
     /**
      * A network interceptor: checks each hop of a website preview once connected, before its request is sent. It must
-     * be https and reach a public address. A redirect must lead to https and a host {@link WebsitePreviews#checkHost}
+     * be https and reach a public address. A redirect must lead to https and a host {@link PublicAddress#checkHost}
      * allows, checked before OkHttp follows it; {@link PreviewDns} checks a name's addresses. Behind a proxy the address
      * is the proxy's, so nothing is sent: the proxy would reach any host.
      */
@@ -268,7 +276,7 @@ public final class ImageServer implements Interceptor {
                 throw new Answer("Behind a proxy: " + request.url());
             }
             InetSocketAddress address = route.socketAddress();
-            if (!WebsitePreviews.isPublic(address.getAddress())) {
+            if (!PublicAddress.isPublic(address.getAddress())) {
                 throw new Answer("Not a public address (" + address.getAddress() + "): " + request.url());
             }
             Response response = chain.proceed(request);

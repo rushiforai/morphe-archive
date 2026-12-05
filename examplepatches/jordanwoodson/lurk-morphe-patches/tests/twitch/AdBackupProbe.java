@@ -201,6 +201,12 @@ public final class AdBackupProbe {
         String resumed = (String) call(field(back, "first"), "text");
         check(!resumed.contains("twitch-stitched-ad") && !resumed.contains("SOURCE=\"Amazon") && resumed.contains("SOURCE=\"live\""),
             "Old ad cues must be dropped, the live source cue kept:\n" + resumed);
+        // An ad cue after the last segment (the ad's own segments not listed yet) is dropped with the others.
+        Object trailing = parse.invoke(null, playlist(4240, T0, 6, 0, "p")
+            + "#EXT-X-DATERANGE:ID=\"stitched-ad-2\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + time(T0 + 12000) + "\",DURATION=30.0\n");
+        String cleared = (String) call(call(trailing, "withoutAdCues"), "text");
+        check(!cleared.contains("twitch-stitched-ad") && cleared.contains("TWITCH-PREFETCH") && cleared.contains("/v1/segment/4245.ts"),
+            "A trailing ad cue must be dropped, the prefetch and segments kept:\n" + cleared);
         check(resume.invoke(null, new HashMap<>(), "m", parse.invoke(null, playlist(5000, T0 + 12000, 0, 16, "a")), served, 4265L) == null,
             "A stream still in its break must not be resumed");
         check(resume.invoke(null, new HashMap<>(), "m", over, served, 4255L) == null,

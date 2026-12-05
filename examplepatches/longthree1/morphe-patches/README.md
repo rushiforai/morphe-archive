@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/longthree1/morphe-patches/releases/latest"><img alt="Latest release" height="26" src="https://img.shields.io/github/v/release/longthree1/morphe-patches?display_name=tag&label=Release&style=for-the-badge"></a>
   <a href="https://github.com/longthree1/morphe-patches/releases"><img alt="Total downloads" height="26" src="https://img.shields.io/github/downloads/longthree1/morphe-patches/total?label=Downloads&style=for-the-badge"></a>
-  <a href="#included-patches"><img alt="SoundCloud target version" height="26" src="https://img.shields.io/badge/SoundCloud-2026.11.27-FF5500?style=for-the-badge"></a>
+  <a href="#included-patches"><img alt="SoundCloud target version" height="26" src="https://img.shields.io/badge/SoundCloud-2026.12.03-FF5500?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="License" height="26" src="https://img.shields.io/github/license/longthree1/morphe-patches?style=for-the-badge"></a>
   <a href="https://github.com/longthree1/morphe-patches/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/longthree1/morphe-patches?style=social"></a>
 </p>
@@ -19,13 +19,13 @@
 </a>
 
 1. **Add the patch source:** Tap **Add to Morphe** above, or manually add `https://github.com/longthree1/morphe-patches` in **Morphe Manager → Sources → `+`**.
-2. **Get the target app:** Download the official SoundCloud `.apkm` matching the target version below (e.g. from APKMirror). Do **not** unsplit or convert it — Morphe patches `.apkm` files directly.
+2. **Get the target app:** Download the official SoundCloud `.apkm` for the version shown by Morphe (e.g. from APKMirror). Morphe patches `.apkm` files directly.
 3. **Patch & install:** Select **SoundCloud** in Morphe Manager, review your patches *(enable **Expert Mode** to toggle opt-in patches)*, then patch and install.
 
 ## Included Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **Bundle [`v1.2.0`](https://github.com/longthree1/morphe-patches/releases/tag/v1.2.0)** · **Target:** SoundCloud `2026.11.27-release` (`383020`, `APKM`, Android 10+) · **9 patches** (7 default, 2 opt-in)
+> **Bundle [`v1.3.0`](https://github.com/longthree1/morphe-patches/releases/tag/v1.3.0)** · **Target:** SoundCloud `2026.12.03-release` (`384050`, `APKM`, Android 10+) · **9 patches** (7 default, 2 opt-in)
 
 | Patch | Description | Default |
 | --- | --- | :---: |
@@ -51,7 +51,7 @@
 - **Vietnamese language:** Follows Vietnamese system language automatically, or select **Tiếng Việt** in **Basic settings → Language** on Android 13+. Translates app UI and recognized server-provided Discover/Search labels while keeping track titles, artist names, user playlists, genres, and search queries untouched.
 - **Opt-in patches:** **Hide Cast icon** and **Hide Message icon** are disabled by default — enable **Expert Mode** in Morphe Manager to toggle them on.
 - **Home in Android Auto:** Mirrors regular phone Home tiles using your existing account, publishes the active `Up next` queue with item selection, and falls back to stock car Home if the phone feed cannot load.
-- **Target verification:** Official `com.soundcloud.android` APKM builds matching version `2026.11.27-release` (build `383020`, Android 10+ / minSdk `29`) and signing certificate SHA-256 `aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2` are accepted.
+- **Target verification:** Official `com.soundcloud.android` APKM builds matching version `2026.12.03-release` (build `384050`, Android 10+ / minSdk `29`) and signing certificate SHA-256 `aff930d671fa0a57b8c41d1678cc2a8ea717075a74e346942a140afa441339d2` are accepted.
 
 </details>
 

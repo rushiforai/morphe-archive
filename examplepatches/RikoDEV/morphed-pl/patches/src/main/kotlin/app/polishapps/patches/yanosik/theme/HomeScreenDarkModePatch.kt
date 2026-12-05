@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.methodFingerprint
@@ -43,8 +44,10 @@ private data class DarkModeTargets(
     val createTile: String,
     val tileViewHolder: String,
     val bindTile: String,
-    /** View binding of a tile, inflated in `createTile`. Field `e` is its root view. */
+    /** View binding of a tile, inflated in `createTile`. */
     val tileBinding: String,
+    /** The binding field (`name:type`) that holds the tile's root view. */
+    val tileRoot: String,
 )
 
 private val targetsByVersion = mapOf(
@@ -60,6 +63,7 @@ private val targetsByVersion = mapOf(
         tileViewHolder = "Ln8g;",
         bindTile = "n",
         tileBinding = "Lpf;",
+        tileRoot = "e:Landroid/view/ViewGroup;",
     ),
     YANOSIK_26_10_0 to DarkModeTargets(
         forcedLightMode = listOf(
@@ -73,6 +77,20 @@ private val targetsByVersion = mapOf(
         tileViewHolder = "Lndg;",
         bindTile = "n",
         tileBinding = "Lpf;",
+        tileRoot = "e:Landroid/view/ViewGroup;",
+    ),
+    YANOSIK_26_11_0 to DarkModeTargets(
+        forcedLightMode = listOf(
+            // Starting screen fragment wrapper and the report bar composable, as in 26.10.0.
+            MethodTarget("Lyz4;", "invoke", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;"),
+            MethodTarget("Lv5o;", "h", listOf("Looh;", "Lmf8;", "Lwvc;", "Lop3;", "I"), "V"),
+        ),
+        tileAdapter = "Lie9;",
+        createTile = "o",
+        tileViewHolder = "Lvch;",
+        bindTile = "n",
+        tileBinding = "Lyg;",
+        tileRoot = "b:Landroid/view/View;",
     ),
 )
 
@@ -342,8 +360,8 @@ val homeScreenDarkModePatch = bytecodePatch(
         )
 
         // Tile creation: `p1` holds the binding after the inflate call and `p2` is overwritten next.
-        // The binding's `e` field is the tile's root view, the same field the view holder (`Lro8;` in
-        // 26.9.0) passes on as its item view.
+        // `tileRoot` is the binding's root view, the same field the view holder (`Lro8;` in 26.9.0)
+        // passes on as its item view.
         val binding = targets.tileBinding
         val createTile = methodFingerprint(
             targets.tileAdapter,
@@ -361,7 +379,7 @@ val homeScreenDarkModePatch = bytecodePatch(
         createTile.addInstructions(
             inflate + 2,
             """
-                iget-object p2, p1, $binding->e:Landroid/view/ViewGroup;
+                iget-object p2, p1, $binding->${targets.tileRoot}
                 invoke-static {p2}, $EXTENSION_CLASS->applyToView(Landroid/view/View;)V
             """,
         )

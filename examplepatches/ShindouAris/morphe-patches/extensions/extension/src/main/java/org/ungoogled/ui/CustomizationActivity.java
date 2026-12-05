@@ -19,6 +19,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import org.ungoogled.car.OverlaySettings;
+import org.ungoogled.car.PhoneSpeedLimit;
+import org.ungoogled.car.WazeModSource;
 
 /**
  * "Customization" screen, reached from the account sheet. Laid out like Maps'
@@ -39,7 +41,7 @@ public final class CustomizationActivity extends Activity {
      */
     static final String EXTRA_PAGE = "org.ungoogled.ui.page";
     static final String PAGE_POWER = "power", PAGE_WAZE = "waze", PAGE_UI = "ui", PAGE_HIDE = "hide", PAGE_MISC = "misc",
-            PAGE_AUTO = "auto";
+            PAGE_AUTO = "auto", PAGE_PHONE_SPEED = "phone_speed";
 
     private static String title(String page) {
         return Vi.t(englishTitle(page));
@@ -52,6 +54,7 @@ public final class CustomizationActivity extends Activity {
         if (PAGE_HIDE.equals(page)) return "Hide Telemetry";
         if (PAGE_MISC.equals(page)) return "Misc Features";
         if (PAGE_AUTO.equals(page)) return "Android Auto";
+        if (PAGE_PHONE_SPEED.equals(page)) return "Speed limit on phone";
         return "Customization";
     }
     private boolean dark, black;
@@ -133,6 +136,7 @@ public final class CustomizationActivity extends Activity {
         else if (PAGE_HIDE.equals(page)) buildHidePage(body);
         else if (PAGE_MISC.equals(page)) buildMiscPage(body);
         else if (PAGE_AUTO.equals(page)) buildAutoPage(body);
+        else if (PAGE_PHONE_SPEED.equals(page)) buildPhoneSpeedPage(body);
         else buildMainPage(body);
 
         ScrollView sv = new ScrollView(this);
@@ -147,7 +151,8 @@ public final class CustomizationActivity extends Activity {
                 Shapes.rectShapesPatched(), "Rectangle Shapes",
                 Shapes.blackThemePatched(), "Black theme",
                 Shapes.lightMapPatched(), "Light map",
-                Shapes.highRefreshPatched(), "120 refresh rate"));
+                Shapes.highRefreshPatched(), "120 refresh rate",
+                Shapes.phoneSpeedLimitPatched(), "Speed limit on phone"));
         section(body, PAGE_HIDE, names(
                 Shapes.hideAdsPatched(), "Sponsored content",
                 Shapes.hideExplorePatched(), "Explore sheet",
@@ -163,19 +168,33 @@ public final class CustomizationActivity extends Activity {
                 Shapes.playingMediaPatched(), "Follow playing media",
                 Shapes.anyMediaPatched(), "Media apps in navigation"));
         section(body, PAGE_AUTO, names(
-                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "Waze Mod",
+                Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "Alert source",
                 Screens.declared(this, org.ungoogled.car.MapsCarAppService.class), "xADAS"));
     }
 
-    /** Android Auto: the Waze Mod overlay over Maps' car UI. The car screen follows these at once. */
-    private void buildAutoPage(LinearLayout body) {
-        // Waze Mod's Data API: Maps asks Waze Mod's own screen for permission, once.
-        LinearLayout wazeRow = rowBase("Request Waze Mod permission",
-                "Lets Maps read speed, speed limit and alerts from Waze Mod, for the overlay on Android Auto");
+    private void buildWazeSourceRows(LinearLayout body) {
+        String selectedSource = WazeModSource.selected(this);
+        LinearLayout sourceRow = rowBase("Alert source", alertSourceLabel(selectedSource));
+        TextView sourceSub = (TextView) ((LinearLayout) sourceRow.getChildAt(0)).getChildAt(1);
+        sourceRow.setOnClickListener(v -> {
+            java.util.List<String> packages = WazeModSource.available(this);
+            packages.add(0, "");
+            String[] labels = packages.stream().map(CustomizationActivity::alertSourceLabel).toArray(String[]::new);
+            choose("Alert source", labels, packages.indexOf(WazeModSource.selected(this)), which -> {
+                WazeModSource.select(this, packages.get(which));
+                sourceSub.setText(Vi.t(labels[which]));
+                refreshAccess();
+            });
+        });
+        body.addView(sourceRow);
+
+        LinearLayout wazeRow = rowBase("Manage alert access", WAZE_DESC);
         wazeRow.setOnClickListener(v -> {
             Intent request = org.ungoogled.car.WazeModAccessActivity.request(this);
             if (request == null) {
-                Toast.makeText(this, Vi.t(org.ungoogled.car.AccessCheck.wazeInstalled(this) != null
+                Toast.makeText(this, Vi.t(WazeModSource.VIETMAP.equals(WazeModSource.selected(this))
+                        ? "VIETMAP LIVE with Share Alerts is not installed"
+                        : org.ungoogled.car.AccessCheck.wazeInstalled(this) != null
                         ? "Installed, but without the Data API (needs V14 or newer)"
                         : "Waze Mod with the Data API is not installed"), Toast.LENGTH_LONG).show();
                 return;
@@ -184,21 +203,41 @@ public final class CustomizationActivity extends Activity {
         });
         body.addView(wazeRow);
         wazeSub = (TextView) ((LinearLayout) wazeRow.getChildAt(0)).getChildAt(1);
+    }
+
+    private static String alertSourceLabel(String pkg) {
+        if (pkg.isEmpty()) return "Automatic";
+        return WazeModSource.VIETMAP.equals(pkg) ? "VIETMAP LIVE" : pkg;
+    }
+
+    /** Android Auto: the Waze Mod overlay over Maps' car UI. The car screen follows these at once. */
+    private void buildAutoPage(LinearLayout body) {
+        buildWazeSourceRows(body);
 
         // xADAS (Pro): the distance to the vehicle ahead. xADAS asks the user itself once Maps connects.
         LinearLayout xadasRow = rowBase("Request xADAS permission", XADAS_DESC);
         xadasRow.setOnClickListener(v -> requestXadas());
         body.addView(xadasRow);
         xadasSub = (TextView) ((LinearLayout) xadasRow.getChildAt(0)).getChildAt(1);
-        refreshAccess();
-
-        LinearLayout styleRow = rowBase("Style", OverlaySettings.STYLE_LABELS[styleIndex()]);
+        LinearLayout styleRow = rowBase("Style", OverlaySettings.STYLE_LABELS[styleIndex(OverlaySettings.style(this))]);
         TextView styleSub = (TextView) ((LinearLayout) styleRow.getChildAt(0)).getChildAt(1);
-        styleRow.setOnClickListener(v -> choose("Style", OverlaySettings.STYLE_LABELS, styleIndex(), which -> {
+        styleRow.setOnClickListener(v -> choose("Style", OverlaySettings.STYLE_LABELS, styleIndex(OverlaySettings.style(this)), which -> {
             OverlaySettings.setStyle(this, OverlaySettings.STYLES[which]);
             styleSub.setText(Vi.t(OverlaySettings.STYLE_LABELS[which]));
         }));
         body.addView(styleRow);
+
+        String[] alertStyles = OverlaySettings.ALERT_STYLE_LABELS;
+        LinearLayout alertRow = rowBase("Upcoming alerts", alertStyles[OverlaySettings.alertRail(this) ? 0 : 1]);
+        TextView alertSub = (TextView) ((LinearLayout) alertRow.getChildAt(0)).getChildAt(1);
+        alertRow.setOnClickListener(v -> choose("Upcoming alerts", alertStyles, OverlaySettings.alertRail(this) ? 0 : 1,
+                which -> {
+                    OverlaySettings.setAlertRail(this, which == 0);
+                    alertSub.setText(Vi.t(alertStyles[which]));
+                }));
+        body.addView(alertRow);
+        addPercentageRow(body, "Alert size", OverlaySettings.ALERT_SCALES, OverlaySettings.alertScale(this),
+                value -> OverlaySettings.setAlertScale(this, value));
 
         LinearLayout positionRow = rowBase("Position", OverlaySettings.POSITION_LABELS[OverlaySettings.position(this)]);
         TextView positionSub = (TextView) ((LinearLayout) positionRow.getChildAt(0)).getChildAt(1);
@@ -211,19 +250,48 @@ public final class CustomizationActivity extends Activity {
 
         String[] sizes = new String[OverlaySettings.SCALES.length];
         for (int i = 0; i < sizes.length; i++) sizes[i] = OverlaySettings.SCALES[i] + "%";
-        LinearLayout sizeRow = rowBase("Size", OverlaySettings.scale(this) + "%");
+        LinearLayout sizeRow = rowBase("Speedometer size", OverlaySettings.scale(this) + "%");
         TextView sizeSub = (TextView) ((LinearLayout) sizeRow.getChildAt(0)).getChildAt(1);
         sizeRow.setOnClickListener(v -> {
             int current = 0;
             for (int i = 0; i < OverlaySettings.SCALES.length; i++) {
                 if (OverlaySettings.SCALES[i] <= OverlaySettings.scale(this)) current = i;
             }
-            choose("Size", sizes, current, which -> {
+            choose("Speedometer size", sizes, current, which -> {
                 OverlaySettings.setScale(this, OverlaySettings.SCALES[which]);
                 sizeSub.setText(sizes[which]);
             });
         });
         body.addView(sizeRow);
+
+        Switch dynamicSpeedometer = new Switch(this);
+        dynamicSpeedometer.setChecked(OverlaySettings.dynamicSpeedometer(this));
+        dynamicSpeedometer.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setDynamicSpeedometer(this, enabled));
+        body.addView(toggleRow("Auto-fit speedometer", "Shrinks the speedometer when there is less room", dynamicSpeedometer));
+
+        Switch ignoreSafeZone = new Switch(this);
+        ignoreSafeZone.setChecked(OverlaySettings.ignoreSpeedometerSafeZone(this));
+        ignoreSafeZone.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setIgnoreSpeedometerSafeZone(this, enabled));
+        body.addView(toggleRow("Ignore speedometer SafeZone", "Allows the speedometer to cover cards and buttons", ignoreSafeZone));
+    }
+
+    private void buildPhoneSpeedPage(LinearLayout body) {
+        Switch enabled = new Switch(this);
+        enabled.setChecked(PhoneSpeedLimit.enabled(this));
+        enabled.setOnCheckedChangeListener((button, checked) -> PhoneSpeedLimit.setEnabled(this, checked));
+        body.addView(toggleRow("Show on phone map", null, enabled));
+
+        addChoiceRow(body, "Position", PhoneSpeedLimit.POSITION_LABELS, PhoneSpeedLimit.position(this),
+                which -> PhoneSpeedLimit.setPosition(this, which));
+        addChoiceRow(body, "Style", OverlaySettings.STYLE_LABELS, styleIndex(PhoneSpeedLimit.style(this)),
+                which -> PhoneSpeedLimit.setStyle(this, OverlaySettings.STYLES[which]));
+        addChoiceRow(body, "Upcoming alerts", OverlaySettings.ALERT_STYLE_LABELS, PhoneSpeedLimit.alertRail(this) ? 0 : 1,
+                which -> PhoneSpeedLimit.setAlertRail(this, which == 0));
+        addPercentageRow(body, "Alert size", OverlaySettings.ALERT_SCALES, PhoneSpeedLimit.alertScale(this),
+                value -> PhoneSpeedLimit.setAlertScale(this, value));
+        addPercentageRow(body, "Speedometer size", OverlaySettings.SCALES, PhoneSpeedLimit.size(this),
+                value -> PhoneSpeedLimit.setSize(this, value));
+        buildWazeSourceRows(body);
     }
 
     private Runnable xadasRequest;
@@ -259,16 +327,28 @@ public final class CustomizationActivity extends Activity {
     }
 
     private TextView wazeSub, xadasSub;
-    private static final String WAZE_DESC = "Lets Maps read speed, speed limit and alerts from Waze Mod, for the overlay on Android Auto";
+    private int accessCheckGeneration;
+    private static final String WAZE_DESC = "Lets Maps read speed, speed limit and alerts from Waze Mod";
     private static final String XADAS_DESC = "Distance to the vehicle ahead. In xADAS Pro turn on sharing with other apps, then allow Maps";
 
     /** Asks Waze Mod and xADAS whether Maps is allowed, and shows the answers under their rows. */
     private void refreshAccess() {
-        if (wazeSub == null || xadasSub == null) return;
-        org.ungoogled.car.AccessCheck.waze(this, access -> showAccess(wazeSub, access, WAZE_DESC, "Not allowed yet",
-                org.ungoogled.car.AccessCheck.wazeInstalled(this)));
-        org.ungoogled.car.AccessCheck.xadas(this, access -> showAccess(xadasSub, access, XADAS_DESC,
-                "Not allowed, or sharing is off in xADAS Pro", org.ungoogled.car.AccessCheck.xadasInstalled(this)));
+        if (wazeSub == null) return;
+        String description = WazeModSource.VIETMAP.equals(WazeModSource.selected(this))
+                ? "Lets Maps read speed, speed limit and alerts from VIETMAP LIVE" : WAZE_DESC;
+        int generation = ++accessCheckGeneration;
+        wazeSub.setText(Vi.t("Checking access…") + "\n" + Vi.t(description));
+        org.ungoogled.car.AccessCheck.waze(this, access -> {
+            if (generation != accessCheckGeneration) return;
+            showAccess(wazeSub, access, description, "Not allowed yet", org.ungoogled.car.AccessCheck.wazeInstalled(this));
+        });
+        if (xadasSub != null) {
+            org.ungoogled.car.AccessCheck.xadas(this, access -> {
+                if (generation != accessCheckGeneration) return;
+                showAccess(xadasSub, access, XADAS_DESC, "Not allowed, or sharing is off in xADAS Pro",
+                        org.ungoogled.car.AccessCheck.xadasInstalled(this));
+            });
+        }
     }
 
     /** [found] is what Maps sees of the app ("package version"), shown so a "not installed" can be traced. */
@@ -285,8 +365,7 @@ public final class CustomizationActivity extends Activity {
         sub.setText(status + (found != null ? " (" + found + ")" : "") + "\n" + Vi.t(description));
     }
 
-    private int styleIndex() {
-        int style = OverlaySettings.style(this);
+    private static int styleIndex(int style) {
         for (int i = 0; i < OverlaySettings.STYLES.length; i++) if (OverlaySettings.STYLES[i] == style) return i;
         return 0;
     }
@@ -310,6 +389,9 @@ public final class CustomizationActivity extends Activity {
 
     /** UI: how Maps looks. */
     private void buildUiPage(LinearLayout body) {
+        if (Shapes.phoneSpeedLimitPatched()) {
+            section(body, PAGE_PHONE_SPEED, Vi.t("Position") + ", " + Vi.t("Style") + ", " + Vi.t("Speedometer size"));
+        }
         if (Shapes.rectShapesPatched()) {
             Switch rect = new Switch(this);
             rect.setChecked(Shapes.enabled(this));
@@ -665,6 +747,28 @@ public final class CustomizationActivity extends Activity {
     }
 
     private interface Choice { void chosen(int which); }
+
+    private void addPercentageRow(LinearLayout body, String title, int[] values, int current, Choice apply) {
+        String[] labels = new String[values.length];
+        int selected = 0;
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] + "%";
+            if (values[i] <= current) selected = i;
+        }
+        addChoiceRow(body, title, labels, selected, which -> apply.chosen(values[which]));
+    }
+
+    private void addChoiceRow(LinearLayout body, String title, String[] labels, int selected, Choice apply) {
+        LinearLayout row = rowBase(title, labels[selected]);
+        TextView summary = (TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(1);
+        row.setTag(selected);
+        row.setOnClickListener(v -> choose(title, labels, (int) row.getTag(), which -> {
+            apply.chosen(which);
+            row.setTag(which);
+            summary.setText(Vi.t(labels[which]));
+        }));
+        body.addView(row);
+    }
 
     /** A single-choice dialog in Maps' theme, as the Location source row uses. */
     private void choose(String title, String[] labels, int checked, Choice then) {

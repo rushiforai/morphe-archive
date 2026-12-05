@@ -15,14 +15,14 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 
 /**
  * Native crashes and ANRs kill the process without reaching any Java handler. On Android 11+
  * the system remembers why each process died; on the next start this copies every exit recorded
  * since the last read into the bug log, with the ANR trace or the readable part of the native
  * tombstone when the system kept one. Patches found in the trace are named on the first line,
- * like Java crashes ({@code [patched-by: ...] [nezumi: ...]}).
+ * like Java crashes ({@code [patched-by: ...] [zen: ...]}).
  */
 final class ExitReasons {
     private ExitReasons() { }
@@ -36,19 +36,19 @@ final class ExitReasons {
             try {
                 record(context);
             } catch (Throwable failure) {
-                NezumiLog.swallowed(Patch.CORE, TAG, "reading exit reasons failed", failure);
+                ZenLog.swallowed(Patch.CORE, TAG, "reading exit reasons failed", failure);
             }
-        }, "NezumiExitInfo");
+        }, "ZenExitInfo");
         thread.setDaemon(true);
         thread.start();
     }
 
     private static synchronized void record(Context context) {
-        if (Build.VERSION.SDK_INT < 30 || !NezumiLog.isRecording()) return;
+        if (Build.VERSION.SDK_INT < 30 || !ZenLog.isRecording()) return;
         ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
         if (manager == null) return;
-        SharedPreferences prefs = NezumiPrefs.of(context);
-        long lastSeen = prefs.getLong(NezumiPrefs.BUG_LOG_EXIT_SEEN, 0L);
+        SharedPreferences prefs = ZenPrefs.of(context);
+        long lastSeen = prefs.getLong(ZenPrefs.BUG_LOG_EXIT_SEEN, 0L);
         List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 0);
         long newest = lastSeen;
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US);
@@ -77,14 +77,14 @@ final class ExitReasons {
                 if (trace != null) {
                     // An ANR dump holds every thread; the main thread is the one that hung.
                     String frames = reason == ApplicationExitInfo.REASON_ANR ? Attribution.mainThreadSection(trace) : trace;
-                    line.append(NezumiLog.attribution().labels(Attribution.framesOf(frames)));
+                    line.append(ZenLog.attribution().labels(Attribution.framesOf(frames)));
                 }
             }
             if (exit.getDescription() != null) line.append("\n  description: ").append(exit.getDescription());
             if (trace != null) line.append("\n  trace:\n").append(trace);
-            NezumiLog.fileRaw(line.toString());
+            ZenLog.fileRaw(line.toString());
         }
-        if (newest != lastSeen) prefs.edit().putLong(NezumiPrefs.BUG_LOG_EXIT_SEEN, newest).apply();
+        if (newest != lastSeen) prefs.edit().putLong(ZenPrefs.BUG_LOG_EXIT_SEEN, newest).apply();
     }
 
     /**

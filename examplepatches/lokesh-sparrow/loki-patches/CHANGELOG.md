@@ -1,3 +1,15 @@
+## 3.8.0 (2026-12-04)
+
+### New Features
+- **Gboard:** Choose the copy's app name, and keep it out of the app drawer by default.
+- **Gboard:** Silent voice typing and the Bluetooth microphone, each with its own switch.
+- **Truecaller:** Support for Truecaller 26.46.7.
+
+### Fixes
+- **Gboard:** Rambler auto-stop now hears the end of speech on phones that compress the microphone.
+
+**78 patches for 13 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.7.2 (2026-12-02)
 
 ### Fixes

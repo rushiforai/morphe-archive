@@ -138,9 +138,9 @@ private fun MutableMethod.returnEarlyWhenHidden(index: Int, register: Int, retur
     addInstructionsWithLabels(index, """
         invoke-static {}, $VIDEO_ADS->hide()Z
         move-result v$register
-        if-eqz v$register, :nezumi_show_video_ads
+        if-eqz v$register, :zen_show_video_ads
         $returnSmali
-    """.trimIndent(), ExternalLabel("nezumi_show_video_ads", getInstruction(index)))
+    """.trimIndent(), ExternalLabel("zen_show_video_ads", getInstruction(index)))
 }
 
 @Suppress("unused")
@@ -256,11 +256,11 @@ val hideZaloVideoAdsPatch = bytecodePatch(
                 iget-object v0, v$requestRegister, $urlField
                 invoke-static {v0}, $VIDEO_ADS->blockZinstantRequest(Ljava/lang/String;)Z
                 move-result v0
-                if-eqz v0, :nezumi_zinstant_request
+                if-eqz v0, :zen_zinstant_request
                 const-string v0, "$EMPTY_ADS_RESPONSE"
                 $invoke {v$callbackRegister, v0}, ${parameterTypes[1]}->onSuccess(Ljava/lang/String;)V
                 return-void
-            """.trimIndent(), ExternalLabel("nezumi_zinstant_request", first))
+            """.trimIndent(), ExternalLabel("zen_zinstant_request", first))
             registerTouched(PatchId.HIDE_ZALO_VIDEO_ADS, bridge)
         }
         // GET and POST read the same request url field.

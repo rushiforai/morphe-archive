@@ -17,6 +17,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
@@ -59,11 +60,14 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 
 /**
  * The Lurk settings screen, built from the registry the included patches wrote: a switch, choice or text for
  * each setting, grouped by section, with search, Pause Lurk, export and import, a bug report and a restart
  * bar. Plain framework views and drawables only, since the patched app brings its own AppCompat and Kotlin.
+ * Every text goes through {@link Strings}: the registry's titles, summaries, sections and choice labels are
+ * English and are translated where they are shown, so keys, exports and reports stay the same in any language.
  * Shown by a {@link Host}: {@link SettingsActivity}, or {@link SettingsDialog} over the app's own activity
  * when the installed app's manifest doesn't declare that activity.
  */
@@ -72,6 +76,10 @@ final class SettingsScreen {
     static final int REQUEST_EXPORT = 0x4c01;
     static final int REQUEST_IMPORT = 0x4c02;
     static final String STATE_QUERY = "query";
+    /** The key of the choice or text whose dialog is open, the text typed into it and where its cursor is. */
+    private static final String STATE_EDITING = "editing";
+    private static final String STATE_DRAFT = "draft";
+    private static final String STATE_CURSOR = "cursor";
 
     /** The window the screen is shown in. */
     interface Host {
@@ -108,7 +116,16 @@ final class SettingsScreen {
     private View restartBar;
     private EditText search;
     private View clearSearch;
+    private Toolbar toolbar;
+    private TextView restartTitle;
+    private TextView restartNote;
+    private View restartCard;
     private String query = "";
+    /** The choice or text dialog that is open, to bring it back when the screen is made again (a turn). */
+    private Registry.Entry editing;
+    private EditText editingField;
+    private AlertDialog editingDialog;
+    private Bundle restored;
 
     /** One line of the list. */
     private static final class Row {
@@ -117,6 +134,8 @@ final class SettingsScreen {
         String value;
         String summary;
         String icon;
+        /** The row's English text, which the search matches as well as what is shown. */
+        String english = "";
         Boolean checked;
         boolean indent;
         boolean enabled = true;
@@ -147,6 +166,8 @@ final class SettingsScreen {
     SettingsScreen(Context context, Host host, String savedQuery) {
         this.context = context;
         this.host = host;
+        // The screen speaks the language of the window it is shown in (unless the Language choice names one).
+        Strings.follow(context);
         palette = Palette.of(dark(context));
         registry = Settings.registry();
         if (savedQuery != null) query = savedQuery;
@@ -202,6 +223,7 @@ final class SettingsScreen {
         if (!query.isEmpty()) search.setText(query);
         root.requestFocus();
         rebuild();
+        reopen();
     }
 
     /** The values may have changed while the screen was in the background. */
@@ -211,6 +233,58 @@ final class SettingsScreen {
 
     String query() {
         return query;
+    }
+
+    /** What the next screen needs to carry on where this one is: the search and an open dialog with its draft. */
+    void save(Bundle state) {
+        state.putString(STATE_QUERY, query);
+        if (editing == null) return;
+        state.putString(STATE_EDITING, editing.key);
+        if (editingField != null) {
+            state.putString(STATE_DRAFT, editingField.getText().toString());
+            state.putInt(STATE_CURSOR, editingField.getSelectionStart());
+        }
+    }
+
+    /** The state {@link #save} kept, before {@link #attached}. */
+    void restore(Bundle state) {
+        restored = state;
+    }
+
+    /** The host is going away: an open dialog goes with it, without counting as closed by the person. */
+    void detached() {
+        AlertDialog open = editingDialog;
+        if (open == null) return;
+        editingDialog = null;
+        open.setOnDismissListener(null);
+        if (open.isShowing()) open.dismiss();
+    }
+
+    /** Opens the dialog that was open when the state was saved, with what was typed into it. */
+    private void reopen() {
+        Bundle state = restored;
+        restored = null;
+        String key = state == null ? null : state.getString(STATE_EDITING);
+        Registry.Entry entry = key == null ? null : registry.get(key);
+        if (entry == null) return;
+        if (Registry.CHOICE.equals(entry.type)) {
+            showChoice(entry);
+        } else if (!entry.isSwitch()) {
+            showText(entry, state.getString(STATE_DRAFT), state.getInt(STATE_CURSOR, -1));
+        }
+    }
+
+    /** Remembers the open choice or text dialog until it closes. */
+    private void editing(Registry.Entry entry, EditText field, AlertDialog dialog) {
+        editing = entry;
+        editingField = field;
+        editingDialog = dialog;
+        dialog.setOnDismissListener(closed -> {
+            if (editingDialog != dialog) return;
+            editing = null;
+            editingField = null;
+            editingDialog = null;
+        });
     }
 
     /** Back clears the search first; false when there is none and the host should close. */
@@ -261,13 +335,26 @@ final class SettingsScreen {
     // Fixed views: toolbar, restart bar, search
 
     private View toolbar() {
-        Toolbar toolbar = new Toolbar(context);
-        toolbar.setTitle(registry.name + " settings");
+        toolbar = new Toolbar(context);
         toolbar.setTitleTextColor(palette.text);
-        toolbar.setNavigationIcon(Icons.icon(Icons.BACK, palette.text, dp(24)));
-        toolbar.setNavigationContentDescription("Back");
+        Drawable back = Icons.icon(Icons.BACK, palette.text, dp(24));
+        back.setAutoMirrored(true);  // it points to where Back goes: the other way in a right-to-left language
+        toolbar.setNavigationIcon(back);
         toolbar.setNavigationOnClickListener(view -> host.close());
         return toolbar;
+    }
+
+    /** The texts of the fixed views, set again with every rebuild: the Language choice applies at once. */
+    private void relabel() {
+        toolbar.setTitle(Strings.format("%s settings", registry.name));
+        toolbar.setNavigationContentDescription(Strings.t("Back"));
+        String restart = Strings.format("Restart %s", registry.app);
+        String note = Strings.t("Some of your changes apply after a restart.");
+        restartTitle.setText(restart);
+        restartNote.setText(note);
+        restartCard.setContentDescription(restart + ". " + note);
+        search.setHint(Strings.format("Search %s settings", registry.name));
+        clearSearch.setContentDescription(Strings.t("Clear search"));
     }
 
     /** "Restart <app>", shown while a setting that is read at startup differs from what the app started with. */
@@ -288,12 +375,14 @@ final class SettingsScreen {
         bar.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, 0, 0);
-        texts.addView(text("Restart " + registry.app, 16, palette.onFill, true));
-        texts.addView(text("Some of your changes apply after a restart.", 13.5f, palette.onFill, false));
+        texts.setPaddingRelative(dp(14), 0, 0, 0);
+        restartTitle = text("", 16, palette.onFill, true);
+        restartNote = text("", 13.5f, palette.onFill, false);
+        texts.addView(restartTitle);
+        texts.addView(restartNote);
         bar.addView(texts, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         bar.setOnClickListener(view -> Settings.restart(context));
-        bar.setContentDescription("Restart " + registry.app + ". Some of your changes apply after a restart.");
+        restartCard = bar;
         FrameLayout outer = new FrameLayout(context);
         outer.setPadding(dp(16), dp(4), dp(16), dp(8));
         outer.addView(bar);
@@ -304,7 +393,7 @@ final class SettingsScreen {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(dp(14), 0, dp(6), 0);
+        box.setPaddingRelative(dp(14), 0, dp(6), 0);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(palette.raised);
         shape.setCornerRadius(dp(24));
@@ -315,14 +404,13 @@ final class SettingsScreen {
 
         search = new EditText(context);
         search.setBackground(null);
-        search.setHint("Search " + registry.name + " settings");
         search.setHintTextColor(palette.secondary);
         search.setTextColor(palette.text);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        search.setPadding(dp(12), dp(12), dp(4), dp(12));
+        search.setPaddingRelative(dp(12), dp(12), dp(4), dp(12));
         search.setOnEditorActionListener((view, action, event) -> {
             if (action == EditorInfo.IME_ACTION_SEARCH
                     || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
@@ -354,10 +442,10 @@ final class SettingsScreen {
         ImageView clear = new ImageView(context);
         clear.setImageDrawable(Icons.icon(Icons.CLOSE, palette.secondary, dp(20)));
         clear.setScaleType(ImageView.ScaleType.CENTER);
-        clear.setContentDescription("Clear search");
         clear.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, null));
         clear.setOnClickListener(view -> search.setText(""));
-        box.addView(clear, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        // 48 dp to tap; the cross inside keeps its size.
+        box.addView(clear, new LinearLayout.LayoutParams(dp(48), dp(48)));
         clearSearch = clear;
 
         FrameLayout outer = new FrameLayout(context);
@@ -378,8 +466,9 @@ final class SettingsScreen {
     /** Builds the rows again from the registry, the stored values and the search. */
     private void rebuild() {
         rows.clear();
+        relabel();
         boolean searching = !query.isEmpty();
-        String[] words = query.toLowerCase(Locale.ROOT).split("\\s+");
+        String[] words = Strings.fold(query).split("\\s+");
         Map<String, String> values = Settings.values();
 
         if (!searching) {
@@ -387,16 +476,18 @@ final class SettingsScreen {
             notices();
         }
         Row pause = pauseRow();
-        if (!searching || matches(words, pause.title, pause.summary, "pause off all")) {
+        if (!searching || matches(words, pause.title, pause.summary, pause.english, "pause off all")) {
             rows.add(pause);
         }
 
         Map<String, List<Row>> sections = new LinkedHashMap<>();
         String shownParent = null;
-        for (Registry.Entry entry : registry.entries) {
+        for (Registry.Entry entry : registry.shown()) {
             Row row = settingRow(entry, values);
-            if (searching && !matches(words, entry.title, entry.summary, entry.section, entry.key,
-                    row.value == null ? "" : row.value, String.join(" ", entry.choiceLabels))) {
+            // What is shown, and the English it stands for: someone following an English guide finds it too.
+            if (searching && !matches(words, row.title, row.summary, Strings.t(entry.section), entry.key,
+                    row.value == null ? "" : row.value, choiceLabels(entry), entry.title, entry.summary,
+                    entry.section, String.join(" ", entry.choiceLabels))) {
                 continue;
             }
             List<Row> section = sections.get(entry.section);
@@ -409,23 +500,24 @@ final class SettingsScreen {
         }
         List<Row> tools = new ArrayList<>();
         for (Row tool : tools()) {
-            if (!searching || matches(words, tool.title, tool.summary)) tools.add(tool);
+            if (!searching || matches(words, tool.title, tool.summary, tool.english)) tools.add(tool);
         }
         if (!tools.isEmpty()) {
-            List<Row> advanced = sections.get("Advanced");
-            if (advanced == null) sections.put("Advanced", advanced = new ArrayList<>());
+            List<Row> advanced = sections.get(ADVANCED);
+            if (advanced == null) sections.put(ADVANCED, advanced = new ArrayList<>());
             advanced.addAll(tools);
         }
         for (Map.Entry<String, List<Row>> section : sections.entrySet()) {
+            // The registry names sections in English, which also picks the icon.
             Row title = new Row(SECTION);
-            title.title = section.getKey();
+            title.title = Strings.t(section.getKey());
             title.icon = sectionIcon(section.getKey());
             rows.add(title);
             rows.addAll(section.getValue());
         }
         if (searching && sections.isEmpty() && rows.isEmpty()) {
             Row empty = new Row(EMPTY);
-            empty.title = "No settings match “" + query + "”.";
+            empty.title = Strings.format("No settings match “%s”.", query);
             rows.add(empty);
         }
 
@@ -442,34 +534,44 @@ final class SettingsScreen {
         updateBackCallback();
     }
 
+    /** The entry's choice labels as shown, in one line for the search. */
+    private static String choiceLabels(Registry.Entry entry) {
+        StringBuilder labels = new StringBuilder();
+        for (String label : entry.choiceLabels) labels.append(Strings.t(label)).append(' ');
+        return labels.toString();
+    }
+
     private void notices() {
         if (!registry.readable) {
             Row notice = new Row(NOTICE);
             notice.warning = true;
-            notice.title = registry.name + "'s settings could not be read; every patch is off.";
-            notice.summary = "Patch " + registry.app + " again. If this stays, report a problem below.";
+            notice.title = Strings.format("%s's settings could not be read; every patch is off.", registry.name);
+            notice.summary = Strings.format("Patch %s again. If this stays, report a problem below.", registry.app);
             rows.add(notice);
         }
         if (Settings.autoPaused()) {
             Row notice = new Row(NOTICE);
             notice.warning = true;
-            notice.title = registry.name + " paused itself.";
-            notice.summary = registry.app + " stopped " + Settings.CRASHES_TO_PAUSE + " times in a row within a "
-                    + "minute of starting, so every switch is off and no choice applies. Turn off Pause "
-                    + registry.name + " to try again, and report a problem if it keeps happening.";
+            notice.title = Strings.format("%s paused itself.", registry.name);
+            notice.summary = Strings.format("%1$s stopped %2$d times in a row within a minute of starting, so "
+                    + "%3$s's switches are off and its choices don't apply.", registry.app,
+                    Settings.CRASHES_TO_PAUSE, registry.name)
+                    + keptNote() + " " + Strings.format("Turn off Pause %s to try again, and report a problem "
+                    + "if it keeps happening.", registry.name);
             rows.add(notice);
         } else if (Settings.pausedNow() && Settings.pauseRequested()) {
             Row notice = new Row(NOTICE);
-            notice.title = registry.name + " is paused.";
-            notice.summary = "Every switch is off and no choice applies until you turn Pause " + registry.name
-                    + " off. Your settings are kept and come back then.";
+            notice.title = Strings.format("%s is paused.", registry.name);
+            notice.summary = Strings.format("%1$s's switches are off and its choices don't apply until you turn "
+                    + "Pause %1$s off. Your settings are kept and come back then.", registry.name) + keptNote();
             rows.add(notice);
         }
         for (String[] problem : Settings.problems()) {
+            // Reported in English (Strings.later) by code that may run before the language is known.
             Row notice = new Row(NOTICE);
             notice.warning = true;
-            notice.title = problem[0];
-            notice.summary = problem[1];
+            notice.title = Strings.t(problem[0]);
+            notice.summary = Strings.t(problem[1]);
             rows.add(notice);
         }
     }
@@ -477,14 +579,14 @@ final class SettingsScreen {
     private Row pauseRow() {
         Row row = new Row(ROW);
         boolean requested = Settings.pauseRequested();
-        row.title = "Pause " + registry.name;
+        row.title = Strings.format("Pause %s", registry.name);
+        row.english = "Pause " + registry.name;
         row.icon = Icons.PAUSE;
         row.checked = requested;
-        String kept = keptWhenPaused();
-        row.summary = "Turns every switch off and every choice back to " + registry.app + "'s own from the next "
-                + "start of " + registry.app + ", without forgetting your settings."
-                + (kept.isEmpty() ? "" : " Stays on: " + kept + ".")
-                + (requested != Settings.pausedNow() ? " Applies after a restart." : "");
+        row.summary = Strings.format("Turns every switch off and every choice back to %1$s's own from the next "
+                + "start of %1$s, without forgetting your settings.", registry.app)
+                + keptNote()
+                + (requested != Settings.pausedNow() ? " " + Strings.t("Applies after a restart.") : "");
         row.click = () -> {
             Settings.setPaused(!Settings.pauseRequested());
             rebuild();
@@ -492,11 +594,21 @@ final class SettingsScreen {
         return row;
     }
 
+    /**
+     * What a pause leaves as it is, as sentences to end a text about the pause with (led by a space), or nothing:
+     * the switches kept on, and the launcher icon, which belongs to the launcher and not to the running app.
+     */
+    private String keptNote() {
+        String kept = keptWhenPaused();
+        return (kept.isEmpty() ? "" : " " + Strings.format("Stays on: %s.", kept))
+                + (registry.get(AppIcon.KEY) == null ? "" : " " + Strings.t("The app icon stays as chosen."));
+    }
+
     /** The titles of the switches Pause Lurk leaves alone. */
     private String keptWhenPaused() {
         List<String> titles = new ArrayList<>();
         for (Registry.Entry entry : registry.entries) {
-            if (entry.isSwitch() && entry.keepWhenPaused) titles.add(entry.title);
+            if (entry.isSwitch() && entry.keepWhenPaused) titles.add(Strings.t(entry.title));
         }
         return TextUtils.join(", ", titles);
     }
@@ -504,18 +616,18 @@ final class SettingsScreen {
     private Row settingRow(Registry.Entry entry, Map<String, String> values) {
         Row row = new Row(ROW);
         String value = values.get(entry.key);
-        row.title = entry.title;
+        row.title = Strings.t(entry.title);
         row.indent = entry.parent != null;
         if (entry.parent != null) {
             // Under a switch a setting only applies while the switch is on; under a choice it is just grouped.
             Registry.Entry parent = registry.get(entry.parent);
             if (parent != null && parent.isSwitch()) {
                 row.enabled = Settings.storedBoolean(parent);
-                row.needs = parent.title;
+                row.needs = Strings.t(parent.title);
             }
         }
-        StringBuilder summary = new StringBuilder(entry.summary);
-        if (entry.restart) summary.append(summary.length() > 0 ? " " : "").append("Needs a restart.");
+        StringBuilder summary = new StringBuilder(Strings.t(entry.summary));
+        if (entry.restart) summary.append(summary.length() > 0 ? " " : "").append(Strings.t("Needs a restart."));
         row.summary = summary.toString();
         if (entry.isSwitch()) {
             row.checked = Boolean.parseBoolean(value);
@@ -524,7 +636,7 @@ final class SettingsScreen {
                 rebuild();
             };
         } else if (Registry.CHOICE.equals(entry.type)) {
-            row.value = entry.choiceLabel(value);
+            row.value = Strings.t(entry.choiceLabel(value));
             row.click = () -> showChoice(entry);
         } else {
             row.value = textLabel(value);
@@ -536,26 +648,31 @@ final class SettingsScreen {
     private List<Row> tools() {
         List<Row> tools = new ArrayList<>();
         if (registry.readable) {
-            tools.add(tool("Export settings", "Save your " + registry.name + " settings to a file.", Icons.EXPORT,
+            tools.add(tool("Export settings", Strings.t("Export settings"),
+                    Strings.format("Save your %s settings to a file.", registry.name), Icons.EXPORT,
                     this::exportSettings));
-            tools.add(tool("Import settings", "Load settings from a file. You see what changes before anything "
-                    + "is applied.", Icons.IMPORT, this::importSettings));
+            tools.add(tool("Import settings", Strings.t("Import settings"), Strings.t("Load settings from a "
+                    + "file. You see what changes before anything is applied."), Icons.IMPORT,
+                    this::importSettings));
         }
-        tools.add(tool("Report a problem", "Open a bug report on GitHub with your versions and switches filled "
-                + "in.", Icons.BUG, this::reportProblem));
+        tools.add(tool("Report a problem", Strings.t("Report a problem"), Strings.t("Open a bug report on "
+                + "GitHub with your versions and switches filled in."), Icons.BUG, this::reportProblem));
         // Most people get Lurk through Manager and never see its page. A link only: nothing is asked or sent,
         // and the browser opens when the row is tapped.
-        tools.add(tool("Star Lurk on GitHub", "Like " + registry.name + "? A star on its project page helps "
-                + "other people find it.", Icons.STAR, this::openProject));
+        tools.add(tool("Star Lurk on GitHub", Strings.t("Star Lurk on GitHub"), Strings.format("Like %s? A "
+                + "star on its project page helps other people find it.", registry.name), Icons.STAR,
+                this::openProject));
         if (registry.readable) {
-            tools.add(tool("Reset to defaults", "Go back to the settings chosen when " + registry.app
-                    + " was patched.", Icons.RESET, this::confirmReset));
+            tools.add(tool("Reset to defaults", Strings.t("Reset to defaults"), Strings.format("Go back to the "
+                    + "settings chosen when %s was patched.", registry.app), Icons.RESET, this::confirmReset));
         }
         return tools;
     }
 
-    private Row tool(String title, String summary, String icon, Runnable click) {
+    /** A tool's row: {@code english} is its title in English, for the search. */
+    private Row tool(String english, String title, String summary, String icon, Runnable click) {
         Row row = new Row(ROW);
+        row.english = english;
         row.title = title;
         row.summary = summary;
         row.icon = icon;
@@ -563,14 +680,19 @@ final class SettingsScreen {
         return row;
     }
 
+    /** Whether every word (folded, see {@link Strings#fold}) is somewhere in the fields. */
     private static boolean matches(String[] words, String... fields) {
-        String haystack = TextUtils.join(" ", fields).toLowerCase(Locale.ROOT);
+        String haystack = Strings.fold(TextUtils.join(" ", fields));
         for (String word : words) {
             if (!word.isEmpty() && !haystack.contains(word)) return false;
         }
         return true;
     }
 
+    /** The registry's name for the section the screen's own tools go under. */
+    private static final String ADVANCED = "Advanced";
+
+    /** The icon of a section, by the English name the registry gives it. */
     private static String sectionIcon(String section) {
         switch (section) {
             case "Privacy": return Icons.SHIELD;
@@ -578,13 +700,13 @@ final class SettingsScreen {
             case "Playback": return Icons.VIDEO;
             case "Chat": return Icons.CHAT;
             case "Premium": return Icons.STAR;
-            case "Advanced": return Icons.TUNE;
+            case ADVANCED: return Icons.TUNE;
             default: return null;
         }
     }
 
     private static String textLabel(String value) {
-        if (value == null || value.isEmpty()) return "Not set";
+        if (value == null || value.isEmpty()) return Strings.t("Not set");
         String line = value.replace('\n', ' ');
         return line.length() > 80 ? line.substring(0, 79) + "…" : line;
     }
@@ -630,7 +752,9 @@ final class SettingsScreen {
         public View getView(int position, View convertView, ViewGroup parent) {
             Row row = rows.get(position);
             switch (row.kind) {
-                case HEADER: return convertView != null ? convertView : header();
+                // The header is kept while scrolling, and made again when the language changed.
+                case HEADER: return convertView != null && Strings.locale().equals(convertView.getTag())
+                        ? convertView : header();
                 case NOTICE: return notice(row);
                 case SECTION: return section(row);
                 case EMPTY: return empty(row);
@@ -657,7 +781,7 @@ final class SettingsScreen {
         top.addView(logo, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout names = new LinearLayout(context);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.setPadding(dp(16), 0, 0, 0);
+        names.setPaddingRelative(dp(16), 0, 0, 0);
         TextView name = text(registry.name, 24, palette.text, true);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         names.addView(name);
@@ -670,11 +794,13 @@ final class SettingsScreen {
         top.addView(names, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         card.addView(top);
 
-        TextView about = text("Turn patches off or on without patching again. Changes apply the next time "
-                + registry.app + " loads the screen they affect.", 14, palette.secondary, false);
+        TextView about = text(Strings.format("Turn patches off or on without patching again. Changes apply "
+                + "the next time %s loads the screen they affect.", registry.app), 14, palette.secondary, false);
         about.setPadding(0, dp(14), 0, 0);
         card.addView(about);
-        return outer(card, dp(4), dp(12));
+        View header = outer(card, dp(4), dp(12));
+        header.setTag(Strings.locale());
+        return header;
     }
 
     private View notice(Row row) {
@@ -690,7 +816,7 @@ final class SettingsScreen {
         card.addView(icon, iconParams);
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, 0, 0);
+        texts.setPaddingRelative(dp(14), 0, 0, 0);
         texts.addView(text(row.title, 15, row.warning ? palette.warning : palette.text, true));
         if (row.summary != null) {
             TextView summary = text(row.summary, 13.5f, palette.secondary, false);
@@ -705,12 +831,12 @@ final class SettingsScreen {
         LinearLayout line = new LinearLayout(context);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(dp(32), dp(18), dp(16), dp(8));
+        line.setPaddingRelative(dp(32), dp(18), dp(16), dp(8));
         if (row.icon != null) {
             ImageView icon = new ImageView(context);
             icon.setImageDrawable(Icons.icon(row.icon, palette.accent, dp(18)));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(18), dp(18));
-            params.rightMargin = dp(10);
+            params.setMarginEnd(dp(10));
             line.addView(icon, params);
         }
         TextView title = text(row.title, 14, palette.accent, true);
@@ -745,7 +871,7 @@ final class SettingsScreen {
             card.setGravity(Gravity.CENTER_VERTICAL);
             card.setMinimumHeight(dp(64));
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(24), dp(24));
-            iconParams.rightMargin = dp(16);
+            iconParams.setMarginEnd(dp(16));
             card.addView(icon, iconParams);
             texts.setOrientation(LinearLayout.VERTICAL);
             value.setPadding(0, dp(2), 0, 0);
@@ -761,7 +887,7 @@ final class SettingsScreen {
             toggle.setTrackTintList(palette.track());
             LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            toggleParams.leftMargin = dp(12);
+            toggleParams.setMarginStart(dp(12));
             card.addView(toggle, toggleParams);
             card.setOnClickListener(view -> {
                 if (row == null || !row.enabled || row.click == null) return;
@@ -788,7 +914,7 @@ final class SettingsScreen {
 
     private View bindRow(RowView view, Row row) {
         view.row = row;
-        view.card.setPadding(dp(row.indent ? 36 : 16), dp(14), dp(16), dp(14));
+        view.card.setPaddingRelative(dp(row.indent ? 36 : 16), dp(14), dp(16), dp(14));
         view.card.setBackground(cardBackground(row.first, row.last));
         view.icon.setVisibility(row.icon == null ? View.GONE : View.VISIBLE);
         if (row.icon != null) view.icon.setImageDrawable(Icons.icon(row.icon, palette.accent, dp(24)));
@@ -810,7 +936,9 @@ final class SettingsScreen {
         StringBuilder description = new StringBuilder(row.title);
         if (row.value != null) description.append(", ").append(row.value);
         if (!TextUtils.isEmpty(row.summary)) description.append(". ").append(row.summary);
-        if (!row.enabled && row.needs != null) description.append(" Turn on ").append(row.needs).append(" first.");
+        if (!row.enabled && row.needs != null) {
+            description.append(' ').append(Strings.format("Turn on %s first.", row.needs));
+        }
         view.card.setContentDescription(description);
         return view;
     }
@@ -934,47 +1062,90 @@ final class SettingsScreen {
         for (int i = 0; i < entry.choiceValues.length; i++) {
             if (entry.choiceValues[i].equals(current)) checked = i;
         }
-        show(dialog()
-                .setTitle(entry.title)
-                .setSingleChoiceItems(entry.choiceLabels, checked, (dialog, which) -> {
+        String[] labels = new String[entry.choiceLabels.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = Strings.t(entry.choiceLabels[i]);
+        editing(entry, null, show(dialog()
+                .setTitle(Strings.t(entry.title))
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     Settings.putString(entry.key, entry.choiceValues[which]);
                     dialog.dismiss();
                     rebuild();
                 })
-                .setNegativeButton(android.R.string.cancel, null));
+                .setNegativeButton(Strings.t("Cancel"), null)));
     }
 
-    /** Free text, edited in a dialog. Saved trimmed; an empty text is a valid value. */
     private void showText(Registry.Entry entry) {
+        showText(entry, null, -1);
+    }
+
+    /**
+     * Free text, edited in a dialog. Saved trimmed; an empty text is a valid value. {@code draft} and
+     * {@code cursor} are what was typed before the screen was made again, or null and -1. A text the entry's
+     * check can't use stays in the dialog, with the reason under it.
+     */
+    private void showText(Registry.Entry entry, String draft, int cursor) {
         EditText field = new EditText(context);
-        field.setText(Settings.storedString(entry));
-        field.setSelection(field.getText().length());
+        field.setText(draft != null ? draft : Settings.storedString(entry));
+        int length = field.getText().length();
+        field.setSelection(cursor >= 0 && cursor <= length ? cursor : length);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         field.setTextColor(palette.text);
         field.setBackgroundTintList(ColorStateList.valueOf(palette.accent));
         field.setMinLines(2);
-        FrameLayout box = new FrameLayout(context);
+        TextView problem = text("", 13.5f, palette.warning, false);
+        problem.setPadding(dp(4), dp(4), dp(4), 0);
+        problem.setVisibility(View.GONE);
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(field);
-        show(dialog()
-                .setTitle(entry.title)
-                .setMessage(entry.summary.isEmpty() ? null : entry.summary)
+        box.addView(problem);
+        AlertDialog dialog = show(dialog()
+                .setTitle(Strings.t(entry.title))
+                .setMessage(entry.summary.isEmpty() ? null : Strings.t(entry.summary))
                 .setView(box)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    Settings.putString(entry.key, field.getText().toString().trim());
-                    rebuild();
-                })
-                .setNegativeButton(android.R.string.cancel, null));
+                .setPositiveButton(Strings.t("Save"), null)
+                .setNegativeButton(Strings.t("Cancel"), null));
+        editing(entry, field, dialog);
+        // The reason is about the text as it was at Save: it goes when the text is changed.
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                problem.setVisibility(View.GONE);
+            }
+        });
+        // Set on the button itself: a builder's listener closes the dialog whatever it finds.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
+            String typed = field.getText().toString().trim();
+            String reason = Settings.problem(entry, typed);
+            if (reason != null) {
+                problem.setText(Strings.t(reason));
+                problem.setVisibility(View.VISIBLE);
+                problem.announceForAccessibility(problem.getText());
+                return;
+            }
+            Settings.putString(entry.key, typed);
+            dialog.dismiss();
+            rebuild();
+        });
     }
 
     private void confirmReset() {
         show(dialog()
-                .setTitle("Reset to defaults?")
-                .setMessage("Every " + registry.name + " setting goes back to how it was when " + registry.app
-                        + " was patched, and " + registry.name + " is no longer paused.")
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Reset", (dialog, which) -> {
+                .setTitle(Strings.t("Reset to defaults?"))
+                .setMessage(Strings.format("Every %1$s setting goes back to how it was when %2$s was patched, "
+                        + "and %1$s is no longer paused.", registry.name, registry.app))
+                .setNegativeButton(Strings.t("Cancel"), null)
+                .setPositiveButton(Strings.t("Reset"), (dialog, which) -> {
                     Settings.reset();
                     rebuild();
                 }));
@@ -1004,29 +1175,29 @@ final class SettingsScreen {
         try {
             if (host.pick(intent, request)) return;
         } catch (ActivityNotFoundException e) {
-            toast("No file picker on this device.");
+            toast(Strings.t("No file picker on this device."));
             return;
         }
         // A host that can't get a file picker's result back: the clipboard carries the settings instead.
         ClipboardManager clipboard = context.getSystemService(ClipboardManager.class);
         if (clipboard == null) {
-            toast("No clipboard on this device.");
+            toast(Strings.t("No clipboard on this device."));
         } else if (request == REQUEST_EXPORT) {
             try {
-                clipboard.setPrimaryClip(ClipData.newPlainText(registry.name + " settings",
+                clipboard.setPrimaryClip(ClipData.newPlainText(Strings.format("%s settings", registry.name),
                         Backup.export(registry, Settings.values(), context.getPackageName())));
-                toast("Settings copied. Paste them into a note or file to keep them.");
+                toast(Strings.t("Settings copied. Paste them into a note or file to keep them."));
             } catch (Exception e) {
                 Logger.w("settings: export failed: " + e.getClass().getSimpleName());
-                toast("Couldn't copy the settings.");
+                toast(Strings.t("Couldn't copy the settings."));
             }
         } else {
             ClipData clip = clipboard.getPrimaryClip();
             CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(context);
             if (text == null || text.length() == 0) {
-                toast("Copy the exported settings first, then tap Import again.");
+                toast(Strings.t("Copy the exported settings first, then tap Import again."));
             } else if (text.length() > MAX_IMPORT_BYTES) {
-                toast("Couldn't read that: too large.");
+                toast(Strings.t("Couldn't read that: too large."));
             } else {
                 applyImport(text.toString());
             }
@@ -1045,10 +1216,10 @@ final class SettingsScreen {
         try (OutputStream output = context.getContentResolver().openOutputStream(uri, "wt")) {
             if (output == null) throw new IllegalStateException("no output stream");
             output.write(Backup.export(registry, Settings.values(), context.getPackageName()).getBytes(StandardCharsets.UTF_8));
-            toast("Settings saved.");
+            toast(Strings.t("Settings saved."));
         } catch (Exception e) {
             Logger.w("settings: export failed: " + e.getClass().getSimpleName());
-            toast("Couldn't save the settings.");
+            toast(Strings.t("Couldn't save the settings."));
         }
     }
 
@@ -1065,7 +1236,7 @@ final class SettingsScreen {
             text = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
         } catch (Exception e) {
             Logger.w("settings: import failed: " + e.getClass().getSimpleName());
-            toast("Couldn't read that file.");
+            toast(Strings.t("Couldn't read that file."));
             return;
         }
         applyImport(text);
@@ -1076,62 +1247,67 @@ final class SettingsScreen {
         try {
             plan = Backup.plan(text, registry, Settings.values());
         } catch (Exception e) {
-            show(dialog().setTitle("Not a " + registry.name + " settings file")
-                    .setMessage("Pick a file made with Export settings.")
-                    .setPositiveButton(android.R.string.ok, null));
+            show(dialog().setTitle(Strings.format("Not a %s settings file", registry.name))
+                    .setMessage(Strings.t("Pick a file made with Export settings."))
+                    .setPositiveButton(Strings.t("OK"), null));
             return;
         }
         StringBuilder message = new StringBuilder();
         if (!plan.app.isEmpty() && !plan.app.equals(registry.app)) {
-            message.append("This file is from ").append(plan.app).append(": only the settings ")
-                    .append(registry.app).append(" also has are used.\n\n");
+            message.append(Strings.format("This file is from %1$s: only the settings %2$s also has are used.",
+                    plan.app, registry.app)).append("\n\n");
         }
         for (String line : plan.lines) message.append("• ").append(line).append('\n');
         if (plan.unchanged > 0) {
-            message.append(plan.lines.isEmpty() ? "" : "\n").append(plan.unchanged)
-                    .append(plan.unchanged == 1 ? " setting already matches.\n" : " settings already match.\n");
+            message.append(plan.lines.isEmpty() ? "" : "\n").append(plan.unchanged == 1
+                    ? Strings.t("1 setting already matches.")
+                    : Strings.format("%d settings already match.", plan.unchanged)).append('\n');
         }
         if (!plan.skipped.isEmpty()) {
-            message.append("\nLeft out (not in this build, or a value it can't take): ")
-                    .append(TextUtils.join(", ", plan.skipped)).append('\n');
+            message.append('\n').append(Strings.format("Left out (not in this build, or a value it can't "
+                    + "take): %s", TextUtils.join(", ", plan.skipped))).append('\n');
         }
         if (plan.changes.isEmpty()) {
-            show(dialog().setTitle("Nothing to change").setMessage(message.toString().trim())
-                    .setPositiveButton(android.R.string.ok, null));
+            show(dialog().setTitle(Strings.t("Nothing to change")).setMessage(message.toString().trim())
+                    .setPositiveButton(Strings.t("OK"), null));
             return;
         }
         int count = plan.changes.size();
         show(dialog()
-                .setTitle(count == 1 ? "Import 1 change?" : "Import " + count + " changes?")
+                .setTitle(count == 1 ? Strings.t("Import 1 change?") : Strings.format("Import %d changes?", count))
                 .setMessage(message.toString().trim())
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Import", (dialog, which) -> {
+                .setNegativeButton(Strings.t("Cancel"), null)
+                .setPositiveButton(Strings.t("Import"), (dialog, which) -> {
                     Settings.putAll(plan.changes);
                     rebuild();
-                    toast(count == 1 ? "1 setting changed." : count + " settings changed.");
+                    toast(count == 1 ? Strings.t("1 setting changed.")
+                            : Strings.format("%d settings changed.", count));
                 }));
     }
 
     private void reportProblem() {
         String appVersion = Settings.appVersion(context);
         // A report from the dialog says so: that install's manifest isn't the patched one (a mount install),
-        // which explains manifest patches that seem to do nothing.
+        // which explains manifest patches that seem to do nothing. The device line is part of the report, which
+        // is written in English for whoever reads the issue, so the dialog shows it as it will be sent.
         String device = "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + "), "
                 + Build.MANUFACTURER + " " + Build.MODEL
                 + (host instanceof SettingsDialog ? ", mount install (the app's manifest isn't the patched one)" : "");
         String url = Report.url(registry, Settings.values(), Settings.pauseRequested(), appVersion, device);
         show(dialog()
-                .setTitle("Report a problem")
-                .setMessage("Opens GitHub's bug report form with these filled in: " + registry.app + " "
-                        + appVersion + ", " + registry.name + " " + registry.version + ", " + device
-                        + ", and which switches are on. Nothing is sent until you submit the form, which needs a "
-                        + "GitHub account. Say what happened and add the steps.")
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton("Open GitHub", (dialog, which) -> {
+                .setTitle(Strings.t("Report a problem"))
+                .setMessage(Strings.format("Opens GitHub's bug report form with these filled in: %s, which "
+                        + "switches are on, what each choice is set to and which lists are filled in (not what "
+                        + "is in them). GitHub receives these when the page opens. An issue is only created when "
+                        + "you submit the form, which needs a GitHub account. Say what happened and add the "
+                        + "steps.", registry.app + " " + appVersion + ", "
+                        + registry.name + " " + registry.version + ", " + device))
+                .setNegativeButton(Strings.t("Cancel"), null)
+                .setPositiveButton(Strings.t("Open GitHub"), (dialog, which) -> {
                     try {
                         context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                     } catch (ActivityNotFoundException e) {
-                        toast("No browser on this device.");
+                        toast(Strings.t("No browser on this device."));
                     }
                 }));
     }
@@ -1140,7 +1316,7 @@ final class SettingsScreen {
         try {
             context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Report.PROJECT)));
         } catch (ActivityNotFoundException e) {
-            toast("No browser on this device.");
+            toast(Strings.t("No browser on this device."));
         }
     }
 

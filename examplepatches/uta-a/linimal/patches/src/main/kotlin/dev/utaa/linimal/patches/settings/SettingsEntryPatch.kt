@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -19,9 +20,9 @@ import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
 
-private const val SETTINGS_CATEGORY_SUPER = "Lec5/f2;"
 private const val LIST_TYPE = "Ljava/util/List;"
-private const val LIST_BUILDER = "Lws8/p;->F([Ljava/lang/Object;)Ljava/util/List;"
+private const val OBJECT_ARRAY_TYPE = "[Ljava/lang/Object;"
+private const val ENUM_TYPE = "Ljava/lang/Enum;"
 private const val APPEND_ENTRY_METHOD =
     "Ldev/utaa/linimal/extension/settings/SettingsEntryHooks;->appendEntry(Ljava/util/List;)Ljava/util/List;"
 
@@ -39,36 +40,56 @@ internal val mainSettingsListFingerprint = Fingerprint(
         string("getSettingsPremiumSubscriptionStatus"),
         string("shouldShowCustomAppIconSettings"),
         string("openIapPurchaseHistory"),
-        methodCall(LIST_BUILDER, Opcode.INVOKE_STATIC),
+        methodCall(
+            parameters = listOf(OBJECT_ARRAY_TYPE),
+            returnType = LIST_TYPE,
+            opcode = Opcode.INVOKE_STATIC,
+        ),
     ),
-    custom = { _, classDef -> classDef.superclass == SETTINGS_CATEGORY_SUPER },
 )
 
 /**
- * 設定項目モデルの constructor を、名前ではなく引数の形状だけで特定します。
- * runtime 側の reflection も同じ形状を前提にするため、ここで一意性を検証します。
+ * 設定項目モデルの constructor を、難読化名や Compose 型解決に依存せず
+ * `SettingsEntryFactory.matchesModelShape` と同じ 14 引数の型構造で特定します。
  */
-internal val settingsItemConstructorFingerprint = Fingerprint(
+private fun settingsItemConstructorFingerprint(
+    classLookup: (String) -> ClassDef?,
+) = Fingerprint(
     name = "<init>",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     returnType = "V",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Ljava/lang/Integer;",
-        "I",
-        "Lnt8/p;",
-        "Lnt8/p;",
-        "Ljava/lang/Integer;",
-        "Lnt8/p;",
-        "Lnt8/p;",
-        "Lmi8/e;",
-        "Lnt8/l;",
-        "Lnt8/l;",
-        "Lec5/g1;",
-        "Lnt8/p;",
-        "Z",
-    ),
+    custom = { method, _ ->
+        val params = method.parameterTypes.map(CharSequence::toString)
+        if (params.size != 14) return@Fingerprint false
+        val function2Type = params[3]
+        val function1Type = params[9]
+        params[0] == "Ljava/lang/String;" &&
+            params[1] == "Ljava/lang/Integer;" &&
+            params[2] == "I" &&
+            params[4] == function2Type &&
+            params[5] == "Ljava/lang/Integer;" &&
+            params[6] == function2Type &&
+            params[7] == function2Type &&
+            classLookup(params[8])?.superclass == ENUM_TYPE &&
+            params[10] == function1Type &&
+            params[11].startsWith("L") &&
+            classLookup(params[11])?.let { !AccessFlags.INTERFACE.isSet(it.accessFlags) } == true &&
+            params[12] == function2Type &&
+            params[13] == "Z" &&
+            isFunctionArityInterface(classLookup(function1Type), arity = 1) &&
+            isFunctionArityInterface(classLookup(function2Type), arity = 2)
+    },
 )
+
+private fun isFunctionArityInterface(classDef: ClassDef?, arity: Int): Boolean {
+    if (classDef == null || !AccessFlags.INTERFACE.isSet(classDef.accessFlags)) {
+        return false
+    }
+    val method = classDef.virtualMethods.singleOrNull() ?: return false
+    return method.returnType == "Ljava/lang/Object;" &&
+        method.parameterTypes.size == arity &&
+        method.parameterTypes.all { it.toString() == "Ljava/lang/Object;" }
+}
 
 /** LINE の既存項目を差し替えず、Linimal の設定項目を 1 件だけ追加します。 */
 val settingsEntryPatch = bytecodePatch(
@@ -87,7 +108,9 @@ val settingsEntryPatch = bytecodePatch(
 
     execute {
         val listMatches = mainSettingsListFingerprint.matchAllOrNull().orEmpty()
-        val constructorMatches = settingsItemConstructorFingerprint.matchAllOrNull().orEmpty()
+        val constructorMatches = settingsItemConstructorFingerprint(
+            classLookup = { classDefByOrNull(it) },
+        ).matchAllOrNull().orEmpty()
         val actualTargetCount = listMatches.size + constructorMatches.size
         if (listMatches.size != 1 || constructorMatches.size != 1) {
             settingsFailure(

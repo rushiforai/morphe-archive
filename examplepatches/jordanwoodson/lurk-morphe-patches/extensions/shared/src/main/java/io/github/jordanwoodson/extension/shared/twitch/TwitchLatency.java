@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -167,7 +168,7 @@ public final class TwitchLatency {
             setBackground(background);
             setVisibility(GONE);
             setClickable(true);
-            setContentDescription("Latency behind live. Tap to jump to live.");
+            setContentDescription(Strings.t("Latency behind live. Tap to jump to live."));
             setOnClickListener(view -> jump());
         }
 
@@ -213,7 +214,7 @@ public final class TwitchLatency {
                 Logger.d("latency: jump to live from " + latencyMillis(player) + " ms");
                 retry(player);
                 performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                Toast.makeText(getContext().getApplicationContext(), "Jumping to live", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext().getApplicationContext(), Strings.t("Jumping to live"), Toast.LENGTH_SHORT).show();
             } catch (RuntimeException e) {
                 Logger.d("latency: jump failed: " + e);
             }

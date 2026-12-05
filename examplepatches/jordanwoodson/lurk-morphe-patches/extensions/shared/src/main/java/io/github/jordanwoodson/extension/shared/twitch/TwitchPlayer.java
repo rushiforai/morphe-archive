@@ -38,6 +38,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.SleepTimer;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
@@ -183,6 +184,8 @@ public final class TwitchPlayer {
             if (event == null || !Settings.isEnabled("refresh_stream") || !Settings.isEnabled("refresh_stream_video")) {
                 return;
             }
+            // On a video or clip with Hold for 2x speed on, the long press is that.
+            if (TwitchHoldSpeed.takes()) return;
             float x = event.getRawX();
             float y = event.getRawY();
             Object presenter = presenterAt(null, x, y, false);
@@ -243,7 +246,7 @@ public final class TwitchPlayer {
             // same position with a new token (VOD).
             retryPlayer(presenter, 0, true);
             feedback.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            toast("Refreshing stream");
+            toast(Strings.t("Refreshing stream"));
             Logger.d("refresh: " + presenter.getClass().getName());
         } catch (Throwable t) {
             Logger.d("refresh: " + t);
@@ -305,21 +308,22 @@ public final class TwitchPlayer {
 
     /** Injection point: the classic VOD overlay's rewind button, once it is found. */
     public static void bindSeekBack(ImageView button) {
-        bindSeek(button, "lurk_seek_back", "Rewind ");
+        bindSeek(button, "lurk_seek_back", false);
     }
 
     /** Injection point: the classic VOD overlay's forward button, once it is found. */
     public static void bindSeekForward(ImageView button) {
-        bindSeek(button, "lurk_seek_forward", "Forward ");
+        bindSeek(button, "lurk_seek_forward", true);
     }
 
-    private static void bindSeek(ImageView button, String icon, String label) {
+    private static void bindSeek(ImageView button, String icon, boolean forward) {
         int seconds = skipSeconds();
         if (button == null || seconds <= 0) return;
         try {
             int id = drawable(icon, button.getId());
             if (id != button.getId()) button.setImageResource(id);
-            button.setContentDescription(label + seconds + " seconds");
+            button.setContentDescription(forward ? Strings.format("Forward %d seconds", seconds)
+                    : Strings.format("Rewind %d seconds", seconds));
         } catch (RuntimeException e) {
             Logger.d("seek buttons: " + e);
         }
@@ -512,7 +516,7 @@ public final class TwitchPlayer {
             WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.screenBrightness = value;
             window.setAttributes(attributes);
-            text = "Brightness " + Math.round(value * 100) + "%";
+            text = Strings.format("Brightness %d%%", Math.round(value * 100));
         } else {
             AudioManager audio = (AudioManager) container.getContext().getSystemService(Context.AUDIO_SERVICE);
             if (audio == null) return;
@@ -521,7 +525,7 @@ public final class TwitchPlayer {
             if (value != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
             }
-            text = "Volume " + Math.round(value * 100f / Math.max(1, max)) + "%";
+            text = Strings.format("Volume %d%%", Math.round(value * 100f / Math.max(1, max)));
         }
         showIndicator(container, text);
     }
@@ -557,8 +561,16 @@ public final class TwitchPlayer {
         window.setAttributes(attributes);
     }
 
-    private static void showIndicator(View container, String text) {
-        Window window = window(container);
+    /** Shows {@code text} in the middle of the window of {@code container} until it is hidden. Main thread. */
+    static void showIndicator(View container, String text) {
+        showIndicator(window(container), container, text, null);
+    }
+
+    /**
+     * The same in {@code window}. With {@code over} (a rectangle in the window, such as the video's), the text
+     * sits near the top of it, centred, in place of the middle of the window.
+     */
+    static void showIndicator(Window window, View container, String text, Rect over) {
         if (window == null) return;
         TextView view = indicator.get();
         ViewGroup decor = (ViewGroup) window.getDecorView();
@@ -581,8 +593,27 @@ public final class TwitchPlayer {
             indicator = new WeakReference<>(view);
         }
         view.setText(text);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+        if (over == null) {
+            params.gravity = Gravity.CENTER;
+            params.leftMargin = 0;
+            params.topMargin = 0;
+        } else {
+            int free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            view.measure(free, free);
+            params.gravity = Gravity.TOP | Gravity.LEFT;
+            params.leftMargin = Math.max(0, over.centerX() - view.getMeasuredWidth() / 2);
+            params.topMargin = over.top + Math.round(over.height() * 0.08f);
+        }
+        view.setLayoutParams(params);
         view.setVisibility(View.VISIBLE);
         MAIN.removeCallbacks(HIDE_INDICATOR);
+    }
+
+    /** Takes the indicator away at once. Main thread. */
+    static void hideIndicatorNow() {
+        MAIN.removeCallbacks(HIDE_INDICATOR);
+        hideIndicator();
     }
 
     private static void hideIndicator() {
@@ -592,7 +623,7 @@ public final class TwitchPlayer {
     }
 
     /** The largest shown video surface under {@code root}, where every theatre renders its player. */
-    private static View largestVideo(ViewGroup root, View best) {
+    static View largestVideo(ViewGroup root, View best) {
         for (int i = 0; i < root.getChildCount(); i++) {
             View child = root.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE) continue;
@@ -620,7 +651,7 @@ public final class TwitchPlayer {
     }
 
     /** Overlay chat and other lists over the video keep their own scrolling. */
-    private static boolean scrollsVertically(ViewGroup container, ViewGroup group, float x, float y) {
+    static boolean scrollsVertically(ViewGroup container, ViewGroup group, float x, float y) {
         for (int i = group.getChildCount() - 1; i >= 0; i--) {
             View child = group.getChildAt(i);
             if (!child.isShown() || !rectIn(container, child).contains((int) x, (int) y)) continue;
@@ -630,7 +661,7 @@ public final class TwitchPlayer {
         return false;
     }
 
-    private static Rect rectIn(View container, View view) {
+    static Rect rectIn(View container, View view) {
         int[] outer = new int[2];
         int[] inner = new int[2];
         container.getLocationOnScreen(outer);

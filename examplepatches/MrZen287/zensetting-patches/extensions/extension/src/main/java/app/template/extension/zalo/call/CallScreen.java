@@ -8,7 +8,7 @@ import android.os.PowerManager;
 
 import java.lang.ref.WeakReference;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -65,7 +65,7 @@ final class CallScreen {
                 }
             });
             registered = true;
-            NezumiLog.d(Patch.CALL_RECORDING, TAG, "lifecycle tracking on");
+            ZenLog.d(Patch.CALL_RECORDING, TAG, "lifecycle tracking on");
         }
     }
 
@@ -88,7 +88,7 @@ final class CallScreen {
             PowerManager power = context == null ? null : (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             return power == null || power.isInteractive();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "call screen state check failed", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "call screen state check failed", failure);
             return true;
         }
     }

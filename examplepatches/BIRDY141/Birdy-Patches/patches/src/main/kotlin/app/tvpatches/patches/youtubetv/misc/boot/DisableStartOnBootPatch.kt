@@ -30,10 +30,6 @@ val disableStartOnBootPatch = resourcePatch(
                 .filter { it.attribute("android:name") in bootActions }
                 .toList()
                 .forEach { it.remove() }
-            manifest.elements("uses-permission")
-                .filter { it.attribute("android:name") == "android.permission.RECEIVE_BOOT_COMPLETED" }
-                .toList()
-                .forEach { it.remove() }
         }
     }
 }

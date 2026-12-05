@@ -36,6 +36,21 @@ public final class SBrowserXChangelogLocales {
         if ("ru".equals(lang)) {
             return new String[][] {
                 {
+                    "v1.4.9",
+                    "Установка сайтов как приложений (WebAPK) и системное имя браузера",
+                    "• Полноценная автономная установка любых сайтов как отдельных Android-приложений (включая YouTube) прямо на устройстве, с тёмным экраном запуска без белых вспышек.\n\n• Исправлено системное отображение пользовательского имени приложения во всех списках Android и устранён сбой в настройках."
+                },
+                {
+                    "v1.4.8",
+                    "Video Assistant Pro, плавный зум и стабильность компактной панели",
+                    "• Полноэкранный видеоплеер получил 11 скоростей от 0.25x до 4.0x, ускорение 2.0x по удержанию пальца, скачивание видео и потоков, открытие во внешнем плеере, скриншот кадра, повтор и таймер сна.\n\n• Убраны микрофризы при зуме щипком и прокрутке, а компактная адресная панель больше не пропадает после сворачивания и закрытия мини-окна видео. Закрыты issues: #6, #26, #40."
+                },
+                {
+                    "v1.4.7",
+                    "Папки на стартовой в стиле One UI, палитра цветов и долгое нажатие",
+                    "• Полноценные папки для ярлыков на стартовой странице в стиле One UI 8.5/9 с переносом сайтов, изменением порядка и автосохранением в локальный и Google Drive бэкап.\n\n• Палитра One UI для каждой папки (образцы, 2D-спектр, прозрачность, Hex, RGB, 5 недавних цветов и сброс) и быстрое меню по долгому нажатию на свободное место стартовой.\n\n• Адаптивное светлое и тёмное стекло, векторные иконки One UI и обновлённое окно редактирования ярлыка. Закрыт issue #10."
+                },
+                {
                     "v1.4.6",
                     "Виджет погоды Hero, принудительный режим чтения, масштаб сайтов и закрытие последней вкладки",
                     "• Обновлён виджет погоды Hero с векторными иконками и опцией динамического фона, выровнена единая ширина элементов стартовой.\n\n• Добавлены принудительный режим чтения на любых сайтах, закрытие последней вкладки на стартовую и индивидуальный масштаб для каждого домена с сохранением в бэкап.\n\n• Выполнено полное дублирование настроек и бирюзовые индикаторы новинок. Закрыты issues: #24, #25, #32, #35."
@@ -43,32 +58,47 @@ public final class SBrowserXChangelogLocales {
                 {
                     "v1.4.5",
                     "Стартовая страница, погода, обои Samsung и стабильность расширений",
-                    "• Верхняя поисковая строка в стандартном макете, живое переключение на стоковую стартовую Samsung и выбор «Обои и цвета Samsung».\n• Почасовой и дневной прогноз в крупном виджете погоды.\n• Исправлен краш при фоновом обновлении расширений, возвращён блюр статус-бара и улучшено светлое стекло.\n• Закрыты issues: #16, #18, #19, #23."
+                    "• Верхняя поисковая строка в стандартном макете, живое переключение на стоковую стартовую Samsung и выбор «Обои и цвета Samsung».\n\n• Почасовой и дневной прогноз в крупном виджете погоды.\n\n• Исправлен краш при фоновом обновлении расширений, возвращён блюр статус-бара и улучшено светлое стекло. Закрыты issues: #16, #18, #19, #23."
                 },
                 {
                     "v1.4.4",
                     "Нативный тёмный режим Chromium, ярлыки в адресной строке и One UI 8",
-                    "• Нативный тёмный режим Chromium Blink CIELAB без тонированного шейдера Samsung (VAX) и вуали NightDim + чистый AMOLED #000000.\n• Встроена защита иконок и логотипов прямо в патч тёмного режима.\n• Добавлены ярлыки стартовой в адресной строке (выкл по умолчанию) и опциональный патч Dark Mode: Auto High Contrast.\n• Нативные тумблеры One UI 8, исправленные ползунки и новая логика бирюзовых точек.\n• Закрыты issues: #12, #14, #16, #17, #20."
+                    "• Нативный тёмный режим Chromium Blink CIELAB без тонированного шейдера Samsung (VAX) и вуали NightDim + чистый AMOLED #000000.\n\n• Встроена защита иконок и логотипов, добавлены ярлыки в адресной строке и опциональный патч Dark Mode: Auto High Contrast.\n\n• Нативные тумблеры One UI 8 и бирюзовые точки новинок. Закрыты issues: #12, #14, #16, #17, #20."
                 },
                 {
                     "v1.4.3",
                     "Режим чтения в Custom Tabs и умный блюр",
-                    "• Полноценный режим чтения во встроенных вкладках (Telegram, WhatsApp, Discord, Gmail и др.) с матовой панелью One UI.\n• Мгновенный запуск с чистой стартовой страницы без мигания прошлого сайта.\n• Двухстрочные подписи ярлыков и автоматический плотный фон меню «...» на устройствах без аппаратного размытия."
+                    "• Полноценный режим чтения во встроенных вкладках (Telegram, WhatsApp, Discord, Gmail и др.) с матовой панелью One UI.\n\n• Мгновенный запуск с чистой стартовой страницы без мигания прошлого сайта и плотный фон меню «...» без аппаратного размытия."
                 },
                 {
                     "v1.4.2",
                     "Ручной переключатель темы сайтов и стабильность стартовой",
-                    "• Исправлено мгновенное переключение «Светлый/Тёмный» из меню «...» и добавлена защита логотипов в тёмной теме.\n• Улучшена читаемость панели «Дополнения» и работа с фоном."
+                    "• Исправлено мгновенное переключение «Светлый/Тёмный» из меню «...» и добавлена защита логотипов в тёмной теме.\n\n• Улучшена читаемость панели «Дополнения» и работа с фоном."
                 },
                 {
                     "v1.4.1",
                     "Нативная стартовая страница и 3 стиля погоды",
-                    "• Полностью нативная стартовая страница без мигания с бесшовными обоями в компактном режиме.\n• 3 стиля виджета погоды Open-Meteo, живые ползунки размера плиток, отступа и прозрачности стекла."
+                    "• Полностью нативная стартовая страница без мигания с бесшовными обоями в компактном режиме.\n\n• 3 стиля виджета погоды Open-Meteo, живые ползунки размера плиток, отступа и прозрачности стекла."
                 }
             };
         }
         if ("uk".equals(lang)) {
             return new String[][] {
+                {
+                    "v1.4.9",
+                    "Встановлення сайтів як програм (WebAPK) і системна назва браузера",
+                    "• Повноцінне автономне встановлення будь-яких сайтів як окремих Android-програм (зокрема YouTube) прямо на пристрої з темним екраном запуску без білих спалахів.\n\n• Виправлено системне відображення власної назви браузера в усіх списках Android та усунуто збій у налаштуваннях."
+                },
+                {
+                    "v1.4.8",
+                    "Video Assistant Pro, плавний зум і стабільність компактної панелі",
+                    "• Повноекранний відеоплеєр отримав 11 швидкостей від 0.25x до 4.0x, прискорення 2.0x при утриманні пальця, завантаження відео, зовнішній плеєр, знімок кадру, повтор і таймер сну.\n\n• Прибрано мікрофризи під час зуму щипком і прокрутки, а компактна адресна панель більше не зникає після згортання та закриття міні-вікна відео. Закрито issues: #6, #26, #40."
+                },
+                {
+                    "v1.4.7",
+                    "Папки на стартовій у стилі One UI, палітра кольорів і довге натискання",
+                    "• Повноцінні папки для ярликів на стартовій у стилі One UI 8.5/9 з автозбереженням у локальний і Google Drive бекап.\n\n• Палітра One UI для кожної папки та швидке меню за довгим натисканням на вільне місце стартової.\n\n• Адаптивне світле і темне скло та векторні іконки One UI. Закрито issue #10."
+                },
                 {
                     "v1.4.6",
                     "Віджет погоди Hero, примусовий режим читання, масштаб сайтів і закриття останньої вкладки",
@@ -77,17 +107,17 @@ public final class SBrowserXChangelogLocales {
                 {
                     "v1.4.5",
                     "Стартова сторінка, погода, шпалери Samsung і стабільність розширень",
-                    "• Рядок пошуку в стандартному макеті, перемикач на рідну стартову Samsung і «Шпалери та кольори Samsung».\n• Погодинний та денний прогноз у великому віджеті погоди.\n• Виправлено збій під час фонового оновлення розширень, повернуто розмиття статус-бара.\n• Закрито issues: #16, #18, #19, #23."
+                    "• Рядок пошуку в стандартному макеті, перемикач на рідну стартову Samsung і «Шпалери та кольори Samsung».\n\n• Погодинний та денний прогноз у великому віджеті погоди.\n\n• Виправлено збій під час фонового оновлення розширень, повернуто розмиття статус-бара. Закрито issues: #16, #18, #19, #23."
                 },
                 {
                     "v1.4.4",
                     "Нативний темний режим Chromium, ярлики в адресному рядку та One UI 8",
-                    "• Нативний темний режим Chromium Blink CIELAB без шейдера Samsung (VAX) і NightDim + чистий AMOLED #000000.\n• Захист іконок вбудовано в основний патч темного режиму.\n• Ярлики в адресному рядку, опціональний патч Dark Mode: Auto High Contrast і системні перемикачі One UI 8.\n• Закрито issues: #12, #14, #16, #17, #20."
+                    "• Нативний темний режим Chromium Blink CIELAB без шейдера Samsung (VAX) і NightDim + чистий AMOLED #000000.\n\n• Захист іконок вбудовано в основний патч темного режиму.\n\n• Ярлики в адресному рядку, опціональний патч Dark Mode: Auto High Contrast і системні перемикачі One UI 8. Закрито issues: #12, #14, #16, #17, #20."
                 },
                 {
                     "v1.4.3",
                     "Режим читання в Custom Tabs і розумне розмиття",
-                    "• Режим читання у вбудованих вкладках (Telegram, WhatsApp, Discord тощо) із панеллю One UI.\n• Миттєвий чистий старт, дворядкові назви ярликів та щільний фон меню без апаратного розмиття."
+                    "• Режим читання у вбудованих вкладках (Telegram, WhatsApp, Discord тощо) із панеллю One UI.\n\n• Миттєвий чистий старт, дворядкові назви ярликів та щільний фон меню без апаратного розмиття."
                 },
                 {
                     "v1.4.2",
@@ -103,6 +133,21 @@ public final class SBrowserXChangelogLocales {
         }
         return new String[][] {
             {
+                "v1.4.9",
+                "Install Websites as Standalone Apps (WebAPK) & Custom App Name Fix",
+                "• Full on-device installation of any website as a standalone Android app (including YouTube) with a dark/AMOLED launch screen and zero white flashes.\n\n• Fixed system-wide custom app name display across Android Settings and Share menus, plus resolved a Settings crash."
+            },
+            {
+                "v1.4.8",
+                "Video Assistant Pro, smooth pinch-to-zoom & Compact Bar fix",
+                "• Upgraded the fullscreen video player with 11 speeds (0.25x to 4.0x), hold-for-2x speed, smart video downloads, external player handoff, frame capture, loop, and sleep timer.\n\n• Eliminated pinch-to-zoom and scrolling micro-stutters and fixed the Compact address bar disappearing after returning from background or closing YouTube PiP. Closed issues: #6, #26, #40."
+            },
+            {
+                "v1.4.7",
+                "One UI Start Page folders, color picker & long-press menu",
+                "• Full One UI 8.5/9 shortcut folders on the Start Page with moving, reordering, and automatic local & Google Drive backup.\n\n• Full One UI color picker per folder (swatches, 2D spectrum, opacity, Hex, RGB, 5 recent colors, reset) and a quick long-press menu on any empty space.\n\n• Adaptive light/dark glass dialogs and crisp One UI vector icons. Closed issue #10."
+            },
+            {
                 "v1.4.6",
                 "Hero weather redesign, Force Reader Mode, Per-Site Zoom & Close Last Tab to Start Page",
                 "• Refreshed Hero weather card with vector icons, dynamic weather background toggle, and unified Start Page width.\n\n• Added Force Reader Mode, Close Last Tab to Start Page, and Per-Site Zoom with local and Google Drive backup.\n\n• Full settings parity and turquoise new-feature indicators. Closed issues: #24, #25, #32, #35."
@@ -110,27 +155,27 @@ public final class SBrowserXChangelogLocales {
             {
                 "v1.4.5",
                 "Start Page, weather forecast, Samsung wallpapers & extension stability",
-                "• Restored top search bar in standard layout, live toggle to stock Samsung Start Page and Samsung Wallpapers & Colors source.\n• Hourly & daily forecast in Hero weather widget.\n• Fixed background extension update crash, restored status bar blur and light glass readability.\n• Closed issues: #16, #18, #19, #23."
+                "• Restored top search bar in standard layout, live toggle to stock Samsung Start Page and Samsung Wallpapers & Colors source.\n\n• Hourly & daily forecast in Hero weather widget.\n\n• Fixed background extension update crash, restored status bar blur and light glass readability. Closed issues: #16, #18, #19, #23."
             },
             {
                 "v1.4.4",
                 "Native Chromium Dark Mode, Address Bar Shortcuts & One UI 8",
-                "• Native Chromium Blink CIELAB dark mode without Samsung's VAX tint or NightDim veil + True #000000 AMOLED.\n• Built-in icon and logo protection merged directly into the dark mode patch.\n• Optional Start Page shortcuts in the address bar, standalone Dark Mode: Auto High Contrast patch, native One UI 8 switches, and reworked turquoise 'New' dots.\n• Closed issues: #12, #14, #16, #17, #20."
+                "• Native Chromium Blink CIELAB dark mode without Samsung's VAX tint or NightDim veil + True #000000 AMOLED.\n\n• Built-in icon and logo protection merged directly into the dark mode patch.\n\n• Optional Start Page shortcuts in the address bar, standalone Dark Mode: Auto High Contrast patch, and native One UI 8 switches. Closed issues: #12, #14, #16, #17, #20."
             },
             {
                 "v1.4.3",
-                "Custom Tabs Reader Mode & Smart Blur Fallback",
-                "• Full Reader Mode inside in-app Custom Tabs (Telegram, WhatsApp, Discord, Gmail, etc.) with a One UI frosted-glass dock.\n• Instant Clean Start Page on cold launch, 2-line wrapping shortcut labels, and automatic solid menu fallback on devices without hardware window blur."
+                "Custom Tabs Reader Mode & Smart Blur",
+                "• Full Reader Mode inside Custom Tabs (Telegram, WhatsApp, Discord, Gmail, etc.) with a frosted One UI toolbar.\n\n• Instant clean Start Page launch without flashing the previous site and adaptive solid More menu fallback."
             },
             {
                 "v1.4.2",
-                "Live Site Theme Toggle & Extensions Polish",
-                "• Instant Light/Dark switching from the ... menu, logo protection in Dark Mode, and improved Extensions popup contrast."
+                "Manual Site Dark Mode Toggle & Start Page Stability",
+                "• Instant Light/Dark switching from the '...' menu and icon/logo protection in Dark Mode."
             },
             {
                 "v1.4.1",
-                "Native Start Page & 3 Weather Widget Styles",
-                "• Full-native zero-flicker Start Page with edge-to-edge Compact Mode wallpapers, 3 Open-Meteo weather styles, and live tile/offset/glass sliders."
+                "Native Start Page & 3 Weather Styles",
+                "• Rebuilt native zero-flicker Start Page, 3 Open-Meteo weather styles and live customization sliders."
             }
         };
     }
@@ -139,264 +184,324 @@ public final class SBrowserXChangelogLocales {
         if (lang == null) lang = "en";
         switch (lang) {
             case "ru": return new String[] {
+                
                 "Что нового в SBrowserX",
-                "★ Папки на стартовой в стиле One UI",
-                "Стартовая страница SBrowserX получила полноценные папки для ярлыков, спроектированные в духе One UI 8.5/9.\n\nСоздавайте папки прямо на стартовой, переносите в них уже существующие сайты или выносите обратно, меняйте порядок и открывайте их плавной стеклянной карточкой по центру экрана с живым размытием фона.\n\nВсе папки, вложенные сайты, выбранные цвета с прозрачностью и недавние оттенки автоматически сохраняются в локальных резервных копиях и на Google Диске.",
-                "Палитра One UI и долгое нажатие",
-                "• Палитра цвета для каждой папки в стиле One UI: вкладка образцов цветов (сетка оттенков), 2D-спектр с отдельной регулировкой яркости, ползунок прозрачности, ручной ввод Hex, значения RGB, 5 недавно использовавшихся цветов и сброс на стандартное стекло в одно касание.\n\n• Долгое нажатие по любому свободному месту на стартовой странице теперь открывает быстрое стеклянное меню: можно мгновенно добавить сайт, создать папку или перейти в настройки стартовой, даже если кнопки «+» и «⚙» полностью скрыты для минималистичного экрана.\n\n• Умный контраст внутри папки: цвет заголовка, подписей и иконок в шапке (⊕, динамический кружок цвета и ⋮) автоматически подстраивается под яркость выбранного фона папки.",
-                "Обновлённый стеклянный интерфейс",
-                "• Адаптивная светлая и тёмная тема для всех всплывающих окон и папок на стартовой: плотное молочное стекло в светлом режиме и глубокое тёмное в ночном, чтобы интерфейс никогда не сливался с обоями.\n\n• Все тонкие символы заменены на чёткие векторные иконки в стиле One UI, а в окне редактирования ярлыка кнопка удаления вынесена в верхний угол, чтобы «Отмена» и «Сохранить» свободно помещались в одну строку на всех 20 языках.\n\n• Переименование и цвет папки разделены на отдельные пункты меню, а размытие фона больше не пропадает при переходах между диалогами. Закрыт issue #10.",
+                "★ Глубокая оптимизация фоновых процессов и сети",
+                "Проведена глубокая чистка лишних фоновых процессов и остаточных сетевых обращений Samsung, чтобы браузер запускался быстрее, открывал сайты отзывчивее и меньше нагружал батарею в фоне.\n\n• Отключены остаточные сетевые запросы: полностью отрезаны фоновые обращения к sia.internet.apps.samsung.com и QuickAccess#backgroundInfoUrl, которые могли тормозить загрузку страниц и вызывать таймауты при использовании блокировщиков или Private DNS.\n\n• Вырезаны фоновые планировщики и спам: отключён планировщик телеметрии SILoggingScheduler и устранён постоянный спам ошибками конфигурации read_highlights_aloud при каждом обновлении панели.\n\n• Убраны лишние системные IPC-вызовы: отключены неиспользуемые фоновые обращения к сервисам Samsung (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff), которые не работают без системной подписи и только тратили ресурсы в фоне.",
+                "Новая стеклянная иконка от Eatos (OneGlass)",
+                "• Добавлен третий вариант иконки приложения: полупрозрачная стеклянная иконка OneGlass от автора Eatos, которая аккуратно ложится прямо поверх ваших обоев.\n\n• Выбрать новую иконку можно перед патчем в Morphe Manager: откройте настройки патча «Change package and app name» (настройки имени пакета) → «App icon» → «OneGlass (Eatos)».",
+                "Долгий тап по кнопке «Домой»",
+                "• Исправлена работа долгого нажатия по кнопке «Домой» для закрытия фоновых вкладок и возврата на стартовую страницу: теперь функция стабильно работает при любом выбранном имени пакета.",
                 "От меня",
-                "Этот релиз я полностью посвятил стартовой странице и папкам, чтобы они ощущались не как сторонняя надстройка, а как родная часть One UI.\n\nСпасибо всем, кто тестирует сборки, присылает идеи и открывает issues на GitHub. Если заметишь мелочь или захочешь предложить улучшение, пиши в репозиторий! 😊",
+                "Проект разрабатывается и поддерживается полностью бесплатно, своими силами и в свободное время. Буду очень благодарен за понимание и терпение, если на исправления или новые идеи уходит чуть больше времени.\n\nЕсли вы нашли ошибку или хотите предложить новую функцию, лучше всего писать в Issues на GitHub: в соцсетях и чатах приходит слишком много уведомлений, поэтому там легко что-то упустить. Спасибо, что пользуетесь SBrowserX и помогаете делать его лучше! 😊",
                 "Спасибо, всё понятно",
                 "↓ Пролистайте список до конца",
+                "Закрытые issues",
+                "• #43: Исправлен долгий тап по кнопке «Домой» (закрытие фоновых вкладок и возврат на стартовую страницу) при любом пользовательском имени пакета.",
             };
             case "uk": return new String[] {
+                
                 "Що нового в SBrowserX",
-                "★ Папки на стартовій у стилі One UI",
-                "Стартова сторінка SBrowserX отримала повноцінні папки для ярликів у дусі One UI 8.5/9.\n\nСтворюйте папки просто на стартовій, переносьте туди існуючі сайти або виносьте назад, змінюйте порядок і відкривайте їх плавною скляною карткою по центру екрана з живим розмиттям фону.\n\nУсі папки, сайти всередині, кольори з прозорістю та недавні відтінки автоматично зберігаються у локальних бекапах і на Google Диску.",
-                "Палітра One UI та довге натискання",
-                "• Палітра кольорів для кожної папки в стилі One UI: вкладка зразків, 2D-спектр із яскравістю, повзунок прозорості, ручний ввід Hex, RGB, 5 недавніх кольорів і скидання на стандартне скло в один дотик.\n\n• Довге натискання на будь-яке вільне місце стартової відкриває швидке скляне меню: можна миттєво додати сайт, створити папку або відкрити налаштування стартової, навіть якщо кнопки «+» і «⚙» приховані.\n\n• Розумний контраст усередині папки автоматично підбирає колір тексту та іконок шапки під яскравість фону папки.",
-                "Оновлений скляний інтерфейс",
-                "• Адаптивна світла та темна тема для всіх спливаючих вікон і папок: щільне молочне скло у світлому режимі та глибоке темне у нічному.\n\n• Чіткі векторні іконки One UI, оновлене вікно редагування ярлика без перенесення кнопок на всіх 20 мовах, розділені пункти «Перейменувати» і «Колір папки» та стабільне розмиття фону. Закрито issue #10.",
+                "★ Глибока оптимізація фонових процесів і мережі",
+                "Проведено глибоке очищення зайвих фонових процесів і залишкових мережевих запитів Samsung, щоб браузер запускався швидше, відкривав сайти плавніше та менше витрачав заряд у фоні.\n\n• Вимкнено залишкові мережеві запити: повністю відрізано фонові звернення до sia.internet.apps.samsung.com та QuickAccess#backgroundInfoUrl, які могли сповільнювати завантаження сторінок із блокувальниками або Private DNS.\n\n• Прибрано фонові планувальники та спам: вимкнено планувальник телеметрії SILoggingScheduler і усунено постійний спам помилками конфігурації read_highlights_aloud.\n\n• Вимкнено зайві системні IPC-виклики: прибрано невикористовувані фонові звернення до сервісів Samsung (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Нова скляна іконка від Eatos (OneGlass)",
+                "• Додано третій варіант іконки програми: напівпрозора скляна іконка OneGlass від автора Eatos, яка охайно відображається прямо поверх ваших шпалер.\n\n• Обрати нову іконку можна перед патчем у Morphe Manager: відкрийте налаштування патчу «Change package and app name» (налаштування імені пакета) → «App icon» → «OneGlass (Eatos)».",
+                "Довге натискання на кнопку «Додому»",
+                "• Виправлено роботу довгого натискання на кнопку «Додому» для закриття фонових вкладок і повернення на стартову сторінку: тепер функція стабільно працює з будь-яким іменем пакета.",
                 "Від мене",
-                "Цей реліз я повністю присвятив стартовій сторінці та папкам, щоб вони відчувалися як рідна частина One UI.\n\nДякую всім, хто тестує збірки та відкриває issues на GitHub! 😊",
+                "Проєкт розробляється та підтримується повністю безкоштовно, власними силами й у вільний час. Буду дуже вдячний за розуміння і терпіння, якщо на виправлення чи нові ідеї йде трохи більше часу.\n\nЯкщо ви знайшли помилку або хочете запропонувати нову функцію, найкраще писати в Issues на GitHub: у соцмережах і чатах занадто багато сповіщень, тому там легко щось пропустити. Дякую, що користуєтеся SBrowserX і допомагаєте робити його кращим! 😊",
                 "Дякую, все зрозуміло",
                 "↓ Прогорніть список до кінця",
+                "Закриті issues",
+                "• #43: Виправлено довге натискання на кнопку «Додому» (закриття фонових вкладок і перехід на стартову сторінку) з будь-яким власним іменем пакета.",
             };
             case "es": return new String[] {
+                
                 "Novedades en SBrowserX",
-                "★ Carpetas en la Página de inicio estilo One UI",
-                "La Página de inicio de SBrowserX ahora incluye carpetas completas de accesos directos diseñadas al estilo de One UI 8.5/9.\n\nCrea carpetas directamente en el inicio, mueve sitios dentro o fuera, cambia el orden y ábrelas en una tarjeta de cristal centrada con desenfoque en vivo.\n\nTodas las carpetas, sitios, colores con opacidad y colores recientes se guardan automáticamente en las copias locales y de Google Drive.",
-                "Selector de color One UI y pulsación larga",
-                "• Selector de color One UI para cada carpeta: cuadrícula de muestras, espectro 2D con brillo, opacidad, Hex editable, valores RGB, 5 colores recientes y reinicio al cristal predeterminado.\n\n• Mantén pulsado cualquier espacio vacío en la Página de inicio para abrir un menú rápido de cristal y añadir un sitio, crear una carpeta o abrir los ajustes, incluso con los botones '+' y '⚙' ocultos.\n\n• Contraste adaptativo automático para textos e iconos dentro de cada carpeta.",
-                "Interfaz de cristal mejorada",
-                "• Tema claro y oscuro adaptativo en todas las ventanas y carpetas para que nunca se mezclen con el fondo.\n\n• Iconos vectoriales One UI, barra de Guardar y Cancelar en una sola línea en los 20 idiomas, opciones separadas de Renombrar y Color, y desenfoque continuo. Cierra el issue #10.",
+                "★ Optimización profunda de procesos en segundo plano y red",
+                "He realizado una limpieza profunda de procesos en segundo plano y peticiones de red residuales de Samsung para que el navegador arranque más rápido, cargue sitios con mayor agilidad y consuma menos batería.\n\n• Peticiones de red residuales eliminadas: bloqueadas por completo las llamadas en segundo plano a sia.internet.apps.samsung.com y QuickAccess#backgroundInfoUrl que podían ralentizar la apertura de páginas con bloqueadores o Private DNS.\n\n• Programadores y errores repetitivos eliminados: desactivado el programador de telemetría SILoggingScheduler y corregido el spam constante de errores read_highlights_aloud.\n\n• Llamadas IPC innecesarias desactivadas: eliminadas las conexiones en segundo plano a servicios de Samsung sin uso (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Nuevo icono de cristal por Eatos (OneGlass)",
+                "• Añadida una tercera opción de icono de la aplicación: el icono translúcido OneGlass del autor Eatos, que luce limpiamente sobre tu fondo de pantalla.\n\n• Puedes elegir el nuevo icono antes de parchear en Morphe Manager: entra en las opciones de «Change package and app name» (ajustes de nombre de paquete) → «App icon» → «OneGlass (Eatos)».",
+                "Pulsación larga en el botón Inicio",
+                "• Corregida la pulsación larga en el botón Inicio para cerrar las pestañas en segundo plano y volver a la página de inicio: ahora funciona de forma fiable con cualquier nombre de paquete personalizado.",
                 "De mi parte",
-                "He dedicado este lanzamiento por completo a la Página de inicio y a las carpetas para que se sientan nativas de One UI.\n\nGracias a todos los que prueban compilaciones y abren issues en GitHub! 😊",
+                "Este proyecto se desarrolla y mantiene totalmente gratis, por mi cuenta y en mi tiempo libre. Agradezco mucho tu comprensión y paciencia cuando las correcciones o nuevas ideas toman un poco más de tiempo.\n\nSi encuentras un error o quieres sugerir una función, el mejor lugar es GitHub Issues. ¡Gracias por usar SBrowserX y ayudar a mejorarlo! 😊",
                 "Entendido, gracias",
                 "↓ Desplázate hasta el final",
+                "Issues cerrados",
+                "• #43: Corregida la pulsación larga en el botón Inicio para cerrar pestañas en segundo plano y volver a la página de inicio con cualquier nombre de paquete.",
             };
             case "pt": return new String[] {
+                
                 "Novidades no SBrowserX",
-                "★ Pastas na Página inicial no estilo One UI",
-                "A Página inicial do SBrowserX agora traz pastas completas de atalhos no estilo do One UI 8.5/9.\n\nCrie pastas direto na tela inicial, mova sites para dentro ou fora, reordene e abra tudo em um cartão de vidro central com desfoque ao vivo.\n\nTodas as pastas, sites, cores com opacidade e cores recentes são salvos automaticamente no backup local e no Google Drive.",
-                "Seletor de cores One UI e toque longo",
-                "• Seletor de cores One UI para pastas: amostras, espectro 2D com brilho, opacidade, Hex editável, RGB, 5 cores recentes e restauração para o vidro padrão em um toque.\n\n• Pressione e segure qualquer espaço vazio na Página inicial para abrir o menu rápido e adicionar um site, criar pasta ou abrir as configurações, mesmo com '+' e '⚙' ocultos.\n\n• Contraste adaptativo automático para textos e ícones dentro da pasta.",
-                "Interface de vidro refinada",
-                "• Tema claro e escuro adaptativo em todos os popups e pastas para ótima leitura sobre qualquer papel de parede.\n\n• Ícones vetoriais One UI, barra Salvar/Cancelar sem quebras nos 20 idiomas, Renomear e Cor separados e desfoque contínuo. Fecha o issue #10.",
+                "★ Otimização profunda de processos em segundo plano e rede",
+                "Fiz uma limpeza profunda nos processos em segundo plano e requisições de rede residuais da Samsung para deixar o navegador mais rápido, responsivo ao abrir sites e mais econômico em bateria.\n\n• Requisições residuais removidas: bloqueadas totalmente as chamadas em segundo plano para sia.internet.apps.samsung.com e QuickAccess#backgroundInfoUrl, evitando atrasos com bloqueadores ou Private DNS.\n\n• Agendadores e erros repetitivos removidos: desativado o agendador de telemetria SILoggingScheduler e eliminado o spam constante de erros read_highlights_aloud.\n\n• Chamadas IPC desnecessárias desativadas: removidas tentativas em segundo plano de conectar serviços da Samsung não utilizados (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Novo ícone de vidro por Eatos (OneGlass)",
+                "• Adicionada uma terceira opção de ícone do aplicativo: o ícone translúcido OneGlass do autor Eatos, que se integra diretamente sobre o seu papel de parede.\n\n• Você pode escolher o novo ícone antes de aplicar o patch no Morphe Manager: abra as configurações de «Change package and app name» (opções de nome do pacote) → «App icon» → «OneGlass (Eatos)».",
+                "Toque longo no botão Início",
+                "• Corrigido o toque longo no botão Início para fechar abas em segundo plano e voltar à página inicial: agora funciona perfeitamente com qualquer nome de pacote personalizado.",
                 "De mim",
-                "Dediquei esta versão inteira à Página inicial e às pastas para parecerem parte nativa do One UI.\n\nObrigado a todos que testam e abrem issues no GitHub! 😊",
+                "Este projeto é desenvolvido e mantido totalmente de graça, por conta própria e no meu tempo livre. Agradeço muito pela compreensão e paciência quando correções ou novas ideias levam um pouco mais de tempo.\n\nSe encontrar um bug ou quiser sugerir algo, o melhor lugar é o GitHub Issues. Obrigado por usar o SBrowserX e ajudar a melhorá-lo! 😊",
                 "Entendi, obrigado",
                 "↓ Role até o final",
+                "Issues fechados",
+                "• #43: Corrigido o toque longo no botão Início para fechar abas em segundo plano e voltar à página inicial com qualquer nome de pacote.",
             };
             case "de": return new String[] {
+                
                 "Neu in SBrowserX",
-                "★ Startseiten-Ordner im One UI Stil",
-                "Die SBrowserX Startseite bietet jetzt vollständige Verknüpfungsordner im Stil von One UI 8.5/9.\n\nErstelle Ordner direkt auf der Startseite, verschiebe Websites hinein oder heraus, ordne sie neu und öffne sie als zentrierte Glaskarte mit Live-Unschärfe.\n\nAlle Ordner, Websites, Farben mit Deckkraft und zuletzt verwendete Farben werden automatisch lokal und in Google Drive gesichert.",
-                "One UI Farbwähler & langes Drücken",
-                "• Vollständiger One UI Farbwähler für Ordner: Farbfelder, 2D-Spektrum mit Helligkeit, Deckkraft-Regler, bearbeitbarer Hex-Wert, RGB, 5 letzte Farben und Reset auf Standardglas.\n\n• Langes Drücken auf eine freie Fläche der Startseite öffnet ein schnelles Glasmenü für Website hinzufügen, Ordner erstellen oder Startseiten-Einstellungen, auch wenn '+' und '⚙' ausgeblendet sind.\n\n• Adaptiver Kontrast passt Text und Symbole im Ordner automatisch an die Hintergrundhelligkeit an.",
-                "Verfeinerte Glas-Oberfläche",
-                "• Adaptives helles und dunkles Glas für alle Popups und Ordner.\n\n• Klare One UI Vektorsymbole, zweispaltige Speichern/Abbrechen-Leiste ohne Umbruch in allen 20 Sprachen, getrenntes Umbenennen und Ordnerfarbe sowie durchgehende Unschärfe. Schließt Issue #10.",
+                "★ Tiefgehende Optimierung von Hintergrundprozessen & Netzwerk",
+                "Ich habe unnötige Hintergrundprozesse und verbliebene Samsung-Netzwerkanfragen gründlich bereinigt, damit der Browser schneller startet, Websites flotter lädt und weniger Akku im Hintergrund verbraucht.\n\n• Verbliebene Netzwerkanfragen entfernt: Hintergrundverbindungen zu sia.internet.apps.samsung.com und QuickAccess#backgroundInfoUrl wurden vollständig deaktiviert, damit Werbeblocker oder Private DNS keine Verzögerungen mehr verursachen.\n\n• Hintergrund-Planer und Fehler-Spam entfernt: Der Telemetrie-Planer SILoggingScheduler sowie der ständige Konfigurationsfehler-Spam read_highlights_aloud wurden abgeschaltet.\n\n• Unnötige IPC-Aufrufe deaktiviert: Ungenutzte Hintergrundbindungen zu Samsung-Diensten (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff) wurden sauber entfernt.",
+                "Neues Glas-App-Symbol von Eatos (OneGlass)",
+                "• Eine dritte App-Symbol-Option wurde hinzugefügt: das halbtransparente OneGlass-Symbol von Eatos direkt über deinem Hintergrundbild.\n\n• Du kannst das neue Symbol vor dem Patchen im Morphe Manager auswählen: öffne die Optionen von «Change package and app name» (Paketnamen-Einstellungen) → «App icon» → «OneGlass (Eatos)».",
+                "Langes Drücken auf die Startseite-Taste",
+                "• Das lange Drücken der Startseite-Taste zum Schließen von Hintergrund-Tabs und Zurückkehren zur Startseite wurde korrigiert und funktioniert nun zuverlässig mit jedem beliebigen Paketnamen.",
                 "Von mir",
-                "Ich habe dieses gesamte Update der Startseite und den Ordnern gewidmet, damit sie sich wie ein echter Teil von One UI anfühlen.\n\nDanke an alle, die testen und Issues auf GitHub melden! 😊",
+                "Dieses Projekt entwickle und pflege ich komplett kostenlos, allein und in meiner Freizeit. Vielen Dank für dein Verständnis und deine Geduld, wenn Korrekturen oder neue Ideen etwas mehr Zeit brauchen.\n\nWenn du einen Fehler findest oder eine Idee hast, melde sie am besten in GitHub Issues. Danke, dass du SBrowserX nutzt und besser machst! 😊",
                 "Verstanden, danke",
                 "↓ Bis zum Ende scrollen",
+                "Geschlossene Issues",
+                "• #43: Langes Drücken der Startseite-Taste (Hintergrund-Tabs schließen & zur Startseite wechseln) funktioniert nun mit jedem benutzerdefinierten Paketnamen.",
             };
             case "fr": return new String[] {
+                
                 "Nouveautés de SBrowserX",
-                "★ Dossiers de la page d'accueil style One UI",
-                "La page d'accueil de SBrowserX intègre désormais de vrais dossiers de raccourcis dans le style One UI 8.5/9.\n\nCréez des dossiers directement sur l'accueil, déplacez des sites dedans ou dehors, réorganisez-les et ouvrez-les dans une carte en verre centrée avec flou d'arrière-plan.\n\nTous les dossiers, sites, couleurs avec opacité et couleurs récentes sont sauvegardés localement et sur Google Drive.",
-                "Sélecteur de couleur One UI et appui long",
-                "• Sélecteur de couleur One UI pour chaque dossier : nuancier, spectre 2D avec luminosité, opacité, code Hex modifiable, RGB, 5 couleurs récentes et réinitialisation en un geste.\n\n• Un appui long sur un espace vide de la page d'accueil ouvre un menu rapide en verre pour ajouter un site, créer un dossier ou ouvrir les réglages, même si '+' et '⚙' sont masqués.\n\n• Contraste adaptatif automatique des textes et icônes selon le fond du dossier.",
-                "Interface en verre affinée",
-                "• Thème clair et sombre adaptatif pour toutes les fenêtres et dossiers.\n\n• Icônes vectorielles One UI, boutons Enregistrer/Annuler sur une seule ligne dans les 20 langues, actions Renommer et Couleur séparées et flou continu. Ferme l'issue #10.",
+                "★ Optimisation approfondie des processus en arrière-plan et du réseau",
+                "J'ai effectué un nettoyage approfondi des processus en arrière-plan et des requêtes réseau résiduelles de Samsung afin d'accélérer le démarrage, l'ouverture des sites et de réduire la consommation en arrière-plan.\n\n• Requêtes réseau résiduelles supprimées : blocage complet des appels en arrière-plan vers sia.internet.apps.samsung.com et QuickAccess#backgroundInfoUrl qui pouvaient ralentir le chargement avec un bloqueur ou Private DNS.\n\n• Planificateurs et spam d'erreurs éliminés : désactivation du planificateur de télémétrie SILoggingScheduler et correction du spam d'erreurs read_highlights_aloud.\n\n• Appels IPC inutiles désactivés : suppression des tentatives de connexion en arrière-plan aux services Samsung inutilisés (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Nouvelle icône en verre par Eatos (OneGlass)",
+                "• Ajout d'une troisième option d'icône d'application : l'icône en verre semi-transparent OneGlass par Eatos, qui s'affiche proprement sur votre fond d'écran.\n\n• Vous pouvez choisir cette nouvelle icône avant de patcher dans Morphe Manager : ouvrez les options de « Change package and app name » (paramètres du nom de paquet) → « App icon » → « OneGlass (Eatos) ».",
+                "Appui long sur le bouton Accueil",
+                "• Correction de l'appui long sur le bouton Accueil pour fermer les onglets en arrière-plan et revenir à la page de démarrage : la fonction marche désormais avec n'importe quel nom de paquet personnalisé.",
                 "De ma part",
-                "J'ai entièrement dédié cette version à la page d'accueil et aux dossiers pour qu'ils s'intègrent naturellement à One UI.\n\nMerci à tous ceux qui testent et ouvrent des issues sur GitHub ! 😊",
+                "Ce projet est développé et maintenu entièrement gratuitement, seul et sur mon temps libre. Merci infiniment pour votre compréhension et votre patience lorsque les correctifs ou nouvelles idées prennent un peu plus de temps.\n\nSi vous trouvez un bug ou souhaitez proposer une idée, le meilleur endroit reste GitHub Issues. Merci d'utiliser SBrowserX et de m'aider à l'améliorer ! 😊",
                 "Compris, merci",
                 "↓ Faites défiler jusqu'en bas",
+                "Issues fermés",
+                "• #43 : Correction de l'appui long sur le bouton Accueil (fermeture des onglets en arrière-plan et retour à la page de démarrage) avec tout nom de paquet personnalisé.",
             };
             case "it": return new String[] {
+                
                 "Novità in SBrowserX",
-                "★ Cartelle nella Pagina iniziale in stile One UI",
-                "La Pagina iniziale di SBrowserX include ora cartelle complete per le scorciatoie in stile One UI 8.5/9.\n\nCrea cartelle direttamente nella home, sposta i siti dentro o fuori, riordinali e aprile in una scheda di vetro centrale con sfocatura in tempo reale.\n\nTutte le cartelle, i siti, i colori con opacità e i colori recenti vengono salvati nei backup locali e su Google Drive.",
-                "Selettore colori One UI e pressione prolungata",
-                "• Selettore colori One UI per cartelle: campioni, spettro 2D con luminosità, opacità, Hex modificabile, RGB, 5 colori recenti e ripristino rapido al vetro predefinito.\n\n• Tieni premuto su uno spazio vuoto della Pagina iniziale per aprire il menu rapido e aggiungere un sito, creare una cartella o aprire le impostazioni anche con '+' e '⚙' nascosti.\n\n• Contrasto adattivo automatico per testi e icone della cartella.",
-                "Interfaccia in vetro perfezionata",
-                "• Tema chiaro e scuro adattivo per tutti i popup e le cartelle.\n\n• Icone vettoriali One UI, barra Salva/Annulla pulita in tutte le 20 lingue, Rinomina e Colore separati e sfocatura continua. Chiude l'issue #10.",
+                "★ Ottimizzazione profonda di processi in background e rete",
+                "Ho ripulito in profondità i processi in background e le richieste di rete residue di Samsung per rendere il browser più scattante all'avvio, più veloce ad aprire i siti e più leggero sulla batteria.\n\n• Richieste di rete residue rimosse: bloccate del tutto le chiamate in background verso sia.internet.apps.samsung.com e QuickAccess#backgroundInfoUrl che potevano rallentare il caricamento con ad-blocker o Private DNS.\n\n• Scheduler ed errori ripetitivi eliminati: disattivato lo scheduler di telemetria SILoggingScheduler e risolto lo spam continuo di errori read_highlights_aloud.\n\n• Chiamate IPC inutili disattivate: rimossi i tentativi in background verso servizi Samsung inutilizzati (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Nuova icona in vetro di Eatos (OneGlass)",
+                "• Aggiunta una terza scelta per l'icona dell'app: l'icona semitrasparente OneGlass realizzata da Eatos, che si fonde direttamente sullo sfondo.\n\n• Puoi scegliere la nuova icona prima della patch in Morphe Manager: apri le impostazioni di «Change package and app name» (nome pacchetto) → «App icon» → «OneGlass (Eatos)».",
+                "Pressione prolungata sul pulsante Home",
+                "• Risolta la pressione prolungata sul pulsante Home per chiudere le schede in background e tornare alla pagina iniziale: ora funziona in modo affidabile con qualsiasi nome pacchetto personalizzato.",
                 "Da parte mia",
-                "Ho dedicato questo intero aggiornamento alla Pagina iniziale e alle cartelle per renderle parte nativa di One UI.\n\nGrazie a tutti per i test e gli issues su GitHub! 😊",
+                "Questo progetto è sviluppato e mantenuto completamente gratis, da solo e nel mio tempo libero. Grazie di cuore per la comprensione e la pazienza quando correzioni o nuove idee richiedono un po' più di tempo.\n\nSe trovi un bug o vuoi proporre una funzione, il posto migliore è GitHub Issues. Grazie per usare SBrowserX e aiutarmi a migliorarlo! 😊",
                 "Capito, grazie",
                 "↓ Scorri fino in fondo",
+                "Issues chiusi",
+                "• #43: Risolta la pressione prolungata sul pulsante Home per chiudere le schede in background e tornare alla pagina iniziale con qualsiasi nome pacchetto.",
             };
             case "pl": return new String[] {
+                
                 "Co nowego w SBrowserX",
-                "★ Foldery na Stronie startowej w stylu One UI",
-                "Strona startowa SBrowserX zyskała pełnoprawne foldery skrótów w stylu One UI 8.5/9.\n\nTwórz foldery bezpośrednio na starcie, przenoś witryny do środka lub na zewnątrz, zmieniaj kolejność i otwieraj je w wyśrodkowanej szklanej karcie z rozmyciem tła.\n\nWszystkie foldery, witryny, kolory z przezroczystością i ostatnie kolory zapisują się automatycznie w kopii lokalnej i na Google Drive.",
-                "Paleta One UI i długie przytrzymanie",
-                "• Paleta kolorów One UI dla folderów: siatka próbek, spektrum 2D z jasnością, suwak przezroczystości, edytowalny Hex, RGB, 5 ostatnich kolorów i reset do domyślnego szkła.\n\n• Długie przytrzymanie pustego miejsca na Stronie startowej otwiera szybkie menu dodawania witryny, tworzenia folderu i ustawień nawet po ukryciu przycisków '+' i '⚙'.\n\n• Inteligentny kontrast automatycznie dopasowuje kolor tekstu i ikon w folderze.",
-                "Ulepszony szklany interfejs",
-                "• Adaptacyjny jasny i ciemny motyw szkła dla wszystkich okien i folderów.\n\n• Wyraźne ikony wektorowe One UI, szeroki pasek Zapisz/Anuluj bez zawijania w 20 językach, rozdzielone Zmień nazwę i Kolor folderu oraz ciągłe rozmycie tła. Zamyka issue #10.",
+                "★ Głęboka optymalizacja procesów w tle i sieci",
+                "Przeprowadziłem dokładne czyszczenie zbędnych procesów w tle i pozostałych zapytań sieciowych Samsunga, aby przeglądarka uruchamiała się szybciej, sprawniej otwierała strony i mniej obciążała baterię.\n\n• Usunięto pozostałe zapytania sieciowe: całkowicie odcięto połączenia w tle do sia.internet.apps.samsung.com oraz QuickAccess#backgroundInfoUrl, które mogły spowalniać ładowanie stron przy blokerach lub Private DNS.\n\n• Wyłączono harmonogramy i spam błędów: wyłączono harmonogram telemetrii SILoggingScheduler i usunięto ciągły spam błędów read_highlights_aloud.\n\n• Odłączono zbędne wywołania IPC: wyłączono nieużywane usługi Samsunga w tle (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Nowa szklana ikona od Eatos (OneGlass)",
+                "• Dodano trzecią opcję ikony aplikacji: półprzezroczystą szklaną ikonę OneGlass autorstwa Eatos, która czysto prezentuje się bezpośrednio na tapecie.\n\n• Nową ikonę można wybrać przed patchowaniem w Morphe Manager: otwórz ustawienia «Change package and app name» (ustawienia nazwy pakietu) → «App icon» → «OneGlass (Eatos)».",
+                "Długie przytrzymanie przycisku Home",
+                "• Naprawiono długie przytrzymanie przycisku Home zamykające karty w tle i wracające na stronę startową: funkcja działa teraz niezawodnie przy dowolnej nazwie pakietu.",
                 "Ode mnie",
-                "To wydanie w całości poświęciłem Stronie startowej i folderom, aby wyglądały jak natywna część One UI.\n\nDziękuję wszystkim za testy i issues na GitHubie! 😊",
+                "Projekt rozwijam i utrzymuję całkowicie za darmo, samodzielnie i w wolnym czasie. Bardzo dziękuję za wyrozumiałość i cierpliwość, gdy poprawki lub nowe pomysły wymagają nieco więcej czasu.\n\nJeśli znajdziesz błąd lub chcesz zaproponować funkcję, najlepiej napisz w GitHub Issues. Dziękuję za korzystanie z SBrowserX! 😊",
                 "Rozumiem, dzięki",
                 "↓ Przewiń do końca",
+                "Zamknięte issues",
+                "• #43: Naprawiono długie przytrzymanie przycisku Home (zamykanie kart w tle i powrót na stronę startową) dla dowolnej własnej nazwy pakietu.",
             };
             case "tr": return new String[] {
+                
                 "SBrowserX Yenilikleri",
-                "★ One UI Tarzı Başlangıç Sayfası Klasörleri",
-                "SBrowserX Başlangıç Sayfası artık One UI 8.5/9 tarzında tam kısayol klasörlerine sahip.\n\nDoğrudan başlangıçta klasör oluştur, siteleri içeri veya dışarı taşı, sırala ve canlı arka plan bulanıklığıyla ortada açılan cam kartta görüntüle.\n\nTüm klasörler, siteler, opaklıklı renkler ve son kullanılan renkler yerel ve Google Drive yedeklerine otomatik dahil edilir.",
-                "One UI Renk Seçici ve Uzun Basma",
-                "• Klasörler için tam One UI renk seçici: örnekler ızgarası, parlaklık ayarlı 2D spektrum, opaklık kaydırıcısı, düzenlenebilir Hex, RGB, son 5 renk ve varsayılan cama tek dokunuşla sıfırlama.\n\n• '+' ve '⚙' düğmeleri gizli olsa bile Başlangıç Sayfasında boş bir alana uzun basarak site ekleme, klasör oluşturma veya ayarlar menüsünü açabilirsin.\n\n• Uyarlanabilir kontrast, klasör içi metin ve başlık simgelerini arka plana göre otomatik ayarlar.",
-                "Yenilenen Cam Arayüz",
-                "• Tüm açılır pencereler ve klasörler için uyarlanabilir açık/koyu cam teması.\n\n• Keskin One UI vektör simgeleri, 20 dilde taşmayan Kaydet/İptal çubuğu, ayrılmış Yeniden Adlandır ve Klasör Rengi menüsü ve kesintisiz bulanıklık. Issue #10 kapatıldı.",
+                "★ Arka Plan Süreçleri ve Ağ Optimizasyonu",
+                "Tarayıcının daha hızlı açılması, siteleri daha seri yüklemesi ve arka planda daha az pil tüketmesi için gereksiz arka plan süreçleri ve kalan Samsung ağ istekleri derinlemesine temizlendi.\n\n• Kalan ağ istekleri kesildi: reklam engelleyici veya Private DNS ile sayfa açılışını yavaşlatabilen sia.internet.apps.samsung.com ve QuickAccess#backgroundInfoUrl arka plan istekleri tamamen devre dışı bırakıldı.\n\n• Zamanlayıcılar ve hata spami kaldırıldı: SILoggingScheduler telemetri zamanlayıcısı ve sürekli tekrarlayan read_highlights_aloud yapılandırma hatası temizlendi.\n\n• Gereksiz IPC çağrıları kapatıldı: kullanılmayan Samsung arka plan servisleri (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff) devre dışı bırakıldı.",
+                "Eatos'tan Yeni Cam Simge (OneGlass)",
+                "• Üçüncü uygulama simgesi seçeneği eklendi: duvar kağıdınız üzerinde yarı saydam görünen Eatos yapımı OneGlass cam simgesi.\n\n• Yeni simgeyi yama yapmadan önce Morphe Manager içinden seçebilirsiniz: «Change package and app name» (paket adı ayarları) → «App icon» → «OneGlass (Eatos)».",
+                "Ana Sayfa Düğmesine Uzun Basma Düzeltmesi",
+                "• Arka plandaki sekmeleri kapatıp başlangıç sayfasına dönmek için Ana Sayfa düğmesine uzun basma özelliği düzeltildi ve artık tüm özel paket adlarıyla sorunsuz çalışıyor.",
                 "Benden",
-                "Bu sürümü tamamen Başlangıç Sayfasına ve klasörlere ayırdım ki One UI'ın doğal bir parçası gibi hissettirsin.\n\nTest eden ve GitHub'da issue açan herkese teşekkürler! 😊",
+                "Bu projeyi tamamen ücretsiz, tek başıma ve boş zamanlarımda geliştirip sürdürüyorum. Düzeltmeler veya yeni fikirler biraz zaman aldığında gösterdiğiniz anlayış ve sabır için çok teşekkür ederim.\n\nBir hata bulursan veya önerin varsa en iyi yer GitHub Issues. SBrowserX'i kullandığın ve geliştirmeme yardım ettiğin için teşekkürler! 😊",
                 "Anladım, teşekkürler",
                 "↓ Devam etmek için aşağı kaydırın",
+                "Kapatılan issues",
+                "• #43: Herhangi bir özel paket adıyla Ana Sayfa düğmesine uzun basıldığında arka plan sekmelerinin kapanması ve başlangıç sayfasına dönülmesi düzeltildi.",
             };
             case "ar": return new String[] {
+                
                 "الجديد في SBrowserX",
-                "★ مجلدات صفحة البداية بأسلوب One UI",
-                "تضم صفحة البداية في SBrowserX الآن مجلدات اختصارات كاملة بأسلوب One UI 8.5/9.\n\nأنشئ مجلدات مباشرة على صفحة البداية وانقل المواقع داخلها أو خارجها وافتحها في بطاقة زجاجية مركزية مع تمويه حي للخلفية.\n\nيتم حفظ جميع المجلدات والمواقع والألوان والشفافية تلقائياً في النسخ الاحتياطي المحلي وGoogle Drive.",
-                "منتقي ألوان One UI والضغط المطول",
-                "• منتقي ألوان One UI كامل للمجلدات: عينات الألوان، طيف ثنائي الأبعاد مع السطوع، شريط الشفافية، Hex قابل للتعديل، RGB، آخر 5 ألوان، وإعادة ضبط سريعة.\n\n• الضغط المطول على أي مساحة فارغة في صفحة البداية يفتح قائمة سريعة لإضافة موقع أو إنشاء مجلد أو فتح الإعدادات حتى عند إخفاء أزرار '+' و '⚙'.\n\n• تباين ذكي يضبط لون النص والأيقونات تلقائياً حسب خلفية المجلد.",
-                "تحسينات الواجهة الزجاجية",
-                "• مظهر زجاجي فاتح وداكن متكيف لجميع النوافذ والمجلدات مع أيقونات One UI متجهة، وفصل إعادة التسمية عن لون المجلد، وتمويه مستمر دون انقطاع.\n\n• يغلق issue #10 على GitHub.",
+                "★ تحسين عميق لعمليات الخلفية والشبكة",
+                "تم إجراء تنظيف شامل لعمليات الخلفية وطلبات الشبكة المتبقية من Samsung لتسريع تشغيل المتصفح وفتح المواقع وتقليل استهلاك البطارية في الخلفية.\n\n• إيقاف طلبات الشبكة المتبقية: تم قطع الاتصالات الخلفية إلى sia.internet.apps.samsung.com وQuickAccess#backgroundInfoUrl التي قد تبطئ فتح الصفحات مع مانعات الإعلانات أو Private DNS.\n\n• إزالة المجدولات وأخطاء الخلفية: تم تعطيل مجدول القياس SILoggingScheduler وإصلاح التكرار المستمر لأخطاء read_highlights_aloud.\n\n• تعطيل استدعاءات IPC غير الضرورية: تم إيقاف محاولات الاتصال الخلفية بخدمات Samsung غير المستخدمة (Privacy Pass وBixby App State وParental Control وContinuity/Handoff).",
+                "أيقونة زجاجية جديدة من Eatos (OneGlass)",
+                "• تمت إضافة خيار ثالث لأيقونة التطبيق: أيقونة OneGlass الزجاجية شبه الشفافة من المصمم Eatos، والتي تظهر بنعومة فوق خلفية الشاشة.\n\n• يمكنك اختيار الأيقونة الجديدة قبل التعديل في Morphe Manager من إعدادات «Change package and app name» (إعدادات اسم الحزمة) ← «App icon» ← «OneGlass (Eatos)».",
+                "إصلاح الضغط المطول على زر الصفحة الرئيسية",
+                "• تم إصلاح الضغط المطول على زر الصفحة الرئيسية لإغلاق علامات التبويب في الخلفية والعودة إلى صفحة البداية ليعمل بثبات مع أي اسم حزمة مخصص.",
                 "مني",
-                "خصصت هذا الإصدار بالكامل لصفحة البداية والمجلدات لتبدو كجزء أصيل من One UI.\n\nشكراً لكل من يختبر الإصدارات ويفتح issues على GitHub! 😊",
+                "أطور هذا المشروع وأدعمه مجاناً بالكامل بمجهودي الشخصي وفي وقت فراغي. أقدر جداً تفهمكم وصبركم عندما تستغرق الإصلاحات أو الأفكار الجديدة وقتاً إضافياً.\n\nإذا وجدت مشكلة أو لديك اقتراح، فأفضل مكان هو GitHub Issues. شكراً لاستخدامك SBrowserX ومساعدتك في تحسينه! 😊",
                 "حسناً، شكراً",
                 "↓ مرر للأسفل للمتابعة",
+                "Issues المغلقة",
+                "• #43: إصلاح الضغط المطول على زر الصفحة الرئيسية لإغلاق علامات التبويب في الخلفية والعودة إلى صفحة البداية مع أي اسم حزمة مخصص.",
             };
             case "fa": return new String[] {
+                
                 "تغییرات جدید SBrowserX",
-                "★ پوشه های صفحه شروع به سبک One UI",
-                "صفحه شروع SBrowserX اکنون دارای پوشه های کامل میانبر به سبک One UI 8.5/9 است.\n\nپوشه ها را مستقیم در صفحه شروع بسازید، سایت ها را جابه جا کنید و با کارت شیشه ای وسط صفحه و محوشدگی زنده باز کنید.\n\nتمام پوشه ها، سایت ها و رنگ ها به صورت خودکار در پشتیبان محلی و Google Drive ذخیره می شوند.",
-                "انتخابگر رنگ One UI و لمس طولانی",
-                "• انتخابگر رنگ کامل One UI: نمونه رنگ ها، طیف دو بعدی با روشنایی، شفافیت، کد Hex، مقادیر RGB، 5 رنگ اخیر و بازنشانی سریع.\n\n• لمس طولانی روی فضای خالی صفحه شروع منوی سریع افزودن سایت، ساخت پوشه و تنظیمات را حتی هنگام مخفی بودن دکمه های '+' و '⚙' باز می کند.\n\n• کنتراست هوشمند رنگ متن و آیکون های داخل پوشه را خودکار تنظیم می کند.",
-                "رابط شیشه ای بهبود یافته",
-                "• تم روشن و تاریک تطبیقی برای تمام پنجره ها و پوشه ها، آیکون های برداری One UI، جداسازی تغییر نام و رنگ پوشه و محوشدگی پیوسته.\n\n• issue #10 بسته شد.",
+                "★ بهینه‌سازی عمیق فرآیندهای پس‌زمینه و شبکه",
+                "پاکسازی عمیقی روی فرآیندهای اضافی پس‌زمینه و درخواست‌های شبکه باقیمانده سامسونگ انجام شد تا مرورگر سریع‌تر اجرا شود، سایت‌ها روان‌تر باز شوند و مصرف باتری کمتر شود.\n\n• حذف درخواست‌های شبکه باقیمانده: ارتباطات پس‌زمینه به sia.internet.apps.samsung.com و QuickAccess#backgroundInfoUrl که می‌توانستند با مسدودکننده‌ها یا Private DNS باعث کندی شوند به طور کامل قطع شدند.\n\n• حذف زمان‌بندها و خطاهای تکراری: زمان‌بند تله‌متری SILoggingScheduler و خطاهای مداوم read_highlights_aloud غیرفعال شدند.\n\n• قطع فراخوانی‌های IPC اضافی: سرویس‌های بلااستفاده سامسونگ در پس‌زمینه (Privacy Pass، Bixby App State، Parental Control، Continuity/Handoff) غیرفعال شدند.",
+                "آیکون شیشه‌ای جدید از Eatos (OneGlass)",
+                "• گزینه سوم آیکون برنامه اضافه شد: آیکون شیشه‌ای نیمه‌شفاف OneGlass اثر Eatos که به زیبایی روی تصویر زمینه قرار می‌گیرد.\n\n• می‌توانید آیکون جدید را قبل از پچ در Morphe Manager انتخاب کنید: تنظیمات «Change package and app name» (نام بسته) ← «App icon» ← «OneGlass (Eatos)».",
+                "اصلاح لمس طولانی دکمه خانه",
+                "• لمس طولانی دکمه خانه برای بستن تب‌های پس‌زمینه و بازگشت به صفحه شروع اصلاح شد و اکنون با هر نام بسته دلخواه به درستی کار می‌کند.",
                 "از طرف من",
-                "این نسخه را به طور کامل به صفحه شروع و پوشه ها اختصاص دادم تا حس بومی One UI داشته باشد.\n\nاز همه کسانی که تست می کنند و در GitHub issue ثبت می کنند ممنونم! 😊",
+                "این پروژه را کاملاً رایگان، به تنهایی و در وقت آزادم توسعه می دهم. از درک و صبوری شما وقتی رفع خطاها یا ایده های جدید کمی بیشتر زمان می برد صمیمانه سپاسگزارم.\n\nبرای گزارش خطا یا پیشنهاد، بهترین جا GitHub Issues است. ممنون که از SBrowserX استفاده می کنید! 😊",
                 "متوجه شدم، ممنون",
-                "↓ برای ادامه به پایین بکشید",
+                "↓ برای ادامه به پایین بروید",
+                "Issues بسته شده",
+                "• #43: اصلاح لمس طولانی دکمه خانه (بستن تب‌های پس‌زمینه و بازگشت به صفحه شروع) برای هر نام بسته سفارشی.",
             };
             case "hi": return new String[] {
+                
                 "SBrowserX में नया क्या है",
-                "★ One UI स्टाइल स्टार्ट पेज फ़ोल्डर",
-                "SBrowserX स्टार्ट पेज में अब One UI 8.5/9 स्टाइल के पूर्ण शॉर्टकट फ़ोल्डर हैं।\n\nसीधे स्टार्ट पेज पर फ़ोल्डर बनाएँ, साइट्स को अंदर या बाहर ले जाएँ और लाइव बैकड्रॉप ब्लर के साथ बीच में खुलने वाले ग्लास कार्ड में देखें।\n\nसभी फ़ोल्डर, साइट्स, रंग और पारदर्शिता लोकल और Google Drive बैकअप में अपने आप सेव होते हैं।",
-                "One UI कलर पिकर और लॉन्ग-प्रेस मेनू",
-                "• फ़ोल्डर के लिए पूरा One UI कलर पिकर: स्वॉच ग्रिड, ब्राइटनेस के साथ 2D स्पेक्ट्रम, ओपैसिटी स्लाइडर, Hex, RGB, 5 हाल के रंग और वन-टैप रीसेट।\n\n• स्टार्ट पेज पर किसी भी खाली जगह पर लॉन्ग-प्रेस करके साइट जोड़ें, फ़ोल्डर बनाएँ या सेटिंग्स खोलें, भले ही '+' और '⚙' बटन छिपे हों।\n\n• स्मार्ट कॉन्ट्रास्ट फ़ोल्डर के अंदर टेक्स्ट और आइकन का रंग अपने आप एडजस्ट करता है।",
-                "बेहतर ग्लास इंटरफ़ेस",
-                "• सभी पॉपअप और फ़ोल्डरों के लिए अनुकूली लाइट और डार्क ग्लास थीम, One UI वेक्टर आइकन, अलग Rename और Folder Color विकल्प और निरंतर बैकड्रॉप ब्लर।\n\n• GitHub issue #10 बंद किया गया।",
-                "मेरी ओर से",
-                "मैंने यह पूरा अपडेट स्टार्ट पेज और फ़ोल्डरों को समर्पित किया है ताकि वे One UI का असली हिस्सा लगें।\n\nटेस्ट करने और GitHub पर issues खोलने वाले सभी लोगों का धन्यवाद! 😊",
+                "★ बैकग्राउंड प्रोसेस और नेटवर्क का गहरा ऑप्टिमाइजेशन",
+                "ब्राउज़र को तेज़ स्टार्ट करने, वेबसाइट्स जल्दी खोलने और बैटरी बचाने के लिए अनावश्यक बैकग्राउंड प्रोसेस और बचे हुए Samsung नेटवर्क अनुरोधों को पूरी तरह साफ कर दिया गया है।\n\n• बचे हुए नेटवर्क अनुरोध बंद: sia.internet.apps.samsung.com और QuickAccess#backgroundInfoUrl के बैकग्राउंड कॉल पूरी तरह हटा दिए गए हैं जो एड-ब्लॉकर या Private DNS के साथ लोडिंग को धीमा कर सकते थे।\n\n• शेड्यूलर और एरर स्पैम हटाया गया: SILoggingScheduler टेलीमेट्री शेड्यूलर और बार-बार आने वाला read_highlights_aloud एरर स्पैम बंद कर दिया गया।\n\n• अनावश्यक IPC कॉल बंद: उपयोग न होने वाली Samsung सेवाओं (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff) के बैकग्राउंड कॉल हटा दिए गए।",
+                "Eatos का नया ग्लास ऐप आइकन (OneGlass)",
+                "• तीसरा ऐप आइकन विकल्प जोड़ा गया: Eatos द्वारा बनाया गया पारदर्शी OneGlass आइकन जो सीधे आपके वॉलपेपर के ऊपर साफ दिखता है।\n\n• पैच करने से पहले Morphe Manager में नया आइकन चुन सकते हैं: «Change package and app name» (पैकेज नाम सेटिंग्स) → «App icon» → «OneGlass (Eatos)»।",
+                "होम बटन लॉन्ग-प्रेस फिक्स",
+                "• बैकग्राउंड टैब बंद करने और स्टार्ट पेज पर लौटने के लिए होम बटन पर लॉन्ग-प्रेस को ठीक किया गया है ताकि यह किसी भी कस्टम पैकेज नाम के साथ सही काम करे।",
+                "मेरी तरफ से",
+                "मैं यह प्रोजेक्ट पूरी तरह मुफ्त, अकेले और अपने खाली समय में बनाता व संभालता हूं। सुधार या नए फीचर्स में थोड़ा समय लगने पर आपकी समझदारी और धैर्य के लिए दिल से धन्यवाद।\n\nबग या सुझाव के लिए सबसे अच्छी जगह GitHub Issues है। SBrowserX इस्तेमाल करने के लिए धन्यवाद! 😊",
                 "समझ गया, धन्यवाद",
-                "↓ जारी रखने के लिए नीचे स्क्रॉल करें",
+                "↓ आगे बढ़ने के लिए नीचे स्क्रॉल करें",
+                "बंद किए गए issues",
+                "• #43: किसी भी कस्टम पैकेज नाम के साथ होम बटन लॉन्ग-प्रेस (बैकग्राउंड टैब बंद करना और स्टार्ट पेज पर जाना) ठीक किया गया।",
             };
             case "zh": return new String[] {
-                "SBrowserX 更新内容",
-                "★ One UI 风格起始页文件夹",
-                "SBrowserX 起始页现已支持 One UI 8.5/9 风格的完整快捷方式文件夹。\n\n可直接在起始页创建文件夹、自由移入或移出网站、调整排序，并以居中展开的毛玻璃卡片与实时背景模糊打开。\n\n所有文件夹、网站、自定义颜色与透明度及最近颜色都会自动同步到本地与 Google Drive 备份。",
-                "One UI 调色板与长按快捷菜单",
-                "• 完整的 One UI 文件夹调色板：色板网格、带亮度滑块的 2D 色谱、透明度滑块、可编辑 Hex、RGB 数值、5 个最近使用颜色以及一键重置。\n\n• 长按起始页任意空白处即可弹出玻璃快捷菜单，快速添加网站、新建文件夹或进入起始页设置，即使隐藏了「+」和「⚙」按钮也同样方便。\n\n• 文件夹内标题与顶栏图标会根据背景亮度自动适配对比度。",
-                "玻璃界面全面打磨",
-                "• 所有弹窗与文件夹均支持自适应浅色/深色毛玻璃主题、全新 One UI 矢量图标、重命名与颜色菜单分离以及连续不中断的背景模糊。\n\n• 关闭 GitHub issue #10。",
-                "来自开发者",
-                "本次版本我全部投入在起始页与文件夹体验上，让它们像 One UI 原生组件一样自然顺手。\n\n感谢所有测试并在 GitHub 提交 issues 的朋友！😊",
+                
+                "SBrowserX 更新日志",
+                "★ 深度优化后台进程与网络请求",
+                "对多余的后台进程与残留的三星网络请求进行了深度清理，让浏览器启动更快、网页打开更流畅并降低后台耗电。\n\n• 移除残留网络请求：彻底切断对 sia.internet.apps.samsung.com 和 QuickAccess#backgroundInfoUrl 的后台连接，避免在开启广告拦截或 Private DNS 时拖慢网页加载。\n\n• 清理后台调度与报错刷屏：禁用遥测调度器 SILoggingScheduler，并消除每次刷新工具栏时反复出现的 read_highlights_aloud 配置报错。\n\n• 停用多余系统 IPC 调用：关闭未使用的三星后台服务绑定（Privacy Pass、Bixby App State、Parental Control、Continuity/Handoff）。",
+                "新增 Eatos 玻璃风格图标（OneGlass）",
+                "• 新增第三款应用图标：来自作者 Eatos 的半透明玻璃图标 OneGlass，直接与桌面壁纸自然融合。\n\n• 你可以在修补前于 Morphe Manager 中选择新图标：打开「Change package and app name」（包名设置）→「App icon」→「OneGlass (Eatos)」。",
+                "修复长按主页按钮",
+                "• 修复了长按主页按钮关闭后台标签页并返回起始页的功能，现在在任意自定义包名下都能稳定生效。",
+                "来自作者",
+                "本项目由我利用业余时间独立且完全免费地开发和维护。当修复问题或实现新想法需要多一点时间时，非常感谢大家的理解与耐心等待。\n\n如发现问题或有功能建议，欢迎在 GitHub Issues 提交。感谢使用 SBrowserX 并帮助它变得更好！😊",
                 "知道了，谢谢",
-                "↓ 向下滚动继续",
+                "↓ 请向下滚动到底部",
+                "已关闭的 issues",
+                "• #43：修复了在任意自定义包名下长按主页按钮关闭后台标签页并返回起始页的问题。",
             };
             case "ja": return new String[] {
+                
                 "SBrowserX の新機能",
-                "★ One UI スタイルのスタートページフォルダ",
-                "SBrowserX のスタートページに One UI 8.5/9 スタイルのショートカットフォルダを追加しました。\n\nスタートページ上でフォルダ作成、サイトの移動、並べ替えができ、ライブ背景ブラー付きの中央ガラスカードで開けます。\n\nフォルダやサイト、色・透明度、最近使った色はローカルおよび Google Drive バックアップに自動保存されます。",
-                "One UI カラーピッカーと長押しメニュー",
-                "• One UI 準拠のカラーピッカー：スウォッチ、明るさ付き 2D スペクトル、不透明度スライダー、Hex 編集、RGB、最近使った 5 色、ワンタップリセット。\n\n• 「+」「⚙」ボタンを非表示にしていても、スタートページの空きスペースを長押しすればサイト追加・フォルダ作成・設定へすぐアクセスできます。\n\n• フォルダ背景の明るさに応じて文字やアイコンのコントラストを自動調整します。",
-                "洗練されたガラス UI",
-                "• 全ポップアップとフォルダがライト/ダークテーマに適応し、One UI ベクターアイコン、名前変更と色の分離、途切れない背景ブラーを実現しました。\n\n• GitHub issue #10 をクローズします。",
-                "私から",
-                "今回のアップデートはスタートページとフォルダの完成度に全力を注ぎました。\n\nテストや GitHub での issues 報告ありがとうございます！😊",
-                "了解しました",
+                "★ バックグラウンド処理とネットワークの徹底最適化",
+                "起動の高速化、ページ読み込みの軽快化、バッテリー消費の低減のため、不要なバックグラウンド処理と残存していたSamsungのネットワーク通信を徹底的に整理しました。\n\n• 残存ネットワーク通信を遮断：広告ブロッカーやPrivate DNS使用時に読み込み遅延の原因となり得る sia.internet.apps.samsung.com および QuickAccess#backgroundInfoUrl への通信を完全に停止しました。\n\n• スケジューラとエラー出力を解消：テレメトリ用 SILoggingScheduler を無効化し、read_highlights_aloud の設定エラー連発を修正しました。\n\n• 不要なIPC呼び出しを停止：未使用のSamsungバックグラウンドサービス（Privacy Pass、Bixby App State、Parental Control、Continuity/Handoff）への接続を無効化しました。",
+                "Eatos作の新しいガラスアイコン（OneGlass）",
+                "• 3つ目のアプリアイコン選択肢として、壁紙に自然に馴染むEatos作の半透明ガラスアイコン OneGlass を追加しました。\n\n• パッチ適用前にMorphe Managerで選択できます：「Change package and app name」（パッケージ名設定）→「App icon」→「OneGlass (Eatos)」。",
+                "ホームボタン長押しの修正",
+                "• バックグラウンドタブを閉じてスタートページに戻るホームボタン長押しを修正し、任意のカスタムパッケージ名でも確実に動作するようにしました。",
+                "作者より",
+                "このプロジェクトは空き時間を使い、個人で完全無料にて開発・維持しています。修正や新機能に少し時間がかかることもありますが、ご理解と温かいお待ちに心から感謝します。\n\n不具合報告や機能提案は GitHub Issues へお寄せください。SBrowserX をお使いいただきありがとうございます！😊",
+                "わかりました",
                 "↓ 下までスクロールしてください",
+                "解決済みの issues",
+                "• #43：任意のカスタムパッケージ名でホームボタン長押し（バックグラウンドタブ終了＆スタートページへ移動）が動作するよう修正。",
             };
             case "ko": return new String[] {
+                
                 "SBrowserX 새로운 기능",
-                "★ One UI 스타일 시작 페이지 폴더",
-                "SBrowserX 시작 페이지에 One UI 8.5/9 스타일의 바로가기 폴더를 추가했습니다.\n\n시작 페이지에서 폴더 생성, 사이트 이동, 순서 변경이 가능하며 실시간 배경 블러가 적용된 중앙 글래스 카드로 열립니다.\n\n모든 폴더, 사이트, 투명도 포함 색상 및 최근 색상은 로컬과 Google Drive 백업에 자동 포함됩니다.",
-                "One UI 색상 선택기 및 길게 누르기",
-                "• One UI 폴더 색상 선택기: 견본 그리드, 밝기 슬라이더가 포함된 2D 스펙트럼, 투명도 슬라이더, Hex 입력, RGB, 최근 색상 5개 및 기본 글래스 초기화.\n\n• '+' 및 '⚙' 버튼을 숨겨도 시작 페이지 빈 공간을 길게 눌러 사이트 추가, 폴더 만들기, 설정을 바로 열 수 있습니다.\n\n• 폴더 배경 밝기에 따라 제목과 헤더 아이콘 대비가 자동 조정됩니다.",
-                "향상된 글래스 인터페이스",
-                "• 모든 팝업과 폴더에 라이트/다크 적응형 글래스, 선명한 One UI 벡터 아이콘, 이름 변경과 색상 분리 메뉴, 끊김 없는 배경 블러를 적용했습니다.\n\n• GitHub issue #10 해결.",
+                "★ 백그라운드 프로세스 및 네트워크 심층 최적화",
+                "브라우저 실행 속도 향상, 빠른 웹페이지 로딩, 배터리 절약을 위해 불필요한 백그라운드 프로세스와 잔여 삼성 네트워크 요청을 깔끔하게 정리했습니다.\n\n• 잔여 네트워크 요청 차단: 광고 차단기나 Private DNS 사용 시 페이지 로딩을 지연시킬 수 있는 sia.internet.apps.samsung.com 및 QuickAccess#backgroundInfoUrl 요청을 완전히 차단했습니다.\n\n• 백그라운드 스케줄러 및 오류 스팸 제거: SILoggingScheduler 텔레메트리 스케줄러를 비활성화하고 반복되던 read_highlights_aloud 설정 오류를 수정했습니다.\n\n• 불필요한 IPC 호출 중단: 미사용 삼성 백그라운드 서비스(Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff) 연결 시도를 제거했습니다.",
+                "Eatos의 새 글래스 아이콘 (OneGlass)",
+                "• 세 번째 앱 아이콘 옵션으로 배경화면 위에 자연스럽게 어우러지는 Eatos 제작 반투명 글래스 아이콘 OneGlass를 추가했습니다.\n\n• 패치 전 Morphe Manager에서 새 아이콘을 선택할 수 있습니다: «Change package and app name»(패키지 이름 설정) → «App icon» → «OneGlass (Eatos)».",
+                "홈 버튼 길게 누르기 수정",
+                "• 백그라운드 탭을 닫고 시작 페이지로 이동하는 홈 버튼 길게 누르기 기능을 수정해 어떤 사용자 지정 패키지 이름에서도 안정적으로 작동합니다.",
                 "개발자 한마디",
-                "이번 릴리스는 시작 페이지와 폴더가 One UI의 기본 기능처럼 느껴지도록 집중해서 만들었습니다.\n\n테스트와 GitHub issues 제보에 감사드립니다! 😊",
+                "이 프로젝트는 여가 시간에 혼자서 완전 무료로 개발하고 유지하고 있습니다. 수정이나 새 아이디어에 시간이 조금 더 걸리더라도 너그러이 이해하고 기다려 주셔서 진심으로 감사합니다.\n\n버그 제보나 기능 제안은 GitHub Issues에 남겨 주세요. SBrowserX를 사용해 주셔서 감사합니다! 😊",
                 "확인했습니다",
-                "↓ 계속하려면 아래로 스크롤하세요",
+                "↓ 끝까지 아래로 스크롤하세요",
+                "해결된 issues",
+                "• #43: 모든 사용자 지정 패키지 이름에서 홈 버튼 길게 누르기(백그라운드 탭 닫기 및 시작 페이지 이동)가 정상 작동하도록 수정.",
             };
             case "id": return new String[] {
+                
                 "Yang Baru di SBrowserX",
-                "★ Folder Halaman Awal Gaya One UI",
-                "Halaman Awal SBrowserX kini memiliki folder pintasan lengkap bergaya One UI 8.5/9.\n\nBuat folder langsung di Halaman Awal, pindahkan situs masuk atau keluar, atur urutan, dan buka dalam kartu kaca di tengah dengan blur latar langsung.\n\nSemua folder, situs, warna dengan opasitas, dan warna terbaru otomatis tersimpan di cadangan lokal dan Google Drive.",
-                "Pemilih Warna One UI & Tekan Lama",
-                "• Pemilih warna folder One UI lengkap: contoh warna, spektrum 2D dengan kecerahan, opasitas, Hex, RGB, 5 warna terbaru, dan reset cepat.\n\n• Tekan lama area kosong mana pun di Halaman Awal untuk membuka menu cepat tambah situs, buat folder, atau pengaturan meski tombol '+' dan '⚙' disembunyikan.\n\n• Kontras adaptif otomatis menyesuaikan teks dan ikon di dalam folder.",
-                "Antarmuka Kaca yang Disempurnakan",
-                "• Tema kaca terang dan gelap adaptif untuk semua popup dan folder, ikon vektor One UI, pemisahan menu Ubah Nama dan Warna Folder, serta blur latar tanpa putus.\n\n• Menutup issue GitHub #10.",
-                "Dari Saya",
-                "Saya mendedikasikan rilis ini sepenuhnya untuk Halaman Awal dan folder agar terasa asli seperti One UI.\n\nTerima kasih untuk semua yang menguji dan membuka issues di GitHub! 😊",
+                "★ Optimasi Mendalam Proses Latar Belakang & Jaringan",
+                "Pembersihan menyeluruh pada proses latar belakang dan permintaan jaringan Samsung yang tersisa agar browser terbuka lebih cepat, memuat situs lebih responsif, dan lebih hemat baterai.\n\n• Permintaan jaringan sisa dihapus: memutus total koneksi latar belakang ke sia.internet.apps.samsung.com dan QuickAccess#backgroundInfoUrl yang dapat memperlambat pembukaan halaman saat memakai pemblokir iklan atau Private DNS.\n\n• Penjadwal & spam error dibersihkan: menonaktifkan penjadwal telemetri SILoggingScheduler serta menghilangkan spam error read_highlights_aloud.\n\n• Panggilan IPC tak terpakai dimatikan: menonaktifkan koneksi latar belakang ke layanan Samsung yang tidak digunakan (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Ikon Kaca Baru dari Eatos (OneGlass)",
+                "• Menambahkan pilihan ikon aplikasi ketiga: ikon kaca semi-transparan OneGlass karya Eatos yang menyatu rapi di atas wallpaper Anda.\n\n• Anda dapat memilih ikon baru sebelum patching di Morphe Manager: buka opsi «Change package and app name» (pengaturan nama paket) → «App icon» → «OneGlass (Eatos)».",
+                "Perbaikan Tekan Lama Tombol Beranda",
+                "• Memperbaiki tekan lama tombol Beranda untuk menutup tab latar belakang dan kembali ke halaman awal agar bekerja konsisten dengan nama paket kustom apa pun.",
+                "Dari saya",
+                "Proyek ini saya kembangkan dan rawat sepenuhnya gratis, sendiri, dan di waktu luang. Terima kasih banyak atas pengertian dan kesabarannya jika perbaikan atau ide baru butuh sedikit waktu lebih.\n\nJika menemukan bug atau punya saran, tempat terbaik adalah GitHub Issues. Terima kasih telah menggunakan SBrowserX! 😊",
                 "Mengerti, terima kasih",
                 "↓ Gulir ke bawah untuk melanjutkan",
+                "Issues yang ditutup",
+                "• #43: Memperbaiki tekan lama tombol Beranda (tutup tab latar belakang dan kembali ke halaman awal) untuk semua nama paket kustom.",
             };
             case "vi": return new String[] {
-                "Tính năng mới trong SBrowserX",
-                "★ Thư mục Trang bắt đầu phong cách One UI",
-                "Trang bắt đầu SBrowserX nay có thư mục lối tắt đầy đủ theo phong cách One UI 8.5/9.\n\nTạo thư mục ngay trên Trang bắt đầu, di chuyển trang web vào hoặc ra, sắp xếp lại và mở bằng thẻ kính ở giữa màn hình với làm mờ nền trực tiếp.\n\nMọi thư mục, trang web, màu sắc và độ mờ đều tự động lưu trong sao lưu cục bộ và Google Drive.",
-                "Bảng màu One UI & Nhấn giữ",
-                "• Bảng màu thư mục One UI đầy đủ: mẫu màu, quang phổ 2D kèm độ sáng, thanh độ mờ, chỉnh sửa Hex, RGB, 5 màu gần đây và đặt lại nhanh.\n\n• Nhấn giữ vùng trống bất kỳ trên Trang bắt đầu để mở menu nhanh thêm trang web, tạo thư mục hoặc mở cài đặt ngay cả khi đã ẩn nút '+' và '⚙'.\n\n• Độ tương phản thông minh tự điều chỉnh chữ và biểu tượng trong thư mục.",
-                "Giao diện kính tinh chỉnh",
-                "• Giao diện kính sáng/tối thích ứng cho mọi cửa sổ bật lên và thư mục, biểu tượng vector One UI sắc nét, tách riêng Đổi tên và Màu thư mục, làm mờ nền liền mạch.\n\n• Đóng issue GitHub #10.",
+                
+                "Có gì mới trong SBrowserX",
+                "★ Tối ưu sâu tiến trình nền và mạng",
+                "Đã dọn dẹp triệt để các tiến trình chạy nền thừa và yêu cầu mạng còn sót của Samsung giúp trình duyệt khởi động nhanh hơn, mở trang mượt hơn và tiết kiệm pin hơn.\n\n• Cắt bỏ yêu cầu mạng dư thừa: vô hiệu hóa hoàn toàn các kết nối nền tới sia.internet.apps.samsung.com và QuickAccess#backgroundInfoUrl vốn có thể làm chậm tải trang khi dùng chặn quảng cáo hoặc Private DNS.\n\n• Tắt bộ lập lịch và lỗi lặp: vô hiệu hóa bộ lập lịch thu thập dữ liệu SILoggingScheduler và xử lý triệt để lỗi cấu hình read_highlights_aloud.\n\n• Ngắt các lệnh gọi IPC không cần thiết: tắt kết nối nền tới các dịch vụ Samsung không sử dụng (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff).",
+                "Biểu tượng kính mới từ Eatos (OneGlass)",
+                "• Thêm lựa chọn biểu tượng ứng dụng thứ ba: biểu tượng kính bán trong suốt OneGlass của tác giả Eatos, hiển thị gọn gàng trực tiếp trên hình nền.\n\n• Bạn có thể chọn biểu tượng mới trước khi vá trong Morphe Manager: mở tùy chọn «Change package and app name» (cài đặt tên gói) → «App icon» → «OneGlass (Eatos)».",
+                "Sửa lỗi nhấn giữ nút Trang chủ",
+                "• Đã sửa tính năng nhấn giữ nút Trang chủ để đóng các thẻ nền và quay về trang bắt đầu, nay hoạt động ổn định với mọi tên gói tùy chỉnh.",
                 "Từ tôi",
-                "Tôi dành trọn bản cập nhật này cho Trang bắt đầu và thư mục để mang lại cảm giác tự nhiên như One UI.\n\nCảm ơn mọi người đã thử nghiệm và gửi issues trên GitHub! 😊",
+                "Dự án này được tôi phát triển và duy trì hoàn toàn miễn phí, một mình và trong thời gian rảnh. Cảm ơn bạn rất nhiều vì sự thông cảm và kiên nhẫn khi các bản sửa lỗi hoặc ý tưởng mới cần thêm chút thời gian.\n\nNếu bạn gặp lỗi hoặc muốn góp ý, nơi tốt nhất là GitHub Issues. Cảm ơn bạn đã dùng SBrowserX! 😊",
                 "Đã hiểu, cảm ơn",
-                "↓ Cuộn xuống để tiếp tục",
+                "↓ Cuộn xuống cuối để tiếp tục",
+                "Issues đã đóng",
+                "• #43: Sửa lỗi nhấn giữ nút Trang chủ (đóng thẻ nền và về trang bắt đầu) khi dùng bất kỳ tên gói tùy chỉnh nào.",
             };
             case "nl": return new String[] {
+                
                 "Nieuw in SBrowserX",
-                "★ Startpaginamappen in One UI-stijl",
-                "De SBrowserX Startpagina heeft nu volledige snelkoppelingsmappen in de stijl van One UI 8.5/9.\n\nMaak mappen direct op de startpagina, verplaats sites in of uit mappen en open ze in een gecentreerde glaskaart met live achtergrondvervaging.\n\nAlle mappen, sites, kleuren met dekking en recente kleuren worden automatisch opgenomen in lokale en Google Drive back-ups.",
-                "One UI-kleurkiezer & lang indrukken",
-                "• Volledige One UI-kleurkiezer: stalenraster, 2D-spectrum met helderheid, dekkingsregelaar, bewerkbare Hex, RGB, 5 recente kleuren en directe reset.\n\n• Houd een lege plek op de startpagina lang ingedrukt voor een snelmenu om een site toe te voegen, een map te maken of instellingen te openen, ook als '+' en '⚙' verborgen zijn.\n\n• Adaptief contrast past tekst en pictogrammen automatisch aan de mapkleur aan.",
-                "Verfijnde glasinterface",
-                "• Adaptieve lichte en donkere glasstijl voor alle pop-ups en mappen, strakke One UI-vectorpictogrammen, gescheiden Hernoemen en Mapkleur en ononderbroken vervaging.\n\n• Sluit GitHub issue #10.",
+                "★ Diepe optimalisatie van achtergrondprocessen en netwerk",
+                "Overbodige achtergrondprocessen en resterende Samsung-netwerkverzoeken zijn grondig opgeschoond zodat de browser sneller start, pagina's vlotter opent en minder batterij verbruikt.\n\n• Resterende netwerkverzoeken verwijderd: achtergrondverbindingen naar sia.internet.apps.samsung.com en QuickAccess#backgroundInfoUrl zijn volledig uitgeschakeld om vertragingen met adblockers of Private DNS te voorkomen.\n\n• Planners en foutspam verwijderd: de telemetrieplanner SILoggingScheduler en herhaalde read_highlights_aloud-configuratiefouten zijn uitgeschakeld.\n\n• Onnodige IPC-aanroepen gestopt: ongebruikte Samsung-achtergrondservices (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff) zijn netjes uitgeschakeld.",
+                "Nieuw glazen app-icoon van Eatos (OneGlass)",
+                "• Een derde icoonoptie toegevoegd: het halftransparante OneGlass-icoon van Eatos dat strak direct over je achtergrond wordt weergegeven.\n\n• Je kiest het nieuwe icoon vóór het patchen in Morphe Manager: open de opties van «Change package and app name» (pakketnaam-instellingen) → «App icon» → «OneGlass (Eatos)».",
+                "Lang indrukken van de Start-knop opgelost",
+                "• Lang indrukken van de Start-knop om achtergrondtabbladen te sluiten en terug te keren naar de startpagina werkt nu betrouwbaar met elke aangepaste pakketnaam.",
                 "Van mij",
-                "Ik heb deze hele release gewijd aan de startpagina en mappen zodat ze aanvoelen als een echt onderdeel van One UI.\n\nBedankt aan iedereen die test en issues opent op GitHub! 😊",
+                "Dit project ontwikkel en onderhoud ik volledig gratis, alleen en in mijn vrije tijd. Heel erg bedankt voor je begrip en geduld wanneer fixes of nieuwe ideeën iets meer tijd kosten.\n\nAls je een fout vindt of een idee hebt, is GitHub Issues de beste plek. Bedankt voor het gebruiken van SBrowserX! 😊",
                 "Begrepen, bedankt",
                 "↓ Scroll omlaag om door te gaan",
+                "Gesloten issues",
+                "• #43: Lang indrukken van de Start-knop (achtergrondtabbladen sluiten en terug naar startpagina) opgelost voor elke aangepaste pakketnaam.",
             };
             case "sw": return new String[] {
+                
                 "Mapya katika SBrowserX",
-                "★ Folda za Ukurasa wa Mwanzo za One UI",
-                "Ukurasa wa Mwanzo wa SBrowserX sasa una folda kamili za njia za mkato kwa mtindo wa One UI 8.5/9.\n\nUnda folda moja kwa moja, hamisha tovuti ndani au nje na ufungue kwenye kadi ya kioo katikati yenye ukungu wa moja kwa moja.\n\nFolda zote, tovuti na rangi huhifadhiwa kiotomatiki kwenye nakala rudufu za ndani na Google Drive.",
-                "Kichagua Rangi cha One UI na Kubonyeza Muda Mrefu",
-                "• Kichagua rangi kamili cha One UI: sampuli za rangi, wigo wa 2D wenye mwangaza, uwazi, Hex, RGB, rangi 5 za hivi karibuni na kurejesha haraka.\n\n• Bonyeza kwa muda mrefu nafasi tupu kwenye Ukurasa wa Mwanzo kufungua menyu ya haraka ya kuongeza tovuti, kuunda folda au kufungua mipangilio hata vitufe '+' na '⚙' vikiwa vimefichwa.\n\n• Utofautishaji mahiri hurekebisha maandishi na aikoni ndani ya folda kiotomatiki.",
-                "Mwonekano Bora wa Kioo",
-                "• Mandhari ya kioo nyepesi na nyeusi kwa madirisha na folda zote, aikoni za vekta za One UI, kutenganisha Badili jina na Rangi ya folda, na ukungu endelevu.\n\n• Inafunga issue #10 ya GitHub.",
-                "Kutoka Kwangu",
-                "Nimeweka toleo hili lote kwa Ukurasa wa Mwanzo na folda ili zihisi kama sehemu halisi ya One UI.\n\nAsante kwa wote wanaofanya majaribio na kufungua issues kwenye GitHub! 😊",
+                "★ Uboreshaji wa Kina wa Michakato ya Nyuma na Mtandao",
+                "Nimefanya usafishaji wa kina wa michakato isiyo ya lazima ya nyuma na maombi yaliyosalia ya mtandao ya Samsung ili kivinjari kifunguke haraka, tovuti zipakie kwa wepesi na betri idumu zaidi.\n\n• Maombi yaliyosalia ya mtandao yamezimwa: miunganisho ya nyuma kwenda sia.internet.apps.samsung.com na QuickAccess#backgroundInfoUrl imekatwa kabisa.\n\n• Ratiba na makosa ya mara kwa mara yameondolewa: SILoggingScheduler na makosa ya mara kwa mara ya read_highlights_aloud yamezimwa.\n\n• Huduma za IPC zisizotumika zimezimwa: Privacy Pass, Bixby App State, Parental Control na Continuity/Handoff zimeondolewa kwenye michakato ya nyuma.",
+                "Aikoni Mpya ya Kioo kutoka Eatos (OneGlass)",
+                "• Chaguo la tatu la aikoni ya programu limeongezwa: aikoni ya kioo nusu-angavu ya OneGlass iliyotengenezwa na Eatos.\n\n• Unaweza kuchagua aikoni mpya kabla ya kuweka viraka kwenye Morphe Manager: fungua «Change package and app name» → «App icon» → «OneGlass (Eatos)».",
+                "Marekebisho ya Kubonyeza Muda Mrefu Kitufe cha Nyumbani",
+                "• Kubonyeza kwa muda mrefu kitufe cha Nyumbani ili kufunga vichupo vya nyuma na kurudi kwenye ukurasa wa mwanzo sasa kunafanya kazi vizuri na jina lolote la kifurushi.",
+                "Kutoka kwangu",
+                "Mradi huu ninauendeleza na kuutunza bure kabisa, peke yangu na kwa muda wangu wa ziada. Asante sana kwa uelewa na uvumilivu wako pale marekebisho au mawazo mapya yanapochukua muda kidogo zaidi.\n\nUkipata hitilafu au una pendekezo, sehemu bora ni GitHub Issues. Asante kwa kutumia SBrowserX! 😊",
                 "Nimeelewa, asante",
-                "↓ Sogeza chini kuendelea",
+                "↓ Sogeza chini ili kuendelea",
+                "Issues zilizofungwa",
+                "• #43: Kubonyeza muda mrefu kitufe cha Nyumbani (kufunga vichupo vya nyuma na kurudi ukurasa wa mwanzo) kumerekebishwa kwa majina yote ya vifurushi.",
             };
             default: return new String[] {
+                
                 "What's New in SBrowserX",
-                "★ One UI Start Page Folders",
-                "The SBrowserX Start Page now features full shortcut folders crafted in the style of One UI 8.5/9.\n\nCreate folders right on the Start Page, move existing sites in or out, reorder them freely, and open folders in a smooth center-expanding glass card with live backdrop blur.\n\nEvery folder, nested site, custom color with opacity, and recent swatch is automatically preserved in both local and Google Drive backups.",
-                "One UI Color Picker & Long-Press Menu",
-                "• Full One UI folder color picker: Swatches grid, 2D Color Spectrum with a dedicated brightness slider, opacity slider with checkerboard preview, editable Hex, RGB values, 5 recently used colors, and one-tap reset to default glass.\n\n• Long-press any empty space on the Start Page to open a quick glass menu to add a site, create a folder, or jump straight into Start Page settings, even when the '+' and '⚙' buttons are hidden for a minimalist screen.\n\n• Adaptive contrast inside folders automatically tunes titles, labels, and header icons (⊕, dynamic color ring, and ⋮) to stay crisp against any folder background.",
-                "Refined Glass UI & Polish",
-                "• Adaptive Light and Dark glass styling across all Start Page popups and folders so dialogs never blend into wallpapers.\n\n• Crisp One UI vector icons throughout, a clean two-button Save and Cancel bar that never wraps across all 20 languages, separated Rename and Folder Color actions, and uninterrupted backdrop blur across dialog transitions.\n\n• Closes GitHub issue #10.",
-                "From Me",
-                "I dedicated this entire release to the Start Page and folders so they feel like a native part of One UI rather than an add-on.\n\nThank you to everyone testing builds, sharing ideas, and opening issues on GitHub. If you spot anything or want to suggest an improvement, feel free to open an issue in the repository! 😊",
+                "★ Deep Background Process & Network Optimization",
+                "Performed a deep cleanup of residual background processes and unnecessary Samsung network requests so the browser launches faster, opens pages more responsively, and uses less battery in the background.\n\n• Residual network requests stripped: completely blocked background connections to sia.internet.apps.samsung.com and QuickAccess#backgroundInfoUrl that could slow down page loads when using ad blockers or Private DNS.\n\n• Background schedulers & error spam removed: disabled the SILoggingScheduler telemetry scheduler and fixed the constant read_highlights_aloud config type-mismatch error spam.\n\n• Unused Samsung IPC calls disabled: cleanly turned off unused background service bindings (Privacy Pass, Bixby App State, Parental Control, Continuity/Handoff) that cannot run without Samsung's system signature.",
+                "New Glass App Icon by Eatos (OneGlass)",
+                "• Added a third app icon choice: the semi-transparent OneGlass icon by Eatos, rendered cleanly right over your wallpaper.\n\n• You can pick the new icon before patching in Morphe Manager: open the «Change package and app name» patch options → «App icon» → «OneGlass (Eatos)».",
+                "Long-Press Home Button Fix",
+                "• Fixed long-pressing the Home button to close background tabs and return to the Start Page so it works reliably with any custom package name.",
+                "From me",
+                "This project is developed and maintained completely free of charge, on my own and in my spare time. I truly appreciate your understanding and patience whenever fixes or new ideas take a little extra time.\n\nIf you find a bug or want to suggest a feature, the best place is GitHub Issues: social media and chats get too many notifications, making it easy to miss messages. Thank you for using SBrowserX and helping make it better! 😊",
                 "Got it, thanks",
                 "↓ Scroll down to continue",
+                "Closed issues",
+                "• #43: Fixed long-pressing the Home button (close background tabs & return to Start Page) across all custom package names.",
             };
         }
     }

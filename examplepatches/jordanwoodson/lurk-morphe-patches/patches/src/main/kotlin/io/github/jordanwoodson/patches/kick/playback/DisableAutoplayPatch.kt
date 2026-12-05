@@ -25,7 +25,7 @@ val disableAutoplayPatch = rawResourcePatch(
     execute {
         previewDefault()
         kickSettings.add(SwitchSetting(KEY, "Disable autoplay",
-            "Default feed previews to off. Kick's saved preference takes precedence. Restart required.",
+            "Default feed previews to off. Kick's saved preference takes precedence.",
             Section.PLAYBACK, restart = true))
     }
 }

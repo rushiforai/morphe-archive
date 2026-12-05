@@ -294,6 +294,8 @@ Pressing Back on a scrolled Home no longer jumps to the top and reloads the feed
 Press Back again to go to the top	Premi di nuovo Indietro per tornare in cima
 Hide the Back reminder	Nascondi il promemoria di Indietro
 Back keeps your place without saying "Press Back again to go to the top".	Indietro mantiene la tua posizione senza dire "Premi di nuovo Indietro per tornare in cima".
+Back on Home leaves Facebook	Indietro sulla Home esce da Facebook
+Pressing Back on Home sends Facebook to the background, like the Home button, so the feed doesn't jump to the top or reload. It's where you left it when you come back.	Premere Indietro sulla Home manda Facebook in background, come il tasto Home del telefono, senza saltare in cima né ricaricare il feed. Quando torni, è dove l'avevi lasciato.
 A finished story stays on screen until you tap or swipe. Turn this off for Facebook's timing.	Una storia finita resta sullo schermo finché non tocchi o scorri. Disattivalo per usare i tempi di Facebook.
 View stories anonymously	Guarda le storie in modo anonimo
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	Facebook non viene informato di quali storie guardi, quindi non compari negli elenchi di chi le ha viste. Se rispondi o reagisci, compari comunque. Le storie che guardi fino alla fine risultano viste solo su questo telefono, finché quella persona non ne pubblica una nuova.
@@ -3478,3 +3480,49 @@ Feed picture removed.	Immagine del feed rimossa.
 Couldn't remove the feed picture. Try again.	Impossibile rimuovere l'immagine del feed. Riprova.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	L'app che contiene quell'immagine ci sta mettendo troppo, quindi Hushfacebook ha smesso di aspettare. L'immagine dietro il tuo feed non è cambiata.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	Feed e post
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	Persone e chat
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	Aspetto e layout
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	Privacy e Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger e un elenco chat più pulito
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	Righe del menu e pubblicità nei giochi
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Pulsanti di Meta AI e promozioni di app
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	Cronologia delle ricerche e filtri dei risultati
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	Annunci sponsorizzati e regole di ricerca
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	Tipi da bloccare e ore di silenzio
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	Dove si aprono i link e il menu di condivisione
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	Conferme di lettura e tracciamento di Facebook
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	Inviti ad aggiornare e nuove versioni
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	L'aspetto di Facebook e di questa schermata
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	Cosa fanno sempre le patch che hai scelto
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	Backup delle impostazioni e segnalazioni di bug
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	Numero di versione e licenze
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	Schermata delle impostazioni
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	Sezioni come riquadri
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Mostra le sezioni come riquadri su due colonne invece che come righe. Tocca un riquadro per aprire la sua sezione sotto i riquadri.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	Descrizioni dietro un pulsante informazioni
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	Mostra ogni interruttore solo con il suo nome. Tocca la i accanto a un nome per leggere cosa fa.
+# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
+Meta can see this. Using it can get your account suspended.	Meta può vederlo. Usarlo può portare alla sospensione del tuo account.

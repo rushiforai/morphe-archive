@@ -51,6 +51,14 @@ internal object FormatLogFingerprint : Fingerprint(
 )
 
 // Rumble's TV player controls answer the remote in a static (player, focused control, KeyEvent, ...) handler:
+// Compose Material's ModalBottomSheetState, by the one message its constructor throws with. Rumble's menus (the
+// player's, a video's More) are such sheets, drawn in the activity's window.
+internal object SheetStateInitFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    strings = listOf("The initial value must not be set to HalfExpanded if skipHalfExpanded is set to true."),
+)
+
 // MEDIA_PLAY (126) plays, MEDIA_PAUSE (127) pauses, MEDIA_PLAY_PAUSE (85) asks whether it plays, FAST_FORWARD (90)
 // and REWIND (89) skip 10000 ms where the video can seek. The phone app never shows that player, but the handler
 // names the player's methods.

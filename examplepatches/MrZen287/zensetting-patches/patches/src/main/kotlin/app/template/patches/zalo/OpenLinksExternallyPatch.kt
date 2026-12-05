@@ -37,8 +37,8 @@ private const val BASE_ZALO_VIEW = "Lcom/zing/zalo/ui/zviews/BaseZaloView;"
 private const val DIALOG_VIEW = "Lcom/zing/zalo/zview/DialogView;"
 private const val CHAT_ROW = "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;"
 private const val OPEN_EXTERNALLY = "$EXTERNAL_LINKS->openExternally(Ljava/lang/Object;Ljava/lang/String;)Z"
-private const val ORIGINAL = "nezumi_link_original"
-private const val HANDLED = "nezumi_link_handled"
+private const val ORIGINAL = "zen_link_original"
+private const val HANDLED = "zen_link_handled"
 
 /** Zalo's link opener (only runtime reader of "Chọn cách mở link"): mode read, domain check, ACTION_VIEW opener. */
 private object JumpLinkOpenFingerprint : Fingerprint(
@@ -311,10 +311,10 @@ val openLinksExternallyPatch = bytecodePatch(
             invoke-static {p0}, $EXTERNAL_LINKS->zaloDomainOverride(Ljava/lang/String;)I
             move-result v$domainResult
             if-ltz v$domainResult, :$ORIGINAL
-            if-eqz v$domainResult, :nezumi_not_zalo_domain
+            if-eqz v$domainResult, :zen_not_zalo_domain
             const/4 v$domainResult, 0x1
             return v$domainResult
-            :nezumi_not_zalo_domain
+            :zen_not_zalo_domain
             const/4 v$domainResult, 0x0
             return v$domainResult
         """.trimIndent(), ExternalLabel(ORIGINAL, domainCode.first()))

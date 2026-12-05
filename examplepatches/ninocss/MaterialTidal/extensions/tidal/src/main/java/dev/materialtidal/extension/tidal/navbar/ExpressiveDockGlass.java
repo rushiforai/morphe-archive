@@ -208,15 +208,18 @@ final class ExpressiveDockGlass {
         }
 
         // 2. Frosted base surface
-        boolean lightSurface = isLightColor(surfaceColor);
-        int fillColor = frosted
-                ? MaterialYouColorEngine.withAlpha(surfaceColor, lightSurface ? 0xDE : 0xCC)
+        boolean hasGlow = accentStrength > 0.01f && !MaterialYouColorEngine.isEffectiveAmoledBlack();
+        int tintedSurface = hasGlow
+                ? MaterialYouColorEngine.blendRgb(surfaceColor, accentRgb, 0.22f * Math.min(1f, accentStrength))
                 : surfaceColor;
+        boolean lightSurface = isLightColor(tintedSurface);
+        int fillColor = frosted
+                ? MaterialYouColorEngine.withAlpha(tintedSurface, lightSurface ? 0xDE : 0xCC)
+                : tintedSurface;
         cache.fillPaint.setColor(fillColor);
         canvas.drawRoundRect(rect, radius, radius, cache.fillPaint);
 
         // 3. Ambient cover glow + top glass bevel sheen clipped inside the rounded pill
-        boolean hasGlow = accentStrength > 0.01f && !MaterialYouColorEngine.isEffectiveAmoledBlack();
         if (frosted || hasGlow) {
             canvas.save();
             cache.clipPath.reset();
@@ -224,9 +227,9 @@ final class ExpressiveDockGlass {
             canvas.clipPath(cache.clipPath);
 
             if (hasGlow) {
-                int maxAlpha = Math.max(0, Math.min(255, Math.round(0x36 * Math.min(1f, accentStrength))));
+                int maxAlpha = Math.max(0, Math.min(255, Math.round(0x8C * Math.min(1f, accentStrength))));
                 float glowCx = rect.left + rect.height() * 0.65f;
-                float glowR = Math.max(rect.height() * 1.9f, rect.width() * 0.48f);
+                float glowR = Math.max(rect.height() * 2.4f, rect.width() * 0.85f);
                 cache.glowPaint.setShader(
                         cache.getOrCreateGlow(glowCx, rect.centerY(), glowR, accentRgb, maxAlpha));
                 canvas.drawRect(rect, cache.glowPaint);

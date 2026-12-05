@@ -42,10 +42,14 @@ final class LocketToggleView extends View {
     private OnToggleListener listener;
 
     LocketToggleView(Context context, boolean initialChecked) {
+        this(context, initialChecked, false);
+    }
+
+    LocketToggleView(Context context, boolean initialChecked, boolean compact) {
         super(context);
-        this.widthPx = dp(50);
-        this.heightPx = dp(30);
-        this.padPx = dp(3);
+        this.widthPx = dp(compact ? 42 : 50);
+        this.heightPx = dp(compact ? 24 : 30);
+        this.padPx = compact ? dp(2) + 0.5f : dp(3);
         this.checked = initialChecked;
         this.progress = initialChecked ? 1f : 0f;
         thumbPaint.setColor(THUMB_COLOR);

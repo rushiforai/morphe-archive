@@ -207,9 +207,9 @@ internal fun BytecodePatchContext.bakeStringStub(classType: String, name: String
 internal fun BytecodePatchContext.bakeBugLogRegistry() {
     val registry = bugLogRegistry
 
-    val enumClass = classDefBy(NEZUMI_LOG_PATCH)
+    val enumClass = classDefBy(ZEN_LOG_PATCH)
     val constants = enumClass.fields
-        .filter { AccessFlags.ENUM.isSet(it.accessFlags) && it.type == NEZUMI_LOG_PATCH }
+        .filter { AccessFlags.ENUM.isSet(it.accessFlags) && it.type == ZEN_LOG_PATCH }
         .map { it.name }.toSet()
     val enumStrings = enumClass.methods.filter { it.name == "<clinit>" }
         .flatMap { it.implementation?.instructions ?: emptyList() }
@@ -218,12 +218,12 @@ internal fun BytecodePatchContext.bakeBugLogRegistry() {
     val ids = registry.applied.keys + registry.touched.values.flatten() + registry.hits.values.flatMap { it.second }
     ids.distinct().forEach { id ->
         check(enumConstantName(id) in constants && id in enumStrings) {
-            "Bug log: patch id \"$id\" has no constant ${enumConstantName(id)}(\"$id\") in $NEZUMI_LOG_PATCH. " +
+            "Bug log: patch id \"$id\" has no constant ${enumConstantName(id)}(\"$id\") in $ZEN_LOG_PATCH. " +
                 "Add it to the extension enum buglog/Patch (and a breadcrumb method to buglog/Hits)."
         }
     }
 
-    val hitsClass = classDefBy(NEZUMI_LOG_HITS)
+    val hitsClass = classDefBy(ZEN_LOG_HITS)
     registry.hits.values.forEach { (method, patchIds) ->
         method.rebindScratchLabels()
         // Reverse so the breadcrumbs end up in registration order at the top of the method.
@@ -232,8 +232,8 @@ internal fun BytecodePatchContext.bakeBugLogRegistry() {
             check(hitsClass.methods.any {
                 it.name == name && it.parameterTypes.isEmpty() && it.returnType == "V" &&
                     AccessFlags.STATIC.isSet(it.accessFlags)
-            }) { "Bug log: $NEZUMI_LOG_HITS has no static $name()V breadcrumb for patch id \"$id\"" }
-            method.addInstruction(0, "invoke-static {}, $NEZUMI_LOG_HITS->$name()V")
+            }) { "Bug log: $ZEN_LOG_HITS has no static $name()V breadcrumb for patch id \"$id\"" }
+            method.addInstruction(0, "invoke-static {}, $ZEN_LOG_HITS->$name()V")
         }
     }
 
@@ -244,8 +244,8 @@ internal fun BytecodePatchContext.bakeBugLogRegistry() {
             if (options.isNotEmpty()) append(' ').append(options.entries.joinToString(", ") { "${it.key}=${it.value}" })
         }
     }
-    bakeStringStub(NEZUMI_LOG, "appliedPatches", manifest)
+    bakeStringStub(ZEN_LOG, "appliedPatches", manifest)
 
     val touched = registry.touched.entries.flatMap { (descriptor, patchIds) -> patchIds.map { "$descriptor=$it" } }
-    bakeStringStub(NEZUMI_LOG, "touchedMethods", touched.joinToString("\n"))
+    bakeStringStub(ZEN_LOG, "touchedMethods", touched.joinToString("\n"))
 }

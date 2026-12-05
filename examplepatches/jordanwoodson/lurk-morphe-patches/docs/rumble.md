@@ -7,6 +7,28 @@
 Rumble still checks your subscription for Premium-only videos, streams and downloads.
 
 **Remote control** lets you pause with OK, Enter or Space, skip with the arrow keys and leave with Back.
+While one of Rumble's menus is open over the video (the player's menu, a video's More), those keys work the
+menu's focused switch or slider as in the unpatched app, and the media keys still control the video.
+**Video info while paused** steps aside while such a menu is open.
+
+**Show video stats** shows a latency line only while a stream is live. A recorded stream keeps the times it was
+sent at, so the player reports an offset for it too, which is not a latency.
+
+**Hide related videos** empties the list and leaves out the card Rumble shows for an empty one ("Our algorithms
+probably still looking for related videos"), in the list under the video and in the side panel that wide screens
+(an unfolded foldable in landscape, a tablet) show in its place. That panel then stays empty.
+
+## Foldables
+
+**Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
+Rumble shows a smaller video with a panel beside it there, and the video's details lie across the fold. With the
+switch on, the video fills the upright half and its details, comments or live chat start under the fold.
+Flat, closed or held like a book, Rumble is unchanged. Full screen is unchanged too, and so are Home's feed
+previews and the mini player: only the open video page is laid out around the fold.
+
+The patch reads the fold from Android's window library on the device and has the video page choose its stacked
+layout. It was checked on an emulated foldable with the Pixel 11 Pro Fold's screens (`bin/emu --fold`), not on a
+real device.
 
 ## Privacy
 

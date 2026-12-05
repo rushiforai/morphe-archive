@@ -6,14 +6,14 @@ import io.github.jordanwoodson.patches.twitch.shared.hex
 
 internal const val HIDE_STORIES = "hide_home_stories"
 
-// v98 opcodes (BytecodeList.def).
+// v99 opcodes (BytecodeList.def).
 private const val MOV = 0x10
 private const val ADD = 0x1e
 private const val GET_BY_ID = 0x45
 private const val LOAD_CONST_UNDEFINED = 0x93
 private const val LOAD_CONST_ZERO = 0x97
-private const val JMP_TRUE = 0xb0
-private const val JMP_FALSE = 0xb2
+private const val JMP_TRUE = 0xb1
+private const val JMP_FALSE = 0xb3
 
 /**
  * RN Home shows Stories while its recaps shelf is off: DiscoveryFeedContent reads `recaps = useRecapsShelfEnabled()`
@@ -75,7 +75,7 @@ internal fun HermesBundle.hideStoriesShelf() {
     // there (but jumps, whose first operand is an address) may have it as its first operand, where Hermes puts the
     // result register.
     val sizes = starts.zipWithNext { a, b -> a to b - a }.toMap()
-    if (starts.any { it > at + 10 && it < maxOf(offset, pin) && u8(it) !in 174..218 &&
+    if (starts.any { it > at + 10 && it < maxOf(offset, pin) && u8(it) !in 0xaf..0xdb &&
             (sizes[it] ?: 0) > 1 && body[it + 1] == shown }) fail("Stories shelf flag reuse")
     for (branch in listOf(offset, pin)) {
         replaceAt(feed, HIDE_STORIES, branch, body.copyOfRange(branch, branch + 3),

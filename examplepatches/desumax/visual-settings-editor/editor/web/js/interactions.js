@@ -607,6 +607,9 @@ function rubberBand(sc, topEl, botEl) {
       else if (!barGrab.done && dy < -8) barGrab = null;
       return;
     }
+    // something inside holds this finger (a lifted menu card or tab follows it): the list stays put (Max, Dec 4: a dragged
+    // menu card drifted off the finger as the menu was pulled along under it)
+    if (e.defaultPrevented && pull && !pull.on) pull = null;
     if (!pull) return;
     const t = e.touches[0], dx = t.clientX - pull.x, dy = t.clientY - pull.y;
     if (!pull.on) {

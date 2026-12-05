@@ -55,8 +55,6 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-yt.lite :is(.row + .row, .unit + .row, .unit + .unit > .row:first-child, .row + .unit > .row:first-child, .shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child) { border-top-color: rgba(0,0,0,.09); }
 .phone.theme-yt.lite .row:is(.sel, .selout) { background: rgba(0,0,0,calc(.05 * var(--sel))); }
 .phone.theme-yt.lite .row:is(.sel, .selout)::before { background: var(--m-primary); }
-.phone.theme-yt.lite .row .state, .phone.theme-yt.lite .row .state.off { color: #606060; }
-.phone.theme-yt.lite .row .state.on { color: #0f0f0f; }
 .phone.theme-yt.lite .tag { background: #f2f2f2; color: #606060; }
 .phone.theme-yt.lite .sechead { color: #0f0f0f; }
 .phone.theme-yt.lite .gtitle, .phone.lite .subhead { color: var(--m-on-var); }
@@ -67,8 +65,6 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-yt.lite .resetbtn { color: var(--m-primary); }
 .phone.theme-yt.lite .searchbar { background: #f2f2f2; }
 .phone.theme-yt.lite .actpill { background: #f2f2f2; color: var(--m-primary); }
-.phone.lite .row .state.off, .phone.lite .tut .tlist .state.off { background: #ffdad6; color: #8c1d18; }
-.phone.theme-yt.lite .row .state.off { background: transparent; color: #606060; }
 
 /* switches, two-state toggles, three-way choices */
 .phone.theme-yt.lite .sw { background: #c4c4c4; }

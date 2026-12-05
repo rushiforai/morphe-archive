@@ -307,6 +307,39 @@ class MainTabsPatchTest {
     }
 
     @Test
+    fun `the tab request site also accepts an inlined list indexOf lookup`() {
+        val inlinedRequest = listOf(
+            ImmutableInstruction35c(
+                Opcode.INVOKE_VIRTUAL, 1, 9, 0, 0, 0, 0,
+                ImmutableMethodReference("Ljava/lang/Object;", "getClass", emptyList(), "Ljava/lang/Class;"),
+            ),
+            iget(0, 8, MANAGER, "c", PROVIDER),
+            ImmutableInstruction35c(
+                Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0,
+                ImmutableMethodReference(PROVIDER, "b", emptyList(), "Ljava/util/List;"),
+            ),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction35c(
+                Opcode.INVOKE_INTERFACE, 2, 0, 9, 0, 0, 0,
+                ImmutableMethodReference("Ljava/util/List;", "indexOf", listOf("Ljava/lang/Object;"), "I"),
+            ),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        )
+
+        val site = tabRequestSite(
+            inlinedRequest, registerCount = 11, parameterTypes = REQUEST_PARAMETERS, ownType = MANAGER,
+            tabAtPosition = TAB_AT_POSITION,
+        )
+
+        assertNotNull(site)
+        assertEquals(8, site.thisRegister)
+        assertEquals(9, site.tabRegister)
+        assertEquals("c", site.tabsProviderField.name)
+        assertEquals(TAB, site.tabType)
+    }
+
+    @Test
     fun `a method with fewer than two scratch registers is rejected`() {
         assertNull(
             tabRequestSite(tabRequest(), 4, REQUEST_PARAMETERS, MANAGER, TAB_AT_POSITION),

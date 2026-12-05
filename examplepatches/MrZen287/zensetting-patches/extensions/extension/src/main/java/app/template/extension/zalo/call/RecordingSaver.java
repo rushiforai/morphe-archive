@@ -16,7 +16,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
@@ -38,7 +38,7 @@ final class RecordingSaver {
     static void save(File wav, String peerName, String peerId, boolean outgoing, long when, long minDurationMs) {
         Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
         if (context == null || wav == null || !wav.isFile()) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "nothing to save");
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "nothing to save");
             CallRecorder.toast("Không có dữ liệu ghi âm");
             return;
         }
@@ -46,13 +46,13 @@ final class RecordingSaver {
         try {
             info = parse(wav);
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "bad wav header", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "bad wav header", failure);
             info = null;
         }
         if (info != null) {
             long durationMs = info.dataLength * 1000L / ((long) info.sampleRate * info.channels * 2);
             if (durationMs < minDurationMs) {
-                NezumiLog.i(Patch.CALL_RECORDING, TAG, "too short (" + durationMs + " ms), dropped");
+                ZenLog.i(Patch.CALL_RECORDING, TAG, "too short (" + durationMs + " ms), dropped");
                 //noinspection ResultOfMethodCallIgnored
                 wav.delete();
                 return;
@@ -72,7 +72,7 @@ final class RecordingSaver {
                 wav.delete();
                 return;
             } catch (Throwable failure) {
-                NezumiLog.e(Patch.CALL_RECORDING, TAG, "m4a encode failed, falling back to wav", failure);
+                ZenLog.e(Patch.CALL_RECORDING, TAG, "m4a encode failed, falling back to wav", failure);
             }
         }
         try {
@@ -82,13 +82,13 @@ final class RecordingSaver {
             //noinspection ResultOfMethodCallIgnored
             wav.delete();
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "wav copy failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "wav copy failed", failure);
             CallRecorder.toast("Lưu bản ghi thất bại (giữ tại " + wav.getAbsolutePath() + ")");
         }
     }
 
     static String fileBase(Context context, String peerName, boolean outgoing, long when) {
-        String template = app.template.extension.zalo.settings.NezumiPrefs.of(context)
+        String template = app.template.extension.zalo.settings.ZenPrefs.of(context)
             .getString("recording_filename_template", "Cuoc_goi_{name}_{date}_{direction}");
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(when));
         String value = template.replace("{name}", peerName == null || peerName.isEmpty() ? "Khong_ro" : peerName)
@@ -279,17 +279,17 @@ final class RecordingSaver {
             try {
                 if (codecStarted) codec.stop();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the audio encoder failed", failure);
+                ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the audio encoder failed", failure);
             }
             try {
                 if (codec != null) codec.release();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "releasing the audio encoder failed", failure);
+                ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "releasing the audio encoder failed", failure);
             }
             try {
                 if (muxerStarted) muxer.stop();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the muxer failed", failure);
+                ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the muxer failed", failure);
             }
             muxer.release();
         }

@@ -1,6 +1,7 @@
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -130,6 +131,13 @@ public final class AdsProbe {
         Method context = threadType.getDeclaredMethod("getSystemContext");
         context.setAccessible(true);
         return (Context) context.invoke(thread);
+    }
+
+    /** A prepared IVS source: public, with the public getUri that IVS's own source class has. */
+    public static final class FakeSource {
+        public Uri getUri() {
+            return Uri.parse("https://usher.ttvnw.net/api/channel/hls/one.m3u8?sig=y");
+        }
     }
 
     /** An IVS MediaPlayer that records setMuted. */
@@ -291,6 +299,67 @@ public final class AdsProbe {
         switches.put("mute_stitched_ads", false);
         originalContinues(cue, owner, ad("15", "1", "0"));
         check(first.mutes.equals(List.of(true, false)), "Switching off must restore at the next cue: " + first.mutes);
+
+        // With Avoid stitched ads: a cue the player read before it was moved to the picture-by-picture stream mutes
+        // nothing while that stream plays, and a break that had started ends when the stream changes sides.
+        switches.put("mute_stitched_ads", true);
+        first.mutes.clear();
+        Class<?> backupState = Class.forName(ADS.substring(0, ADS.lastIndexOf('.')) + ".TwitchBackupState");
+        Field served = backupState.getDeclaredField("served");
+        served.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        Map<String, Long> servedAt = (Map<String, Long>) served.get(null);
+        Method backupChanged = backupState.getDeclaredMethod("changed", String.class, boolean.class);
+        backupChanged.setAccessible(true);
+        long clock = System.nanoTime() / 1_000_000;
+        // A player whose channel isn't known takes any channel's picture-by-picture stream for its own.
+        servedAt.put("one", clock);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.isEmpty(), "A cue during the picture-by-picture stream must not mute: " + first.mutes);
+        servedAt.put("one", clock - 60_000);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true)), "A backup served a minute ago is over, the ad is muted: " + first.mutes);
+        backupChanged.invoke(null, "one", false);
+        check(first.mutes.equals(List.of(true, false)), "Moving to or from the picture-by-picture stream must unmute: " + first.mutes);
+        check(servedAt.isEmpty(), "A channel off its picture-by-picture stream was kept: " + servedAt);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        originalContinues(cue, owner, live());
+        check(first.mutes.equals(List.of(true, false, true, false)), "Without a backup, cues mute and unmute as before: " + first.mutes);
+
+        // Two players: each one's channel comes from the URL its IVS player loads, and a channel's
+        // picture-by-picture stream neither hides another channel's ad cue nor ends its break.
+        Method playerLoad = ads.getMethod("onPlayerLoad", Object.class, Uri.class);
+        Method playerSource = ads.getMethod("onPlayerSource", Object.class, Object.class);
+        playerLoad.invoke(null, first.player, Uri.parse("https://usher.ttvnw.net/api/v2/channel/hls/One.m3u8?token=x"));
+        first.mutes.clear();
+        backupChanged.invoke(null, "two", true);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true)), "Another channel's picture-by-picture stream hid this player's ad: " + first.mutes);
+        backupChanged.invoke(null, "two", false);
+        check(first.mutes.equals(List.of(true)), "Another channel's switch ended this player's break: " + first.mutes);
+        backupChanged.invoke(null, "ONE", true);
+        check(first.mutes.equals(List.of(true, false)), "This channel's switch must end its player's break: " + first.mutes);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true, false)), "A cue on this channel's picture-by-picture stream must not mute: " + first.mutes);
+        // A clip names no channel: the player is taken to be on any channel again.
+        playerSource.invoke(null, first.player, "{\"clip\":1}");
+        backupChanged.invoke(null, "one", false);
+        backupChanged.invoke(null, "two", true);
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true, false)), "A player of no known channel muted during a picture-by-picture stream: " + first.mutes);
+        // Not Twitch's playlist host, or not a live stream: no channel either.
+        playerLoad.invoke(null, first.player, Uri.parse("https://example.com/api/v2/channel/hls/one.m3u8"));
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true, false)), "A URL on another host named a channel: " + first.mutes);
+        // A prepared source gives the URL it was made from, as IVS's source class does.
+        playerSource.invoke(null, first.player, new FakeSource());
+        originalContinues(cue, owner, ad("30", "3", "0"));
+        check(first.mutes.equals(List.of(true, false, true)), "A prepared source's channel was not read: " + first.mutes);
+        backupChanged.invoke(null, "two", false);
+        check(first.mutes.equals(List.of(true, false, true)), "Another channel's return ended this break: " + first.mutes);
+        originalContinues(cue, owner, live());
+        check(first.mutes.equals(List.of(true, false, true, false)), "The stream's return must unmute: " + first.mutes);
+        check(servedAt.isEmpty(), "Channels left behind: " + servedAt);
 
         // Native cover: the real overlay renderer with Twitch's ad-playing and hidden states.
         Context context = systemContext();

@@ -10,7 +10,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 public final class SoundProvider extends ContentProvider {
@@ -23,7 +23,7 @@ public final class SoundProvider extends ContentProvider {
                 || !(getContext().getPackageName() + ".nezumi.sounds").equals(uri.getAuthority())
                 || uri.getPathSegments().size() != 1) throw new FileNotFoundException("Invalid sound URI");
         String name = uri.getLastPathSegment();
-        if (name == null || !name.matches("nezumi-sound-[A-Za-z0-9_-]+\\.audio")) {
+        if (name == null || !name.matches("(?:zen|nezumi)-sound-[A-Za-z0-9_-]+\\.audio")) {
             throw new FileNotFoundException("Invalid sound name");
         }
         File file = new File(getContext().getFilesDir(), name);
@@ -55,7 +55,7 @@ public final class SoundProvider extends ContentProvider {
             cursor.addRow(values);
             return cursor;
         } catch (FileNotFoundException failure) {
-            NezumiLog.swallowedOnce(Patch.CUSTOM_SOUNDS, "SoundProvider", "query for a missing sound file", failure);
+            ZenLog.swallowedOnce(Patch.CUSTOM_SOUNDS, "SoundProvider", "query for a missing sound file", failure);
             return null;
         }
     }

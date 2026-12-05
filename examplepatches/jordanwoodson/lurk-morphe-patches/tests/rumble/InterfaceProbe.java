@@ -31,6 +31,17 @@ public final class InterfaceProbe {
         ProbeSupport.check((int) tab.invoke(helper) == 3, "Rumble's choice (default): the stored My Feed");
         ProbeSupport.setting("startup_tab", "0");
         ProbeSupport.check((int) tab.invoke(helper) == 0, "Home while chosen");
+        // Pause Lurk gives every choice back to Rumble, and Home is this one's 0: the stored tab, not Home.
+        java.lang.reflect.Field paused = Class.forName("io.github.jordanwoodson.extension.shared.settings.Settings")
+                .getDeclaredField("pausedAtStart");
+        paused.setAccessible(true);
+        Object before = paused.get(null);
+        paused.set(null, Boolean.TRUE);
+        try {
+            ProbeSupport.check((int) tab.invoke(helper) == 3, "paused with Home chosen: the stored My Feed");
+        } finally {
+            paused.set(null, before);
+        }
 
         Class<?> sectionType = Class.forName("com.rumble.network.dto.home.HomeSectionDto");
         Method kind = ProbeSupport.method("rumble.hide_home_sections.kind_getter",

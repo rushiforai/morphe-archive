@@ -307,29 +307,41 @@ private fun featureReplacements(
     }
 }
 
-@Suppress("unused")
-val disableInvasivePermissionsPatch = resourcePatch(
-    name = "Disable invasive permissions",
-    description = "Removes privileged install, location, storage, billing, USB, and vendor data access while preserving user-driven installs.",
-    default = true
-) {
+internal val invasivePermissionsAndDeviceAccessManifestPatch = resourcePatch {
     compatibleWith(RUSTORE_COMPATIBILITY)
     dependsOn(manifestInventoryValidationPatch)
 
     execute {
-        val replacements = linkedMapOf(
+        val direct = linkedMapOf(
             "android.permission.INSTALL_PACKAGES" to "android.permission.XNSTALL_PACKAGES",
             "android.permission.ACCESS_FINE_LOCATION" to "android.permission.XCCESS_FINE_LOCATION",
             "android.permission.ACCESS_COARSE_LOCATION" to "android.permission.XCCESS_COARSE_LOCATION",
             "com.android.vending.BILLING" to "com.android.vending.XILLING",
-            "android.permission.USB_HOST" to "android.permission.XSB_HOST"
+            "android.permission.USB_HOST" to "android.permission.XSB_HOST",
+            "android.permission.READ_CALL_LOG" to "android.permission.XEAD_CALL_LOG",
+            "android.permission.READ_PHONE_NUMBERS" to "android.permission.XEAD_PHONE_NUMBERS",
+            "android.provider.Telephony.SMS_RECEIVED" to "android.provider.Xelephony.SMS_RECEIVED",
+            "android.permission.CALL_PHONE" to "android.permission.XALL_PHONE",
+            "ru.sb.mobile.sid.BIND_PERSONALIZATION_SERVICE" to
+                "ru.sb.mobile.sid.XIND_PERSONALIZATION_SERVICE",
+            "android.permission.READ_BASIC_PHONE_STATE" to
+                "android.permission.XEAD_BASIC_PHONE_STATE",
+            "android.permission.ACCESS_LOCAL_NETWORK" to "android.permission.XCCESS_LOCAL_NETWORK",
+            "android.permission.CHANGE_WIFI_MULTICAST_STATE" to
+                "android.permission.XHANGE_WIFI_MULTICAST_STATE"
+        )
+        val prefixes = linkedMapOf(
+            "ru.mail.libverify" to "xu.mail.libverify",
+            "ru.mail.verify" to "xu.mail.verify",
+            "sid.sdk.global.utils.sms" to "xid.sdk.global.utils.sms"
         )
         document("AndroidManifest.xml").use { document ->
             document.replaceAuditedValues(
-                "Invasive permissions",
-                replacements,
-                replacements.keys,
-                replacements.keys
+                "Invasive permissions and device access",
+                featureReplacements(direct, prefixes),
+                direct.keys + prefixes.keys,
+                direct.keys,
+                prefixes.keys
             )
         }
     }
@@ -391,80 +403,7 @@ internal val analyticsManifestPatch = resourcePatch {
     }
 }
 
-@Suppress("unused")
-val disablePushServicesPatch = resourcePatch(
-    name = "Disable push services",
-    description = "Disables RuStore and VK push initialization, services, and audited push receivers.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-    dependsOn(manifestInventoryValidationPatch)
-
-    execute {
-        val direct = linkedMapOf(
-            "com.google.android.c2dm.permission.RECEIVE" to
-                "com.google.android.c2dm.permission.XECEIVE"
-        )
-        val prefixes = linkedMapOf(
-            "ru.rustore.sdk.pushclient" to "xu.rustore.sdk.pushclient",
-            "ru.vk.store.feature.push.client" to "xu.vk.store.feature.push.client",
-            "com.vk.push" to "xom.vk.push"
-        )
-        document("AndroidManifest.xml").use { document ->
-            document.replaceAuditedValues(
-                "Push services",
-                featureReplacements(direct, prefixes),
-                direct.keys + prefixes.keys,
-                direct.keys,
-                prefixes.keys
-            )
-        }
-    }
-}
-
-@Suppress("unused")
-val disableVerificationHooksPatch = resourcePatch(
-    name = "Disable verification hooks",
-    description = "Disables audited SMS, call, phone-state, SID, and Mail.ru verification hooks.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-    dependsOn(manifestInventoryValidationPatch)
-
-    execute {
-        val direct = linkedMapOf(
-            "android.permission.READ_CALL_LOG" to "android.permission.XEAD_CALL_LOG",
-            "android.permission.READ_PHONE_NUMBERS" to "android.permission.XEAD_PHONE_NUMBERS",
-            "android.provider.Telephony.SMS_RECEIVED" to "android.provider.Xelephony.SMS_RECEIVED",
-            "android.permission.CALL_PHONE" to "android.permission.XALL_PHONE",
-            "ru.sb.mobile.sid.BIND_PERSONALIZATION_SERVICE" to
-                "ru.sb.mobile.sid.XIND_PERSONALIZATION_SERVICE",
-            "android.permission.READ_BASIC_PHONE_STATE" to
-                "android.permission.XEAD_BASIC_PHONE_STATE"
-        )
-        val prefixes = linkedMapOf(
-            "ru.mail.libverify" to "xu.mail.libverify",
-            "ru.mail.verify" to "xu.mail.verify",
-            "sid.sdk.global.utils.sms" to "xid.sdk.global.utils.sms"
-        )
-        document("AndroidManifest.xml").use { document ->
-            document.replaceAuditedValues(
-                "Verification hooks",
-                featureReplacements(direct, prefixes),
-                direct.keys + prefixes.keys,
-                direct.keys,
-                prefixes.keys
-            )
-        }
-    }
-}
-
-@Suppress("unused")
-val disableBackgroundHooksPatch = resourcePatch(
-    name = "Disable background hooks",
-    description = "Disables audited boot, network-state, VPN, and Connect session hooks.",
-    default = true
-) {
+internal val backgroundAndPushManifestPatch = resourcePatch {
     compatibleWith(RUSTORE_COMPATIBILITY)
     dependsOn(manifestInventoryValidationPatch)
 
@@ -474,15 +413,20 @@ val disableBackgroundHooksPatch = resourcePatch(
             "android.permission.CHANGE_NETWORK_STATE" to
                 "android.permission.XHANGE_NETWORK_STATE",
             "android.permission.BIND_VPN_SERVICE" to "android.permission.XIND_VPN_SERVICE",
-            "android.net.VpnService" to "android.net.XpnService"
+            "android.net.VpnService" to "android.net.XpnService",
+            "com.google.android.c2dm.permission.RECEIVE" to
+                "com.google.android.c2dm.permission.XECEIVE"
         )
         val prefixes = linkedMapOf(
             "ru.vk.store.feature.connect.session" to "xu.vk.store.feature.connect.session",
-            "ru.mail.network" to "xu.mail.network"
+            "ru.mail.network" to "xu.mail.network",
+            "ru.rustore.sdk.pushclient" to "xu.rustore.sdk.pushclient",
+            "ru.vk.store.feature.push.client" to "xu.vk.store.feature.push.client",
+            "com.vk.push" to "xom.vk.push"
         )
         document("AndroidManifest.xml").use { document ->
             document.replaceAuditedValues(
-                "Background hooks",
+                "Background work and services",
                 featureReplacements(direct, prefixes),
                 direct.keys + prefixes.keys,
                 direct.keys,
@@ -558,28 +502,7 @@ internal val gamingManifestPatch = resourcePatch {
         )
         document("AndroidManifest.xml").use { document ->
             document.replaceAuditedValues(
-                "Gaming profile",
-                replacements,
-                replacements.keys,
-                replacements.keys
-            )
-        }
-    }
-}
-
-internal val tvInstallManifestPatch = resourcePatch {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-    dependsOn(manifestInventoryValidationPatch)
-
-    execute {
-        val replacements = linkedMapOf(
-            "android.permission.ACCESS_LOCAL_NETWORK" to "android.permission.XCCESS_LOCAL_NETWORK",
-            "android.permission.CHANGE_WIFI_MULTICAST_STATE" to
-                "android.permission.XHANGE_WIFI_MULTICAST_STATE"
-        )
-        document("AndroidManifest.xml").use { document ->
-            document.replaceAuditedValues(
-                "TV install",
+                "Gaming features",
                 replacements,
                 replacements.keys,
                 replacements.keys

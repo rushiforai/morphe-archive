@@ -1,6 +1,7 @@
 package app.morphe.patches.google.common.versions
 
 import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.conversation.conversationUpdateTarget
 import app.morphe.patches.google.common.TargetSpec
 
 private val previous = google177217.hooks
@@ -18,7 +19,16 @@ val google177620 = google177217.copy(
         "2026-11-26: AndroidX switch deduplication, haptic delegation, suppression and process restart exercised in the APK",
         "Authenticated chat, Secure Folder and the conversation warning hook remain unverified for this version"
     ),
-    hooks = previous - HookId.CONVERSATION_UPDATE_WARNING + mapOf(
+    hooks = previous + mapOf(
+        HookId.GEMINI_TASK_SWITCH to TargetSpec(
+            className = "Lbdng;", methodName = "V", methodDescriptor = "()V",
+            fieldName = "j", fieldType = "Z", values = mapOf("controller" to "Lbdrw;"),
+            description = "Select the native Chat / Task switch renderer without changing account availability."
+        ),
+        HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
+            "Lashm;", "Lhgrf;", "Lggct;", "Lggbk;", "Lgisw;",
+            listOf("Lamlm;"), receiverMethod = "J"
+        ),
         HookId.DEVICE_COMPLIANCE_FEATURE to previous.getValue(HookId.DEVICE_COMPLIANCE_FEATURE).copy(
             className = "Ldvde;", methodName = "c", methodDescriptor = "()Z",
             anchorStrings = listOf("Feature is disabled!"),

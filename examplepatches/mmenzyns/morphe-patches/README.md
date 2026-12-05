@@ -1,95 +1,102 @@
-# 🛍️ Menzac Patches — Alza Enhancements (CZ / SK)
+# 🛍️ Menzac Patches
 
 [![Latest Release](https://img.shields.io/github/v/release/mmenzyns/morphe-patches?color=00A651&logo=github&label=Release)](https://github.com/mmenzyns/morphe-patches/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Compatible App](https://img.shields.io/badge/App-Alza.cz%20%2F%20Alza.sk-00A651.svg)](https://play.google.com/store/apps/details?id=cz.alza.eshop)
 [![Powered by](https://img.shields.io/badge/Powered%20by-Hlídač%20shopů%20%26%20FxAlza-FF5E00.svg)](https://www.hlidacshopu.cz/)
 
-Custom [Morphe](https://github.com/MorpheApp) patch bundle for the official **Alza** Android app (`cz.alza.eshop`), providing price history charts from [Hlídač shopů](https://www.hlidacshopu.cz/), an instant comparator for loyalty benefit prices (Gold, Silver, ISIC, B2B), and enhanced smart link sharing with [fxalza.cz](https://fxalza.cz/).
+Custom [Morphe](https://github.com/MorpheApp) patch bundle with two sets of patches:
 
-Supports both **Czech Republic** (`alza.cz`, CZK) and **Slovakia** (`alza.sk`, EUR).
+- **Alza (CZ / SK)** — price history, benefit prices, and smart link sharing for the official **Alza** Android app (`cz.alza.eshop`).
+- **PeptIQ** — a small patch for the **PeptIQ** Android app (paywall skip).
 
 ---
 
-## 📦 Features & Included Patches
+## Alza — Features & Included Patches
 
 ### 1. 📈 Alza Hlídač shopů Price History (CZ / SK)
-- **Nativní graf historie cen (Hlídač shopů)**: Přímo do detailu produktu vkládá hardwarově akcelerovaný interaktivní graf vývoje cen za posledních 365 dní.
-- **Výpočet reálné slevy (EU Omnibus směrnice)**: Odhaluje uměle navýšené původní ceny a počítá skutečnou slevu z nejnižší ceny za posledních 30 dní před akcí.
-- **3 režimy zobrazení v nastavení**:
-  - **Vypnuto**: Graf je zcela skryt a zobrazuje se původní rozvržení Alzy.
-  - **Velký**: Velký interaktivní graf pod cenovkou s možností sbalení.
-  - **Kompaktní**: Nahrazuje nabídku splátek (HomeCredit) elegantním mini-grafem přímo vedle cenovky s přesným lícováním.
+- **Native price history chart (Hlídač shopů)**: Inserts a hardware-accelerated interactive chart of the last 365 days of price history directly into the product detail.
+- **Real discount calculation (EU Omnibus Directive)**: Reveals artificially inflated original prices and computes the actual discount from the lowest price in the 30 days before the promotion.
+- **3 display modes in settings**:
+  - **Off**: The chart is completely hidden and Alza's original layout is shown.
+  - **Large**: A large interactive chart under the price tag with a collapse option.
+  - **Compact**: Replaces the installment offer (HomeCredit) with an elegant mini-chart right next to the price tag with precise alignment.
 
 ---
 
 ### 2. 🏷️ Alza Benefit Prices (CZ / SK)
-- **Srovnávač věrnostních a partnerských ceníků**: Přímo v detailu produktu zobrazuje tlačítko s cenovým štítkem (např. *GOLD: 3 199 Kč* nebo *Stejná cena*) a po kliknutí otevírá dialog s kompletní tabulkou všech úrovní:
-  - **Gold, Silver, ISIC, Bronze, B2B a Basic**.
-- **Chytré seskupování ceníků**: Automaticky sdružuje úrovně se shodnou cenou (např. *Gold + Silver* nebo *OSTATNÍ*) pro maximální přehlednost.
-- **Automatické započítání promo akcí**: Podpora pro **AlzaPlus+**, slevové kupóny, cashback a výkupní bonus s interaktivními přepínači přímo v dialogu.
-- **Jednoklikové kopírování**:
-  - *Kopírovat nabídku*: Zkopíruje kompletní strukturovaný přehled cen všech úrovní s odkazem.
-  - *Kopírovat odkaz*: Zkopíruje čistou URL adresu produktu (případně FxAlza odkaz).
+- **Loyalty and partner price comparator**: Displays a button with a price label (e.g. *GOLD: 3 199 Kč* or *Same price*) in the product detail and opens a dialog with a complete table of all tiers:
+  - **Gold, Silver, ISIC, Bronze, B2B and Basic**.
+- **Smart price-tier grouping**: Automatically merges tiers with the same price (e.g. *Gold + Silver* or *OTHERS*) for maximum clarity.
+- **Automatic promo accounting**: Supports **AlzaPlus+**, discount coupons, cashback and trade-in bonus with interactive toggles right in the dialog.
+- **One-click copying**:
+  - *Copy offer*: Copies a complete structured overview of all tier prices with a link.
+  - *Copy link*: Copies the clean product URL (or FxAlza link).
 
 ---
 
 ### 3. 🔗 Alza Smart Link Sharing (FxAlza & Clean) (CZ / SK)
-- **Podpora FxAlza odkazů (`fxalza.cz` / `sk.fxalza.cz`)**:
-  - Přepisuje sdílené a kopírované odkazy z `alza.cz` na `fxalza.cz` (resp. `sk.fxalza.cz`), což vytváří nádherné a bohaté náhledy (embedy s fotkou a aktuální cenou) na Discordu, Telegramu, WhatsAppu i dalších sítích.
-- **Odstranění reklamního textu (Čisté odkazy)**:
-  - Automaticky odstraňuje otravné reklamní texty `Odesláno z aplikace Alza: ... A s členstvím AlzaPlus+ ti to doručí zdarma...` při nativním sdílení i kopírování.
-- **Nezávisle konfigurovatelné**: Obě možnosti lze samostatně zapnout nebo vypnout v nastavení aplikace.
-- **Okno s kódem AlzaPlus+**: Náhled ve sdílecím okně odpovídá skutečně odeslanému textu a okno lze v nastavení znovu zapnout i po volbě „Příště se neptat“.
+- **FxAlza link support (`fxalza.cz` / `sk.fxalza.cz`)**:
+  - Rewrites shared and copied links from `alza.cz` to `fxalza.cz` (or `sk.fxalza.cz`), which creates beautiful rich previews (embeds with photo and current price) on Discord, Telegram, WhatsApp and other networks.
+- **Promotional text removal (Clean links)**:
+  - Automatically removes the annoying promotional text `Odesláno z aplikace Alza: ... A s členstvím AlzaPlus+ ti to doručí zdarma...` when sharing and copying.
+- **Independently configurable**: Both options can be toggled separately in the app settings.
+- **AlzaPlus+ code window**: The preview in the share sheet matches the actually sent text, and the window can be re-enabled in settings even after choosing "Don't ask again".
 
 ---
 
-### 4. ✨ Drobná vylepšení
-- **Skrytí asistenta Alzee**: Volitelně skryje plovoucí bublinu AI asistenta.
-- **Rychlejší animace**: Zrychlí animace v aplikaci, např. otevírání produktů (2×, 4× nebo vypnuto).
-- **Bez sváteční úvodní obrazovky**: Volitelně přeskočí vánoční splash, který zdržuje start aplikace.
+### 4. ✨ Small tweaks
+- **Hide Alzee assistant**: Optionally hides the floating AI assistant bubble.
+- **Faster animations**: Speeds up in-app animations, e.g. opening products (2×, 4× or off).
+- **No seasonal splash screen**: Optionally skips the Christmas splash that delays app startup.
 
 ---
 
-## ⚙️ In-App Nastavení (Settings)
+## ⚙️ In-App Settings
 
-Všechny funkce lze pohodlně konfigurovat přímo v aplikaci Alza pod kartou **Menu → Nastavení a zabezpečení**:
-- **Přepínač režimu grafu**: Třístavový segmentovaný ovladač (*Vypnuto* / *Velký* / *Kompaktní*).
-- **Tlačítko ceníků Alzy**: Možnost skrýt/zobrazit tlačítko v detailu produktu.
-- **Odkazy přes fxalza.cz**: Přepínač pro aktivaci generování náhledových odkazů.
-- **Čisté odkazy při sdílení**: Přepínač pro odstranění textu „Odesláno z aplikace Alza“.
-- **Nabízet sdílení kódu AlzaPlus+**, **Skrýt asistenta Alzee**, **Rychlost animací** a **Přeskočit vánoční úvodní obrazovku** (vše ve výchozím stavu beze změny oproti Alze).
+All features can be configured directly in the Alza app under **Menu → Settings and security**:
+- **Chart mode toggle**: A three-state segmented control (*Off* / *Large* / *Compact*).
+- **Alza price list button**: Option to hide/show the button in the product detail.
+- **Links via fxalza.cz**: Toggle for enabling rich preview link generation.
+- **Clean links when sharing**: Toggle for removing the "Odesláno z aplikace Alza" text.
+- **Offer AlzaPlus+ code sharing**, **Hide Alzee assistant**, **Animation speed** and **Skip Christmas splash** (all off by default, matching Alza's original behavior).
 
 ---
 
 ## 📲 How to Use
 
-### 1. Přidání zdroje do Morphe Manageru
+### 1. Add the source
 
-Klepnutím na tlačítko níže na vašem Android zařízení přidáte tento repozitář do **Morphe Manageru**:
+Tap the button below on your Android device to add this repository to **Morphe Manager**:
 
 <a href="https://morphe.software/add-source?github=mmenzyns/morphe-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-Nebo vložte odkaz ručně v **Morphe Manageru** (`Settings → Sources → Add Source`):
+Or add the URL manually in **Morphe Manager** (`Settings → Sources → Add Source`):
 ```
 https://github.com/mmenzyns/morphe-patches
 ```
 
-### 2. Aplikace záplat na Alzu
+### 2. Apply patches to Alza
 
-1. V Morphe Manageru vyberte aplikaci **Alza** (`cz.alza.eshop`).
-2. Vyberte podporovanou verzi (viz tabulka níže).
-3. Všechny záplaty jsou ve výchozím stavu aktivní (případně si vyberte jen ty, které preferujete).
-4. Klepněte na **Patch** a nainstalujte vytvořené APK.
+1. In Morphe Manager, select the **Alza** app (`cz.alza.eshop`).
+2. Select a supported version (see the table below).
+3. All patches are enabled by default (or pick only the ones you prefer).
+4. Tap **Patch** and install the created APK.
+
+---
+
+## PeptIQ
+
+A small patch for the **PeptIQ** Android app (paywall skip).
 
 ---
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.11.1](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.11.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.12.0](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -111,30 +118,49 @@ https://github.com/mmenzyns/morphe-patches
 
 </details>
 
+<details open>
+<summary>📦 PeptIQ&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Package name:** `com.krischase.peptiq`
+
+**🎯 Supported versions:**
+
+| 1.0.88 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [PeptIQ Bypass Paywall](#peptiq-bypass-paywall) | Skips PeptIQ's onboarding paywall and premium gates by patching the Hermes bundle. |  |
+| [PeptIQ Bypass Play License Check](#peptiq-bypass-play-license-check) | Disables the PairIP/Play licensing check so PeptIQ runs when installed outside the Play Store. |  |
+| [PeptIQ Disable OTA Updates](#peptiq-disable-ota-updates) | Disables Expo OTA updates so PeptIQ keeps the patched embedded bundle. |  |
+
+</details>
+
 <!-- PATCHES_END -->
 
 ---
 
-## 🛠️ Lokální sestavení
+## 🛠️ Local build
 
-Kompilace a vytvoření `.mpp` balíčku:
+Compile and create the `.mpp` bundle:
 
 ```bash
-# Sestavení Android patch balíčku (.mpp)
+# Build the Android patch bundle (.mpp)
 ./gradlew :patches:buildAndroid --no-daemon
 ```
 
-Výsledný `.mpp` soubor se nachází v:
+The resulting `.mpp` file is located at:
 ```
 patches/build/libs/patches-*.mpp
 ```
 
 ---
 
-## 📜 Licence & Zásluhy
+## 📜 License & Credits
 
-- Data historie cen a metodika: [Hlídač shopů](https://www.hlidacshopu.cz/) (TopMonks, Apify, Keboola).
-- Výpočet a zobrazení ceníků (Gold, Silver, ISIC, Bronze, B2B, Basic): převzato z userscriptu [Alza Benefit Prices](https://github.com/DeRus0/Alza-Benefit-Prices) od [DeRus0](https://github.com/DeRus0).
-- Služba pro náhledy odkazů: [fxalza.cz](https://fxalza.cz/).
-- Vývoj záplat a rozšiřujícího modulu: [Mark Menzynski](https://github.com/mmenzyns).
-- Licencováno pod [GNU General Public License v3.0](LICENSE).
+- Price history data and methodology: [Hlídač shopů](https://www.hlidacshopu.cz/) (TopMonks, Apify, Keboola).
+- Benefit price calculation and display (Gold, Silver, ISIC, Bronze, B2B, Basic): adapted from the [Alza Benefit Prices](https://github.com/DeRus0/Alza-Benefit-Prices) userscript by [DeRus0](https://github.com/DeRus0).
+- Link preview service: [fxalza.cz](https://fxalza.cz/).
+- Patch and extension development: [Mark Menzynski](https://github.com/mmenzyns).
+- Licensed under the [GNU General Public License v3.0](LICENSE).

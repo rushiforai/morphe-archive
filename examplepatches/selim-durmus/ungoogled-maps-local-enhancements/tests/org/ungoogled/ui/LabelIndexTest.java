@@ -36,8 +36,8 @@ public final class LabelIndexTest {
         check("Costco Beacon Hill".equals(first("groceries")),"saved place by note");
         check("Gym".equals(first("g")),"label first on one letter");
         check(LabelIndex.rankLocal(data(),"g").size()==1,"one letter: no notes, no matches inside words");
-        check(LabelIndex.rankLocal(data(),"").size()==3,"empty query: Home, Work and labels only");
-        check("Home".equals(first("")),"empty query starts with Home");
+        check(LabelIndex.rankLocal(data(),"").isEmpty(),"empty query shows nothing");
+        check(LabelIndex.rankLocal(data(),"   ").isEmpty(),"blank query shows nothing");
         check(LabelIndex.rankLocal(data(),"peace").size()==1,"a place both saved and recent shows once");
         check(LabelIndex.rankLocal(data(),"peace").get(0).kind==Candidate.SAVED,"saved wins over recent");
         check(LabelIndex.rankLocal(data(),"repsol").size()==1,"a labelled place found by its name shows once");

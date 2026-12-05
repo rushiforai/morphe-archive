@@ -86,6 +86,7 @@ public class TabBarAndBatterySettingsTest {
         Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.resetToDefault();
         Settings.GLASS_TAB_BAR_SLIDE.resetToDefault();
         Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
+        Settings.GLASS_TAB_BAR_MATERIAL.resetToDefault();
         Settings.GLASS_TAB_BAR_KEEP_SIZE.resetToDefault();
         Settings.GLASS_TAB_BAR_SEARCH_IN_PILL.resetToDefault();
         Settings.GLASS_TAB_BAR_HOLD_LENS.resetToDefault();
@@ -121,6 +122,7 @@ public class TabBarAndBatterySettingsTest {
         Settings.STOP_GALLERY_SCAN.resetToDefault();
         Settings.STOP_LEAVE_PREFETCH.resetToDefault();
         Settings.ANSWER_ACCOUNT_CHECKS.resetToDefault();
+        Settings.STOP_BACKGROUND_HELPERS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
     }
@@ -142,7 +144,7 @@ public class TabBarAndBatterySettingsTest {
         for (String key : List.of(Settings.GLASS_TAB_BAR.key, Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key, Settings.GLASS_TAB_BAR_OPACITY.key, Settings.GLASS_TAB_BAR_HEIGHT.key,
                 Settings.GLASS_TAB_BAR_CORNERS.key, Settings.GLASS_TAB_BAR_LIFT.key, Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, Settings.GLASS_TAB_BAR_REELS_HIDE.key,
                 Settings.GLASS_TAB_BAR_TINT.key, Settings.GLASS_TAB_BAR_TINT_CUSTOM.key, Settings.SAVED_ON_PROFILE.key, Settings.SAVED_FAST_SCROLL.key, Settings.FAST_SCROLL_HOME.key, Settings.FAST_SCROLL_CHATS.key, Settings.HIDE_SAVED_NEW_COLLECTION.key, Settings.HIDE_SAVED_REELS_TAB.key, Settings.HIDE_EXPLORE_SAVED.key, Settings.STOP_HEARTBEAT.key,
-                Settings.STOP_UPLOAD_ALARM.key, Settings.STOP_BACKGROUND_FETCH.key, Settings.STOP_GALLERY_SCAN.key, Settings.STOP_LEAVE_PREFETCH.key, Settings.ANSWER_ACCOUNT_CHECKS.key, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key,
+                Settings.STOP_UPLOAD_ALARM.key, Settings.STOP_BACKGROUND_FETCH.key, Settings.STOP_GALLERY_SCAN.key, Settings.STOP_LEAVE_PREFETCH.key, Settings.ANSWER_ACCOUNT_CHECKS.key, Settings.STOP_BACKGROUND_HELPERS.key, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key,
                 Settings.GLASS_TAB_BAR_TAP_SOUND.key, Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key)) {
             assertNull(key, row(key));
         }
@@ -791,6 +793,52 @@ public class TabBarAndBatterySettingsTest {
     }
 
     /**
+     * A color typed under Custom tint color can be taken back: saving the field blank leaves none
+     * typed, as at the start, and Tint color keeps its pick. A word is still refused.
+     */
+    @Test public void aBlankCustomTintColorClearsTheColorTyped() throws Exception {
+        open(PatchFamily.GLASS_TAB_BAR);
+        HushgramPreferenceFragment.GlassTintCustomRow custom =
+                (HushgramPreferenceFragment.GlassTintCustomRow) row(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key);
+        ListPreference tint = (ListPreference) row(Settings.GLASS_TAB_BAR_TINT.key);
+        ((SwitchPreference) row(Settings.GLASS_TAB_BAR.key)).setChecked(true);
+        ShadowLooper.idleMainLooper();
+        assertTrue(custom.isEnabled());
+        custom.showDialog(null);
+        android.app.AlertDialog dialog = (android.app.AlertDialog) custom.getDialog();
+        android.widget.EditText field = custom.getEditText();
+        field.setText("#4a6b82");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertFalse(dialog.isShowing());
+        assertEquals("#4A6B82", Settings.GLASS_TAB_BAR_TINT_CUSTOM.savedValue());
+        assertEquals(GlassTint.CUSTOM, Settings.GLASS_TAB_BAR_TINT.savedValue());
+
+        custom.showDialog(null);
+        dialog = (android.app.AlertDialog) custom.getDialog();
+        field = custom.getEditText();
+        assertEquals("#4A6B82", field.getText().toString());
+        field.setText("  ");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNull("a blank field is no mistake", field.getError());
+        assertFalse("a blank field saves", dialog.isShowing());
+        assertEquals("", Settings.GLASS_TAB_BAR_TINT_CUSTOM.savedValue());
+        assertEquals("None yet. Custom keeps Instagram's colors until you type one.", String.valueOf(custom.getSummary()));
+        assertEquals("Tint color keeps its pick", GlassTint.CUSTOM, Settings.GLASS_TAB_BAR_TINT.savedValue());
+        assertEquals("CUSTOM", tint.getValue());
+
+        custom.showDialog(null);
+        dialog = (android.app.AlertDialog) custom.getDialog();
+        field = custom.getEditText();
+        field.setText("teal");
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        assertTrue("a word isn't a color", dialog.isShowing());
+        assertEquals("That isn't a color. Try #4A6B82.", String.valueOf(field.getError()));
+        assertEquals("", Settings.GLASS_TAB_BAR_TINT_CUSTOM.savedValue());
+    }
+
+    /**
      * Bend light at the edges (#369) is a switch right after the liquid look, off to start, offered
      * while the pill is blurred, liquid or not (#391), backed up, and read as the bar is built, so it
      * asks for a restart.
@@ -1009,7 +1057,7 @@ public class TabBarAndBatterySettingsTest {
         assertNull(row(Settings.HIDE_EXPLORE_SAVED.key));
     }
 
-    @Test public void batteryHoldsAllSixWakeUpSwitchesAndAllStartOff() throws Exception {
+    @Test public void batteryHoldsAllSevenWakeUpSwitchesAndAllStartOff() throws Exception {
         open(PatchFamily.STOP_HEARTBEAT);
         SwitchPreference heartbeat = (SwitchPreference) row(Settings.STOP_HEARTBEAT.key);
         SwitchPreference upload = (SwitchPreference) row(Settings.STOP_UPLOAD_ALARM.key);
@@ -1017,30 +1065,37 @@ public class TabBarAndBatterySettingsTest {
         SwitchPreference scans = (SwitchPreference) row(Settings.STOP_GALLERY_SCAN.key);
         SwitchPreference downloads = (SwitchPreference) row(Settings.STOP_LEAVE_PREFETCH.key);
         SwitchPreference accounts = (SwitchPreference) row(Settings.ANSWER_ACCOUNT_CHECKS.key);
+        SwitchPreference helpers = (SwitchPreference) row(Settings.STOP_BACKGROUND_HELPERS.key);
         assertNotNull(heartbeat);
         assertNotNull(upload);
         assertNotNull(fetch);
         assertNotNull(scans);
         assertNotNull(downloads);
         assertNotNull(accounts);
+        assertNotNull(helpers);
         assertEquals("Battery", String.valueOf(sectionOf(page.getPreferenceScreen(), heartbeat).getTitle()));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), upload));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), fetch));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), scans));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), downloads));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), accounts));
+        assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), helpers));
         assertEquals("Stop background feed refresh", String.valueOf(fetch.getTitle()));
         assertEquals("Stop background photo scans", String.valueOf(scans.getTitle()));
         assertEquals("Stop feed downloads after you leave", String.valueOf(downloads.getTitle()));
         assertEquals("Let Instagram close after account checks", String.valueOf(accounts.getTitle()));
+        assertEquals("Stop Instagram's background helpers", String.valueOf(helpers.getTitle()));
         assertFalse(heartbeat.isChecked());
         assertFalse(upload.isChecked());
         assertFalse(fetch.isChecked());
         assertFalse(scans.isChecked());
         assertFalse(downloads.isChecked());
         assertFalse(accounts.isChecked());
+        assertFalse(helpers.isChecked());
+        assertTrue("turning the helpers off or on waits for a restart", Settings.STOP_BACKGROUND_HELPERS.rebootApp);
         assertEquals(Arrays.asList(Settings.STOP_HEARTBEAT, Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH,
-                Settings.STOP_GALLERY_SCAN, Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS),
+                Settings.STOP_GALLERY_SCAN, Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS,
+                Settings.STOP_BACKGROUND_HELPERS),
                 PatchFamily.STOP_HEARTBEAT.switches);
     }
 }

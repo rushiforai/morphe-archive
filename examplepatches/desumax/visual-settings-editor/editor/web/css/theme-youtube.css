@@ -32,9 +32,6 @@
 .theme-yt .row .sum { font-size: calc(13.5px * var(--tx, 1)); }
 .theme-yt .row:is(.sel, .selout) { background: rgba(255,255,255,calc(.08 * var(--sel))); }
 .theme-yt .row:is(.sel, .selout)::before { background: #3ea6ff; }
-.theme-yt .row .state { background: transparent; padding: 0; font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: #aaa; }
-.theme-yt .row .state.on { background: transparent; color: #f1f1f1; }
-.theme-yt .row .state.off { background: transparent; color: #aaa; }
 .theme-yt .tag { background: #272727; color: #aaa; }
 .theme-yt .sechead { color: #f1f1f1; font-size: calc(15px * var(--tx, 1)); font-weight: 500; padding: 18px 16px 6px; }
 .theme-yt .gtitle { color: #aaa; text-transform: none; letter-spacing: 0; font-size: calc(13px * var(--tx, 1)); font-weight: 500; }

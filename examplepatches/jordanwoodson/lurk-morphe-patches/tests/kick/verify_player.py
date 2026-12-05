@@ -68,6 +68,10 @@ STUBS = {
             public boolean postDelayed(Runnable r, long delay) { return true; }
         }
     """,
+    "android/os/SystemClock.java": """
+        package android.os;
+        public class SystemClock { public static long now = 1000; public static long uptimeMillis() { return now; } }
+    """,
     "android/view/ViewParent.java": "package android.view; public interface ViewParent { }",
     "android/view/View.java": """
         package android.view;
@@ -180,6 +184,35 @@ public class PlayerProbe {
         Settings.values.put("quality_metered", "160");
         check(ceiling(STREAM, null).equals("none") && ceiling(STREAM, size(1280, 720)).equals("1280x720"),
             "unmetered changed a ceiling");
+
+        // From the first time Kick is seen reading a player's tracks, that read is what makes a ceiling a starting
+        // one: Kick's store reads the tracks and sets the ceiling it worked out in one call. A 720p picked in the
+        // player has the starting ceiling's height but no read before it, and plays.
+        Network.metered = true;
+        KickPlayer.onVideoTracksRead(STREAM);
+        check(ceiling(STREAM, size(1280, 720)).equals("285x160"), "the start after a tracks read isn't capped");
+        check(ceiling(STREAM, size(1280, 720)).equals("1280x720"), "a picked 720p was capped");
+        check(ceiling(STREAM, size(854, 480)).equals("854x480"), "a picked 480p changed");
+        // Auto goes through the same read.
+        KickPlayer.onVideoTracksRead(STREAM);
+        check(ceiling(STREAM, size(1280, 720)).equals("285x160"), "Auto isn't capped");
+        // A read that is used up, of another player, or from when the picker drew its list, makes no start.
+        KickPlayer.onVideoTracksRead(NO_160);
+        check(ceiling(STREAM, size(1280, 720)).equals("1280x720"), "another player's read capped a pick");
+        KickPlayer.onVideoTracksRead(STREAM);
+        android.os.SystemClock.now += 101;
+        check(ceiling(STREAM, size(1280, 720)).equals("1280x720"), "the picker's read capped a pick");
+        KickPlayer.onVideoTracksRead(STREAM);
+        android.os.SystemClock.now += 100;
+        check(ceiling(STREAM, size(1280, 720)).equals("285x160"), "a start 100 ms after its read isn't capped");
+        // The read is the calling thread's: Kick's own reads on the main thread don't make a pick a start.
+        Thread other = new Thread(() -> KickPlayer.onVideoTracksRead(STREAM));
+        other.start();
+        try { other.join(); } catch (InterruptedException e) { throw new AssertionError(e); }
+        check(ceiling(STREAM, size(1280, 720)).equals("1280x720"), "another thread's read capped a pick");
+        // A start with no ceiling at all is capped as before.
+        check(ceiling(STREAM, null).equals(max + "160"), "no ceiling isn't capped any more");
+        Network.metered = false;
 
         // Disable low latency: off keeps Kick's live configuration; on drops it; a source without one stays as it is.
         Map<String, Object> live = new HashMap<>();

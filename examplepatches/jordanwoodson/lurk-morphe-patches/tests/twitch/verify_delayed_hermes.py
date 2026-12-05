@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent HBC98 append verifier; no APK or third-party disassembler implementation required."""
+"""Independent HBC99 append verifier; no APK or third-party disassembler implementation required."""
 import hashlib
 import json
 import re
@@ -15,8 +15,8 @@ def header(data, position):
     assert data[position + 11] & 32
     full = (first & 0xffffff) | (((second >> 14) & 255) << 24)
     body, params, loop, size, name, numbers, nonpointers, frame = struct.unpack_from('<8I', data, full)
-    assert full + 37 <= len(data) - 20 and body + size <= len(data) - 20
-    return full, body, size, frame, data[full + 36]
+    assert full + 36 <= len(data) - 20 and body + size <= len(data) - 20
+    return full, body, size, frame, data[full + 35]
 
 # The supported version's stock bundle, as pinned in the patch sources (bin/hermes-pin rewrites it there).
 HERMES_KT = Path(__file__).resolve().parents[2] / 'patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch/shared/Hermes.kt'
@@ -25,7 +25,7 @@ SOURCE_SHA256 = re.search(r'SOURCE_SHA256 = "([0-9a-f]{64})"', HERMES_KT.read_te
 def verify(stock, patched, manifest):
     assert hashlib.sha256(stock).hexdigest() == SOURCE_SHA256
     assert hashlib.sha256(patched).hexdigest() == manifest['embeddedSha256']
-    assert u32(patched, 8) == 98 and u32(patched, 32) == len(patched)
+    assert u32(patched, 8) == 99 and u32(patched, 32) == len(patched)
     assert hashlib.sha1(patched[:-20]).digest() == patched[-20:]
     append = manifest['append']
     assert append['key'] == 'chat_show_deleted' and append['default'] is True
@@ -44,7 +44,7 @@ def verify(stock, patched, manifest):
     code = patched[body:body+size]
     lengths = {0x10:3,0x17:4,0x34:3,0x3b:4,0x3d:2,0x46:8,0x49:8,0x5d:4,
                0x6c:4,0x6f:6,0x76:2,0x77:2,0x89:3,0x8c:6,0x91:6,0x93:2,
-               0x96:2,0xae:2,0xb6:8,0xd3:4,0xd5:4}
+               0x96:2,0xaf:2,0xb7:8,0xd4:4,0xd6:4}
     positions, branches = set(), []
     at = 0
     while at < size:
@@ -52,13 +52,13 @@ def verify(stock, patched, manifest):
         op = code[at]
         length = lengths[op]
         assert at + length <= size
-        if op in (0xae,0xd3,0xd5):
+        if op in (0xaf,0xd4,0xd6):
             branches.append(at + struct.unpack_from('<b',code,at+1)[0])
-        if op == 0xb6:
+        if op == 0xb7:
             branches.append(at + struct.unpack_from('<i',code,at+1)[0])
         at += length
     assert at == size and all(target in positions for target in branches)
-    exception_table = (full + 37 + 3) & ~3
+    exception_table = (full + 36 + 3) & ~3
     assert u32(patched, exception_table) == 1
     start, end, target = struct.unpack_from('<III',patched,exception_table+4)
     assert start in positions and end in positions | {size} and target in positions
@@ -86,7 +86,7 @@ def verify(stock, patched, manifest):
     struct.pack_into('<I',restored,32,len(stock))
     restored[-20:] = hashlib.sha1(restored[:-20]).digest()
     assert restored == stock
-    print(f'PASS independent HBC98 predicate: {size} bytes, {len(branches)} branches, guarded catch, exact off restoration')
+    print(f'PASS independent HBC99 predicate: {size} bytes, {len(branches)} branches, guarded catch, exact off restoration')
 
 if __name__ == '__main__':
     verify(Path(sys.argv[1]).read_bytes(), Path(sys.argv[2]).read_bytes(), json.loads(Path(sys.argv[3]).read_text()))

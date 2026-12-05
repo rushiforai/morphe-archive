@@ -829,46 +829,12 @@ public final class SBrowserXSettingsActivity extends Activity {
     }
 
     static CompoundButton createOneUiSwitch(android.content.Context ctx, boolean night) {
-        try {
-            android.content.res.Configuration cfg = new android.content.res.Configuration(
-                    ctx.getResources().getConfiguration());
-            cfg.uiMode = (cfg.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    | (night ? android.content.res.Configuration.UI_MODE_NIGHT_YES
-                             : android.content.res.Configuration.UI_MODE_NIGHT_NO);
-            android.content.Context nightCtx = ctx.createConfigurationContext(cfg);
-            int themeId = ctx.getResources().getIdentifier("SettingsTheme", "style", ctx.getPackageName());
-            if (themeId == 0) {
-                themeId = ctx.getResources().getIdentifier(
-                        night ? "Theme.AppCompat" : "Theme.AppCompat.Light", "style", ctx.getPackageName());
-            }
-            android.content.Context themed = themeId != 0
-                    ? new android.view.ContextThemeWrapper(nightCtx, themeId)
-                    : nightCtx;
-            int layoutId = ctx.getResources().getIdentifier(
-                    "sesl_preference_widget_switch", "layout", ctx.getPackageName());
-            if (layoutId != 0) {
-                View v = android.view.LayoutInflater.from(themed).inflate(layoutId, null, false);
-                if (v instanceof CompoundButton) {
-                    CompoundButton cb = (CompoundButton) v;
-                    cb.setId(View.NO_ID);
-                    cb.setFocusable(false);
-                    cb.setClickable(true);
-                    return cb;
-                }
-            }
-            Class<?> swCls = Class.forName("androidx.appcompat.widget.SwitchCompat", false, ctx.getClassLoader());
-            Object obj = swCls.getConstructor(android.content.Context.class).newInstance(themed);
-            if (obj instanceof CompoundButton) {
-                CompoundButton cb = (CompoundButton) obj;
-                cb.setId(View.NO_ID);
-                cb.setFocusable(false);
-                cb.setClickable(true);
-                return cb;
-            }
-        } catch (Throwable ignored) {}
-        Switch fallback = new Switch(ctx);
-        styleOneUiBlueSwitch(fallback, night);
-        return fallback;
+        Switch sw = new Switch(ctx);
+        sw.setId(View.NO_ID);
+        sw.setFocusable(false);
+        sw.setClickable(true);
+        styleOneUiBlueSwitch(sw, night);
+        return sw;
     }
 
     static void styleOneUiBlueSwitch(Switch sw, boolean night) {

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **34 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **38 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -41,6 +41,19 @@
 | **Speeding chime** | Plays a chime when your speed passes the speed limit during navigation, as Waze does. Maps itself only turns its speedometer red. When it chimes is chosen in Speeding chime, a row on the account sheet. |
 | **Trim account menu** | Removes Your Timeline, Location sharing, Your data in Maps and Help &amp; feedback from the account sheet. Left out with Add microG-RE support, whose account features need them. |
 | **Zoom controls in navigation** | Adds +, − and reset tiles during turn-by-turn that change the navigation zoom while the camera keeps following the car. |
+
+---
+
+## VIETMAP LIVE (vn.vietmap.live)
+
+**Supported versions:** `3.4.5`
+
+| Patch | Details |
+|---|---|
+| **VIETMAP LIVE Cache Floating Alert Icons** | Reuses decoded alert icons across updates and layouts of the phone's floating window. Vietmap Live Pro or Plus account required. |
+| **VIETMAP LIVE Hide Floating Promotions** | Hides the floating product promotion buttons on VIETMAP LIVE's phone screen. Vietmap Live Pro or Plus account required. |
+| **VIETMAP LIVE Reduce Telemetry** | Deactivates Firebase Analytics, turns off automatic Crashlytics reports and Meta App Events by default, removes advertising ID permissions, and drops AppsFlyer in-app event logging. Vietmap Live Pro or Plus account required. |
+| **VIETMAP LIVE Share Alerts** | Shares the phone's driving alerts with Maps Mod after the user accepts the notice and grants access. Vietmap Live Pro or Plus account required. |
 
 ---
 

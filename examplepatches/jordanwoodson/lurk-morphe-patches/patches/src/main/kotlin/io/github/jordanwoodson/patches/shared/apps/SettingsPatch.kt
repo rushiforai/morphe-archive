@@ -24,7 +24,9 @@ import io.github.jordanwoodson.patches.shared.parameterRegister
 import io.github.jordanwoodson.patches.shared.parameterRegisters
 import io.github.jordanwoodson.patches.shared.replaceInstruction
 import io.github.jordanwoodson.patches.shared.settings.debugLoggingSetting
+import io.github.jordanwoodson.patches.shared.settings.languageSetting
 import io.github.jordanwoodson.patches.shared.settings.writeLocators
+import io.github.jordanwoodson.patches.shared.settings.writeStrings
 import org.w3c.dom.Element
 
 private const val SETTINGS_ACTIVITY = "io.github.jordanwoodson.extension.shared.settings.SettingsActivity"
@@ -48,7 +50,8 @@ internal fun Fingerprint.matchIn(app: LurkApp, what: String): Match = app.matche
  * alias Android's App info page opens it through, starts the extension at the beginning of
  * Application.onCreate ([LurkApp.startup]), runs [extra] (another way into the screen, such as a row in the
  * app's own settings), and once every patch has registered its settings on [LurkApp.settings], writes them
- * into the extension as JSON. The matched names every patch recorded go to `assets/lurk/locators.json`.
+ * into the extension as JSON. The matched names every patch recorded go to `assets/lurk/locators.json`, and
+ * each language's texts for the registered settings and the screen to `assets/lurk/strings-<language>.json`.
  */
 internal fun BytecodePatchBuilder.lurkSettings(app: LurkApp, extra: BytecodePatchContext.() -> Unit = {}) {
     compatibleWith(app.compatibility)
@@ -93,14 +96,17 @@ internal fun BytecodePatchBuilder.lurkSettings(app: LurkApp, extra: BytecodePatc
                     )
                 }
             }
-            // Finalized after every other patch, so everything they matched is recorded.
-            finalize { writeLocators(app.slug) }
+            // Finalized after every other patch, so everything they matched and registered is there.
+            finalize {
+                writeLocators(app.slug)
+                writeStrings(app.settings)
+            }
         },
     )
 
     execute {
         app.settings.clear()
-        app.settings.add(debugLoggingSetting)
+        app.settings.add(debugLoggingSetting, languageSetting)
 
         // The extension's context, before any of the app's own startup.
         app.applicationOnCreate.matchIn(app, "${app.applicationName}.onCreate").method.apply {

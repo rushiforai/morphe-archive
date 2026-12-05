@@ -18,8 +18,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-import app.template.extension.zalo.ui.ZaloUi;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.appearance.CustomFont;
+import app.template.extension.zalo.messages.FoldMessages;
+import app.template.extension.zalo.settings.ZenPrefs;
 
 final class MessageProfileHeader {
     static final float AVATAR_START_DP = 23.5f;
@@ -35,7 +36,7 @@ final class MessageProfileHeader {
     private final ViewGroup actionBar;
     private final int qrId;
     private final int addId;
-    private final int[] location = new int[2];
+    private final android.graphics.Rect identityBounds = new android.graphics.Rect();
     private final Method currentPage;
     private final Method messagesPage;
     private final Object tabModel;
@@ -45,9 +46,13 @@ final class MessageProfileHeader {
     private final Method bindAvatar;
     private final int buttonIndex;
     private final boolean searchClickable;
+    private final CharSequence originalSearchDescription;
+    private final Method openQrScanner;
+    private final Object mainTab;
+    private final java.util.Map<View, Integer> hiddenActionWidths = new java.util.IdentityHashMap<>();
     private boolean compact;
-    private boolean solidHeaderVisible;
-    private boolean solidBlueHeader;
+    private boolean mergedActions;
+    private FoldChrome.HeaderBackdrop avatarBackdrop;
     private android.graphics.drawable.Drawable originalHeaderBackground;
     private long nextRefresh;
     private String avatarUrl;
@@ -68,10 +73,13 @@ final class MessageProfileHeader {
         this.actionBar = actionBar;
         this.qrId = qrId;
         this.addId = addId;
+        this.mainTab = mainTab;
+        openQrScanner = mainTab == null ? null : mainTab.getClass().getMethod("s6");
         searchButton = button;
         row = (LinearLayout) search.getParent();
         buttonIndex = row.indexOfChild(button);
         searchClickable = search.isClickable();
+        originalSearchDescription = button.getContentDescription();
         prompts = search.getChildAt(0);
         Context context = search.getContext();
         ClassLoader loader = search.getClass().getClassLoader();
@@ -88,18 +96,21 @@ final class MessageProfileHeader {
         int avatarSize = size(44);
         avatarClass.getMethod("setSizeAvatar", int.class).invoke(avatar, avatarSize);
         name = new TextView(context);
+        name.setTag("zen_message_header_name");
         avatarSlot = new HeaderAvatarGif.AvatarSlot(avatar, avatarSize);
+        avatarSlot.setTag("zen_message_header_avatar");
         avatarSlot.setContentDescription("Mở trang cá nhân. Nhấn giữ để đổi avatar GIF");
         avatarSlot.setOnLongClickListener(view -> {
-            if (!NezumiPrefs.bool(view.getContext(), NezumiPrefs.MESSAGES_AVATAR_GIF, true)) return false;
+            if (!ZenPrefs.bool(view.getContext(), ZenPrefs.MESSAGES_AVATAR_GIF, true)) return false;
             HeaderAvatarGif.showOptions(view, avatarSlot::refresh);
             return true;
         });
         avatarSlot.setOnClickListener(view -> openAccountPage(mainTab, loader, false));
         name.setOnClickListener(view -> openAccountPage(mainTab, loader, true));
         name.setTextSize(22);
-        name.setTypeface(android.os.Build.VERSION.SDK_INT >= 28
-            ? Typeface.create(Typeface.DEFAULT, 850, false) : Typeface.DEFAULT_BOLD);
+        Typeface titleTypeface = android.os.Build.VERSION.SDK_INT >= 28
+            ? Typeface.create(Typeface.DEFAULT, 850, false) : Typeface.DEFAULT_BOLD;
+        name.setTypeface(CustomFont.forMessageModule(context, titleTypeface));
         name.setSingleLine();
         name.setEllipsize(TextUtils.TruncateAt.END);
         identity = new LinearLayout(context);
@@ -140,7 +151,7 @@ final class MessageProfileHeader {
                     .invoke(null, host, uid);
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError | org.json.JSONException failure) {
-            app.template.extension.zalo.buglog.NezumiLog.swallowedOnce(
+            app.template.extension.zalo.buglog.ZenLog.swallowedOnce(
                 app.template.extension.zalo.buglog.Patch.LIQUID_GLASS_NAVIGATION_BAR, "MessageProfileHeader",
                 card ? "Could not open own QR card" : "Could not open own profile", failure);
         }
@@ -181,7 +192,7 @@ final class MessageProfileHeader {
 
     boolean update() {
         try {
-            boolean messages = NezumiPrefs.customAvatar(search.getContext(), NezumiPrefs.MESSAGES_AVATAR)
+            boolean messages = ZenPrefs.customAvatar(search.getContext(), ZenPrefs.MESSAGES_AVATAR)
                 && Objects.equals(currentPage.invoke(pager), messagesPage.invoke(tabModel));
             if (messages && (!compact || SystemClock.uptimeMillis() >= nextRefresh)) {
                 nextRefresh = SystemClock.uptimeMillis() + 1000;
@@ -198,37 +209,28 @@ final class MessageProfileHeader {
                     }
                 }
             }
-            if (messages) {
-                boolean dark = ZaloUi.isDarkMode(search.getContext());
-                boolean solidHeader = solidBlueHeader;
-                int color = dark || solidHeader ? 0xFFFFFFFF : Color.BLACK;
-                if (name.getCurrentTextColor() != color) name.setTextColor(color);
-            }
+            if (messages && name.getCurrentTextColor() != Color.WHITE) name.setTextColor(Color.WHITE);
             setCompact(messages);
-            if (compact) {
-                alignAvatar();
-                alignSearchButton();
-            }
+            setMergedActions(compact && FoldMessages.isFoldWidth(pager));
+            if (compact) alignAvatar();
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
             setCompact(false);
+            setMergedActions(false);
         }
-        updateHeaderBackground(solidBlueHeader && compact && NezumiPrefs.softBlur(search.getContext())
-            && !ZaloUi.isDarkMode(search.getContext()));
+        updateHeaderBackground(compact);
         return compact;
     }
 
-    void useSolidBlueHeader() {
-        solidBlueHeader = true;
-    }
-
     private void updateHeaderBackground(boolean enabled) {
-        if (solidHeaderVisible == enabled) return;
-        solidHeaderVisible = enabled;
+        android.graphics.drawable.Drawable current = actionBar.getBackground();
         if (enabled) {
-            originalHeaderBackground = actionBar.getBackground();
-            actionBar.setBackgroundColor(0xFF008FF3);
-        } else {
-            actionBar.setBackground(originalHeaderBackground);
+            if (FoldChrome.hasFoldHeaderBackground(actionBar)) return;
+            originalHeaderBackground = current;
+            avatarBackdrop = new FoldChrome.HeaderBackdrop(pager);
+            FoldChrome.setHeaderBackground(actionBar, avatarBackdrop);
+        } else if (avatarBackdrop != null && current == avatarBackdrop) {
+            FoldChrome.setHeaderBackground(actionBar, originalHeaderBackground);
+            avatarBackdrop = null;
             originalHeaderBackground = null;
         }
     }
@@ -236,7 +238,6 @@ final class MessageProfileHeader {
     private void setCompact(boolean enabled) {
         if (compact == enabled) return;
         compact = enabled;
-        if (!enabled) searchButton.setTranslationX(0f);
         ViewGroup.LayoutParams placement = searchButton.getLayoutParams();
         row.removeView(searchButton);
         row.addView(searchButton, enabled ? row.indexOfChild(search) + 1 : buttonIndex, placement);
@@ -245,30 +246,57 @@ final class MessageProfileHeader {
         identity.setVisibility(enabled ? View.VISIBLE : View.GONE);
     }
 
+    private void setMergedActions(boolean enabled) {
+        if (openQrScanner == null) return;
+        if (mergedActions != enabled) {
+            mergedActions = enabled;
+            searchButton.setOnLongClickListener(enabled ? view -> openQr() : null);
+            searchButton.setLongClickable(enabled);
+            searchButton.setContentDescription(enabled ? "Tìm kiếm. Nhấn giữ để quét QR" : originalSearchDescription);
+            if (!enabled) {
+                for (java.util.Map.Entry<View, Integer> entry : hiddenActionWidths.entrySet()) {
+                    setActionWidth(entry.getKey(), entry.getValue());
+                }
+                hiddenActionWidths.clear();
+            }
+        }
+        if (enabled) {
+            hideAction(actionBar.findViewById(qrId));
+            hideAction(actionBar.findViewById(addId));
+        }
+    }
+
     private void alignAvatar() {
         boolean rtl = actionBar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-        actionBar.getLocationInWindow(location);
-        int headerStart = location[0] + (rtl ? actionBar.getWidth() : 0);
-        identity.getLocationInWindow(location);
-        int identityStart = location[0] + (rtl ? identity.getWidth() : 0);
-        // Align to the rendered conversation-avatar column, including the list inset.
-        int start = Math.max(0, size(AVATAR_START_DP) + (rtl ? identityStart - headerStart : headerStart - identityStart));
+        identityBounds.set(0, 0, identity.getWidth(), identity.getHeight());
+        actionBar.offsetDescendantRectToMyCoords(identity, identityBounds);
+        int edge = rtl ? actionBar.getWidth() - identityBounds.right : identityBounds.left;
+        int start = Math.max(0, size(AVATAR_START_DP) - edge);
         if (identity.getPaddingStart() != start) identity.setPaddingRelative(start, 0, size(4), 0);
     }
 
-    private void alignSearchButton() {
-        View qr = actionBar.findViewById(qrId);
-        View add = actionBar.findViewById(addId);
-        if (qr == null || add == null || !qr.isShown() || !add.isShown()
-                || qr.getWidth() == 0 || add.getWidth() == 0 || searchButton.getWidth() == 0) return;
-        float target = 2 * centerX(qr) - centerX(add);
-        float offset = target - centerX(searchButton) + searchButton.getTranslationX();
-        if (Math.abs(searchButton.getTranslationX() - offset) >= 1f) searchButton.setTranslationX(offset);
+    private boolean openQr() {
+        try {
+            openQrScanner.invoke(mainTab);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            android.util.Log.w("MessageProfileHeader", "Could not open the QR scanner", failure);
+            return false;
+        }
     }
 
-    private float centerX(View view) {
-        view.getLocationInWindow(location);
-        return location[0] + view.getWidth() / 2f;
+    private void hideAction(View view) {
+        if (view == null || view.getLayoutParams() == null || view.getLayoutParams().width == 0) return;
+        hiddenActionWidths.putIfAbsent(view, view.getLayoutParams().width);
+        setActionWidth(view, 0);
+    }
+
+    private static void setActionWidth(View view, int width) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params != null && params.width != width) {
+            params.width = width;
+            view.setLayoutParams(params);
+        }
     }
 
     private int size(float dp) {

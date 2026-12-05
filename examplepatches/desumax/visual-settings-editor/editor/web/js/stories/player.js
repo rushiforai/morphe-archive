@@ -3,9 +3,10 @@
 import "./kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART } from "../core.js";
-import { SCN_HOLD, scen, device, playerArea, rotate, scStretch, situation, buzz, at, fingerTo, tapF, miniSeek, miniTime,
-  miniVideo, haptic } from "./kit.js";
+import { SCN_HOLD, scen, footPill, device, playerArea, rotate, scStretch, situation, buzz, later, at, KEEP, fingerTo,
+  tapF, miniSeek, miniTime, miniVideo, haptic } from "./kit.js";
 import { keepPillIn, flash7 } from "./fullscreen.js";
+import { ico7 } from "./kit-more.js";
 
 scen("seekbar", "disable_haptic_feedback_chapters", haptic("Crossing a chapter", { run(dev, f, b) {
   // the finger drags the seekbar; at each chapter mark the thumb sticks for a moment (as in the app)
@@ -95,16 +96,22 @@ scen("player", "fullscreen_video_scale_button_fullscreen_only", (box, on) => {
 scen("player", "copy_video_link_with_timestamp_button", (box, on) => {
   // The "Copy video link" button: a tap copies the plain link, or with this option the link with the
   // time it was paused at. Each side shows the button, the tap, and the link that was copied.
-  const [fx, fy] = anchor("morphe_copy_video_link_button", .8, .2);
+  let [fx, fy] = anchor("morphe_copy_video_link_button", .8, .2);
   box.innerHTML = device("land", `${miniVideo(0)}<div class="cpb" style="${at_(fx, fy, 22)};display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.45);transition:transform .2s,background .2s">${I("link", "ico", 'style="width:14px;height:14px"')}</div>${miniSeek(17)}${miniTime("3:12 / 18:42")}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), btn = dev.querySelector(".cpb"); const W = dev.clientWidth, H = dev.clientHeight;
+  // the button sits above the seekbar, never on it, as in YouTube's player (Max, round 5: "the link icon continues to
+  // be on the seekbar"; the big preview's button row is under its seekbar, so its height alone put the button on the bar)
+  { const bar = dev.querySelector(".msk"), top = bar.offsetTop - 4 - 22; if (btn.offsetTop + 22 > bar.offsetTop - 4) { btn.style.top = top + "px"; fy = (top + 11) / H; } }
   const plain = "youtu.be/cAb1n", timed = "youtu.be/cAb1n?t=192";
-  // two lines (Max, Nov 25: three reached down over the time and the seekbar), placed above them
-  const toast = link => { dev.querySelectorAll(".toastin").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff">${link}</b></div>`); keepPillIn(dev.lastElementChild); };
+  // two lines (Max, Nov 25: three reached down over the time and the seekbar), placed above them; the link stays
+  // whole on its line (the engine's text check: "?t=192" broke onto a line of its own)
+  const toast = link => { dev.querySelectorAll(".toastin").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff;white-space:nowrap">${link}</b></div>`); keepPillIn(dev.lastElementChild); };
   const press = on => { btn.style.transform = on ? "scale(.88)" : ""; btn.style.background = on ? "rgba(62,166,255,.55)" : "rgba(0,0,0,.45)"; };
   const fade = () => dev.querySelectorAll(".toastin").forEach(e => { e.style.transition = "opacity .3s"; e.style.opacity = 0; });
-  at(150, () => fingerTo(f, W * fx, H * fy, 350));
-  at(800, () => { tapF(f); press(true); }); at(1000, () => { press(false); toast(on ? timed : plain); });
+  // the button is seen before the hand comes, and the hand lifts after the tap (Max, round 4: "What is the finger icon
+  // even pressing": it landed on the button at once and stayed on it, so the button was never seen)
+  at(0, KEEP); at(450, () => fingerTo(f, W * fx, H * fy));
+  at(800, () => { tapF(f); press(true); }); at(1000, () => { press(false); toast(on ? timed : plain); f.classList.remove("show"); });
   // only the tap (Max, Nov 25: with the hold shown too, each side's pill took the other side's link in
   // turn, so the link with the time jumped left and right as the story looped): each side keeps its link
   at(3600, fade);
@@ -131,8 +138,14 @@ scen("shorts", "shorts_autoplay", (box, on) => {
   box.innerHTML = device("port", `<div class="sh" style="position:absolute;left:0;right:0;top:0;height:200%;transition:transform .5s var(--ease)"><div style="height:50%;background:${ART[5]}"></div><div style="height:50%;background:${ART[7]}"></div></div>${miniSeek(70)}`);
   const dev = box.querySelector(".dev"); const mp = dev.querySelector(".mp");
   at(100, () => { mp.style.width = "100%"; });
-  at(1100, () => { mp.style.transition = "none"; mp.style.width = "0%"; if (on) dev.querySelector(".sh").style.transform = "translateY(-50%)"; else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">⟲ Repeats</div>`); });
-  return on ? "When a Short ends, the next one starts" : "When a Short ends, it repeats";
+  // Off: the same Short plays again from the start (Morphe: "Advances to the next Short automatically instead of repeating
+  // the current one"), shown by the Short itself, not a small "Repeats" pill (Max, round 8: too small, and it read as if
+  // the option repeated): the loop sign large in the middle, the progress line back at the start and running again
+  at(1100, () => { mp.style.transition = "none"; mp.style.width = "0%"; if (on) { dev.querySelector(".sh").style.transform = "translateY(-50%)"; return; }
+    dev.insertAdjacentHTML("beforeend", `<div class="lp7" style="position:absolute;left:50%;top:42%;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;animation:pop .25s var(--ease);transition:opacity .4s">${ico7("loop", 22, "#fff")}</div>`);
+    void mp.offsetWidth; mp.style.transition = `width ${2400 * scStretch}ms linear`; mp.style.width = "60%";
+    later(() => { const l = dev.querySelector(".lp7"); if (l) l.style.opacity = 0; }, 1100); });
+  return footPill(on ? "When a Short ends, the next one starts" : "When a Short ends, it repeats");
 });
 // DisableDoubleTapActionsPatch: the TWO-finger double tap skips to the next chapter; disabled, it seeks by the
 // double tap length like a one-finger double tap
@@ -140,7 +153,9 @@ scen("seekbar", "disable_chapter_skip_double_tap", (box, disabled) => {
   box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(30, [45, 70])}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   const f2 = f.cloneNode(true); f2.removeAttribute("id"); dev.appendChild(f2);
-  // one finger on each side of the screen (Max, Nov 29), each tapping twice
+  // YouTube's two-finger double tap (Morphe's summary: "which may be accidentally triggered with one finger"): one
+  // finger on each side of the screen, each tapping twice (Max, Nov 29; round 5: "if morphe says it's two fingers then
+  // restore the finger icon per side of the display")
   at(100, () => { fingerTo(f, W * .14, H * .46); fingerTo(f2, W * .86, H * .46); });
   at(350, () => { tapF(f); tapF(f2); }); at(550, () => { tapF(f); tapF(f2); });
   at(700, () => { dev.querySelector(".mp").style.width = disabled ? "35%" : "45%"; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8px">${disabled ? "+10 seconds" : "Next chapter ▸"}</div>`); });

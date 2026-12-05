@@ -7,6 +7,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL1
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL2
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL4
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CATCH
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEFINE_OWN_BY_INDEX
@@ -369,6 +370,12 @@ internal class HbcAssembler(
         checkReg8(reg, "reg")
         buf.addByte(OP_RET)
         buf.addByte(reg)
+    }
+
+    fun catchReg(dst: Int) {
+        checkReg8(dst, "dst")
+        buf.addByte(OP_CATCH)
+        buf.addByte(dst)
     }
 
     fun jmp(target: Label) {

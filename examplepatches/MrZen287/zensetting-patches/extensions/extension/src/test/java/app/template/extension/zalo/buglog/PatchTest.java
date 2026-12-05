@@ -69,8 +69,8 @@ public class PatchTest {
         assertEquals(Patch.HIDE_TEXT_TYPING, Patch.ownerOf("app.template.extension.zalo.chat.ChatOptions", "isTypingHidden"));
         assertEquals(Patch.CORE, Patch.ownerOf("app.template.extension.zalo.chat.ChatOptions", "unknown"));
         assertEquals(Patch.CALL_RECORDING, Patch.ownerOf("app.template.extension.zalo.call.RecordingSaver$Job", "run"));
-        assertEquals(Patch.BUG_LOG, Patch.ownerOf("app.template.extension.zalo.buglog.NezumiLog", "i"));
-        assertEquals(Patch.CORE, Patch.ownerOf("app.template.extension.zalo.settings.NezumiSettingsPage", "show"));
+        assertEquals(Patch.BUG_LOG, Patch.ownerOf("app.template.extension.zalo.buglog.ZenLog", "i"));
+        assertEquals(Patch.CORE, Patch.ownerOf("app.template.extension.zalo.settings.ZenSettingsPage", "show"));
         assertEquals(null, Patch.ownerOf("com.zing.zalo.MainApplication", "onCreate"));
         assertEquals(Patch.SAVE_MEDIA, Patch.byId("save-media"));
     }

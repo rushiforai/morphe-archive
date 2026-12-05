@@ -5,6 +5,7 @@
 .uirow .tt small { display: block; }
 .uirow .seg3 { margin-left: auto; }
 .themerow.uirow .seg3 > button { flex: 1 1 auto; } /* (placeSeg3 gives both three-way toggles the longer one's length: the room is shared out) */
+.themerow.uirow .seg3:not(:has(> button:nth-of-type(3))) > button { flex: 1 1 0; } /* two choices (Settings design, Dec 4): even halves */
 /* the list design's live sample: a small real card under its toggle */
 .dprev { width: 100%; pointer-events: none; margin: 0 0 16px; text-align: left; }
 .dprev .group { margin: 0; }
@@ -69,11 +70,31 @@
 .dev .toastin, .dev .badge7, .side > .t7u { font-size: calc(var(--pill7) / var(--dsc, 1.7)); line-height: 1.25; font-weight: 500; color: #fff; background: rgba(0,0,0,.72); border-radius: .75em; }
 /* a message under its landscape phone (toast7, more.js): centred under it, one line, icon before the text */
 .side > .t7u { position: absolute; top: calc(100% + 6px / var(--dsc, 1.7)); left: 50%; transform: translateX(-50%); white-space: nowrap; text-align: center; padding: .42em .8em; text-box: trim-both cap alphabetic; pointer-events: none; z-index: 2; animation: ghostin .25s var(--ease); }
+.duo7.gen .side:has(> .dev.pu7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); } /* engine pills: room under the phone (kit.js pillUnder) */
+.duo7.gen .side:has(> .dev.pu7.pu72:is(.land, .crop7, .pa7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
+.side > .t7u.pu7m { top: auto; bottom: 0; animation: none; white-space: normal; width: max-content; max-width: 100%; box-sizing: border-box; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); } /* black like the pills inside, with an edge to show on the black stage (Max, Dec 2: never grey) */
+.side > .t7u.pf7m { top: auto; bottom: 3px; animation: none; white-space: normal; width: max-content; max-width: 88%; box-sizing: border-box; z-index: 33; } /* in the empty faded bottom: kit.js pfPlace sets its top, midway between the lowest drawn part and the end of what is shown */
+/* every pill under a phone looks the same, the engine's or a story's own (round 7, Dec 3: the stories' own pills under
+   their phones were still the inside pills' see-through black): black with an edge to show on the black stage */
+.side > .t7u { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+/* a story's own pill under its phone (toast7) has its room from the first frame (plan PLAN_UNDER, kit.js device): the words
+   under the phone never sit behind it (Max, round 7.5, Disable pinch-to-zoom gesture) */
+.duo7.gen .side:has(> .dev.pr7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); }
+.duo7.gen .side:has(> .dev.pr7.pr72:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
+.duo7.gen .side:has(> .dev.pr7:is(.land, .crop7)) > .t7u { top: auto; bottom: 0; } /* in that room, not under it */
+/* a pill an empty faded bottom keeps (ENGINE.pills, plan PLAN_FADE): black with the edge of the pills under phones */
+.dev.pe7 .toastin, .dev.pe7 .check7 { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+.dev .pl7 { display: inline-block; line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap; } /* a story's chip or pill: its words in the middle (kit-more.js chip7) */
 .side > .t7u svg { display: inline-block; width: 1.15em !important; height: 1.15em !important; margin: 0 .3em 0 0; vertical-align: -.12em; }
 .dev .toastin { white-space: normal; width: max-content; max-width: 88%; text-align: center; padding: .28em .8em; }
+/* a message's lines share its words evenly: never one word alone on the last line (Max, round 4: Autoplay control's
+   On pill took three lines, the last a single word; the engine's pill-lines check finds the rest) */
+.dev .toastin, .side > .t7u { text-wrap: balance; }
 .dev .toastin svg, .dev .badge7 svg { width: 1.15em !important; height: 1.15em !important; vertical-align: -.2em; }
-/* an icon in a pill sits on its own line (icons are display:block): centred over the text, not at its left */
-.dev .toastin svg, .dev .badge7 svg { margin: 0 auto .12em; }
+/* an icon in a pill sits on its own line (icons are display:block): centred over the text, not at its left.
+   The .1em above it evens the pill out: the text line is trimmed to its capitals below the icon, so without it
+   the space over the icon was a pixel short of the space under the text (Battery saver, Muted badges). */
+.dev .toastin svg, .dev .badge7 svg, .dev .pl7 > svg { margin: .1em auto .12em; }
 .dev .badge7 { text-align: center; }
 /* in a landscape phone (short) a message keeps its icon on its line, before the text, so it takes one line */
 .dev.land .toastin svg { display: inline-block; margin: 0 .3em 0 0; }
@@ -176,3 +197,7 @@ html:not(.touchwait) .phone:not(.theme-glass) :is(.ctl .opt, .tab7, .seg3 button
 /* a dialog or a text-selection bar in a comparison phone pops in from a little smaller (Select text, Nov 24) */
 @keyframes dlgin7 { from { opacity: 0; scale: .92; } }
 .row .ctl.side:has(> .filepick) .val { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long file name stays under its pill */
+/* the feed thumbnail like badge (stories/ryd.js feedLikeBadge): its words trimmed to their capitals, so the words, the
+   like icon and the like bar sit in the middle of the badge (Max, round 8, Show feed thumbnail like count: "like icon
+   needs better centering"; like percentage: "the text above the like bar need better centering") */
+.fb7 span:not(:has(*)) { text-box: trim-both cap alphabetic; }

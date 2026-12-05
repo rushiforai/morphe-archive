@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/longthree1/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+### ✨ New Features
+
+* support SoundCloud 2026.12.03-release ([70c6d70](https://github.com/longthree1/morphe-patches/commit/70c6d70a99d1243387effca9f79602e03a0e6837))
+
 ## [1.2.0](https://github.com/longthree1/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 ### ✨ New Features

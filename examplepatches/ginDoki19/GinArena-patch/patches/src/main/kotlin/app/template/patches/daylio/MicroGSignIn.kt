@@ -64,6 +64,10 @@ import org.w3c.dom.Element
 internal const val DAYLIO_ORIGINAL_PACKAGE = "net.daylio"
 internal const val DAYLIO_ORIGINAL_SIGNER_SHA1 = "f3eac16eba4dd6048574cb20a6c275b2275ebfb8"
 internal const val MICROG_PACKAGE = "app.revanced.android.gms"
+
+/** `vs3.e(PackageInfo, Z)Z` - the Play-services signature verifier this patch accepts MicroG in. */
+private const val MICROG_VERIFIER_TYPE = "Lvs3;"
+private const val MICROG_VERIFIER_METHOD = "e"
 internal const val MICROG_VENDOR = "app.revanced"
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -79,12 +83,12 @@ private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
  * Answering "yes, this is a Google-signed package" is what MicroG's own identity spoofing is for;
  * this method is that answer, in the one place Daylio asks the question.
  */
-private val googleSignatureVerifier = Fingerprint(
+private val googleSignatureVerifier by lazy(LazyThreadSafetyMode.NONE) { Fingerprint(
     definingClass = "Lvs3;",
     name = "e",
     returnType = "Z",
     parameters = listOf("Landroid/content/pm/PackageInfo;", "Z"),
-)
+) }
 
 /**
  * The other half of the same question, and the one that actually puts the dialog on screen.
@@ -103,12 +107,12 @@ private val googleSignatureVerifier = Fingerprint(
  * method outright (`GooglePlayUtilityFingerprint.method.returnEarly(0)`); this is the same answer,
  * as an insertion in front of the original body rather than a rewrite of it.
  */
-private val playServicesAvailability = Fingerprint(
+private val playServicesAvailability by lazy(LazyThreadSafetyMode.NONE) { Fingerprint(
     definingClass = "Lsr3;",
     name = "b",
     returnType = "I",
     parameters = listOf("I", "Landroid/content/Context;"),
-)
+) }
 
 /**
  * Exact string constants to rewrite, old -> new. Whole-string matches only, so nothing here can
@@ -205,6 +209,22 @@ internal val daylioMicroGManifestPatch = resourcePatch {
             val application = document.getElementsByTagName("application").item(0) as? Element
                 ?: throw PatchException("Daylio MicroG patch: AndroidManifest.xml has no <application>")
 
+            // Marker check inside the SAME open as the edits: opening the manifest twice per run
+            // re-encoded it twice and renumbered resource ids, so every rerun differed from the first.
+            val alreadyRoutedInManifest = run {
+                val queries = document.getElementsByTagName("queries")
+                (0 until queries.length).any { q ->
+                    val node = queries.item(q) as? Element ?: return@any false
+                    (0 until node.childNodes.length).any { c ->
+                        (node.childNodes.item(c) as? Element)?.let {
+                            it.tagName == "package" &&
+                                it.getAttributeNS(ANDROID_NS, "name") == MICROG_PACKAGE
+                        } == true
+                    }
+                }
+            }
+            if (alreadyRoutedInManifest) return@use
+
             if (spoofDaylioIdentityOption.value == true) {
                 val wanted = mapOf(
                     "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME" to DAYLIO_ORIGINAL_PACKAGE,
@@ -274,26 +294,46 @@ internal val daylioMicroGSignInPatch = bytecodePatch(
     execute {
         check(packageMetadata.packageName == DAYLIO_ORIGINAL_PACKAGE) { "This patch is for net.daylio only." }
 
+        // Re-patch guard for the WHOLE patch. Guarding only the router below still left the verifier
+        // and the availability check resolving Fingerprints, and resolving one binds its class for
+        // mutation - which made the patcher rewrite those classes into fresh dex files on a rerun that
+        // changed nothing. Read-only throughout: classDefByOrNull plus raw instructions.
+        val microgVerifier = classDefByOrNull(MICROG_VERIFIER_TYPE)?.methods?.firstOrNull {
+            it.name == MICROG_VERIFIER_METHOD &&
+                it.parameterTypes == listOf("Landroid/content/pm/PackageInfo;", "Z") &&
+                it.returnType == "Z"
+        }
+        val microgAlreadyApplied = microgVerifier?.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == MICROG_PACKAGE
+        } == true
+        if (microgAlreadyApplied) {
+            println("Daylio MicroG: already applied to this APK - nothing to do.")
+            return@execute
+        }
+
         if (routeDaylioGoogleCallsOption.value == true) {
             // An APK that already carries this patch must not be mistaken for a broken dex. Look
             // for MicroG's package name once, up front, and if it is already there leave the
             // routing untouched - re-patching a patched APK is a normal thing for users to do.
-            var alreadyRouted = false
-            classDefForEach { classDef ->
-                if (alreadyRouted) return@classDefForEach
-                classDef.methods.forEach { method ->
-                    if (alreadyRouted) return@forEach
-                    method.implementation?.instructions?.forEach { instruction ->
+            // `classDefForEach` binds every class it visits for mutation, which is what made a rerun
+            // repackage 35 of them even though this guard then returned. A predicate lookup answers
+            // the same question without marking anything dirty.
+            val alreadyRouted = classDefByOrNull { classDef ->
+                classDef.methods.any { method ->
+                    method.implementation?.instructions?.any { instruction ->
                         val text = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
-                        if (text != null && text.startsWith(MICROG_PACKAGE)) alreadyRouted = true
-                    }
+                        text != null && text.startsWith(MICROG_PACKAGE)
+                    } == true
                 }
-            }
+            } != null
             if (alreadyRouted) {
                 println(
                     "Daylio MicroG: this APK already routes Google calls to MicroG RE - " +
                         "nothing to rewrite, keeping it as is.",
                 )
+                // Return for real: the message alone used to print and then the edit loop below still
+                // ran, re-binding every target class and rewriting them into fresh dex files.
+                return@execute
             }
 
             // Collect first: the class list must not be mutated while iterating it.

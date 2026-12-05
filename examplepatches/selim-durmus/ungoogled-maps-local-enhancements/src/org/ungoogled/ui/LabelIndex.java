@@ -51,14 +51,12 @@ final class LabelIndex {
      * Ranks local candidates for a query: best match first, then labels before saved before
      * recent, then by title. A place shows once, as its best row. One letter matches only the
      * start of a word (labels: anywhere in the label), and notes need two letters. An empty
-     * query lists the labels in their stored order (Home and Work first).
+     * query matches nothing.
      */
     static List<Candidate> rankLocal(List<Candidate> all,String query) {
         String q=normalize(query);
         List<Candidate> found=new ArrayList<>();
-        if(q.isEmpty()) {
-            for(Candidate c:all)if(c.kind==Candidate.LABEL){c.score=EXACT;found.add(c);}
-        } else {
+        if(!q.isEmpty()) {
             boolean shortQuery=q.length()<2;
             for(Candidate c:all) {
                 int s=scoreNormalized(c.name,q);

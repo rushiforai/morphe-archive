@@ -18,7 +18,7 @@
         id: "shorts",
         nameKey: "feature.shorts.name",
         summaryKey: "feature.shorts.summary",
-        defaultEnabled: true,
+        defaultEnabled: false,
         restart: true,
         treeFilter: {
             markers: ["reelWatchEndpoint", "TVHTML5_SHELF_RENDERER_TYPE_SHORTS"],

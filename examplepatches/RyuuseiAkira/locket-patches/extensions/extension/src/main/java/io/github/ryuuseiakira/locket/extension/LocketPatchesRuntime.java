@@ -3,12 +3,13 @@
 
 package io.github.ryuuseiakira.locket.extension;
 
+import java.util.List;
 import java.util.Map;
 
 /**
- * Publishes runtime patch-active flags from {@link LocketPatchFeature} into
- * {@code ReactNativeFirebaseConfigModule.getConstants()} so Hermes guards can cache and read them
- * synchronously without JNI overhead on subsequent renders.
+ * Publishes runtime patch-active flags from {@link LocketPatchFeature} and customizable option
+ * values from {@link LocketPatchOption} into {@code ReactNativeFirebaseConfigModule.getConstants()}
+ * so Hermes guards can cache and read them synchronously without JNI overhead on subsequent renders.
  */
 @SuppressWarnings({"unused", "unchecked", "rawtypes"})
 public final class LocketPatchesRuntime {
@@ -24,22 +25,86 @@ public final class LocketPatchesRuntime {
             return;
         }
         boolean paused = LocketPatchesSettings.isPaused();
-        StringBuilder snapshot = new StringBuilder(160);
+        boolean detailed = LocketPatchesLogger.isDetailed();
+        int initialStockKeys = values.size();
+        StringBuilder snapshot = new StringBuilder(256);
         snapshot.append("paused=").append(paused);
+        StringBuilder detailBuf = detailed ? new StringBuilder(384) : null;
 
         for (LocketPatchFeature feature : LocketPatchFeature.values()) {
-            if (feature.runtimeConfigKey == null) {
+            boolean active = feature.isToggleable()
+                    ? (!paused && LocketPatchesSettings.isEnabled(feature))
+                    : true;
+
+            if (feature.runtimeConfigKey != null) {
+                values.put(feature.runtimeConfigKey, active);
+                snapshot.append(", ").append(feature.id).append('=').append(active);
+            }
+
+            if (!active) {
                 continue;
             }
-            boolean active = !paused && LocketPatchesSettings.isEnabled(feature);
-            values.put(feature.runtimeConfigKey, active);
-            snapshot.append(", ").append(feature.id).append('=').append(active);
+            List<LocketPatchOption> options = LocketPatchOption.forFeature(feature);
+            for (LocketPatchOption option : options) {
+                Object wire = resolveWireValue(option);
+                if (wire != null) {
+                    values.put(option.valueKey, wire);
+                    snapshot.append(", ").append(option.id).append('=').append(wire);
+                    if (detailBuf != null) {
+                        if (detailBuf.length() > 0) {
+                            detailBuf.append(", ");
+                        }
+                        detailBuf.append(option.valueKey)
+                                .append('=')
+                                .append(wire)
+                                .append('(')
+                                .append(wire.getClass().getSimpleName())
+                                .append(')');
+                    }
+                }
+            }
         }
 
         String summary = snapshot.toString();
         if (!summary.equals(lastLoggedSnapshot)) {
             lastLoggedSnapshot = summary;
             LocketPatchesLogger.info("Runtime", "Published RNFBConfigModule constants (" + summary + ")");
+        }
+        if (detailBuf != null) {
+            LocketPatchesLogger.debug("Runtime", "RNFBConfigModule map: stockKeys=" + initialStockKeys
+                    + ", totalKeys=" + values.size()
+                    + ", wireOptions=[" + detailBuf + "]");
+        }
+    }
+
+    private static Object resolveWireValue(LocketPatchOption option) {
+        switch (option.type) {
+            case INT_CHOICE:
+                return Integer.valueOf(LocketPatchesSettings.getOptionInt(option));
+            case INT_PERCENT_TO_DOUBLE:
+                return Double.valueOf(LocketPatchesSettings.getOptionInt(option) / 100.0d);
+            case INT_SECONDS_TO_MS:
+                return Integer.valueOf(LocketPatchesSettings.getOptionInt(option) * 1000);
+            case INT_MIB_TO_BYTES:
+                return Integer.valueOf((int) ((long) LocketPatchesSettings.getOptionInt(option) * 1024L * 1024L));
+            case BOOL: {
+                boolean enabled = LocketPatchesSettings.getOptionBoolean(option);
+                // QUICK_REACTIONS_PIN_ORDER maps onto `suggestions_enabled = !pinOrder`.
+                if (option == LocketPatchOption.QUICK_REACTIONS_PIN_ORDER) {
+                    return Boolean.valueOf(!enabled);
+                }
+                return Boolean.valueOf(enabled);
+            }
+            case EMOJI_TEXT: {
+                String raw = LocketPatchesSettings.getOptionString(option);
+                try {
+                    return LocketEmojiParser.toWireString(raw);
+                } catch (IllegalArgumentException ignored) {
+                    return LocketEmojiParser.toWireString(option.defaultValue);
+                }
+            }
+            default:
+                return null;
         }
     }
 }

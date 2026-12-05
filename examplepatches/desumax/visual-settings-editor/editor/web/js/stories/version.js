@@ -2,7 +2,7 @@
 // The YouTube version model (which settings and defaults a version has), and settings' availability rules.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { STOCK, PREF, selected, setSelected, state, setPref, defaults, V, parentsOk, unitOf } from "../core.js";
+import { STOCK, PREF, CAT, selected, setSelected, state, setPref, defaults, V, parentsOk, unitOf } from "../core.js";
 import { baseline } from "../scenes/sections.js";
 
 // ------------------------------------------------------------------ YouTube version model
@@ -59,7 +59,20 @@ const inYtVersion = k => { const p = PREF[k]; return !p || evalRule(p.when, () =
 const inVersion = k => inYtVersion(k) && !offDevice(k);
 // Why this device leaves a setting out: search still lists it, locked, with this line (Max, Nov 20)
 const deviceWhy = k => DEVICE_ONLY[k] === "phone" ? "Only on phones" : "Only on tablets and large screens (600 dp or wider)";
-const availOk = k => { const p = PREF[k]; return !p || !p.availability || evalRule(p.availability, x => (x in PREF ? V(x) : null)); };
+// YouTube's own settings a Morphe setting needs (Max, Dec 4: "Hide end screen suggested video" works only while YouTube's
+// Autoplay next video is off, HideEndScreenSuggestedVideoPatch reads YouTube's autoplay check): Morphe can't see them,
+// so its description says so ("This setting only works if autoplay is turned off. You can change it in YouTube: Settings
+// → Playback (or Autoplay) → Autoplay next video"). core.js addEditorRules finds such sentences and adds a rule on the
+// YouTube setting (ytApp id "yt:<its name>"); the preview assumes YouTube's default until "It's off" is pressed on the
+// locked card, for this visit only (the editor can't read or change YouTube's own settings).
+const YT_APP = {}; // id -> { title, where, def, want }
+const ytApp = {};
+const ytAppVal = id => (id in ytApp ? ytApp[id] : YT_APP[id] ? YT_APP[id].def : null);
+function setYtApp(id, v) { ytApp[id] = v; }
+function addYtApp(id, info) { YT_APP[id] = info; }
+// a value a rule reads: a Morphe setting's, or one of YouTube's own (YT_APP)
+const ruleVal = x => (x in PREF ? V(x) : x in YT_APP ? ytAppVal(x) : null);
+const availOk = k => { const p = PREF[k]; return !p || !p.availability || evalRule(p.availability, ruleVal); };
 // What a setting does right now: its value while it is available, otherwise nothing (a switch counts as
 // off, anything else as its default). A preview drawn from V() alone let a hidden setting with an "on"
 // default win over a visible one (Glass miniplayer, on by default but only for bar miniplayers, kept
@@ -78,6 +91,19 @@ if (typeof requestAnimationFrame === "function") {
   const ts = []; const tick = t => { ts.push(t); if (ts.length < 40) requestAnimationFrame(tick); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b), mid = d[d.length >> 1]; if (mid > 2) displayHz = Math.round(1000 / mid); } };
   requestAnimationFrame(tick);
 }
+// The video effects (VideoEffectsPatch.decodeCustomEffects): "@Name" lines, each followed by its shader code. The user's own
+// list when the app gives it (the setting holds that text, or that text compressed, which is left for the defaults), else
+// Morphe's defaults (catalogue videoEffects.presets, VideoEffectPresets.DEFAULT_CUSTOM_EFFECTS)
+function vfxEffects() {
+  const own = typeof V === "function" ? V("morphe_video_effects_custom") : null;
+  const text = typeof own === "string" && own.startsWith("@") ? own : (CAT?.videoEffects?.presets || "");
+  const out = []; let cur = null;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("@")) out.push(cur = { name: line.slice(1).trim(), code: "" });
+    else if (cur) cur.code += line + "\n";
+  }
+  return out.map(e => ({ ...e, code: e.code.trim() }));
+}
 const RUNTIME_ENTRIES = {
   morphe_preferred_caption_language: () => [{ label: "Off", value: "off" }, { label: "App language", value: "default" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
   morphe_secondary_caption_language: () => [{ label: "Off", value: "off" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
@@ -86,6 +112,9 @@ const RUNTIME_ENTRIES = {
   // Morphe's AppRefreshRateListPreference: Default, then the display's own refresh rates; in the app the phone's list
   // replaces these (app-pre.js), in a browser the one rate it shows at
   morphe_app_refresh_rate: () => [{ label: "Default", value: "DEFAULT" }, ...(displayHz ? [{ label: displayHz + " FPS", value: String(displayHz) }] : [])],
+  // Video effect: Off ("") and the names of the effects in Edit video effects (VideoEffectsPatch.getEffectEntries): the
+  // setting is a free text that holds one of those names, so the catalogue has no list for it
+  morphe_video_effect: () => [{ label: "Off", value: "" }, ...vfxEffects().map(e => ({ label: e.name, value: e.name }))],
   morphe_playback_audio_pitch_default: () => [{ label: "Auto", value: "-2.0" }, ...[0.5, 0.75, 0.9, 1.1, 1.25, 1.5].map(n => ({ label: n + "x", value: String(n) }))],
 };
 // "Off or a choice" lists show as a switch; the choice appears under it once switched on.
@@ -130,18 +159,21 @@ function coerceVal(k, v) { const t = PREF[k].type; return (t === "integer" || t 
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, previewIsTablet, needsTablet, offDevice, evalRule,
-  inYtVersion, inVersion, deviceWhy, availOk, VE, CAP_LINE, speedList, RUNTIME_ENTRIES, OFF_LIST, offListPick,
-  entriesFor, DEVICE_VOLUME_LEVELS, applyVersion, coerceVal };
+  inYtVersion, inVersion, deviceWhy, setYtApp, addYtApp, ruleVal, availOk, VE, CAP_LINE, speedList, vfxEffects,
+  RUNTIME_ENTRIES, OFF_LIST, offListPick, entriesFor, DEVICE_VOLUME_LEVELS, applyVersion, coerceVal };
 expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL, ytVersion: () => ytVersion,
   setYtVersion: () => setYtVersion, vNum: () => vNum, ytAtLeast: () => ytAtLeast, ytV: () => ytV,
   unknownAssume: () => unknownAssume, previewIsTablet: () => previewIsTablet, deviceCheck: () => deviceCheck,
   needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY, tabletLayout: () => tabletLayout,
   offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled, evalRule: () => evalRule,
-  inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, availOk: () => availOk,
-  VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList, displayHz: () => displayHz,
+  inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, YT_APP: () => YT_APP,
+  ytApp: () => ytApp, ytAppVal: () => ytAppVal, setYtApp: () => setYtApp, addYtApp: () => addYtApp,
+  ruleVal: () => ruleVal, availOk: () => availOk, VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE,
+  speedList: () => speedList, displayHz: () => displayHz, vfxEffects: () => vfxEffects,
   RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
   entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
   versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },
   { ytVersion: v => (ytVersion = v), setYtVersion: v => (setYtVersion = v), evalRule: v => (evalRule = v),
-  displayHz: v => (displayHz = v), entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v),
+  setYtApp: v => (setYtApp = v), addYtApp: v => (addYtApp = v), displayHz: v => (displayHz = v),
+  vfxEffects: v => (vfxEffects = v), entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v),
   versionDefault: v => (versionDefault = v), applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });

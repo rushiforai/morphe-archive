@@ -35,6 +35,15 @@ Existing patches keep the defaults they shipped with. The main differences acros
 | Mute live ads | On in Twitch, off in Kick. |
 | Default video quality | Unselected in Twitch and Kick. Selected in Rumble with Rumble’s own default quality. |
 
+### Translations
+
+Lurk's own texts (the settings screen, toasts and labels the patches add) are written in English in the code. `patches/src/main/resources/lurk/strings/<language>.json` holds each language's translations, keyed by the English text. A text without a translation shows in English. Patch names and descriptions in Manager stay English.
+
+- **Show a text:** in `extensions/`, pass the English text to `Strings.t("…")`, or to `Strings.format("… %s …", value)` when it has placeholders. A setting's title, summary and choices need nothing: the settings screen translates them. Keep settings keys, the exported settings file, the bug report and log lines out of it.
+- **Add or change a text:** run `python3 tests/shared/test_strings.py --update` after refreshing the settings registries (see [tests](tests/README.md#updating-fixtures)). It adds the new text to every language file with an empty translation and removes texts that are gone. Fill in the empty ones. `python3 tests/shared/test_strings.py`, part of `bin/test-host`, lists every text that still has no translation and every translation whose placeholders (`%s`, `%d`, `%1$s`) or line breaks differ from the English.
+- **Add a language:** copy `es.json` to `<tag>.json` (`pt.json`, or `pt-BR.json` for one country), set `"language"` to the language's own name, translate the values and leave the keys as they are. Add the tag to `LANGUAGES` in `patches/src/main/kotlin/io/github/jordanwoodson/patches/shared/settings/Translations.kt`. The language then follows the app's language and appears under **Advanced › Language**.
+- **Translate** what the English means in plain, short words. Keep product names (Lurk, Twitch, Kick, Rumble, 7TV, BetterTTV, FrankerFaceZ) and use one word per concept, the one the app itself uses in that language where the apps agree.
+
 ### Commit messages
 
 Use a lowercase conventional commit with the app as scope when applicable. For example, `fix(kick): keep the sleep timer running in the background`.

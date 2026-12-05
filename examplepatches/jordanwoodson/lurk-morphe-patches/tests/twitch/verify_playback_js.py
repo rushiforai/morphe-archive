@@ -25,7 +25,7 @@ bundle = Path(sys.argv[2]).read_bytes()
 
 
 def string(index):
-    """String [index] of the stock bundle's table (Hermes v98 header: counts at 40 to 60, tables 4-byte aligned)."""
+    """String [index] of the stock bundle's table (Hermes v99 header: counts at 40 to 60, tables 4-byte aligned)."""
     u32 = lambda at: struct.unpack_from('<I', bundle, at)[0]
     align = lambda value: (value + 3) & ~3
     functions, kinds, identifiers, count, overflow = (u32(at) for at in (40, 44, 48, 52, 56))
@@ -65,7 +65,8 @@ function run(enabled, index=0, rows=2) {
     const _closure1_slot2=()=>index;
     const _closure0_slot0=()=>({clipAutoAdvance:{shouldAdvance:()=>true}});
     const _closure0_slot1=new Proxy({}, {get:()=>0});
-    const _closure1_slot7={getState:()=>({obstructionCount:0})};
+    // Since 32.3.0 the effect asks a ref for whether the player is obstructed (before, a store's obstructionCount).
+    const _closure1_slot7={current:()=>false};
     const _closure1_slot8={current:{identity:'feed',clipItemIds:new Set(),adItemIds:new Set()}};
     const _closure1_slot3='feed';
     const _closure1_slot4={current:rows};

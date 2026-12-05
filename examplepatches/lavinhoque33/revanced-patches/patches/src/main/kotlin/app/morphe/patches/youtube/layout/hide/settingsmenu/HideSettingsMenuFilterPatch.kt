@@ -2,6 +2,9 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/2029
  *
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
  */
@@ -11,12 +14,14 @@ package app.morphe.patches.youtube.layout.hide.settingsmenu
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.findFreeRegister
+import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_SECTION_KEY
 import app.morphe.patches.shared.misc.settingsmenu.HIDE_MATCHING_METHOD
 import app.morphe.patches.shared.misc.settingsmenu.SETTINGS_MENU_FILTER_CLASS
 import app.morphe.patches.shared.misc.settingsmenu.injectHideMatchingHelper
 import app.morphe.patches.shared.misc.settingsmenu.injectSettingsMenuFilterHook
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
+import app.morphe.patches.youtube.utils.fix.preference.PREFERENCE_KEY_ACCESSOR
 import app.morphe.patches.youtube.utils.patch.PatchList.SETTINGS_MENU_FILTER
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
@@ -49,7 +54,7 @@ val hideSettingsMenuFilterPatch = bytecodePatch(
         )
 
         injectSettingsMenuFilterHook(EXTENSION_CLASS)
-        injectHideMatchingHelper()
+        injectHideMatchingHelper(protectedSection = YOUTUBE_SETTINGS_SECTION_KEY to PREFERENCE_KEY_ACCESSOR)
 
         // Reuse the method's own getPreferenceScreen call; fragmentRegister is dead after it.
         PreferenceScreenSyntheticFingerprint.let {

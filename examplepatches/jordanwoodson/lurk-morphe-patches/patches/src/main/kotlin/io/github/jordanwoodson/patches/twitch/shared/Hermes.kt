@@ -7,7 +7,7 @@ import io.github.jordanwoodson.patches.shared.hermes.toHex
 import io.github.jordanwoodson.patches.shared.hermes.HermesBundle as SharedHermesBundle
 
 /**
- * Twitch's React Native bundle: Hermes Static v98, and the one file with [SOURCE_SHA256]. Finding code,
+ * Twitch's React Native bundle: Hermes Static v99, and the one file with [SOURCE_SHA256]. Finding code,
  * the equal-length edits, their safety checks and the manifest are patches/shared/hermes/HermesBundle.kt,
  * which Kick's bundle uses too; this names Twitch's version and bundle and keeps the names the Twitch
  * patches import.
@@ -18,7 +18,7 @@ import io.github.jordanwoodson.patches.shared.hermes.HermesBundle as SharedHerme
  */
 internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false) : SharedHermesBundle(
     input,
-    HermesFormat.V98,
+    HermesFormat.V99,
     app = "Twitch",
     manifestFormat = 1,
     // The compiled predicate is a small file of its own, built with the bundle, not Twitch's.
@@ -44,10 +44,10 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
 
     /** The only supported append: the guarded delayed-moderation predicate, preserving its function ID. */
     internal fun appendDelayed(function: HermesFunction, body: ByteArray, header: ByteArray, exceptions: List<IntArray>) {
-        ensure(delayedAppend == null && body.size in 1..1024 && header.size == 37, "invalid/duplicate predicate append")
+        ensure(delayedAppend == null && body.size in 1..1024 && header.size == format.largeHeaderSize, "invalid/duplicate predicate append")
         val start = align(bytes.size - 20)
         val fullHeader = align(start + body.size)
-        val table = align(fullHeader + 37)
+        val table = align(fullHeader + header.size)
         val end = table + 4 + exceptions.size * 12
         val tail = ByteArray(end - (bytes.size - 20))
         body.copyInto(tail, start - (bytes.size - 20))
@@ -55,7 +55,8 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
         actualHeader.put32(0,start)
         actualHeader.put32(12,body.size)
         actualHeader.put32(16,stringId(function.name))
-        actualHeader[36] = (actualHeader[36].toInt() and 0x10.inv()).toByte() // No donor debug-table references.
+        val flags = header.size - 1 // The header's last byte.
+        actualHeader[flags] = (actualHeader[flags].toInt() and 0x10.inv()).toByte() // No donor debug-table references.
         actualHeader.copyInto(tail,fullHeader - (bytes.size - 20))
         tail.put32(table - (bytes.size - 20),exceptions.size)
         exceptions.forEachIndexed { i, entry -> entry.forEachIndexed { j, value ->
@@ -91,7 +92,7 @@ internal class HermesBundle(input: ByteArray, compiledPredicate: Boolean = false
 
     companion object {
         /** The bundle of the supported Twitch version. bin/hermes-pin rewrites it; the tests read it from here. */
-        const val SOURCE_SHA256 = "c846adc35d6068ca3527cbcd75bf014ea87e32f23ed1f73ba934514a13265cb1"
+        const val SOURCE_SHA256 = "1986c8118e48c9e70c4824558773711e7c19ab46695b796a31dfd8b5a3e9672e"
     }
 }
 

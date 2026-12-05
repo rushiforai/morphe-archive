@@ -101,7 +101,8 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .row:has(.side > .lt7, .side > .sw) { gap: 10px; }
 .row .lk { width: 14px; height: 14px; fill: var(--m-warning); vertical-align: -1px; margin-left: 6px; }
 .row .need2 { font-size: calc(12px * var(--tx, 1)); color: var(--m-warning); line-height: 1.35; margin-top: 3px; }
-.row .side .need3 { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-warning); line-height: 1.3; max-width: 112px; text-align: left; align-self: flex-start; }
+.row .side .need3 { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-warning); line-height: 1.3; max-width: 112px; text-align: center; align-self: flex-end; }
+.row .side :is(.need3, .goto) { translate: var(--lkx, 0px) 0; } /* centred under the locked control (fitLocks in list.js) */
 #list .gone { display: none; }
 .row .over { font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); letter-spacing: .02em; margin-bottom: 1px; }
 .goto { height: 26px; padding: 0 calc(8px - (var(--tx, 1) - 1) * 20px) 0 calc(10px - (var(--tx, 1) - 1) * 20px); font-size: calc(11.5px * var(--tx, 1)); white-space: nowrap; }
@@ -257,6 +258,9 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .navbar.glassnav .ntab.gsel > div > * { position: relative; }
 .pg.pvis { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)); gap: 4px; }
 .pick.lifted { position: relative; z-index: 5; background: var(--m-c-highest) !important; box-shadow: 0 10px 28px rgba(0,0,0,.55); transition: none; cursor: grabbing; }
+/* the lifted card follows the finger by its translate alone (list.js pickFrame): no transition of any design eases it
+   behind the finger (Glass springs .pick's transform); it grows a little as it lifts (Max, Dec 4: cards stuttered) */
+html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !important; scale: 1.04; animation: none; will-change: translate; }
 .arranging .pick:not(.lifted) { animation: wig .28s ease-in-out infinite alternate; }
 @keyframes wig { from { rotate: -.6deg; } to { rotate: .6deg; } }
 .themerow { gap: 8px !important; padding: 6px 4px 2px !important; cursor: default !important; }

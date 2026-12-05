@@ -28,7 +28,7 @@ GROUPS = [
         "AMOLED dark keyboard", "Key Shape Selection", "Frosted Glass", "G Logo on Spacebar", "Custom Theme",
         "Change emoji size", "Glass Panel", "Glass Press Effect", "Immersive Keyboard", "Theme Follows Dark Mode",
         "Translucent Bottom Bar", "Gboard Default (Gradient) Listening Bar", "Candidate Emoji Vibrancy", "Typing Effects",
-        "Toolbar Round Chips",
+        "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel",
     ]),
     ("⌨️ Typing, editing & suggestions", "Gesture typing, deletion controls, candidate handling, haptics and text-entry behaviour.", [
         "Backspace Repeat Haptic Feedback", "Multilingual Suggestion", "Close Proactive Suggestions",
@@ -37,6 +37,8 @@ GROUPS = [
         "Custom Hold Popups", "MultiGlide", "Thicc Top Bar", "At-mention suggestions", "Spell Checker Chips",
         "At-Mention & Email Strip Suggestions", "SwiftKey Mode", "Long-Press Editing Shortcuts",
         "Samsung Spacebar Gestures", "Swipe Right to Undo",
+        "Custom Key Sounds", "Custom Symbols", "Learn typed words", "Smooth Suggestion Animations",
+        "Expressive Keyboard (Beta)",
     ]),
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
@@ -52,22 +54,23 @@ GROUPS = [
     ("📋 Clipboard, toolbar & productivity", "Clipboard controls, toolbar actions, quick insertion, local file transfer, scripts, backup and automation.", [
         "Enter Key Tasker Event", "Web Clipboard", "Toolbar Editing Buttons", "Backup & Restore",
         "Clipboard Custom Character Limit", "FTP Server", "Floating Web Search", "Quick Insert", "Snippets & Scripts",
-        "Second Toolbar Row", "Top Toolbar Item Count", "Clear Unpinned Clipboard Button", "Clipboard history",
+        "Second Toolbar Row", "Top Toolbar Item Count", "Bigger Toolbar", "Clear Unpinned Clipboard Button", "Clipboard history",
         "Clipboard Drag-to-Reorder", "Clean clipboard links", "Simple Calculator", "Rambler Productivity Tools",
-        "Rambler Toolbar & Revert Extras",
+        "Rambler Toolbar & Revert Extras", "Toolbar Hotkeys", "Toolbar Hotkeys Resources", "Toolbar ID Admission",
+        "Toolbar Text Action Buttons", "Toolbar Text Action Service Capture",
     ]),
     ("🌐 Layouts, languages & emoji", "Keyboard layouts, accessibility, language-specific controls and emoji-panel arrangement.", [
         "Emojis, stickers & GIFs Tab Order", "Enable accessibility layout", "Enable split keyboard",
         "Zhuyin Bottom Row Key Sizes", "Zhuyin Quick Traditional/Simplified Toggle", "Zhuyin Slide Input",
         "Emoji Key On Right", "iOS QWERTY layout", "iOS flick layout", "Space bar row height",
-        "Hide Long-Press Accents",
+        "Hide Long-Press Accents", "Vietnamese Tone Style",
     ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
         "Change package name", "Custom branding", "Access Points menu style", "Crash reporter (debug)",
         "Developer options",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
-        "Hidden Flags Override", "Crash reporter (debug)",
+        "Hidden Flags Override", "Suggested Settings",
     ]),
 ]
 

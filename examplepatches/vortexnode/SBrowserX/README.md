@@ -31,7 +31,7 @@
 <p>
   <a href="https://github.com/vortexnode/SBrowserX/releases/latest"><img src="https://img.shields.io/github/v/release/vortexnode/SBrowserX?style=flat-square&label=release&color=00ACC1" alt="Latest Release" /></a>
   <a href="https://github.com/vortexnode/SBrowserX/releases"><img src="https://img.shields.io/github/downloads/vortexnode/SBrowserX/total?style=flat-square&label=downloads&color=brightgreen" alt="Total Downloads" /></a>
-  <img src="https://img.shields.io/badge/patches-16-blue?style=flat-square" alt="16 Patches" />
+  <img src="https://img.shields.io/badge/patches-17-blue?style=flat-square" alt="17 Patches" />
   <img src="https://img.shields.io/badge/Samsung%20Internet-31.0.2.41-1428A0?style=flat-square" alt="Target Samsung Internet 31.0.2.41" />
   <img src="https://img.shields.io/badge/Android%2011%2B-Any%20Device%20%E2%80%A2%20No%20Root-2EA043?style=flat-square" alt="Android 11+ Any Device No Root" />
   <img src="https://img.shields.io/badge/languages-20-6f42c1?style=flat-square" alt="20 Languages" />
@@ -58,6 +58,7 @@
 
 ## ✨ Highlights
 
+- 📱 **Install Any Website as a Standalone App:** Turn any website (including YouTube and regular pages) into a real standalone Android app via **Add to → Install app**, completely on-device without Samsung servers, with its own launcher icon and dark/AMOLED launch screen.
 - 🧩 **Full Chrome Web Store & Extensions on Any Android:** Install **uBlock Origin Lite**, **SponsorBlock**, **Voice Over Translation (VOT)**, **All Fingerprint Defender**, **AdGuard**, **Bitwarden**, **Mate Translate**, or any `.crx` / `.zip` extension directly on Samsung, Pixel, Xiaomi, OnePlus, and other Android 11+ devices, with crash-free background extension auto-updates and built-in Manifest V2 protection.
 - 🏠 **SBrowserX Native Start Page & Seamless Compact Mode:** Built directly into the browser's native layer for instant zero-flicker launch and edge-to-edge wallpapers (including the navigation bar) in Compact Mode. Includes **Samsung Wallpapers & Colors**, a One UI glass search pill in Standard layout, 3 Open-Meteo weather styles with a One UI 8.5/9 Hero card, optional dynamic weather background, hourly and 5-day daily forecast, unified-width shortcuts grid, address bar shortcuts (even with search history off), live sliders, and a 1-tap toggle back to the stock Samsung Start Page.
 - 🤖 **5-Engine Built-in Translator & Gemini AI Summaries:** Translate entire pages (including complex news sites like Google News, Reuters, Le Monde, and GSMArena) with **Bing** (default), **Yandex**, **Google Translate**, **DeepL API**, or **Gemini 3.5 Flash-Lite (AI)**, and summarize any article into crisp bullet points in one tap with your free Gemini API key.
@@ -66,7 +67,8 @@
 - ⚙️ **Redesigned One UI 8 Settings, 20 Languages & Version History:** Unified One UI 8 `SBrowserX settings` top card with native One UI 8 switches, Morphe-style teal new-feature dots, frosted-glass **What's New** dialog with collapsible version history, full **Android Per-App Language** support, and localization across **20 world languages**.
 - 🔑 **Out-of-the-Box Password Manager Autofill:** Native inline suggestions right inside your keyboard (Gboard, Samsung Keyboard) for **Bitwarden**, **1Password**, **KeePassDX**, and any system autofill provider. Samsung Pass nags are removed and local payment cards work without Knox.
 - 🛡️ **Private, Fast & Bloat-Free:** Strips analytics, shopping/coupon banners, Samsung homepage promos, promotional badges, and store update prompts; blocks third-party cookies by default; adds WebRTC IP leak protection and anti-fingerprinting.
-- ⚡ **Power-User Browsing & External Downloaders:** **Per-site zoom** (remembered per domain and saved in backups), **Force Reader Mode** on any webpage (including forums), **Close last tab to Start Page**, **Long-press Home** (`~500 ms`) to close background tabs, Opera-style automatic text reflow on zoom, up to **9,999 open tabs**, *"After 1 day"* auto-close, and handoff to **AB Download Manager**, **Seal**, **1DM**, or any external downloader.
+- 🎬 **Video Assistant Pro (Supercharged Video Player):** 11 playback speeds (`0.25x - 4.0x`), press-and-hold for instant `2.0x` playback (YouTube-style), configurable double-tap seek step (`5/10/15/30` sec), 4 new landscape quick buttons plus an expanded `⋮` menu: video download with a One UI Light/Dark dialog for HLS/MSE streams (`1DM+`, `Seal`, `YTDLnis`), open in external player, clean full-resolution frame capture to Gallery, seamless loop, and sleep timer (`5-60` min or end of video) with automatic backup.
+- ⚡ **Power-User Browsing & External Downloaders:** **Per-site zoom** (remembered per domain and saved in backups), **Force Reader Mode** on any webpage (including forums), **Close last tab to Start Page**, **Long-press Home** (`~500 ms`) to close background tabs, smooth pinch-to-zoom & Opera-style text reflow with zero stutter, up to **9,999 open tabs**, *"After 1 day"* auto-close, and handoff to **AB Download Manager**, **Seal**, **1DM**, or any external downloader.
 
 ---
 
@@ -126,7 +128,9 @@
 | ❌ Telemetry, shopping promos, update nags & badge dots | ✅ **100% clean:** zero analytics, ads, promos, or update prompts |
 | ❌ Hard 99-tab limit | ✅ **Up to 9,999 tabs**, *"After 1 day"* auto-close & **Long-press Home** tab cleaner |
 | ❌ Built-in downloader only | ✅ **External downloaders** (AB DM, Seal, 1DM, etc.) |
+| ❌ Basic video player (2x cap, no sleep timer, loop, or download) | ✅ **Video Assistant Pro:** `0.25x-4.0x` speeds, hold `2.0x`, custom seek step, download/HLS, external player, frame capture, loop & sleep timer |
 | ❌ No automatic text reflow when pinching to zoom | ✅ **Opera-style text reflow on zoom** |
+| ❌ Web apps locked to Samsung servers & signature | ✅ **Install any website as a standalone Android app** locally on-device |
 | ❌ Limited Samsung Cloud sync only | ✅ **100% standalone install** + full **Local & Google Drive Backup v2** (HTML/JSON bookmarks) |
 
 ---
@@ -213,6 +217,79 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 </details>
 
 <details>
+<summary><b>🎬 Video Assistant Pro (Supercharged Video Player)</b> · 0.25x-4.0x, hold 2x, downloads, loop, sleep timer &amp; frame capture</summary>
+<br />
+
+- **Extended Speeds & Gestures:** 11 playback speed steps (`0.25x` - `4.0x`), press-and-hold anywhere in the fullscreen player for instant `2.0x` playback (just like YouTube), and configurable double-tap seek step (`5`, `10`, `15`, or `30` seconds).
+- **4 Landscape Quick Buttons & Expanded `⋮` Menu:** Capture Frame, Loop Video, Sleep Timer, and Download Video sit right on the landscape player bar, while the 3-dot (`⋮`) menu exposes every action in any orientation, including **Open in external player** (`MX Player`, `VLC`, etc.).
+- **Smart Stream Downloads, Loop & Sleep Timer:** Direct video files download immediately, while HLS/MSE streams open an adaptive One UI Light/Dark dialog with Copy and Share buttons for **1DM+**, **Seal**, or **YTDLnis**. Seamless loop works on YouTube and standard HTML5 sites (auto-resetting when switching videos), and Sleep Timer supports `5`, `15`, `30`, `45`, `60` minutes or **End of video**.
+- **Settings & Backup:** `Hold video for 2x speed` and `Double-tap seek step` integrate cleanly under **Settings → Useful features → Videos**, are localized across all **20 languages**, and are automatically synced in local and Google Drive backups.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/33-va-player-bar.jpg" width="420" alt="Fullscreen player bar with 4 new quick buttons" /><br />
+      <sub><b>4 New Quick Buttons in Player</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/34-va-speed-picker.jpg" width="420" alt="Extended playback speed picker 0.25x - 4.0x" /><br />
+      <sub><b>Extended Speeds 0.25x - 4.0x</b></sub>
+    </td>
+  </tr>
+</table>
+
+#### Player Menu, HLS/MSE Streams, Sleep Timer, Seek Step &amp; Settings (Light / Dark)
+
+<table>
+  <tr>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/35-va-menu-light.jpg" width="160" alt="Expanded player menu (Light)" /><br />
+      <sub><b>Menu ⋮ (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/37-va-stream-dialog-light.jpg" width="160" alt="HLS/MSE stream dialog (Light)" /><br />
+      <sub><b>HLS/MSE Stream (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/39-va-sleep-timer-light.jpg" width="160" alt="Sleep timer dialog (Light)" /><br />
+      <sub><b>Sleep Timer (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/41-va-double-tap-light.jpg" width="160" alt="Double-tap seek step dialog (Light)" /><br />
+      <sub><b>Seek Step (Light)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/43-va-settings-light.jpg" width="160" alt="Video settings in Useful features (Light)" /><br />
+      <sub><b>Settings (Light)</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/36-va-menu-dark.jpg" width="160" alt="Expanded player menu (Dark)" /><br />
+      <sub><b>Menu ⋮ (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/38-va-stream-dialog-dark.jpg" width="160" alt="HLS/MSE stream dialog (Dark)" /><br />
+      <sub><b>HLS/MSE Stream (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/40-va-sleep-timer-dark.jpg" width="160" alt="Sleep timer dialog (Dark)" /><br />
+      <sub><b>Sleep Timer (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/42-va-double-tap-dark.jpg" width="160" alt="Double-tap seek step dialog (Dark)" /><br />
+      <sub><b>Seek Step (Dark)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/44-va-settings-dark.jpg" width="160" alt="Video settings in Useful features (Dark)" /><br />
+      <sub><b>Settings (Dark)</b></sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
 <summary><b>🧩 Extensions &amp; Chrome Web Store</b> · Full desktop-grade extensions on mobile</summary>
 <br />
 
@@ -245,7 +322,7 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 - **Frosted Glass Toolbars, Menus & Light Mode Polish:** Independent blur and transparency sliders for the bottom bar, address bar, and compact floating pill, with matching glass styling across the **More** menu and **Add-ons** popup, boosted light-mode milky frosted-glass readability over dark wallpapers, accurate status bar icon contrast across all 3 layouts, and Compact-mode status bar blur during URL editing.
 - **Native Chromium Dark Mode & True AMOLED (`v1.4.4`):** Disables Samsung's tinted dark shader (VAX) and dimming veil (NightDim) at the engine level and switches directly to native Chromium Blink CIELAB dark mode. Native dark websites load with zero white flash and accurate colors, light websites darken cleanly with built-in icon/logo protection, manual Light/Dark switching from the `...` menu works live, and an optional standalone patch **Dark Mode: Auto High Contrast** (off by default) is available.
 - **AMOLED Black Mode (Experimental):** Optional pure `#000000` surfaces in Dark Mode (marked *Experimental* across Settings while further device-specific polish continues).
-- **Unlock Compact Layout:** Floating Compact bottom bar with seamless edge-to-edge wallpaper and AMOLED navigation bar (both 3-button and gesture), clean address pill, and customizable extra toolbar button.
+- **Unlock Compact Layout:** Floating Compact bottom bar with seamless edge-to-edge wallpaper and AMOLED navigation bar (both 3-button and gesture), clean address pill, customizable extra toolbar button, and rock-solid stability after returning from background, switching apps, and closing YouTube PiP.
 
 <table>
   <tr>
@@ -361,6 +438,7 @@ Every patch is modular and selectable inside **Morphe Manager**. Tap any categor
 - **Close Last Tab to Start Page:** Optional toggle so tapping `[×]` on the only open webpage tab opens a clean Start Page instead of exiting.
 - **Opera-Style Text Reflow on Zoom:** Automatically re-wraps text to fit your screen width after pinch-to-zoom so you never have to scroll sideways.
 - **20 Languages, Version History & Non-Samsung Polish:** Full **Per-App Language** support across **20 languages**, Morphe-style teal new-feature dots, frosted-glass **What's New** sheet with collapsible version history, one-tap **Restart** button, and improved soft keyboard dismissal after Enter on OnePlus, Pixel, and other devices.
+- **Install Any Website as a Standalone App:** Installs any site (including YouTube and regular web pages) as a standalone Android app via **Add to → Install app**, with its own app icon and dark/AMOLED launch screen, completely independent of Samsung servers.
 - **Standalone Package, App Name & Icon Choice:** Installs cleanly side-by-side (and runs with zero crash even if stock Samsung Internet is uninstalled), with your choice of the SBrowserX **X** launcher icon or the original icon.
 
 <table>
@@ -399,7 +477,10 @@ Works on **any Android 11+ device** (Samsung Galaxy, Google Pixel, Xiaomi, OnePl
 
    *(Or add manually in Morphe Manager via `Settings → Patch sources → Add source`: `https://github.com/vortexnode/SBrowserX`)*
 3. **Download the base APK**: get **Samsung Internet Browser `31.0.2.41`** (`arm64-v8a`, `nodpi`) from [APKMirror](https://www.apkmirror.com/apk/samsung-electronics-co-ltd/samsung-internet-for-android/).
-4. **Patch & Install**: pick the downloaded APK in Morphe Manager, keep the default patches selected (or customize them to your liking), tap **Patch**, and install **SBrowserX**.
+4. **Patch & Install**: pick the downloaded APK in Morphe Manager, keep the default patches selected (or customize them to your liking, including choosing the **SBrowserX (X logo)**, **Original Samsung Internet**, or **OneGlass (Eatos)** icon under **Change package and app name → App icon**), tap **Patch**, and install **SBrowserX**.
+
+> [!NOTE]
+> Keep **Pre-release patches** turned **OFF** for the `SBrowserX` source in Morphe Manager. All SBrowserX releases are published in the stable channel; enabling pre-release patches will cause Morphe Manager to report missing remote metadata.
 
 > [!TIP]
 > **First-time setup (30 seconds):** Open **Settings → SBrowserX** to customize your **Start Page**, install your favorite extensions (**uBlock Origin Lite**, **SponsorBlock**, **Mate Translate**, etc.) in one tap, and add your free **Gemini API key** in **Browsing assist** to unlock **Gemini 3.5 Flash-Lite** translation and AI Page Summaries.

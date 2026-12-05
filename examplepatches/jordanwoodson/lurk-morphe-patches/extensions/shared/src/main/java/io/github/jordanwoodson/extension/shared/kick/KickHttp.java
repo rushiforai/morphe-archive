@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
@@ -34,8 +35,8 @@ public final class KickHttp implements Interceptor {
     /** What posts to a chat: messages/send/{chatroom} (messages, replies, quick emotes) and a celebration's action. */
     private static final Pattern SEND =
             Pattern.compile("/api/v2/(?:messages/send/[^/]+|chatrooms/[^/]+/celebrations/[^/]+/action)/?");
-    /** What the toast says for a refused send, the same words as Rumble's Guest chat. */
-    static final String SEND_REFUSED = "Guest chat is on: sending is disabled";
+    /** What the toast says for a refused send, the same words as Rumble's Guest chat. Translated where it is shown. */
+    static final String SEND_REFUSED = Strings.later("Guest chat is on: sending is disabled");
     /** A short toast stays up for about two seconds; another refusal within that adds none. */
     private static final long NOTICE_GAP_MS = 2000;
     private static volatile long noticeAt;
@@ -95,7 +96,7 @@ public final class KickHttp implements Interceptor {
             noticeAt = now;
             new Handler(main).post(() -> {
                 try {
-                    Toast.makeText(context, SEND_REFUSED, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(context, Strings.t(SEND_REFUSED), Toast.LENGTH_SHORT).show();
                 } catch (RuntimeException e) {
                     Logger.d("anonymous chat: toast: " + e);
                 }

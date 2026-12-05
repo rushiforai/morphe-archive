@@ -1,5 +1,6 @@
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
+import app.morphe.patches.google.workprofile.verifyTrampolineGuard
 import com.reandroid.apk.ApkModule
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.Opcode
@@ -39,6 +40,6 @@ fun main(args: Array<String>) {
         val expectedTarget = newAddresses[if (target < index) target else target+1]
         check(newAddresses[newIndex] + (after[newIndex] as OffsetInstruction).codeOffset == expectedTarget)
     }
-    check(before[index].opcode == Opcode.IF_EQZ && before[index-1].opcode == Opcode.AND_INT_2ADDR)
+    verifyTrampolineGuard(spec, before)
     println("Trampoline verified: only the validated work-profile guard is forced; nullable Boolean branch and all targets preserved")
 }

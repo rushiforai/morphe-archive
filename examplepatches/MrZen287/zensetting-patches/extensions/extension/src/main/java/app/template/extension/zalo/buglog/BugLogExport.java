@@ -51,8 +51,8 @@ public final class BugLogExport {
     }
 
     public static void clear(Context context) {
-        NezumiLog.clearBuffered();
-        LogStore store = NezumiLog.store();
+        ZenLog.clearBuffered();
+        LogStore store = ZenLog.store();
         if (store != null) {
             store.clearAll();
         } else {
@@ -61,7 +61,7 @@ public final class BugLogExport {
                 file.delete();
             }
         }
-        NezumiLog.i(Patch.CORE, TAG, "log cleared");
+        ZenLog.i(Patch.CORE, TAG, "log cleared");
     }
 
     public static void export(Context context, Callback callback) {
@@ -70,15 +70,15 @@ public final class BugLogExport {
             String path = null;
             try {
                 // The in-memory lines (detailed logging off) belong in the export too.
-                NezumiLog.flushBuffered();
+                ZenLog.flushBuffered();
                 String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
                 path = save(context, "zen-log-" + stamp + ".txt");
             } catch (IOException | RuntimeException failure) {
-                NezumiLog.e(Patch.CORE, TAG, "export failed", failure);
+                ZenLog.e(Patch.CORE, TAG, "export failed", failure);
             }
             String saved = path;
             main.post(() -> callback.done(saved));
-        }, "NezumiBugLogExport");
+        }, "ZenBugLogExport");
         thread.setDaemon(true);
         thread.start();
     }
@@ -151,7 +151,7 @@ public final class BugLogExport {
     }
 
     private static String forExport(String text) {
-        return text.replaceAll("(?i)nezumi(?: patches)?", "Zen")
+        return text.replaceAll("(?i)zen(?: patches)?", "Zen")
             .replace("Zensetting Patches", "Zen")
             .replaceAll("(?i)\\b(?:https?|content|file)://\\S+", "[link]")
             .replaceAll("(?<!\\w)/(?:data|storage|sdcard|mnt|system|apex|vendor|proc|dev|product)/[^\\s\\\"]+", "[path]")
@@ -178,7 +178,7 @@ public final class BugLogExport {
     private static String sortKey(String name) {
         boolean rotated = name.endsWith(".1.log");
         String base = name.substring(0, name.length() - (rotated ? ".1.log".length() : ".log".length()));
-        return (base.equals("nezumi") ? "0" : "1" + base) + (rotated ? "0" : "1");
+        return (base.equals("zen") ? "0" : "1" + base) + (rotated ? "0" : "1");
     }
 
     private static void copy(File file, OutputStream out) throws IOException {

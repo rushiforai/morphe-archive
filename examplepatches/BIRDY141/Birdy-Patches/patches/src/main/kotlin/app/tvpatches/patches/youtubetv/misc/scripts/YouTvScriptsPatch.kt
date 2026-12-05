@@ -85,7 +85,7 @@ val youTvScriptsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_TV)
-    dependsOn(youtubeTvExtensionPatch, pipResourcePatch)
+    dependsOn(youtubeTvExtensionPatch, pipResourcePatch, backgroundPlaySupportPatch)
 
     execute {
         // Remember the page's WebContents.

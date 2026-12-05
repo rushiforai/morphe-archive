@@ -12,7 +12,7 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.feed.components
@@ -107,6 +107,7 @@ val feedComponentsPatch = bytecodePatch(
     )
     execute {
         hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hidePageHeaderButtons([B)[B")
+        hookElement("$FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR->hideMembersOnlyChip([B)[B")
 
 
         // region patch for hide carousel shelf, subscriptions channel section, latest videos button

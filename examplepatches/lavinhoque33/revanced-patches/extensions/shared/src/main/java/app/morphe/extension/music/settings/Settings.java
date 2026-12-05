@@ -211,6 +211,18 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_music_hide_list_shelves", FALSE, true);
     public static final BooleanSetting HIDE_NEW_FROM_SHELF = new BooleanSetting(
             "morphe_music_hide_new_from_shelf", FALSE, true);
+    public static final BooleanSetting HIDE_ALBUMS_FOR_YOU_SHELF = new BooleanSetting(
+            "morphe_music_hide_albums_for_you_shelf", FALSE, true);
+    public static final BooleanSetting HIDE_ASK_FOR_MUSIC_SHELF = new BooleanSetting(
+            "morphe_music_hide_ask_for_music_shelf", FALSE, true);
+    public static final BooleanSetting HIDE_KEEP_LISTENING_SHELF = new BooleanSetting(
+            "morphe_music_hide_keep_listening_shelf", FALSE, true);
+    public static final BooleanSetting HIDE_LIVE_PERFORMANCES_SHELF = new BooleanSetting(
+            "morphe_music_hide_live_performances_shelf", FALSE, true);
+    public static final BooleanSetting HIDE_RECAPS_SHELF = new BooleanSetting(
+            "morphe_music_hide_recaps_shelf", FALSE, true);
+    public static final BooleanSetting HIDE_SHOWS_FOR_YOU_SHELF = new BooleanSetting(
+            "morphe_music_hide_shows_for_you_shelf", FALSE, true);
     public static final BooleanSetting HIDE_NOTIFICATION_BUTTON = new BooleanSetting("revanced_hide_notification_button", FALSE, true);
     public static final BooleanSetting HIDE_PODCAST_EPISODE_DOWNLOAD_BUTTON = new BooleanSetting("revanced_hide_podcast_episode_download_button", FALSE, true);
     public static final BooleanSetting HIDE_PLAYLIST_CARD_SHELF = new BooleanSetting("revanced_hide_playlist_card_shelf", FALSE, true);

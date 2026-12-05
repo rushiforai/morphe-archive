@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
-require_file "$MORPHE"
+require_file "$MORPHE_API"
 [[ -x "$KOTLINC" ]] || fail 'Run scripts/setup-tools.sh first (or set KOTLINC).'
 android_jar="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-36/android.jar}"
 require_file "$android_jar"
@@ -24,6 +24,6 @@ build_extension() {
 build_extension MicrogPermissions.java microg-permissions.bin
 build_extension ConversationUpdateCompatibility.java conversation-update.bin
 build_extension GeminiHaptics.java gemini-haptics.bin
-"$KOTLINC" "$ROOT/src/main/kotlin" -cp "$MORPHE" -d "$BUILD_DIR/gemini-patches.jar"
+"$KOTLINC" "$ROOT/src/main/kotlin" -cp "$MORPHE_API" -d "$BUILD_DIR/gemini-patches.jar"
 jar uf "$BUILD_DIR/gemini-patches.jar" -C "$extension_dir/resources" extensions
 printf 'Built %s\n' "$BUILD_DIR/gemini-patches.jar"

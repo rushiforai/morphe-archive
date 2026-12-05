@@ -92,9 +92,10 @@ internal object HbcValidator {
                         "Call opcode 0x${opId.toString(16)} at +$pos reads r$r inside outgoing StackFrameLayout [$safeLocalLimit, $frameSize)."
                     }
                 }
+                val safeResultLimit = frameSize - HbcOpcodes.CALL_HEADER_SLOTS
                 for (r in access.writes) {
-                    require(r < safeLocalLimit) {
-                        "Call opcode 0x${opId.toString(16)} at +$pos writes r$r inside outgoing StackFrameLayout [$safeLocalLimit, $frameSize)."
+                    require(r < safeResultLimit) {
+                        "Call opcode 0x${opId.toString(16)} at +$pos writes r$r inside CallerExtraRegistersAtEnd [$safeResultLimit, $frameSize)."
                     }
                 }
             }

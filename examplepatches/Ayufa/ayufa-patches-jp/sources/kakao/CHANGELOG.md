@@ -20,7 +20,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.18.0` ([2c4d2f3](https://github.com/AmpleReVanced/revanced-patches/commit/2c4d2f3d1d33395536952a698597ec97ca00d980))
 * **dcinside:** support version `5.3.25` ([80b0bf5](https://github.com/AmpleReVanced/revanced-patches/commit/80b0bf56f7badc6705bf41d0cdfb2da367d2a94d))
 * **dcinside:** support version `5.3.30` ([0fa2725](https://github.com/AmpleReVanced/revanced-patches/commit/0fa2725917721544c35e455405bd796d753b8c79))
 * **flexcil:** support version `1.5.1.7` ([2dc150e](https://github.com/AmpleReVanced/revanced-patches/commit/2dc150ec66f066324d070e534c75912f92512faa))
@@ -56,7 +55,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.18.0` ([2c4d2f3](https://github.com/AmpleReVanced/revanced-patches/commit/2c4d2f3d1d33395536952a698597ec97ca00d980))
 * **flexcil:** support version `1.5.1.7` ([2dc150e](https://github.com/AmpleReVanced/revanced-patches/commit/2dc150ec66f066324d070e534c75912f92512faa))
 * **navermap:** support version `6.12.2.4` ([1d8b36e](https://github.com/AmpleReVanced/revanced-patches/commit/1d8b36ee5f1a44cb678f605d8e169f1102dfcd47))
 * **samsung-keyboard:** support version `5.9.50.10` ([5d8d1ff](https://github.com/AmpleReVanced/revanced-patches/commit/5d8d1ffe36a232134cf81d7e4e32d5622e042f51))
@@ -212,9 +210,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.13.0` ([9cb91b1](https://github.com/AmpleReVanced/revanced-patches/commit/9cb91b1ad34050de5f5382c1e85f3650f5cd24c1))
-* **chzzk:** support version `3.13.2` ([f3e679a](https://github.com/AmpleReVanced/revanced-patches/commit/f3e679a4b5c8b9f769f3610e1f02ab2d291023f7))
-* **chzzk:** support version `3.15.2` ([be58073](https://github.com/AmpleReVanced/revanced-patches/commit/be58073e94a2e7338428a328fe46d15a4f446566))
 * **dcinside:** support version `5.3.12` ([31d98b9](https://github.com/AmpleReVanced/revanced-patches/commit/31d98b91da07d4a0f14b692bfdafc90e117c49e2))
 * **dcinside:** support version `5.3.14` ([1418d1c](https://github.com/AmpleReVanced/revanced-patches/commit/1418d1c0413986dc0dce9f4667354345b1acd882))
 * **dcinside:** support version `5.3.20` ([a8aab44](https://github.com/AmpleReVanced/revanced-patches/commit/a8aab447928bbd3806c5e734d03f3e86b3a4b051))
@@ -266,7 +261,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.15.2` ([be58073](https://github.com/AmpleReVanced/revanced-patches/commit/be58073e94a2e7338428a328fe46d15a4f446566))
 * **dcinside:** support version `5.3.14` ([1418d1c](https://github.com/AmpleReVanced/revanced-patches/commit/1418d1c0413986dc0dce9f4667354345b1acd882))
 * **dcinside:** support version `5.3.20` ([a8aab44](https://github.com/AmpleReVanced/revanced-patches/commit/a8aab447928bbd3806c5e734d03f3e86b3a4b051))
 * **flexcil:** support version `1.5.0.16` ([7122e64](https://github.com/AmpleReVanced/revanced-patches/commit/7122e64118651c41d9631b0eb31e0f41ef101b5b))
@@ -349,7 +343,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.13.2` ([f3e679a](https://github.com/AmpleReVanced/revanced-patches/commit/f3e679a4b5c8b9f769f3610e1f02ab2d291023f7))
 * **kakaomap:** support version `6.29.0` ([45c64db](https://github.com/AmpleReVanced/revanced-patches/commit/45c64db89f978d1ec95648e0a124a9bf53537c8d))
 * **soop:** support version `8.31.3` ([d6c01b5](https://github.com/AmpleReVanced/revanced-patches/commit/d6c01b5126f1414352f6c0d3e90f1c07ca04c4ab))
 
@@ -386,7 +379,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.13.0` ([9cb91b1](https://github.com/AmpleReVanced/revanced-patches/commit/9cb91b1ad34050de5f5382c1e85f3650f5cd24c1))
 * **flexcil:** support version `1.5.0.11` ([6deb3e3](https://github.com/AmpleReVanced/revanced-patches/commit/6deb3e360bd88918d4e12424333f30c55477948b))
 * **kakaomap:** support version `6.28.3` ([77c0bd3](https://github.com/AmpleReVanced/revanced-patches/commit/77c0bd3e8cace5cae27eb7885f7697e3c6e23b22))
 * **kakaotalk:** support version `26.8.0` ([d3f546b](https://github.com/AmpleReVanced/revanced-patches/commit/d3f546bb2bbc8a1000377b543cdb116b34c7c9fa))
@@ -482,8 +474,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.11.1` ([7771042](https://github.com/AmpleReVanced/revanced-patches/commit/7771042987286b523c239fe52c120003a61d956a))
-* **chzzk:** support version `3.12.1` ([3623c18](https://github.com/AmpleReVanced/revanced-patches/commit/3623c18029c7df0a64769550f3b1d61bc3a28d14))
 * **dcinside:** add gallery watch mode ([77f2208](https://github.com/AmpleReVanced/revanced-patches/commit/77f2208e123774a60ee81c4c3be79feaaf708b3d))
 * **dcinside:** add Hide post list page indicators patch ([afeba91](https://github.com/AmpleReVanced/revanced-patches/commit/afeba91b2753fd3dbc5e0f887ba6f7a846dd58e7))
 * **dcinside:** support version `5.3.4` ([9e32e72](https://github.com/AmpleReVanced/revanced-patches/commit/9e32e72c224950cbdcbff690c43ae5b337759ec3))
@@ -523,7 +513,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.12.1` ([3623c18](https://github.com/AmpleReVanced/revanced-patches/commit/3623c18029c7df0a64769550f3b1d61bc3a28d14))
 * **flexcil:** support version `1.5.0.9` ([9ac4227](https://github.com/AmpleReVanced/revanced-patches/commit/9ac4227df8df2f47b61f105b032701697521037e))
 
 # [1.4.0-dev.17](https://github.com/AmpleReVanced/revanced-patches/compare/v1.4.0-dev.16...v1.4.0-dev.17) (2026-08-31)
@@ -551,7 +540,6 @@
 
 ### Features
 
-* **chzzk:** support version `3.11.1` ([7771042](https://github.com/AmpleReVanced/revanced-patches/commit/7771042987286b523c239fe52c120003a61d956a))
 * **flexcil:** support version `1.5.0.8` ([2d74769](https://github.com/AmpleReVanced/revanced-patches/commit/2d7476938cc2adf2141b5ff1a322a4504c54081b))
 * **soop:** support version `8.29.3` ([848695f](https://github.com/AmpleReVanced/revanced-patches/commit/848695f07bc8662217992a28a7882b1ae0049df7))
 
@@ -689,7 +677,6 @@
 
 ### Features
 
-* **chzzk:** add support chzzk patches for version `3.10.0` ([4d6972e](https://github.com/AmpleReVanced/revanced-patches/commit/4d6972e778f846cb18ee8d4cc9be56bbd5b8e6a6))
 * **dcinside:** filter recently viewed posts by gallery ([2cac65b](https://github.com/AmpleReVanced/revanced-patches/commit/2cac65b9d0b8c6033045c069626a74b212164bef))
 * **dcinside:** show author identifier in comments ([4bee018](https://github.com/AmpleReVanced/revanced-patches/commit/4bee018f51ee2843593967192683f7aedacdb0c0))
 * **dcinside:** update dcinside patches for version `5.3.2` ([7c58146](https://github.com/AmpleReVanced/revanced-patches/commit/7c5814633dd8a67050c42f8bfd1013ef310e7ce5))
@@ -828,7 +815,6 @@
 
 ### Features
 
-* **chzzk:** add support chzzk patches for version `3.10.0` ([4d6972e](https://github.com/AmpleReVanced/revanced-patches/commit/4d6972e778f846cb18ee8d4cc9be56bbd5b8e6a6))
 * **dcinside:** update dcinside patches for version `5.3.2` ([7c58146](https://github.com/AmpleReVanced/revanced-patches/commit/7c5814633dd8a67050c42f8bfd1013ef310e7ce5))
 * **flexcil:** add support flexcil patches for version `1.4.4.10` ([ba011f0](https://github.com/AmpleReVanced/revanced-patches/commit/ba011f0b9d21cc0e12f0cd45160489797b900d0d))
 * **kakaotalk:** add Allow invisible characters patch ([8ad87d0](https://github.com/AmpleReVanced/revanced-patches/commit/8ad87d084742dc04a764fae3e1f0c85d9c41fcbc))
@@ -869,9 +855,6 @@
 ### Features
 
 * add project support section ([34482f3](https://github.com/AmpleReVanced/revanced-patches/commit/34482f3381bae8411ec737a5e9ed20065bf42449))
-* **chzzk:** add ad, cheat key, and banner patches ([470a759](https://github.com/AmpleReVanced/revanced-patches/commit/470a759f01ddb3cabbee12b95f10eeae312b8484))
-* **chzzk:** update chzzk patches for version 3.6.2 ([6594f23](https://github.com/AmpleReVanced/revanced-patches/commit/6594f232243c793cd53549fe6a450e402f1b61a6))
-* **chzzk:** update chzzk patches for version 3.9.0 ([85a5bc1](https://github.com/AmpleReVanced/revanced-patches/commit/85a5bc1b5a68c6f109192469868cb2cab73316da))
 * **dcinside:** hide mini gallery cover image ([449431d](https://github.com/AmpleReVanced/revanced-patches/commit/449431de7c806be7c418d74ac0fb57e3dd73cd4a))
 * **dcinside:** restore legacy post icons ([6af9e1e](https://github.com/AmpleReVanced/revanced-patches/commit/6af9e1ef1d9c6cea2ff79cc1707135b158b70349))
 * **dcinside:** show author identifier in posts and post lists ([2f38791](https://github.com/AmpleReVanced/revanced-patches/commit/2f38791fa4d2287f98408de1f61182c2f952b7c0))
@@ -921,7 +904,6 @@
 
 ### Features
 
-* **chzzk:** add ad, cheat key, and banner patches ([470a759](https://github.com/AmpleReVanced/revanced-patches/commit/470a759f01ddb3cabbee12b95f10eeae312b8484))
 * **soop:** remove Catch feed ads ([de90288](https://github.com/AmpleReVanced/revanced-patches/commit/de902880d4f9562c57ed1df337c9327868b517fc))
 * **soop:** remove exit dialog ad ([b6fdac3](https://github.com/AmpleReVanced/revanced-patches/commit/b6fdac3a5f421cedab2e5c78d269357af279c661))
 
@@ -987,7 +969,6 @@
 
 ### Features
 
-* **chzzk:** update chzzk patches for version 3.9.0 ([85a5bc1](https://github.com/AmpleReVanced/revanced-patches/commit/85a5bc1b5a68c6f109192469868cb2cab73316da))
 * **soop:** make native P2P disable resilient across app versions ([91306fe](https://github.com/AmpleReVanced/revanced-patches/commit/91306fe2bd60bcc44ccc279bf0dcd5390e59becd))
 * **soop:** update soop patches for version 8.28.3 ([a7dbfeb](https://github.com/AmpleReVanced/revanced-patches/commit/a7dbfeb0890e97f3d562c93a4e23743909855c88))
 
@@ -1100,7 +1081,6 @@
 
 ### Features
 
-* **chzzk:** update chzzk patches for version 3.6.2 ([5de5e27](https://github.com/AmpleReVanced/revanced-patches/commit/5de5e274b92f757746b205da10f82ebfd3c2d794))
 
 # [1.1.0](https://github.com/AmpleReVanced/revanced-patches/compare/v1.0.1...v1.1.0) (2026-06-13)
 
@@ -1112,8 +1092,6 @@
 ### Features
 
 * **all:** add sharedUserId Patch ([8b09daa](https://github.com/AmpleReVanced/revanced-patches/commit/8b09daa2ba0df47f6787b6db0eb7f5b337273551))
-* **chzzk:** add auto claim TongPow rewards ([d41e51e](https://github.com/AmpleReVanced/revanced-patches/commit/d41e51ecc18dd9a53a0269c55a9e511b332dcce2))
-* **chzzk:** add disable P2P Patch ([1d251e2](https://github.com/AmpleReVanced/revanced-patches/commit/1d251e27128468e3754ebefddacd354fd9061b5a))
 * **dcinside:** add big DCCon size rendering setting ([e38fdc5](https://github.com/AmpleReVanced/revanced-patches/commit/e38fdc58bc47e002bac9128be78fffdc2a0cd8ac))
 * **dcinside:** add home component hiding options ([91cf697](https://github.com/AmpleReVanced/revanced-patches/commit/91cf69769484119426df6dae67db658b9f15073c))
 * **flexcil:** add unlock premium feature patch ([e07112d](https://github.com/AmpleReVanced/revanced-patches/commit/e07112d9f295e0eb311b3b719ce1f53478b519f7))
@@ -1131,13 +1109,11 @@
 
 ### Features
 
-* **chzzk:** add auto claim TongPow rewards ([d41e51e](https://github.com/AmpleReVanced/revanced-patches/commit/d41e51ecc18dd9a53a0269c55a9e511b332dcce2))
 
 # [1.1.0-dev.13](https://github.com/AmpleReVanced/revanced-patches/compare/v1.1.0-dev.12...v1.1.0-dev.13) (2026-06-08)
 
 ### Features
 
-* **chzzk:** add disable P2P Patch ([1d251e2](https://github.com/AmpleReVanced/revanced-patches/commit/1d251e27128468e3754ebefddacd354fd9061b5a))
 * **kakaotalk:** add ShowChannelIdPatch ([a504b1a](https://github.com/AmpleReVanced/revanced-patches/commit/a504b1a2d8bb323b3f6b2daa34dd574fa7972142))
 
 # [1.1.0-dev.12](https://github.com/AmpleReVanced/revanced-patches/compare/v1.1.0-dev.11...v1.1.0-dev.12) (2026-06-06)

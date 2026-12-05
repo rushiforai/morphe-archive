@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import io.github.jordanwoodson.patches.kick.player.KICK_PLAYER
+import io.github.jordanwoodson.patches.kick.player.AvailableVideoTracksFingerprint
 import io.github.jordanwoodson.patches.kick.player.SetMaxResolutionFingerprint
 import io.github.jordanwoodson.patches.kick.player.VIDEO_PLAYER
 import io.github.jordanwoodson.patches.kick.player.VIDEO_SIZE
@@ -59,6 +60,22 @@ val defaultVideoQualityPatch = bytecodePatch(
         // picked quality. On a metered network the mobile-data choice caps a starting ceiling: none, the tallest track
         // no taller than Kick's 720, or the reducer's pick for this patch's height. Any other size is a pick and
         // passes through. Kick's stored choice isn't touched.
+        //
+        // A pick can have the starting ceiling's own height (720p on most streams). The two differ in how the store
+        // gets there: setDefaultMaxResolution reads the player's availableVideoTracks and sets the ceiling it reduces
+        // them to, in one call; setUserSelectedMaxResolution sets the size it was handed. The read is reported to the
+        // extension, and both functions are checked to still be shaped that way.
+        val startsFromTracks = kickHermes.function("setDefaultMaxResolution")
+        if (kickHermes.instructions(startsFromTracks).count(kickHermes.reads("availableVideoTracks")) != 1) {
+            throw PatchException("Kick: setDefaultMaxResolution no longer reads the player's video tracks once")
+        }
+        val picks = kickHermes.function("setUserSelectedMaxResolution")
+        if (kickHermes.instructions(picks).any(kickHermes.reads("availableVideoTracks"))) {
+            throw PatchException("Kick: setUserSelectedMaxResolution reads the player's video tracks now")
+        }
+        AvailableVideoTracksFingerprint.kickMatch("player video tracks getter").method.apply {
+            addInstructions(0, invokeStatic("$KICK_PLAYER->onVideoTracksRead(Ljava/lang/Object;)V", parameterRegister(0)))
+        }
         SetMaxResolutionFingerprint.kickMatch("player maxResolution setter").method.apply {
             Locators.record("kick.default_video_quality.set_max_resolution", this)
             addInstructions(0, """

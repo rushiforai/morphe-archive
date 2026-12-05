@@ -48,6 +48,9 @@ internal val hidePlayerAppLogoPatch = bytecodePatch {
         check(index > 1 && index + 1 < insns.size) { "Invalid alpha call location." }
         val call = insns[index] as? FiveRegisterInstruction ?: error("Unexpected alpha invoke format.")
         val previous = insns[index - 1]
+        // The patch rewrites the alpha constant to 0x0, so seeing that value already means this
+        // patch has run here: no-op instead of aborting on the (now different) sequence.
+        if ((previous as? NarrowLiteralInstruction)?.narrowLiteral == 0x0) return@execute
         val setText = (insns[index - 2] as? ReferenceInstruction)?.reference as? MethodReference
         val setVisibility = (insns[index + 1] as? ReferenceInstruction)?.reference as? MethodReference
         check(call.registerCount == 2 && call.registerC == 8 && call.registerD == 6 &&

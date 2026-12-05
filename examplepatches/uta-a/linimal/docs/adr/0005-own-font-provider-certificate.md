@@ -2,7 +2,7 @@
 
 - 状態: 採用（2026-11-21、利用者の承認による）
 - 日付: 2026-11-21
-- 関連: [ADR 0001](0001-reference-and-signing-policy.md) 決定 4、[ADR 0002](0002-fis-certificate-header.md)、[互換性](../compatibility/line-26.16.0-arm64-v8a.md)、[解析](../analysis/custom-font.md)、issue #30
+- 関連: [ADR 0001](0001-reference-and-signing-policy.md) 決定 4、[ADR 0002](0002-fis-certificate-header.md)、[互換性](../compatibility/line-26.19.2-arm64-v8a.md)、[解析](../analysis/custom-font.md)、issue #30
 
 ## 背景
 

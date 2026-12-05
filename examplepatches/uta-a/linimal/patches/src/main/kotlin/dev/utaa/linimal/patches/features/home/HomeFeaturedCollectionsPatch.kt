@@ -13,7 +13,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import dev.utaa.linimal.patches.features.theme.amoledThemeResourcePatch
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
@@ -22,15 +21,13 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.unsafeFeatureStatus
 import dev.utaa.linimal.patches.util.BOOLEAN
+import dev.utaa.linimal.patches.util.ComposeCoreRuntimeTypes
 import dev.utaa.linimal.patches.util.VOID
+import dev.utaa.linimal.patches.util.hasDebugMetadata
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 import dev.utaa.linimal.patches.util.composeSkipReachesGroupEnd
+import dev.utaa.linimal.patches.util.resolveComposeCoreRuntimeTypes
 
-private const val DEBUG_METADATA = "Ldt8/f;"
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
-private const val END_RESTART_GROUP_RESULT = "Lj3/p3;"
-private const val FEED_MODULE_STATE = "Lsg2/h;"
 private const val HOME_FEATURED_COLLECTIONS_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeFeaturedCollectionsHooks;->shouldSuppress()Z"
 
@@ -56,22 +53,11 @@ internal const val FEATURED_GRID_STATE_TYPE_MINIMUM = 2
  */
 private val featuredGridSourceMetadataFingerprint = Fingerprint(
     custom = { _, classDef ->
-        classDef.annotations.any { annotation ->
-            if (annotation.type != DEBUG_METADATA) {
-                false
-            } else {
-                val declaringSource = annotation.elements.firstOrNull { it.name == "c" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value
-                    ?.contains(FEATURED_GRID_SOURCE) == true
-                val sourceFile = annotation.elements.firstOrNull { it.name == "f" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value == FEATURED_GRID_SOURCE_FILE
-                declaringSource && sourceFile
-            }
-        }
+        hasDebugMetadata(
+            classDef,
+            sourceFile = FEATURED_GRID_SOURCE_FILE,
+            classNameContains = FEATURED_GRID_SOURCE,
+        )
     },
 )
 
@@ -98,6 +84,15 @@ val homeFeaturedCollectionsPatch = bytecodePatch(
     dependsOn(amoledThemeResourcePatch)
 
     execute {
+        val compose = resolveComposeCoreRuntimeTypes()
+        val feedModuleState = compose?.let { resolveHomeFeedModuleState(it) }
+        if (compose == null || feedModuleState == null) {
+            patchStatusCollector.record(
+                homeFeaturedCollectionsUnappliedRecord(0, "HomeFeaturedCollectionsRuntimeTypesNotResolved"),
+            )
+            return@execute
+        }
+
         val gridPackages = featuredGridSourceMetadataFingerprint.matchAllOrNull().orEmpty()
             .map { it.originalClassDef.type }
             .toSet()
@@ -120,29 +115,29 @@ val homeFeaturedCollectionsPatch = bytecodePatch(
         val rendererFingerprint = Fingerprint(
             returnType = VOID,
             custom = { method, _ ->
-                isFeaturedCollectionsRendererSignature(method) &&
+                isFeaturedCollectionsRendererSignature(method, feedModuleState, compose.composer) &&
                     featuredGridStateTypes(method, gridPackage).size >= FEATURED_GRID_STATE_TYPE_MINIMUM
             },
             filters = listOf(
                 methodCall(
-                    definingClass = COMPOSER_IMPL,
-                    name = "A",
+                    definingClass = compose.composerImpl,
+                    name = compose.shouldExecuteMethod,
                     parameters = listOf("I", BOOLEAN),
                     returnType = BOOLEAN,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
                 methodCall(
-                    definingClass = COMPOSER_IMPL,
-                    name = "l",
+                    definingClass = compose.composerImpl,
+                    name = compose.skipToGroupEndMethod,
                     parameters = emptyList(),
                     returnType = VOID,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
                 methodCall(
-                    definingClass = COMPOSER_IMPL,
-                    name = "Z",
+                    definingClass = compose.composerImpl,
+                    name = compose.endRestartGroupMethod,
                     parameters = emptyList(),
-                    returnType = END_RESTART_GROUP_RESULT,
+                    returnType = compose.endRestartGroupResult,
                     opcode = Opcode.INVOKE_VIRTUAL,
                 ),
             ),
@@ -159,7 +154,7 @@ val homeFeaturedCollectionsPatch = bytecodePatch(
         }
 
         val method = renderers.single().method
-        val gate = homeFeaturedCollectionsGate(method)
+        val gate = homeFeaturedCollectionsGate(method, compose)
         if (gate == null) {
             // cardinality は揃っていても注入位置の shape が崩れている場合は、何も変更しません。
             patchStatusCollector.record(
@@ -224,12 +219,16 @@ internal fun featuredGridPackagePrefixes(sourceTypes: Set<String>): Set<String> 
  * module renderer の引数の並び。view data の型だけが module ごとに変わるため、その位置は
  * 型を問わず、feed module state・composer・changed flag の並びだけを検証します。
  */
-internal fun isFeaturedCollectionsRendererSignature(method: Method): Boolean {
+internal fun isFeaturedCollectionsRendererSignature(
+    method: Method,
+    feedModuleState: String,
+    composerType: String,
+): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
     return parameters.size == 4 &&
         parameters[0].startsWith("L") &&
-        parameters[1] == FEED_MODULE_STATE &&
-        parameters[2] == COMPOSER &&
+        parameters[1] == feedModuleState &&
+        parameters[2] == composerType &&
         parameters[3] == "I"
 }
 
@@ -246,11 +245,12 @@ internal data class HomeFeaturedCollectionsGate(
     val shouldExecuteRegister: Int,
 )
 
-private fun homeFeaturedCollectionsGate(method: Method): HomeFeaturedCollectionsGate? {
+private fun homeFeaturedCollectionsGate(method: Method, compose: ComposeCoreRuntimeTypes): HomeFeaturedCollectionsGate? {
     val implementation = method.implementation ?: return null
     return homeFeaturedCollectionsGateShape(
         instructions = implementation.instructions.toList(),
         hasTryBlocks = implementation.tryBlocks.isNotEmpty(),
+        compose = compose,
     )
 }
 
@@ -264,18 +264,31 @@ private fun homeFeaturedCollectionsGate(method: Method): HomeFeaturedCollections
 internal fun homeFeaturedCollectionsGateShape(
     instructions: List<Instruction>,
     hasTryBlocks: Boolean,
+    compose: ComposeCoreRuntimeTypes,
 ): HomeFeaturedCollectionsGate? {
     if (hasTryBlocks) {
         return null
     }
-    if (composerCallIndices(instructions, "l", VOID).size != 1) {
+    val skips = composerCallIndices(instructions, compose.composerImpl, compose.skipToGroupEndMethod, VOID)
+    if (skips.size != 1) {
         return null
     }
-    if (composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).size != 1) {
+    val ends = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.endRestartGroupMethod,
+        compose.endRestartGroupResult,
+    )
+    if (ends.size != 1) {
         return null
     }
 
-    val shouldExecuteIndex = composerCallIndices(instructions, "A", BOOLEAN).singleOrNull() ?: return null
+    val shouldExecuteIndex = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.shouldExecuteMethod,
+        BOOLEAN,
+    ).singleOrNull() ?: return null
     val resultMove = instructions.getOrNull(shouldExecuteIndex + 1) as? OneRegisterInstruction ?: return null
     val branchIndex = shouldExecuteIndex + 2
     val branch = instructions.getOrNull(branchIndex) as? OneRegisterInstruction ?: return null
@@ -296,8 +309,8 @@ internal fun homeFeaturedCollectionsGateShape(
             instructions,
             shouldExecuteIndex,
             branchIndex,
-            skipIndex = composerCallIndices(instructions, "l", VOID).single(),
-            endIndex = composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).single(),
+            skipIndex = skips.single(),
+            endIndex = ends.single(),
         )
     ) {
         return null
@@ -311,6 +324,7 @@ internal fun homeFeaturedCollectionsGateShape(
 
 private fun composerCallIndices(
     instructions: List<Instruction>,
+    composerImpl: String,
     name: String,
     returnType: String,
 ): List<Int> = instructions.indices.filter { index ->
@@ -319,7 +333,7 @@ private fun composerCallIndices(
         false
     } else {
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        reference?.definingClass == COMPOSER_IMPL &&
+        reference?.definingClass == composerImpl &&
             reference.name == name &&
             reference.returnType == returnType
     }

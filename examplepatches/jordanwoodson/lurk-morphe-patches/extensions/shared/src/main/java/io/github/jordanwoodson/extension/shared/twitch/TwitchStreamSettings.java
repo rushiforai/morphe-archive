@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.SleepTimer;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -71,14 +72,14 @@ public final class TwitchStreamSettings {
         row.setClickable(true);
         row.setFocusable(true);
 
-        TextView title = text(context, siblingLabel, "Sleep timer", siblingLabel.getLayoutParams(),
+        TextView title = text(context, siblingLabel, Strings.t("Sleep timer"), siblingLabel.getLayoutParams(),
                 Gravity.START | Gravity.CENTER_VERTICAL);
         TextView value = text(context, siblingLabel, currentLabel(), siblingControl.getLayoutParams(),
                 Gravity.END | Gravity.CENTER_VERTICAL);
         value.setAlpha(0.7f);
         row.addView(title);
         row.addView(value);
-        row.setContentDescription("Sleep timer, " + currentLabel());
+        row.setContentDescription(Strings.t("Sleep timer") + ", " + currentLabel());
         row.setOnClickListener(view -> choose(view.getContext(), value, row));
         return row;
     }
@@ -106,30 +107,32 @@ public final class TwitchStreamSettings {
         String[] labels = Settings.choiceLabels(SleepTimer.KEY);
         String[] values = Settings.choiceValues(SleepTimer.KEY);
         String current = String.valueOf(Settings.getInt(SleepTimer.KEY));
-        for (int i = 0; i < values.length; i++) if (values[i].equals(current)) return labels[i];
-        return "Off";
+        for (int i = 0; i < values.length; i++) if (values[i].equals(current)) return Strings.t(labels[i]);
+        return Strings.t("Off");
     }
 
     private static void choose(Context context, TextView value, View row) {
+        // The registry's labels are English; the row and its dialog show them in Lurk's language.
         String[] labels = Settings.choiceLabels(SleepTimer.KEY);
+        for (int i = 0; i < labels.length; i++) labels[i] = Strings.t(labels[i]);
         String[] values = Settings.choiceValues(SleepTimer.KEY);
         if (labels.length == 0) return;
         String current = String.valueOf(Settings.getInt(SleepTimer.KEY));
         int checked = -1;
         for (int i = 0; i < values.length; i++) if (values[i].equals(current)) checked = i;
         new AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Sleep timer")
+                .setTitle(Strings.t("Sleep timer"))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     if (Settings.setChoice(SleepTimer.KEY, values[which])) {
                         // Settings tells the timer too, as for a change on the Lurk settings screen; this
                         // call is for preferences that can't be watched.
                         SleepTimer.settingChanged();
                         value.setText(labels[which]);
-                        row.setContentDescription("Sleep timer, " + labels[which]);
+                        row.setContentDescription(Strings.t("Sleep timer") + ", " + labels[which]);
                     }
                     dialog.dismiss();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(Strings.t("Cancel"), null)
                 .show();
     }
 }

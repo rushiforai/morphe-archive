@@ -17,6 +17,9 @@ val cleanMePagePatch = bytecodePatch(
     dependsOn(mxIntegrityCorePatch)
 
     execute {
+        // Adding this card to an already-patched APK must still work, so skip only when this
+        // card itself has run before - the marker is written at the end of the body below.
+        if (mxAlreadyPatched) return@execute
         val localMeClass = LocalMeOnViewCreatedFingerprint.classDef
         val bindingInfo = resolveLocalMeBinding(localMeClass)
 

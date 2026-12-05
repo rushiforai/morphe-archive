@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
@@ -45,20 +45,20 @@ import app.template.extension.zalo.shared.ZaloEnv;
 public final class NotificationMarkAsRead {
     private static final String TAG = "NotificationMarkAsRead";
 
-    static final String ACTION_MARK_READ = "app.nezumi.action.MARK_AS_READ";
-    static final String ACTION_MARK_ALL_READ = "app.nezumi.action.MARK_ALL_AS_READ";
+    static final String ACTION_MARK_READ = "app.zen.action.MARK_AS_READ";
+    static final String ACTION_MARK_ALL_READ = "app.zen.action.MARK_ALL_AS_READ";
 
     private static final String RECEIVER = "com.zing.zalo.receiver.ZaloReceiver";
     private static final String KEY_TYPE = "EXTRA_KEY_TYPE";
     private static final String KEY_SUB_TYPE = "EXTRA_KEY_SUB_TYPE";
 
-    private static final String EXTRA_CONV_ID = "nezumi_conv_id";
-    private static final String EXTRA_TYPE = "nezumi_noti_type";
-    private static final String EXTRA_SUB_TYPE = "nezumi_noti_sub_type";
-    private static final String EXTRA_NOTIFICATION_ID = "nezumi_noti_id";
-    private static final String EXTRA_ACCOUNT = "nezumi_account";
+    private static final String EXTRA_CONV_ID = "zen_conv_id";
+    private static final String EXTRA_TYPE = "zen_noti_type";
+    private static final String EXTRA_SUB_TYPE = "zen_noti_sub_type";
+    private static final String EXTRA_NOTIFICATION_ID = "zen_noti_id";
+    private static final String EXTRA_ACCOUNT = "zen_account";
     /** Marker put into our Notification.Action extras so a re-posted Notification is not decorated twice. */
-    private static final String ACTION_MARKER = "nezumi_mark_read_action";
+    private static final String ACTION_MARKER = "zen_mark_read_action";
 
     /** Zalo uses the notification id as request code; XOR keeps ours distinct and still unique per id. */
     private static final int REQUEST_CODE_SALT = 0x4E5A4D52;
@@ -147,7 +147,7 @@ public final class NotificationMarkAsRead {
             result.addAll(others);
             notification.actions = result.toArray(new Notification.Action[0]);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to add mark as read action", failure);
+            ZenLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to add mark as read action", failure);
         }
     }
 
@@ -161,7 +161,7 @@ public final class NotificationMarkAsRead {
             action = intent == null ? null : intent.getAction();
             if (!ACTION_MARK_READ.equals(action) && !ACTION_MARK_ALL_READ.equals(action)) return false;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to inspect receiver intent", failure);
+            ZenLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to inspect receiver intent", failure);
             return false;
         }
         try {
@@ -170,12 +170,12 @@ public final class NotificationMarkAsRead {
             if (app == null) return true;
             Runnable work = () -> process(app, intent, ACTION_MARK_ALL_READ.equals(action));
             if (Looper.myLooper() == Looper.getMainLooper()) {
-                new Thread(work, "nezumi-noti-mark-read").start();
+                new Thread(work, "zen-noti-mark-read").start();
             } else {
                 work.run();
             }
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Mark as read from notification failed", failure);
+            ZenLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Mark as read from notification failed", failure);
         }
         return true;
     }
@@ -210,15 +210,15 @@ public final class NotificationMarkAsRead {
             String account = ZaloEnv.currentAccount(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
             boolean sameAccount = tappedAccount == null || account == null || tappedAccount.equals(account);
             if (!sameAccount) {
-                NezumiLog.i(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Account changed since the notification was posted; dismiss only");
+                ZenLog.i(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Account changed since the notification was posted; dismiss only");
             } else if (!convIds.isEmpty()) {
                 try {
                     markRead(new ArrayList<>(convIds));
                 } catch (Throwable failure) {
-                    NezumiLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to mark conversations read", failure);
+                    ZenLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Unable to mark conversations read", failure);
                 }
             }
-            NezumiLog.i(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, (all ? "Mark all" : "Mark one") + ": conversations=" + convIds.size()
+            ZenLog.i(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, (all ? "Mark all" : "Mark one") + ": conversations=" + convIds.size()
                 + ", notifications=" + dismiss.size());
 
             NotificationManager manager = context.getSystemService(NotificationManager.class);
@@ -227,11 +227,11 @@ public final class NotificationMarkAsRead {
                 try {
                     manager.cancel((String) entry[0], (Integer) entry[1]);
                 } catch (Throwable failure) {
-                    NezumiLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "notification cancel failed", failure);
+                    ZenLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "notification cancel failed", failure);
                 }
             }
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Mark as read from notification failed", failure);
+            ZenLog.w(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "Mark as read from notification failed", failure);
         }
     }
 
@@ -271,7 +271,7 @@ public final class NotificationMarkAsRead {
             StatusBarNotification[] active = manager == null ? null : manager.getActiveNotifications();
             if (active != null) return active;
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "active notifications unavailable", failure);
+            ZenLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "active notifications unavailable", failure);
         }
         return new StatusBarNotification[0];
     }
@@ -329,7 +329,7 @@ public final class NotificationMarkAsRead {
             new Canvas(bitmap).drawPath(path, paint);
             cached = Icon.createWithBitmap(bitmap);
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "mark as read icon unavailable", failure);
+            ZenLog.swallowedOnce(Patch.MARK_AS_READ_FROM_NOTIFICATIONS, TAG, "mark as read icon unavailable", failure);
         }
         if (cached == null) iconFailed = true;
         actionIcon = cached;

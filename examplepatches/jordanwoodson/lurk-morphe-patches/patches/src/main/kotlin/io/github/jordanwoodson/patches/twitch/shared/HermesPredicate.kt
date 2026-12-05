@@ -12,11 +12,11 @@ internal fun HermesBundle.installDelayedPredicate(input: ByteArray) {
         predicate.nonPointerRegisters == 0 && predicate.flags == 0x1a, "compiler register/parameter/exception contract changed")
     // `event.type === "chat" || event.type === ...`: the opening of the original delayed callback.
     val type = id8("type")
-    val original = matchingFunction(hex("89 03 01 44 04 03 00 $type 90 02 ${id16("chat")} 17 00 04 02 b0 12 00 44 04 03 00 $type"))
+    val original = matchingFunction(hex("89 03 01 44 04 03 00 $type 90 02 ${id16("chat")} 17 00 04 02 b1 12 00 44 04 03 00 $type"))
     require(original.body.size == 122 && original.flags and 0x18 == 0, "original callback changed")
     require(delayedAppend == null, "predicate already installed")
     data class Instruction(val old: Int, val bytes: ByteArray, val regs: IntArray, val branch: Int = 0)
-    // The exact opcodes emitted by pinned HBC98 for delayed.js. No closures, literal buffers,
+    // The exact opcodes emitted by pinned HBC99 for delayed.js. No closures, literal buffers,
     // switches, globals writes, hidden table references, or arbitrary environment access are accepted.
     val shape = mapOf(
         0x10 to (3 to intArrayOf(1,2)), 0x17 to (4 to intArrayOf(1,2,3)),
@@ -27,9 +27,9 @@ internal fun HermesBundle.installDelayedPredicate(input: ByteArray) {
         0x76 to (2 to intArrayOf(1)), 0x77 to (2 to intArrayOf(1)),
         0x89 to (3 to intArrayOf(1)), 0x8c to (6 to intArrayOf(1)),
         0x90 to (4 to intArrayOf(1)), 0x93 to (2 to intArrayOf(1)),
-        0x96 to (2 to intArrayOf(1)), 0xae to (2 to intArrayOf()),
-        0xb6 to (8 to intArrayOf(5)), 0xd3 to (4 to intArrayOf(2,3)),
-        0xd5 to (4 to intArrayOf(2,3)))
+        0x96 to (2 to intArrayOf(1)), 0xaf to (2 to intArrayOf()),
+        0xb7 to (8 to intArrayOf(5)), 0xd4 to (4 to intArrayOf(2,3)),
+        0xd6 to (4 to intArrayOf(2,3)))
     val instructions = mutableListOf<Instruction>()
     var at = 0
     var envLoads = 0
@@ -43,7 +43,7 @@ internal fun HermesBundle.installDelayedPredicate(input: ByteArray) {
         if (opcode == 0x3b) { require(bytes[2].toInt() == 0 && bytes[3].toInt() == 0, "event is not parent slot zero"); envLoads++ }
         if (opcode == 0x89) require(bytes[2].toInt() == 1, "unexpected parameter")
         if (opcode == 0x8c) require(bytes.read32(2) in setOf(1998063107,1998063109,1998063110), "private global contract changed")
-        instructions += Instruction(at,bytes,regs,if (opcode == 0xb6) 4 else if (opcode in setOf(0xae,0xd3,0xd5)) 1 else 0)
+        instructions += Instruction(at,bytes,regs,if (opcode == 0xb7) 4 else if (opcode in setOf(0xaf,0xd4,0xd6)) 1 else 0)
         at += length
     }
     require(envLoads == 2 && instructions.first().bytes[0].toInt() == 0x34, "event capture changed")

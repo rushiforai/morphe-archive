@@ -12,6 +12,9 @@ function inScope(p, scopes) { return scopes.some(([s, sub]) => p.screen === s &&
 // another tab's settings (Max, Nov 20: organised by where they act, not by Morphe's menu)
 const MISC_HOME = {
   morphe_seek_notification_media_fast_forward_length: "miniplayer", morphe_seek_notification_media_rewind_length: "miniplayer",
+  // Ghost mode's buttons: "Play in Ghost mode" in a video's three-dot menu (the Home feed's menu) and the top bar toggle;
+  // the player button already sits with the player's overlay buttons (Max, Dec 3: own tab + buttons where they show)
+  morphe_ghost_play_flyout_button: "feed", morphe_ghost_play_toolbar_button: "nav",
 };
 function buildMembers() {
   setMEMBERS({});

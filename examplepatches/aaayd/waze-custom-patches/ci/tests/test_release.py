@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from bs4 import BeautifulSoup
 
@@ -41,6 +41,35 @@ class DiscoveryTests(unittest.TestCase):
             with patch.dict(upstream.os.environ, GH_TOKEN="test"), patch.object(upstream, "urlopen", side_effect=HTTPError('',status,'',{},None)):
                 with self.assertRaises(HTTPError):
                     upstream.published_waze_releases("owner/repo")
+
+    def response(self, status, text="<p>ok</p>"):
+        result = Mock(status_code=status, text=text)
+        result.raise_for_status.side_effect = None if status < 400 else RuntimeError(f"HTTP {status}")
+        return result
+
+    def test_listing_retries_transient_edge_rejections(self):
+        session = Mock()
+        session.get.side_effect = [self.response(403), self.response(503), self.response(200)]
+        with patch.object(upstream.time, "sleep") as sleep:
+            document = upstream.page(session, upstream.LISTING)
+        self.assertEqual(document.p.text, "ok")
+        self.assertEqual(session.get.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_listing_fails_after_retries_are_exhausted(self):
+        session = Mock()
+        session.get.return_value = self.response(403)
+        with patch.object(upstream.time, "sleep") as sleep, self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+            upstream.page(session, upstream.LISTING)
+        self.assertEqual(session.get.call_count, len(upstream.RETRY_DELAYS) + 1)
+        self.assertEqual(sleep.call_count, len(upstream.RETRY_DELAYS))
+
+    def test_listing_does_not_retry_missing_pages(self):
+        session = Mock()
+        session.get.return_value = self.response(404)
+        with patch.object(upstream.time, "sleep") as sleep, self.assertRaisesRegex(RuntimeError, "HTTP 404"):
+            upstream.page(session, upstream.LISTING)
+        sleep.assert_not_called()
 
 
 def waze(version="5.24.90.901", code=1030734, series="1.15"):

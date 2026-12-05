@@ -21,9 +21,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 
 public final class CustomSounds extends Fragment {
     private static final String KIND = "sound_kind";
@@ -38,8 +38,8 @@ public final class CustomSounds extends Fragment {
 
     private static File selectedFile(Context context, String kind) {
         if (context == null || !validKind(kind)) return null;
-        String name = NezumiPrefs.of(context).getString(kind, null);
-        if (name == null || !name.startsWith("nezumi-sound-") || name.contains("/")) return null;
+        String name = ZenPrefs.of(context).getString(kind, null);
+        if (name == null || (!name.startsWith("zen-sound-") && !name.startsWith("nezumi-sound-")) || name.contains("/")) return null;
         File file = new File(context.getFilesDir(), name);
         return file.isFile() && file.length() > 0 ? file : null;
     }
@@ -67,7 +67,7 @@ public final class CustomSounds extends Fragment {
                 .digest(channelId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             String key = android.util.Base64.encodeToString(digest,
                 android.util.Base64.NO_WRAP | android.util.Base64.URL_SAFE);
-            String customId = "nezumi_sound_" + key + "_" + file.getName();
+            String customId = "zen_sound_" + key + "_" + file.getName();
             if (manager.getNotificationChannel(customId) == null) {
                 NotificationChannel channel = new NotificationChannel(customId,
                     original.getName(), original.getImportance());
@@ -91,26 +91,26 @@ public final class CustomSounds extends Fragment {
                 try {
                     context.grantUriPermission("android", sound, flags);
                 } catch (SecurityException failure) {
-                    NezumiLog.swallowedOnce(Patch.CUSTOM_SOUNDS, "CustomSounds", "could not grant the sound to android", failure);
+                    ZenLog.swallowedOnce(Patch.CUSTOM_SOUNDS, "CustomSounds", "could not grant the sound to android", failure);
                 }
                 try {
                     context.grantUriPermission("com.android.systemui", sound, flags);
                 } catch (SecurityException failure) {
-                    NezumiLog.swallowedOnce(Patch.CUSTOM_SOUNDS, "CustomSounds", "could not grant the sound to systemui", failure);
+                    ZenLog.swallowedOnce(Patch.CUSTOM_SOUNDS, "CustomSounds", "could not grant the sound to systemui", failure);
                 }
                 channel.setSound(sound, attributes);
                 manager.createNotificationChannel(channel);
             }
             return customId;
         } catch (Exception failure) {
-            NezumiLog.w(Patch.CUSTOM_SOUNDS, "CustomSounds", "Custom notification channel unavailable; using original");
+            ZenLog.w(Patch.CUSTOM_SOUNDS, "CustomSounds", "Custom notification channel unavailable; using original");
             return channelId;
         }
     }
 
     public static void reset(Context context, String kind) {
         File previous = selectedFile(context, kind);
-        if (NezumiPrefs.of(context).edit().remove(kind).commit()
+        if (ZenPrefs.of(context).edit().remove(kind).commit()
                 && previous != null) previous.delete();
     }
 
@@ -132,7 +132,7 @@ public final class CustomSounds extends Fragment {
                 player.setDataSource(file.getAbsolutePath());
                 return;
             } catch (IOException | RuntimeException failure) {
-                NezumiLog.w(Patch.CUSTOM_SOUNDS, "CustomSounds", "Custom sound unavailable; using original");
+                ZenLog.w(Patch.CUSTOM_SOUNDS, "CustomSounds", "Custom sound unavailable; using original");
             }
         }
         player.setDataSource(context, original);
@@ -154,7 +154,7 @@ public final class CustomSounds extends Fragment {
         arguments.putString(KIND, kind);
         fragment.setArguments(arguments);
         fragment.onChanged = onChanged;
-        activity.getFragmentManager().beginTransaction().add(fragment, "nezumi-sound-picker").commit();
+        activity.getFragmentManager().beginTransaction().add(fragment, "zen-sound-picker").commit();
         return true;
     }
 
@@ -167,7 +167,7 @@ public final class CustomSounds extends Fragment {
         try {
             startActivityForResult(intent, PICK_SOUND);
         } catch (ActivityNotFoundException failure) {
-            NezumiLog.w(Patch.CUSTOM_SOUNDS, "CustomSounds", "no document picker for audio", failure);
+            ZenLog.w(Patch.CUSTOM_SOUNDS, "CustomSounds", "no document picker for audio", failure);
             Toast.makeText(getActivity(), "Cannot open audio picker", Toast.LENGTH_SHORT).show();
             getFragmentManager().beginTransaction().remove(this).commit();
         }
@@ -182,7 +182,7 @@ public final class CustomSounds extends Fragment {
                 if (onChanged != null) onChanged.run();
                 Toast.makeText(getActivity(), "Sound saved", Toast.LENGTH_SHORT).show();
             } catch (Exception failure) {
-                NezumiLog.e(Patch.CUSTOM_SOUNDS, "CustomSounds", "picked audio file could not be saved", failure);
+                ZenLog.e(Patch.CUSTOM_SOUNDS, "CustomSounds", "picked audio file could not be saved", failure);
                 Toast.makeText(getActivity(), "Could not load this audio file", Toast.LENGTH_SHORT).show();
             }
         }
@@ -191,7 +191,7 @@ public final class CustomSounds extends Fragment {
 
     private static void save(Context context, String kind, Uri uri) throws IOException {
         if (!validKind(kind)) throw new IllegalArgumentException("Unknown sound type");
-        File file = File.createTempFile("nezumi-sound-", ".audio", context.getFilesDir());
+        File file = File.createTempFile("zen-sound-", ".audio", context.getFilesDir());
         boolean saved = false;
         try {
             try (InputStream input = context.getContentResolver().openInputStream(uri);
@@ -215,7 +215,7 @@ public final class CustomSounds extends Fragment {
             } finally {
                 probe.release();
             }
-            SharedPreferences prefs = NezumiPrefs.of(context);
+            SharedPreferences prefs = ZenPrefs.of(context);
             File previous = selectedFile(context, kind);
             if (!prefs.edit().putString(kind, file.getName()).commit()) throw new IOException("Sound not saved");
             saved = true;

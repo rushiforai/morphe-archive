@@ -2,8 +2,12 @@ package app.merak.patches.authenticator.gms
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
@@ -13,6 +17,7 @@ import app.morphe.patcher.util.returnEarly
 import app.merak.patches.authenticator.shared.AUTHENTICATOR_PACKAGE_NAME
 import app.merak.patches.authenticator.shared.MainActivityOnCreateFingerprint
 import app.merak.patches.shared.Constants.COMPATIBILITY_GOOGLE_AUTHENTICATOR
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -36,9 +41,7 @@ private const val AUTHENTICATOR_SIGNATURE = "38918a453d07199354f8b19af05ec6562ce
  * Derived from the strings in the app. Library module names, metadata keys and
  * AIDL interface descriptors are intentionally not included.
  *
- * Anything not listed here stays with Google Play services if it is installed. Notably the
- * ML Kit code scanner (adding codes by QR code), its module install service and dynamite
- * modules, which GmsCore does not implement and Google Play services provides to any app.
+ * Anything not listed here stays with Google Play services if it is installed.
  */
 private val GMS_IDENTIFIERS = setOf(
     // Service and intent actions.
@@ -46,6 +49,12 @@ private val GMS_IDENTIFIERS = setOf(
     "com.google.android.gms.audit.service.START",
     "com.google.android.gms.auth.aang.events.services.START",
     "com.google.android.gms.auth.account.data.service.START",
+    // ML Kit code scanner ("Scan a QR code"). GmsCore implements both the module install service,
+    // which the scanner asks first, and the scanner screen. Splitting the scanner between GmsCore
+    // and Google Play services fails, as the Google Play services package name is replaced in the
+    // shared client code it uses (version check, service package).
+    "com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START",
+    "com.google.android.gms.mlkit.ACTION_SCAN_BARCODE",
     "com.google.android.gms.clearcut.sampler.service.START",
     "com.google.android.gms.clearcut.service.START",
     "com.google.android.gms.common.telemetry.notification.service.START",
@@ -75,9 +84,6 @@ private val GMS_URI_AUTHORITIES = listOf(
     "com.google.android.gms.phenotype",
     "com.google.android.gsf.gservices",
 )
-
-/** Uses Google Play services directly, as it is a public API that GmsCore does not implement. */
-private const val CODE_SCANNER_ACTIVITY = "Lcom/google/mlkit/vision/codescanner/internal/GmsBarcodeScanningDelegateActivity;"
 
 private fun String.toGmsCoreVendor() = replaceFirst("com.google", GMS_CORE_VENDOR)
 
@@ -187,7 +193,6 @@ val gmsCoreSupportPatch = patch(
         // Classes that must keep using Google Play services. Extension classes are never rewritten,
         // as they reference both packages on purpose.
         val keepGooglePlayServices = setOf(
-            CODE_SCANNER_ACTIVITY,
             DynamiteModuleFingerprint.originalClassDef.type,
         )
 
@@ -227,6 +232,41 @@ val gmsCoreSupportPatch = patch(
             0,
             "invoke-static { p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/app/Activity;)V",
         )
+
+        // endregion
+
+        // region Sync accounts when the app returns to the foreground.
+
+        // With Google Play services, the app is told when the accounts change on another device
+        // ("MDI sync"). GmsCore does not implement that, so without this the app only syncs when it
+        // starts or on pull to refresh, and accounts added elsewhere are missing until a restart.
+        // The extension starts the app's own sync whenever the app comes back to the foreground.
+        val syncMethod = OtpSyncFingerprint.method
+        val syncServiceType = syncMethod.definingClass
+
+        OtpSyncFingerprint.classDef.methods.filter { it.name == "<init>" }.forEach { constructor ->
+            val returnIndex = constructor.implementation!!.instructions.indexOfLast {
+                it.opcode == Opcode.RETURN_VOID
+            }
+            if (returnIndex < 0) throw PatchException("Could not find the end of the sync service constructor")
+            constructor.addInstruction(
+                returnIndex,
+                "invoke-static { p0 }, $EXTENSION_CLASS->onSyncServiceCreated(Ljava/lang/Object;)V",
+            )
+        }
+
+        // Bridge that calls the app's sync, which the extension cannot reference by name.
+        mutableClassDefBy(EXTENSION_CLASS).methods.firstOrNull { it.name == "sync" }?.apply {
+            removeInstructions(0, implementation!!.instructions.size)
+            addInstructions(
+                0,
+                """
+                    check-cast p0, $syncServiceType
+                    invoke-virtual { p0, p1 }, $syncMethod
+                    return-void
+                """,
+            )
+        } ?: throw PatchException("Extension bridge not found: sync")
 
         // endregion
     }

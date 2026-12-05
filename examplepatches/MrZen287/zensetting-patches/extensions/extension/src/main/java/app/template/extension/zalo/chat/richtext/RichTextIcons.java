@@ -4,7 +4,7 @@ import android.graphics.Path;
 import java.util.HashMap;
 import java.util.Map;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -60,7 +60,7 @@ final class RichTextIcons {
                 @Override public void close() { path.close(); }
             });
         } catch (IllegalArgumentException failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextIcons", "icon path unreadable", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextIcons", "icon path unreadable", failure);
             path.reset();
         }
         CACHE.put(data, path);

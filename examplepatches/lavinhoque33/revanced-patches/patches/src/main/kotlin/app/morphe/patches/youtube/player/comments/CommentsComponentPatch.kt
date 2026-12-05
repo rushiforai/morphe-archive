@@ -6,12 +6,14 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
 package app.morphe.patches.youtube.player.comments
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -80,6 +82,23 @@ val commentsComponentPatch = bytecodePatch(
     )
 
     execute {
+        // The app gets a live chat button container again each time it binds the chat input bar, and shows it
+        // again afterwards. So the container is hidden each time it is returned.
+        fun hideReturnedLiveChatContainers(fingerprint: Fingerprint) {
+            fingerprint.matchAll().forEach { match ->
+                match.method.apply {
+                    findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
+                        val register = getInstruction<OneRegisterInstruction>(index).registerA
+
+                        addInstructionsAtControlFlowLabel(
+                            index,
+                            "invoke-static { v$register }, " +
+                                    "$COMMENTS_FILTER_CLASS_DESCRIPTOR->hideLiveChatGiftButton(Landroid/view/View;)V"
+                        )
+                    }
+                }
+            }
+        }
 
         // region patch for emoji picker button in shorts
 
@@ -170,18 +189,16 @@ val commentsComponentPatch = bytecodePatch(
 
         // Newer app targets can also inflate the button container from a view stub, or use a placeholder view,
         // so the container returned is hidden instead of the view found by its id.
-        JewelsButtonContainerFingerprint.matchAll().forEach { match ->
-            match.method.apply {
-                findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
-                    val register = getInstruction<OneRegisterInstruction>(index).registerA
+        hideReturnedLiveChatContainers(JewelsButtonContainerFingerprint)
 
-                    addInstructionsAtControlFlowLabel(
-                        index,
-                        "invoke-static { v$register }, " +
-                                "$COMMENTS_FILTER_CLASS_DESCRIPTOR->hideLiveChatGiftButton(Landroid/view/View;)V"
-                    )
-                }
-            }
+        // The Super Chat ($) button of the chat input bar is not in the gift button container: the app puts it
+        // in the container of the inline extra buttons next to the input box.
+        try {
+            hideReturnedLiveChatContainers(InlineExtraButtonsContainerFingerprint)
+        } catch (_: Exception) {
+            printWarn(
+                "Live chat inline buttons container not found. 'Hide gift button' will not hide the Super Chat button."
+            )
         }
 
         // 21.46+ can show the button as an overlay above a placeholder, and the placeholder keeps its space

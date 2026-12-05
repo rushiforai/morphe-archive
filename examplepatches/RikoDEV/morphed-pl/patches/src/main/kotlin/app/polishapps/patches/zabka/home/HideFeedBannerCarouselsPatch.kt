@@ -11,7 +11,7 @@ import app.polishapps.patches.inpost.shared.findClasses
 import app.polishapps.patches.inpost.shared.findMethods
 import app.polishapps.patches.inpost.shared.mutableMethod
 import app.polishapps.patches.inpost.shared.strings
-import app.polishapps.patches.shared.Constants.COMPATIBILITY_ZABKA_4_51_2
+import app.polishapps.patches.shared.Constants.COMPATIBILITY_ZABKA_HOME
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -30,7 +30,7 @@ val hideFeedBannerCarouselsPatch = bytecodePatch(
         "Żabka tab screens (Strefa Żabki, Menu Żabki). Other sections stay.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_ZABKA_4_51_2)
+    compatibleWith(COMPATIBILITY_ZABKA_HOME)
 
     execute {
         // Every GraphQL operation has its own copy of the PromotionBannerCarousel wrapper class.

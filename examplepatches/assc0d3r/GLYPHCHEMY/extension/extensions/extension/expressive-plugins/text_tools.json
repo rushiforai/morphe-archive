@@ -1,0 +1,26 @@
+{
+  "id": "builtin.text-tools",
+  "name": "Text",
+  "version": "1.0",
+  "author": "Expressive Keyboard",
+  "description": "Transform selected text or the last word: case, layout swap, translit, quotes",
+  "icon": "✨",
+  "actions": [
+    { "title": "Fix layout", "icon": "@layout_swap", "type": "transform", "transform": "layout_swap", "pinned": true },
+    { "title": "Calculate", "icon": "🧮", "type": "transform", "transform": "calc" },
+    { "title": "camelCase", "icon": "🐫", "type": "transform", "transform": "camel" },
+    { "title": "snake_case", "icon": "🐍", "type": "transform", "transform": "snake" },
+    { "title": "𝗕𝗼𝗹𝗱 (Latin)", "icon": "𝗕", "type": "transform", "transform": "bold" },
+    { "title": "x²", "icon": "²", "type": "transform", "transform": "superscript" },
+    { "title": "UPPERCASE", "icon": "🔠", "type": "transform", "transform": "upper" },
+    { "title": "lowercase", "icon": "🔡", "type": "transform", "transform": "lower" },
+    { "title": "Title Case", "icon": "Aa", "type": "transform", "transform": "title" },
+    { "title": "Transliterate", "icon": "🔤", "type": "transform", "transform": "translit" },
+    { "title": "«Guillemets»", "icon": "«»", "type": "transform", "transform": "wrap", "prefix": "«", "suffix": "»" },
+    { "title": "(Parentheses)", "icon": "()", "type": "transform", "transform": "wrap", "prefix": "(", "suffix": ")" },
+    { "title": "S̶t̶r̶i̶k̶e̶t̶h̶r̶o̶u̶g̶h̶", "icon": "S̶", "type": "transform", "transform": "strike" },
+    { "title": "mOcKiNg CaSe", "icon": "🧽", "type": "transform", "transform": "mock" },
+    { "title": "Trim extra spaces", "icon": "␣", "type": "transform", "transform": "trim", "scope": "text" },
+    { "title": "Sort lines", "icon": "↕️", "type": "transform", "transform": "sort_lines", "scope": "text" }
+  ]
+}

@@ -20,8 +20,9 @@ public final class TwitchPlayback {
 
     private TwitchPlayback() {}
 
-    public static String autoplayDefault(String original) {
-        return Settings.isEnabled("disable_autoplay") ? "never" : original;
+    /** Twitch's saved autoplay choice as it reads it: empty when none is saved, where Lurk's default applies. */
+    public static String autoplayDefault(String saved) {
+        return (saved == null || saved.isEmpty()) && Settings.isEnabled("disable_autoplay") ? "never" : saved;
     }
 
     /** Keep the native recommendation's manual Play card, without the countdown controls. */

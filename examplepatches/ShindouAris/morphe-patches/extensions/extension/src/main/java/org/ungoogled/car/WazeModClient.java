@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -21,9 +22,6 @@ import com.wazemod.api.IWazeModListener;
  */
 final class WazeModClient implements ServiceConnection {
     private static final String TAG = "UA-WAZE";
-    static final String ACTION_BIND = "com.wazemod.api.action.BIND";
-    static final String ACTION_REQUEST_ACCESS = "com.wazemod.api.action.REQUEST_ACCESS";
-    static final String[] HOSTS = {"com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh"};
 
     interface Listener {
         /** New data, or null when there is none (no Waze Mod, or it went away). Called on a worker thread. */
@@ -37,57 +35,58 @@ final class WazeModClient implements ServiceConnection {
     private final Listener listener;
     private final HandlerThread thread = new HandlerThread("UA-waze");
     private final Handler worker;
+    private final SharedPreferences.OnSharedPreferenceChangeListener sourceChanged = (preferences, key) -> {
+        if (WazeModSource.KEY.equals(key)) connect();
+    };
 
     private String host;
     private boolean bound;
-    private volatile IWazeModData service;
+    private IWazeModData service;
+    private Updates updates;
 
-    private final IWazeModListener.Stub updates = new IWazeModListener.Stub() {
+    private final class Updates extends IWazeModListener.Stub {
         @Override
         public void onUpdate(Bundle snapshot) {
-            if (snapshot != null) publish(snapshot);
+            if (snapshot == null) return;
+            worker.post(() -> {
+                if (updates == this) publish(snapshot);
+            });
         }
 
         @Override
         public void onRevoked() {
-            Log.i(TAG, "Waze Mod revoked the access");
             worker.post(() -> {
+                if (updates != this) return;
+                Log.i(TAG, "Waze Mod revoked the access");
                 release();
+                listener.onData(null);
                 needAccess();
             });
         }
-    };
+    }
 
     WazeModClient(Context context, Listener listener) {
         this.app = context.getApplicationContext();
         this.listener = listener;
         thread.start();
         worker = new Handler(thread.getLooper());
-    }
-
-    /** The first Waze Mod installed that offers the Data API. */
-    private String findHost() {
-        for (String pkg : HOSTS) {
-            try {
-                if (!app.getPackageManager().queryIntentServices(new Intent(ACTION_BIND).setPackage(pkg), 0).isEmpty()) {
-                    return pkg;
-                }
-            } catch (RuntimeException ignored) {
-            }
-        }
-        return null;
+        WazeModSource.preferences(app).registerOnSharedPreferenceChangeListener(sourceChanged);
     }
 
     void connect() {
         worker.post(() -> {
-            if (bound) return;
-            host = findHost();
+            String nextHost = WazeModSource.host(app);
+            if (bound) {
+                if (host.equals(nextHost)) return;
+                disconnect();
+            }
+            host = nextHost;
             if (host == null) {
                 Log.i(TAG, "no Waze Mod with the Data API");
                 return;
             }
             try {
-                bound = app.bindService(new Intent(ACTION_BIND).setPackage(host), this, Context.BIND_AUTO_CREATE);
+                bound = app.bindService(WazeModSource.bind(host), this, Context.BIND_AUTO_CREATE);
             } catch (SecurityException e) {
                 needAccess();
                 return;
@@ -96,28 +95,27 @@ final class WazeModClient implements ServiceConnection {
         });
     }
 
-    void disconnect() {
-        worker.post(() -> {
-            IWazeModData current = service;
-            if (current != null) {
-                try {
-                    current.unregisterListener(updates);
-                } catch (RemoteException | RuntimeException ignored) {
-                }
+    private void disconnect() {
+        if (service != null) {
+            try {
+                service.unregisterListener(updates);
+            } catch (RemoteException | RuntimeException ignored) {
             }
-            release();
-            listener.onData(null);
-        });
+        }
+        release();
+        listener.onData(null);
     }
 
     void close() {
-        disconnect();
+        WazeModSource.preferences(app).unregisterOnSharedPreferenceChangeListener(sourceChanged);
+        worker.post(this::disconnect);
         thread.quitSafely();
     }
 
     @Override
     public void onServiceConnected(ComponentName name, IBinder binder) {
         worker.post(() -> {
+            if (!isCurrentHost(name)) return;
             IWazeModData api = IWazeModData.Stub.asInterface(binder);
             try {
                 if (api.getApiVersion() < 1) {
@@ -126,12 +124,14 @@ final class WazeModClient implements ServiceConnection {
                     return;
                 }
                 service = api;
+                updates = new Updates();
                 api.registerListener(updates);
                 Bundle snapshot = api.getSnapshot();
                 if (snapshot != null) publish(snapshot);
                 Log.i(TAG, "connected to " + host);
             } catch (SecurityException e) {
                 release();
+                listener.onData(null);
                 needAccess();
             } catch (RemoteException | RuntimeException e) {
                 Log.w(TAG, "connecting to Waze Mod", e);
@@ -143,13 +143,18 @@ final class WazeModClient implements ServiceConnection {
     @Override
     public void onServiceDisconnected(ComponentName name) {
         // Waze Mod stopped; the binding stays, and connects again when it is back.
-        service = null;
-        listener.onData(null);
+        worker.post(() -> {
+            if (!isCurrentHost(name)) return;
+            service = null;
+            updates = null;
+            listener.onData(null);
+        });
     }
 
     @Override
     public void onBindingDied(ComponentName name) {
         worker.post(() -> {
+            if (!isCurrentHost(name)) return;
             release();
             listener.onData(null);
             connect();
@@ -158,7 +163,13 @@ final class WazeModClient implements ServiceConnection {
 
     @Override
     public void onNullBinding(ComponentName name) {
-        worker.post(this::release);
+        worker.post(() -> {
+            if (isCurrentHost(name)) release();
+        });
+    }
+
+    private boolean isCurrentHost(ComponentName name) {
+        return bound && name.getPackageName().equals(host);
     }
 
     private void publish(Bundle snapshot) {
@@ -170,11 +181,12 @@ final class WazeModClient implements ServiceConnection {
     }
 
     private void needAccess() {
-        if (host != null) listener.onAccessNeeded(new Intent(ACTION_REQUEST_ACCESS).setPackage(host));
+        if (host != null) listener.onAccessNeeded(WazeModSource.requestAccess(host));
     }
 
     private void release() {
         service = null;
+        updates = null;
         if (bound) {
             bound = false;
             try {

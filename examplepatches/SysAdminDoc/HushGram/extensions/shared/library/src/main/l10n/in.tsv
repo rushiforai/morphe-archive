@@ -2450,9 +2450,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	Sembunyikan baris di bawah nama
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Menghapus lagu, tempat, dan label lain dari baris di bawah nama pada postingan di feed Anda. "Bersponsor" dan "Kemitraan berbayar" tetap ada. Postingan yang sudah tampil berubah saat dimuat ulang.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Pertahankan tempat
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Membiarkan tempat sendirian di baris di bawah nama, jadi tetap diam alih-alih bergantian dengan lagu.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Sembunyikan baris di bawah nama di reel
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Menghapus lagu, tempat, dan label lain dari baris di bawah nama pada reel. "Bersponsor" dan "Kemitraan berbayar" tetap ada. Reel yang sudah tampil berubah saat dimuat ulang.
@@ -3638,3 +3635,61 @@ This page is already at its defaults.	Halaman ini sudah memakai bawaannya.
 Restored. Your newer changes stay.	Dipulihkan. Perubahan terbaru Anda tetap ada.
 # context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
 Read the warning from the top of these settings again	Baca lagi peringatan di bagian atas pengaturan ini
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	Hentikan pembantu latar belakang Instagram
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	Mematikan dua pembantu yang dipakai Instagram agar tetap berjalan setelah kamu keluar. Android lalu bisa menutupnya lebih cepat. Instagram mungkin terbuka sedikit lebih lambat setelah lama tidak dipakai, dan notifikasi tetap masuk.
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	Aktif
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	Tampilkan kecepatan di tombol
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	Ikon kecepatan menampilkan kecepatan putar reel, misalnya 1x atau 1.5x, sebagai ganti gambar putarannya.
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	Ketuk untuk berganti kecepatan
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Ketukan pada ikon kecepatan pindah ke kecepatan berikutnya dari yang kamu pilih di bawah. Tekan lama untuk membuka semua kecepatan.
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	Kecepatan yang dilalui
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	Ketukan melewati %1$s, lalu mulai lagi.
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	Sisakan minimal dua kecepatan.
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Tombol putar dan jeda di reel
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Menaruh ikon jeda di samping reel. Ketuk untuk menjeda reel atau memutarnya lagi. Dengan Tampilkan jumlah tayangan di reel aktif, jumlah tayangan ada di bawahnya.
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	Pemutaran tidak berubah
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Geser untuk mengubah kecepatan saat ditahan
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Saat kamu menahan tepi reel di 2x, geser ke atas untuk memutar lebih cepat, sampai 3x, lalu ke bawah lagi untuk memutar lebih lambat, sampai 1,25x. Geser ke bawah dulu untuk mengunci 2x seperti biasa. Lepaskan untuk kecepatan normal.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	Yang disembunyikan di bawah nama
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Lagu
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Disarankan untuk Anda dan sejenisnya
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Label lain
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Tidak ada yang dipilih. Satu label tetap sendiri di baris itu, dan "Bersponsor" dan "Kemitraan berbayar" tetap ada.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Menghapus: %1$s. Label yang Anda biarkan tampil sendiri, dan "Bersponsor" dan "Kemitraan berbayar" tetap ada.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Sembunyikan tagar di keterangan
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Menghapus #tagar dari keterangan postingan di feed Anda. Sebutan dan tautan tetap ada, dan menyalin atau membagikan postingan tetap memberi seluruh keterangannya.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Menghapus #tagar dari keterangan reel. Sebutan dan tautan tetap ada, dan menyalin atau membagikan reel tetap memberi seluruh keterangannya.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	Baris sebelum "selengkapnya"
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Aktifkan Bentangkan keterangan di reel untuk menggunakan pilihan ini.
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	Carousel tanpa akhir
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Geser melewati halaman terakhir postingan carousel untuk kembali ke halaman pertama, atau mundur dari halaman pertama untuk sampai ke halaman terakhir.

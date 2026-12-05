@@ -28,6 +28,10 @@ on:
       - 'gradle.properties'
       - 'gradlew'
       - 'gradlew.bat'
+      # The release toolchain: Build now installs it (see the npm ci step), so a change to
+      # either file has to re-run the build or that step verifies nothing.
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/build.yml'
   # Pull requests *into* develop -- in practice the Dependabot update PRs -- are built before they
   # are merged. Without this they carried no checks at all: their head branch is a `dependabot/*`
@@ -107,6 +111,16 @@ jobs:
 
       - name: Build
         run: ./gradlew buildAndroid --no-daemon
+
+      # The release toolchain is an npm tree, and the lockfile is its contract: `npm ci` fails
+      # when package.json and package-lock.json disagree, and when a bump lands outside a peer
+      # dependency's range. Nothing else in this workflow installed it, so an npm Dependabot PR
+      # carried a green Build that had never seen the npm tree. Measured 2026-12-04: PR #70
+      # (semantic-release 25 -> 26) passed this job, then `npm ci` on its branch failed with
+      # ERESOLVE -- gradle-semantic-release-plugin accepts only ^24 || ^25 -- which is the first
+      # thing release.yml runs. Mergeable, green, and it would have broken every release.
+      - name: Install the release toolchain
+        run: npm ci --no-audit --no-fund
 
       # The JUnit suite rides on buildAndroid (it depends on :patches:test). These are the other
       # headless checks: the upstream-version decision table (against the saved store page),

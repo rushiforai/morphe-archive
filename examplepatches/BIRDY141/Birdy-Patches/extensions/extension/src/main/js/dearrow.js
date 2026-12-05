@@ -8,7 +8,7 @@
         id: "dearrow",
         nameKey: "feature.dearrow.name",
         summaryKey: "feature.dearrow.summary",
-        defaultEnabled: true,
+        defaultEnabled: false,
         settings: [
             { key: "titles", titleKey: "dearrow.titles.title", summaryKey: "dearrow.titles.summary", default: true },
             { key: "thumbnails", titleKey: "dearrow.thumbnails.title", summaryKey: "dearrow.thumbnails.summary", default: true },

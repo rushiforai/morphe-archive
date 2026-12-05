@@ -95,6 +95,6 @@ val hideFeedAdsPatch = bytecodePatch(
                 "move-result-object v${match.listRegister}")
 
         registerHooks(PatchId.HIDE_FEED_ADS, match.method)
-        attachNezumiSettings("attachFeedAds")
+        attachZenSettings("attachFeedAds")
     }
 }

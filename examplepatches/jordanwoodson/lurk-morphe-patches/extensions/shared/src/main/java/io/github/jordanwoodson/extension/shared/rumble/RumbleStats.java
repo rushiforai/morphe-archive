@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewTreeObserver;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,6 +47,8 @@ public final class RumbleStats {
     private static final Map<Object, Stats> STATS = Collections.synchronizedMap(new WeakHashMap<>());
     /** The video frames that were measured, and the panel on those that show one. Main thread only. */
     private static final Map<View, Panel> FRAMES = new WeakHashMap<>();
+    /** The frames of windows that aren't shown, each waiting for its window's next draw. Main thread only. */
+    private static final Map<View, Boolean> HIDDEN = new WeakHashMap<>();
     private static volatile boolean ticking;
 
     /**
@@ -119,6 +122,12 @@ public final class RumbleStats {
     // ---------------------------------------------------------------------------------------------
     // The panel
 
+    static {
+        // Turned on while a video is paused: nothing is measured and no format arrives, so the switch itself wakes
+        // the refresh. A frame behind the settings screen is drawn when its window comes back.
+        Settings.onChange(RumbleStats::wake);
+    }
+
     private static boolean enabled() {
         return Settings.isRegistered(KEY) && Settings.isEnabled(KEY);
     }
@@ -138,6 +147,12 @@ public final class RumbleStats {
             if (frame == null) continue;
             String[] lines = null;
             if (on && frame.isAttachedToWindow()) {
+                if (frame.getWindowVisibility() != View.VISIBLE) {
+                    // Behind another app (a stopped activity keeps its views): nothing to draw, so no refresh
+                    // either. The panel stays as it is and is refreshed when the window is drawn again.
+                    whenDrawnAgain(frame);
+                    continue;
+                }
                 any = true;
                 if (frame.isShown()) lines = lines(frame);
             }
@@ -156,6 +171,25 @@ public final class RumbleStats {
         }
     }
 
+    /** Starts the refresh again at the next draw of the window this frame is in. */
+    private static void whenDrawnAgain(View frame) {
+        if (HIDDEN.containsKey(frame)) return;
+        ViewTreeObserver observer = frame.getViewTreeObserver();
+        if (!observer.isAlive()) return;
+        HIDDEN.put(frame, Boolean.TRUE);
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                // The observer a view hands out changes when it is attached to a window: ask for it again.
+                ViewTreeObserver now = frame.getViewTreeObserver();
+                if (now.isAlive()) now.removeOnPreDrawListener(this);
+                HIDDEN.remove(frame);
+                wake();
+                return true;
+            }
+        });
+    }
+
     private static String[] lines(View frame) {
         try {
             Object player = viewPlayer(frame.getParent());
@@ -166,7 +200,8 @@ public final class RumbleStats {
             Object counters = stats.counters;
             return lines(video == null ? null : formatLog(video), audio == null ? null : formatLog(audio),
                     counters == null ? null : counters.toString(), stats.estimate, bufferedMs(player),
-                    liveOffsetMs(player));
+                    // A recorded stream has an offset too (it keeps the times it was sent at): hours, and no latency.
+                    live(player) ? liveOffsetMs(player) : null);
         } catch (RuntimeException e) {
             Logger.d("video stats: " + e);
             return null;
@@ -351,6 +386,11 @@ public final class RumbleStats {
     /** Player.getCurrentLiveOffset() in milliseconds, as a Long; C.TIME_UNSET without one. */
     private static Object liveOffsetMs(Object player) {
         return null;
+    }
+
+    /** Player.isCurrentMediaItemLive(): a stream that is still being sent. */
+    private static boolean live(Object player) {
+        return false;
     }
 
     /** White monospace lines on a translucent black box in the frame's top left corner. */

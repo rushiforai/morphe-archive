@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val UNIT_RESULT = """
-    sget-object v0, Lru0/e0;->a:Lru0/e0;
+    sget-object v0, Lkv0/f0;->a:Lkv0/f0;
     return-object v0
 """
 
@@ -20,8 +20,23 @@ private const val FALSE_RESULT = """
     return-object v0
 """
 
+private const val TRUE_RESULT = """
+    sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+    return-object v0
+"""
+
+private const val EMPTY_LIST_RESULT = """
+    sget-object v0, Llv0/b0;->a:Llv0/b0;
+    return-object v0
+"""
+
 private const val EMPTY_MAP_RESULT = """
-    sget-object v0, Lsu0/z;->a:Lsu0/z;
+    sget-object v0, Llv0/c0;->a:Llv0/c0;
+    return-object v0
+"""
+
+private const val ZERO_UUID_RESULT = """
+    const-string v0, "00000000-0000-0000-0000-000000000000"
     return-object v0
 """
 
@@ -42,8 +57,8 @@ private fun MutableMethod.addAfterApplicationSuperOnCreate(smali: String) {
 
 @Suppress("unused")
 val disableAdvertisementsPatch = bytecodePatch(
-    name = "Disable advertisements",
-    description = "Removes ad providers, sanitizes ad identifiers, returns an empty ad list, blocks post-view ad requests and promo tracking pixels, and keeps advertising consent disabled.",
+    name = "Disable advertisements and promotions",
+    description = "Removes ad providers, disables ad and promotion requests, sanitizes ad identifiers, blocks post-view ads, promo tracking pixels, and ad-link auto-install, and keeps advertising consent disabled.",
     default = true
 ) {
     compatibleWith(RUSTORE_COMPATIBILITY)
@@ -60,21 +75,25 @@ val disableAdvertisementsPatch = bytecodePatch(
                 return-object v0
             """
         )
-        rawAdvertisementRepositoryGetFingerprint.method.addInstructions(
-            0,
-            """
-                sget-object v0, Lsu0/y;->a:Lsu0/y;
-                return-object v0
-            """
-        )
+        // Upstream kill switch short-circuits main, prefetch, selection, and post-view ad paths.
+        adRequestsDisabledFingerprint.method.addInstructions(0, TRUE_RESULT)
+        // Blocks the startup ad-placements fetch, VPN state in ad requests, Home promotions carousel,
+        // and automatic installs from ad links.
+        listOf(
+            adminAdEnabledFingerprint,
+            adTunnelStateSendingEnabledFingerprint,
+            paymentsPromotionsEnabledFingerprint,
+            directAutoInstallEnabledFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.addInstructions(0, FALSE_RESULT)
+        }
+        rawAdvertisementRepositoryGetFingerprint.method.addInstructions(0, EMPTY_LIST_RESULT)
         // Promo cards arrive inside showcase sections; their show, click and install pixels go here.
         promoTrackingUrlFingerprint.method.addInstructions(0, UNIT_RESULT)
         // Install and open taps request post-view ads with the installed-app list and device IDs.
         // An empty map is what the caller itself uses when post-view ads are off.
         postViewAdActionFingerprint.method.addInstructions(0, EMPTY_MAP_RESULT)
         postViewAdActionVkrFingerprint.method.addInstructions(0, EMPTY_MAP_RESULT)
-        // Do not add the VPN state to any ad request that still gets built.
-        adTunnelStateSendingEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
         advertisementIdsConstructorFingerprint.method.addInstructions(
             0,
             """
@@ -121,7 +140,7 @@ val excludeGooglePlayAppsFromUpdateChecksPatch = bytecodePatch(
 @Suppress("unused")
 val disableAnalyticsAndTrackersPatch = bytecodePatch(
     name = "Disable analytics and trackers",
-    description = "Disables audited analytics transports, including VK Push metrics, and replaces the stable request device identifier.",
+    description = "Disables audited analytics, crash-sampling, and tracker SDKs, including VK Push metrics, and replaces stable request and SDK device identifiers.",
     default = true
 ) {
     compatibleWith(RUSTORE_COMPATIBILITY)
@@ -152,16 +171,51 @@ val disableAnalyticsAndTrackersPatch = bytecodePatch(
                 invoke-virtual {v0, v1}, Landroid/app/job/JobScheduler;->cancel(I)V
             """
         )
-        requestDeviceIdFingerprint.method.addInstructions(
+
+        // Replace stable request, RuStore SDK, and VK SDK device identifiers with the zero UUID.
+        listOf(
+            requestDeviceIdFingerprint,
+            rustoreSdkDeviceIdFingerprint,
+            vkSdkDeviceIdFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.addInstructions(0, ZERO_UUID_RESULT)
+        }
+
+        listOf(
+            appMetricaActivateFingerprint,
+            myTrackerInitializeFingerprint,
+            analyticsDispatchFingerprint,
+            analyticsUserIdFingerprint,
+            tracerDiskUsageInitializerFingerprint,
+            tracerSampleUploadFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.addInstruction(0, "return-void")
+        }
+        aboutSendLogsSampleEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
+
+        omicronNetworkRequestFingerprint.method.addInstructions(
             0,
             """
-                const-string v0, "00000000-0000-0000-0000-000000000000"
+                sget-object v0, Ll51/e;->ERROR:Ll51/e;
                 return-object v0
             """
         )
-        listOf(appMetricaActivateFingerprint, myTrackerInitializeFingerprint).forEach { fingerprint ->
-            fingerprint.method.addInstruction(0, "return-void")
-        }
+        omicronDefaultScheduleFingerprint.method.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p0
+                invoke-virtual {v0}, Lru/mail/omicron/DefaultWorkManagerExecutor;->cancel()V
+                return-void
+            """
+        )
+        omicronMultiAccountScheduleFingerprint.method.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p0
+                invoke-virtual {v0}, Lru/mail/omicron/MultiAccountWorkManagerExecutor;->cancel()V
+                return-void
+            """
+        )
 
         altCraftSendFingerprint.method.addInstruction(0, "return-void")
         listOf(altCraftScheduleFingerprint, altCraftFrequentScheduleFingerprint).forEach { fingerprint ->
@@ -203,51 +257,13 @@ val disableAnalyticsAndTrackersPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val replaceRuStoreSdkDeviceIdentifierPatch = bytecodePatch(
-    name = "Replace RuStore SDK device identifier",
-    description = "Replaces the RuStore SDK device identifier sent with payment and session requests with the zero UUID.",
+val restrictBackgroundWorkAndServicesPatch = bytecodePatch(
+    name = "Restrict background work and services",
+    description = "Keeps only update workers, allows foreground and background update checks, and disables push services and audited boot, network-state, VPN, and Connect session hooks.",
     default = true
 ) {
     compatibleWith(RUSTORE_COMPATIBILITY)
-
-    execute {
-        rustoreSdkDeviceIdFingerprint.method.addInstructions(
-            0,
-            """
-                const-string v0, "00000000-0000-0000-0000-000000000000"
-                return-object v0
-            """
-        )
-    }
-}
-
-@Suppress("unused")
-val replaceVkSdkDeviceIdentifierPatch = bytecodePatch(
-    name = "Replace VK SDK device identifier",
-    description = "Replaces the VK SDK device fingerprint sent by VK ID and VK Pay request paths with the zero UUID.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-
-    execute {
-        vkSdkDeviceIdFingerprint.method.addInstructions(
-            0,
-            """
-                const-string v0, "00000000-0000-0000-0000-000000000000"
-                return-object v0
-            """
-        )
-    }
-}
-
-@Suppress("unused")
-val restrictBackgroundWorkToUpdatesPatch = bytecodePatch(
-    name = "Restrict background work to updates",
-    description = "Keeps only the workers required for automatic updates and allows update checks to run while RuStore is foreground or background.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-    dependsOn(analyticsManifestPatch, disablePushServicesPatch)
+    dependsOn(backgroundAndPushManifestPatch)
 
     execute {
         // Android preserves explicit component overrides across APK updates.
@@ -274,7 +290,7 @@ val restrictBackgroundWorkToUpdatesPatch = bytecodePatch(
                 $disablePersistedPushServices
             """
         )
-        // The schedulers below now reach WorkManager through a suspending provider, so
+        // The schedulers below reach WorkManager through a suspending provider, so
         // work persisted by an earlier official install is cancelled here instead.
         val cancelUniqueWork = cancelledUniqueWorkNames.joinToString("\n") { name ->
             """
@@ -292,7 +308,7 @@ val restrictBackgroundWorkToUpdatesPatch = bytecodePatch(
         autoUpdateForegroundRestrictionFingerprint.method.apply {
             val foregroundRead = implementation!!.instructions.withIndex().single { (_, instruction) ->
                 instruction.opcode == Opcode.IGET_BOOLEAN &&
-                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Ley2/b;->c:Z"
+                    (instruction as? ReferenceInstruction)?.reference?.toString() == "Lg03/c;->c:Z"
             }
             val register = (foregroundRead.value as OneRegisterInstruction).registerA
             // Keep the existing update-permission and status checks.
@@ -317,34 +333,6 @@ val restrictBackgroundWorkToUpdatesPatch = bytecodePatch(
             }.addInstructions(0, workerSuccess)
         }
 
-        // Its persisted worker is cancelled with the other unique work after App.onCreate.
-        tracerDiskUsageInitializerFingerprint.method.addInstruction(0, "return-void")
-        tracerSampleUploadFingerprint.method.addInstruction(0, "return-void")
-
-        omicronNetworkRequestFingerprint.method.addInstructions(
-            0,
-            """
-                sget-object v0, Ls41/e;->ERROR:Ls41/e;
-                return-object v0
-            """
-        )
-        omicronDefaultScheduleFingerprint.method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p0
-                invoke-virtual {v0}, Lru/mail/omicron/DefaultWorkManagerExecutor;->cancel()V
-                return-void
-            """
-        )
-        omicronMultiAccountScheduleFingerprint.method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p0
-                invoke-virtual {v0}, Lru/mail/omicron/MultiAccountWorkManagerExecutor;->cancel()V
-                return-void
-            """
-        )
-
         // Initializers and schedulers no longer enqueue work; App.onCreate cancels leftovers.
         listOf(
             installIdentifierInitializerFingerprint,
@@ -360,22 +348,13 @@ val restrictBackgroundWorkToUpdatesPatch = bytecodePatch(
             fingerprint.method.addInstructions(0, UNIT_RESULT)
         }
 
-        listOf(analyticsDispatchFingerprint, analyticsUserIdFingerprint).forEach { fingerprint ->
-            fingerprint.method.addInstruction(0, "return-void")
-        }
         listOf(
             "VK push provider" to pushProviderOnInitializedFingerprint,
             "VK push authentication" to pushAuthOnInitializedFingerprint
         ).forEach { (feature, fingerprint) ->
             requireNotNull(fingerprint.methodOrNull) {
                 "$feature initializer fingerprint changed"
-            }.addInstructions(
-                0,
-                """
-                    sget-object v0, Lru0/e0;->a:Lru0/e0;
-                    return-object v0
-                """
-            )
+            }.addInstructions(0, UNIT_RESULT)
         }
         pushLifecycleFingerprints.forEachIndexed { index, fingerprint ->
             val lifecycleMethod = pushLifecycleMethods.keys.elementAt(index)
@@ -415,9 +394,24 @@ val disableKasperskyBackgroundScanPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val hideGamingProfilePatch = bytecodePatch(
-    name = "Hide gaming profile",
-    description = "Removes the gaming profile permission, hides the gaming profile widget, and blocks navigation to the gaming profile.",
+val disableInvasivePermissionsAndDeviceAccessPatch = bytecodePatch(
+    name = "Disable invasive permissions and device access",
+    description = "Removes privileged install, location, billing, USB, SMS, call, phone-state, SID, Mail.ru verification, and local-network TV install access while preserving user-driven installs.",
+    default = true
+) {
+    compatibleWith(RUSTORE_COMPATIBILITY)
+    dependsOn(invasivePermissionsAndDeviceAccessManifestPatch)
+
+    execute {
+        remoteTvInstallEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
+        remoteTvInstallDiscoveryFingerprint.method.addInstruction(0, "return-void")
+    }
+}
+
+@Suppress("unused")
+val disableGamingFeaturesPatch = bytecodePatch(
+    name = "Disable gaming features",
+    description = "Removes the gaming profile permission, hides gaming profile and web game entries, and blocks web game installed-app uploads and tracking requests.",
     default = true
 ) {
     compatibleWith(RUSTORE_COMPATIBILITY)
@@ -426,19 +420,38 @@ val hideGamingProfilePatch = bytecodePatch(
     execute {
         mineViewModelOpenGameCenterFingerprint.method.addInstruction(0, "return-void")
         gameCenterV2ButtonFingerprint.method.addInstruction(0, "return-void")
+        listOf(
+            webGameEnabledFingerprint,
+            webGameBannerEnabledFingerprint,
+            webGameAppEnabledFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.addInstructions(0, FALSE_RESULT)
+        }
+        // Defence in depth: installed-apps upload and tracking-URL sender return before reading data.
+        webGameInstalledAppsSenderFingerprint.method.addInstructions(0, UNIT_RESULT)
+        webGameTrackingUrlSenderFingerprint.method.addInstructions(0, UNIT_RESULT)
     }
 }
 
 @Suppress("unused")
-val skipUpdateAuthenticationPatch = bytecodePatch(
-    name = "Skip update authentication",
-    description = "Skips the update authentication suggestion and returns a valid completed result.",
+val disablePromptsAndNagsPatch = bytecodePatch(
+    name = "Disable prompts and nags",
+    description = "Hides app rating prompts, skips update authentication suggestions, and disables extra onboarding prompts for existing users.",
     default = true
 ) {
     compatibleWith(RUSTORE_COMPATIBILITY)
     dependsOn(validatedManifestPatch)
 
     execute {
+        // An empty placement list means the prompt never loads or queries rating status.
+        reviewPromptPlacementsFingerprint.method.addInstructions(0, EMPTY_LIST_RESULT)
+        listOf(
+            onboardingBenefitsEnabledFingerprint,
+            onboardingInterestsEnabledFingerprint
+        ).forEach { fingerprint ->
+            fingerprint.method.addInstructions(0, FALSE_RESULT)
+        }
+
         val unitReferences = updateAuthSuggestFingerprint.method.implementation!!.instructions
             .zipWithNext()
             .mapNotNull { (fieldInstruction, returnInstruction) ->
@@ -479,7 +492,7 @@ val blockRemoteNetworkPolicyPatch = bytecodePatch(
         networkPolicyConstructorFingerprint.method.addInstructions(
             0,
             """
-                invoke-static {}, Lyp0/m;->a()Lyp0/c;
+                invoke-static {}, Lsq0/n;->a()Lsq0/d;
                 move-result-object p2
             """
         )
@@ -490,70 +503,5 @@ val blockRemoteNetworkPolicyPatch = bytecodePatch(
                 return-object v0
             """
         )
-    }
-}
-
-@Suppress("unused")
-val disableReviewPromptsPatch = bytecodePatch(
-    name = "Disable review prompts",
-    description = "Hides app rating prompts and stops sending installed catalog apps to the rating-status service.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-
-    execute {
-        // An empty placement list means the prompt never loads or queries rating status.
-        reviewPromptPlacementsFingerprint.method.addInstructions(
-            0,
-            """
-                sget-object v0, Lsu0/y;->a:Lsu0/y;
-                return-object v0
-            """
-        )
-    }
-}
-
-@Suppress("unused")
-val disableAdLinkAutoInstallPatch = bytecodePatch(
-    name = "Disable ad-link auto-install",
-    description = "Requires a tap to install apps opened from ad links instead of starting the install automatically.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-
-    execute {
-        directAutoInstallEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
-    }
-}
-
-@Suppress("unused")
-val disableTvInstallPatch = bytecodePatch(
-    name = "Disable TV install",
-    description = "Removes local network and multicast access and disables scanning the network for TVs to install apps over ADB.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-    dependsOn(tvInstallManifestPatch)
-
-    execute {
-        remoteTvInstallEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
-        remoteTvInstallDiscoveryFingerprint.method.addInstruction(0, "return-void")
-    }
-}
-
-@Suppress("unused")
-val disableWebGamesPatch = bytecodePatch(
-    name = "Disable web games",
-    description = "Hides the web game entry and Mine banner, and stops uploading the installed app list and a persistent identifier to the web game service.",
-    default = true
-) {
-    compatibleWith(RUSTORE_COMPATIBILITY)
-
-    execute {
-        // The deep link, proxy screen, token initializer and Mine banner all read these flags.
-        webGameEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
-        webGameBannerEnabledFingerprint.method.addInstructions(0, FALSE_RESULT)
-        // Defence in depth: the only caller of the installed-apps upload returns before it reads the app list.
-        webGameInstalledAppsSenderFingerprint.method.addInstructions(0, UNIT_RESULT)
     }
 }

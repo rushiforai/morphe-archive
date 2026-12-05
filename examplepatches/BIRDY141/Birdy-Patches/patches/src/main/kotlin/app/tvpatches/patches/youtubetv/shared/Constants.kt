@@ -8,7 +8,7 @@ internal object Constants {
     const val YOUTUBE_TV_PACKAGE_NAME = "com.google.android.youtube.tv"
 
     // Package name used when the app is cloned to run with MicroG-RE (GmsCore).
-    const val PATCHED_YOUTUBE_TV_PACKAGE_NAME = "app.tvpatches.android.youtube.tv"
+    const val PATCHED_YOUTUBE_TV_PACKAGE_NAME = "app.birdytv.android.youtube.tv"
 
     // SHA-1 of the original signing certificate (CN=ytandroidtv, O=Google Inc.).
     // This is the value GmsCore support needs as "spoofedPackageSignature".
@@ -33,7 +33,9 @@ internal object Constants {
             // Tested on two Android TVs (versionCode 732300320).
             AppTarget(version = "7.32.300", minSdk = 24),
             // Original Google APK verified; patching and LX352 playback/settings tests passed.
-            AppTarget(version = "8.02.300", minSdk = 24)
+            AppTarget(version = "8.02.300", minSdk = 24),
+            // Latest YouTube for Android TV release.
+            AppTarget(version = "8.03.302", minSdk = 24)
         )
     )
 }

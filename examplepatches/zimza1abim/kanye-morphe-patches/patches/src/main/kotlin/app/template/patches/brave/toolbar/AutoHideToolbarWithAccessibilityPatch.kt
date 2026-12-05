@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.template.patches.brave.braveCompatibility
+import app.template.patches.brave.braveNightlyCompatibility
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -30,7 +31,7 @@ val autoHideToolbarWithAccessibilityPatch = bytecodePatch(
     description = "Lets the address bar auto-hide while an accessibility service is on.",
     default = false,
 ) {
-    compatibleWith(braveCompatibility())
+    compatibleWith(braveCompatibility(), braveNightlyCompatibility())
 
     execute {
         val method = BrowserControlsConstraintFingerprint.match().method

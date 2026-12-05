@@ -135,3 +135,6 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Local research workspace (APK, decompiled trees, variant builds)
+work/

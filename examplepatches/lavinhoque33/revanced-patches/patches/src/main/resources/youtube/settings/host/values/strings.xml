@@ -459,12 +459,14 @@ Tap here to open AiSlopList.com and see downloads for other platforms"</string>
     <string name="morphe_hide_live_chat_gift_animation_and_cards_summary_off">Gift animations and cards in live chat are shown</string>
     <string name="morphe_hide_live_chat_gift_animation_and_cards_summary_on">Gift animations and cards in live chat are hidden</string>
     <string name="morphe_hide_live_chat_gift_animation_and_cards_title">Hide gift animations and cards</string>
-    <string name="morphe_hide_live_chat_gift_button_summary_off">Gift button in live chat is shown</string>
-    <string name="morphe_hide_live_chat_gift_button_summary_on">Gift button in live chat is hidden</string>
+    <string name="morphe_hide_live_chat_gift_button_summary_off">Gift and Super Chat ($) buttons next to the live chat message box are shown</string>
+    <string name="morphe_hide_live_chat_gift_button_summary_on">Gift and Super Chat ($) buttons next to the live chat message box are hidden</string>
     <string name="morphe_hide_live_chat_gift_button_title">Hide gift button</string>
     <string name="morphe_hide_live_menu_title">Hide Live menu</string>
     <string name="morphe_hide_live_streams_summary">Hides videos that are live now in the home feed and search results</string>
     <string name="morphe_hide_live_streams_title">Hide live streams</string>
+    <string name="morphe_hide_members_only_videos_summary">Hides videos with the \'Members only\' badge of channel memberships in the feeds, channel pages and related videos, and the \'Members only\' chip of the channel filter bar</string>
+    <string name="morphe_hide_members_only_videos_title">Hide \'Members only\' videos</string>
     <string name="morphe_hide_memberships_menu_title">Hide Memberships menu</string>
     <string name="morphe_hide_movies_menu_title">Hide Movies menu</string>
     <string name="morphe_hide_music_menu_title">Hide \'Music &amp; TV\' menu</string>
@@ -765,6 +767,8 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_settings_new_indicator_days_summary">Maximum number of days new settings and options are highlighted. Dots fade after viewing</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
     <string name="morphe_shorts_download_flyout_title">Download</string>
+    <string name="morphe_show_full_video_title_summary">Shows long video titles below the player on two lines instead of one</string>
+    <string name="morphe_show_full_video_title_title">Show full video title</string>
     <string name="morphe_skip_silence_minimum_pause_summary">Only pauses at least this long are shortened. Takes effect when the next video starts</string>
     <string name="morphe_skip_silence_minimum_pause_title">Minimum pause length</string>
     <string name="morphe_skip_silence_summary">Automatically skips silent pauses in video audio</string>

@@ -7,12 +7,14 @@
  *
  * Modified by lavinhoque33, 2026-11-17.
  * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
 package app.morphe.extension.youtube.patches.components;
 
+import android.content.res.Resources;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -338,7 +340,8 @@ public final class CommentsFilter extends LazyBufferFilter {
     /**
      * Injection point.
      * <p>
-     * Called each time the app gets the button container, so it is hidden only once.
+     * Called each time the app gets the container of the gift button, or the container of the inline
+     * extra buttons that holds the Super Chat ($) button, so a container is collapsed only once.
      */
     public static void hideLiveChatGiftButton(@Nullable View view) {
         if (!Settings.HIDE_LIVE_CHAT_GIFT_BUTTON.get() || view == null) {
@@ -350,6 +353,8 @@ public final class CommentsFilter extends LazyBufferFilter {
                 && layoutParams.width == 0 && layoutParams.height == 0) {
             return;
         }
+
+        Logger.printDebug(() -> "Hiding live chat button container: " + getResourceEntryName(view));
 
         if (layoutParams != null) {
             layoutParams.width = 0;
@@ -366,6 +371,14 @@ public final class CommentsFilter extends LazyBufferFilter {
 
         view.setPadding(0, 0, 0, 0);
         view.setVisibility(View.GONE);
+    }
+
+    private static String getResourceEntryName(View view) {
+        try {
+            return view.getResources().getResourceEntryName(view.getId());
+        } catch (Resources.NotFoundException ex) {
+            return "unnamed view";
+        }
     }
 
     /**

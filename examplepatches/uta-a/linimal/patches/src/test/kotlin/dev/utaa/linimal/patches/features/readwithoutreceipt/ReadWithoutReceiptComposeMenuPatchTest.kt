@@ -1,5 +1,6 @@
 package dev.utaa.linimal.patches.features.readwithoutreceipt
 
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -121,6 +122,8 @@ class ReadWithoutReceiptComposeMenuPatchTest {
     fun `the chat id is the only String field of the item type`() {
         assertEquals("a", chatIdField(itemClass())?.name)
         assertNull(chatIdField(itemClass(extraStringField = true)))
+        assertNull(chatIdField(itemClass(publicClass = false)))
+        assertNull(chatIdField(itemClass(publicField = false)))
         assertNull(chatIdField(null))
     }
 
@@ -137,19 +140,33 @@ class ReadWithoutReceiptComposeMenuPatchTest {
         assertNull(labelDonorShape(listOf(donorInvoke(textRegisterCount = 24))))
     }
 
-    private fun itemClass(extraStringField: Boolean = false) = ImmutableClassDef(
+    private fun itemClass(
+        extraStringField: Boolean = false,
+        publicClass: Boolean = true,
+        publicField: Boolean = true,
+    ) = ImmutableClassDef(
         ITEM,
-        0,
+        if (publicClass) AccessFlags.PUBLIC.value else 0,
         "Lz61/j3;",
         null,
         null,
         null,
         null,
         buildList {
-            add(ImmutableField(ITEM, "a", "Ljava/lang/String;", 0, null, null, null))
-            add(ImmutableField(ITEM, "b", "Lz61/q2;", 0, null, null, null))
+            add(
+                ImmutableField(
+                    ITEM,
+                    "a",
+                    "Ljava/lang/String;",
+                    if (publicField) AccessFlags.PUBLIC.value else AccessFlags.PRIVATE.value,
+                    null,
+                    null,
+                    null,
+                ),
+            )
+            add(ImmutableField(ITEM, "b", "Lz61/q2;", AccessFlags.PUBLIC.value, null, null, null))
             if (extraStringField) {
-                add(ImmutableField(ITEM, "c", "Ljava/lang/String;", 0, null, null, null))
+                add(ImmutableField(ITEM, "c", "Ljava/lang/String;", AccessFlags.PUBLIC.value, null, null, null))
             }
         },
         null,

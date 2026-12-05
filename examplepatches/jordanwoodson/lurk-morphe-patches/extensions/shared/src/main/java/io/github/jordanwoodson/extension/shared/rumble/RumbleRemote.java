@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -34,6 +35,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
  *       player's there too.</li>
  *   <li>While a text field has focus, a keyboard's keys go to it, and a remote's too while the on-screen keyboard
  *       is up.</li>
+ *   <li>While one of Rumble's sheets is up (the player's menu, a video's More), OK, left and right are the
+ *       sheet's: its focused switch or slider takes them, as in the unpatched app. The media keys still work.</li>
  * </ul>
  *
  * Rumble's player methods are found in its TV key handler and reached through bridged stubs.
@@ -61,6 +64,9 @@ public final class RumbleRemote {
     /** Media3's video frame, inflated from XML, so the name survives R8. */
     private static final String FRAME = "androidx.media3.ui.AspectRatioFrameLayout";
 
+    /** Compose's sheet states (ModalBottomSheetState), as they were made. Any thread. */
+    private static final Map<Object, Boolean> SHEETS = Collections.synchronizedMap(new WeakHashMap<>());
+
     /** Keys whose down event was taken here; the matching up event is taken too. Main thread. */
     private static final Set<Integer> CLAIMED = new HashSet<>();
 
@@ -70,6 +76,27 @@ public final class RumbleRemote {
     /** Injection point: the start of the player's screen type setter (feed, video page, full screen, mini player). */
     public static void onPlayerType(Object player, Object type) {
         if (player != null) TYPES.put(player, String.valueOf(type));
+    }
+
+    /** Injection point: the constructor of Compose Material's ModalBottomSheetState. */
+    public static void onSheet(Object state) {
+        if (state != null) SHEETS.put(state, Boolean.TRUE);
+    }
+
+    /** Whether one of Rumble's sheets is up, over the player or anything else. Main thread. */
+    static boolean sheetOpen() {
+        Object[] states;
+        synchronized (SHEETS) {
+            states = SHEETS.keySet().toArray();
+        }
+        for (Object state : states) {
+            try {
+                if (sheetVisible(state)) return true;
+            } catch (Throwable t) {
+                Logger.d("remote: sheet " + t);
+            }
+        }
+        return false;
     }
 
     /**
@@ -98,6 +125,8 @@ public final class RumbleRemote {
             boolean media = code != KeyEvent.KEYCODE_DPAD_LEFT && code != KeyEvent.KEYCODE_DPAD_RIGHT
                     && kind != OK && kind != BACK;
             if (!media && typing(activity, event)) return false;
+            // A sheet over the player has the focus that OK, left and right act on. Back closes it as Rumble does.
+            if (!media && kind != BACK && sheetOpen()) return false;
             CLAIMED.add(code);
             if (kind == BACK) return true;
             if (event.getRepeatCount() > 0 && kind != BACKWARD && kind != FORWARD) return true;
@@ -143,24 +172,23 @@ public final class RumbleRemote {
     /** Plays, pauses or skips, and says so over the player: with its controls hidden nothing else would. */
     private static void act(Activity activity, View frame, Object player, int kind) {
         String text;
+        boolean paused = false;
         switch (kind) {
             case OK:
             case TOGGLE:
-                if (isPlaying(player)) {
-                    pause(player);
-                    text = "Paused";
-                } else {
-                    play(player);
-                    text = "Playing";
-                }
+                paused = isPlaying(player);
+                if (paused) pause(player);
+                else play(player);
+                text = paused ? Strings.t("Paused") : Strings.t("Playing");
                 break;
             case PLAY:
                 play(player);
-                text = "Playing";
+                text = Strings.t("Playing");
                 break;
             case PAUSE:
                 pause(player);
-                text = "Paused";
+                paused = true;
+                text = Strings.t("Paused");
                 break;
             case BACKWARD:
             case FORWARD:
@@ -177,11 +205,11 @@ public final class RumbleRemote {
             default:
                 return;
         }
-        Logger.d("remote: " + text);
+        Logger.d("remote: " + (kind == BACKWARD || kind == FORWARD ? text : paused ? "Paused" : "Playing"));
         RumbleGestures.flash(activity, text, frame);
         // A skip leaves the player as it was; play and pause said what they did.
         boolean skipped = kind == BACKWARD || kind == FORWARD;
-        RumblePausedInfo.onRemote(activity, frame, player, skipped ? !isPlaying(player) : "Paused".equals(text));
+        RumblePausedInfo.onRemote(activity, frame, player, skipped ? !isPlaying(player) : paused);
     }
 
     /**
@@ -269,6 +297,11 @@ public final class RumbleRemote {
     }
 
     private static boolean isPlaying(Object player) {
+        return false;
+    }
+
+    /** ModalBottomSheetState.isVisible. */
+    private static boolean sheetVisible(Object state) {
         return false;
     }
 

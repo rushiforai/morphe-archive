@@ -4,7 +4,7 @@ import "./miniplayer.js"; // runs first: the files keep their old order (tools/e
 import { expose } from "../env.js";
 import { P, I, SECTIONS, def, V, C } from "../core.js";
 import { SCENES, playerWith } from "../scenes/shared.js";
-import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, miniVideo } from "./kit.js";
+import { SCN_HOLD, scen, device, scStretch, at, KEEP, miniVideo } from "./kit.js";
 
 // ------------------------------------------------------------------ SponsorBlock
 SECTIONS.splice(SECTIONS.findIndex(s => s.id === "captions") + 1, 0, { id: "sponsorblock", icon: "skip", title: "SponsorBlock", scopes: [["SPONSORBLOCK", null]] });
@@ -27,7 +27,7 @@ const SB_CATS = [["sponsor", "Sponsor", "skip-once", "#00d400"], ["selfpromo", "
 const SB_SEGS = { sponsor: [8, 9], selfpromo: [46, 5], interaction: [30, 3], intro: [0, 3], outro: [88, 12], highlight: [60, 1], filler: [70, 6], music_offtopic: [20, 4], preview: [3, 2], hook: [36, 2] };
 // The SponsorBlock preview is the Player controls preview with SponsorBlock's parts added (playerWith), so
 // the buttons, opacity and icon style chosen under Player controls show here too. Its two buttons sit in
-// the player's bottom row with Morphe's other player buttons, the segments on the player's own seekbar.
+// the player's top row (addTopControl), the segments on the player's own seekbar.
 SCENES.sponsorblock = () => {
   const on = !!V("morphe_sb_enabled");
   const sq = !!V("morphe_sb_square_layout");
@@ -37,7 +37,8 @@ SCENES.sponsorblock = () => {
   const segs = on ? SB_CATS.filter(([k]) => SB_SEGS[k] && V("morphe_sb_" + k) !== "ignore").map(([k, , , col]) => `<i data-seg="${k}" style="position:absolute;left:${SB_SEGS[k][0]}%;width:${SB_SEGS[k][1]}%;top:0;bottom:0;background:${String(V("morphe_sb_" + k + "_color") || col).replace(/^#..(......)$/, "#$1")}"></i>`).join("") : "";
   const sbBtn = (k, icon, o) => C(k, `<div class="pbtn" style="width:32px;height:32px;border-radius:${sq ? 4 : 16}px">${I(icon)}</div>`, o);
   return playerWith({
-    buttons: on ? sbBtn("sb_create_new_segment", "plus", { also: "sb_create_new_segment_step" }) + sbBtn("sb_voting_button", "like") : "",
+    // (in the top row: SponsorBlockPatch adds both with addTopControl; Max, Dec 3, engine+ round 1)
+    topButtons: on ? sbBtn("sb_create_new_segment", "plus", { also: "sb_create_new_segment_step" }) + sbBtn("sb_voting_button", "like") : "",
     segs: C("sb_enabled", segs, { also: "sb_video_length_without_segments", style: "position:absolute;inset:0" }),
     time: `3:12 / ${on && noseg ? `18:42 <span style="color:#9be89b">(16:50)</span>` : "18:42"}`,
     over: (on ? C("sb_compact_skip_button", `<div class="sbskip" style="display:flex;align-items:center;gap:6px;height:34px;padding:0 ${compact ? 10 : 14}px;border-radius:${r}px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.25);font-size:12.5px;font-weight:500">${I("skip", "ico", 'style="width:18px;height:18px"')}${compact ? "Skip" : "Skip sponsor"}</div>`, { style: "position:absolute;right:12px;bottom:58px", also: "sb_square_layout" }) : `<div class="demo-label">SponsorBlock is off</div>`)
@@ -49,12 +50,13 @@ def("sponsorblock", "vis", "sb_create_new_segment sb_voting_button");
 def("sponsorblock", "style", SB_CATS.map(c => "sb_" + c[0]).join(" "));
 def("sponsorblock", "style", "sb_create_new_segment_step");
 scen("sponsorblock", "sb_toast_on_skip", (box, on) => {
-  situation("A sponsor segment starts");
   box.innerHTML = device("land", `${miniVideo(2)}<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:30%;width:25%;top:0;bottom:0;background:#00d400"></i><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:20%;background:#ff0033;transition:width .9s linear"></div></div>`);
   const dev = box.querySelector(".dev"), mp = dev.querySelector(".mp");
   at(200, () => { mp.style.width = "30%"; });
-  at(1100, () => { mp.style.transition = "width .15s"; mp.style.width = "55%"; if (on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="bottom:8px;top:auto">Skipped sponsor</div>`); });
-  return on ? "The segment is skipped and a notice appears" : "The segment is skipped silently";
+  at(1100, () => { mp.style.transition = "width .15s"; mp.style.width = "55%"; if (on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="bottom:calc(16% + 7px);top:auto">Skipped sponsor</div>`); });
+  // the notice sits above the seekbar, never on it (Max, round 4; the engine's pill-on-seekbar check), and no sentence
+  // under the phones (Max, Nov 25, permanent)
+  return "";
 });
 scen("sponsorblock", "sb_auto_hide_skip_button", (box, on) => {
   box.innerHTML = device("land", `${miniVideo(2)}<div class="sk" style="position:absolute;right:8px;bottom:22px;font-size:9px;background:rgba(0,0,0,.75);border:1px solid #666;border-radius:9px;padding:2px 7px;transition:opacity .4s">Skip sponsor ▸</div>`);

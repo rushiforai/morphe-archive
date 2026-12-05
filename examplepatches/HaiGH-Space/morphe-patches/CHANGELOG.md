@@ -1,3 +1,49 @@
+## [1.3.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+### ✨ New Features
+
+* **Duolingo:** Add unlimited RampUp time patch ([d4fc790](https://github.com/HaiGH-Space/morphe-patches/commit/d4fc790f9959a40c0fc69c38c95f3627c1512052))
+* **Duolingo:** Add unlimited RampUp time patch ([9cd05ca](https://github.com/HaiGH-Space/morphe-patches/commit/9cd05ca897919c01873178f929d387d264860b36))
+* **pairip:** Add patch and fingerprints to remove PairIP protection ([af5865c](https://github.com/HaiGH-Space/morphe-patches/commit/af5865ce728b0282eee07df6adcfe640c2ec7a4b))
+* **Snap Translate:** Unlock premium ([b1fcd3a](https://github.com/HaiGH-Space/morphe-patches/commit/b1fcd3a20321cbb7a9e2de4d1d9e033475f2a3f6))
+
+### 🐛 Bug Fixes
+
+* **nova:** Resolve Prime unlock fields dynamically ([9cd741a](https://github.com/HaiGH-Space/morphe-patches/commit/9cd741aa6797fa135db2fefd56ebf81c875aa10c))
+
+### 🚀 Updated App Support
+
+* **nova:** Add target version 9.0.1 - 9.0.3 ([8c52fc5](https://github.com/HaiGH-Space/morphe-patches/commit/8c52fc549ddfb6b5b4b45c08ca15b09a9a4b2e87))
+
+## [1.3.0-dev.3](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.0-dev.2...v1.3.0-dev.3) (2026-12-05)
+
+### ✨ New Features
+
+* **pairip:** Add patch and fingerprints to remove PairIP protection ([af5865c](https://github.com/HaiGH-Space/morphe-patches/commit/af5865ce728b0282eee07df6adcfe640c2ec7a4b))
+* **Snap Translate:** Unlock premium ([b1fcd3a](https://github.com/HaiGH-Space/morphe-patches/commit/b1fcd3a20321cbb7a9e2de4d1d9e033475f2a3f6))
+
+## [1.3.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-02)
+
+### ✨ New Features
+
+* **Duolingo:** Add unlimited RampUp time patch ([d4fc790](https://github.com/HaiGH-Space/morphe-patches/commit/d4fc790f9959a40c0fc69c38c95f3627c1512052))
+
+## [1.3.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.1-dev.1...v1.3.0-dev.1) (2026-12-02)
+
+### ✨ New Features
+
+* **Duolingo:** Add unlimited RampUp time patch ([9cd05ca](https://github.com/HaiGH-Space/morphe-patches/commit/9cd05ca897919c01873178f929d387d264860b36))
+
+## [1.2.1-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.0...v1.2.1-dev.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **nova:** Resolve Prime unlock fields dynamically ([9cd741a](https://github.com/HaiGH-Space/morphe-patches/commit/9cd741aa6797fa135db2fefd56ebf81c875aa10c))
+
+### 🚀 Updated App Support
+
+* **nova:** Add target version 9.0.1 - 9.0.3 ([8c52fc5](https://github.com/HaiGH-Space/morphe-patches/commit/8c52fc549ddfb6b5b4b45c08ca15b09a9a4b2e87))
+
 ## [1.2.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-02)
 
 ### ✨ New Features

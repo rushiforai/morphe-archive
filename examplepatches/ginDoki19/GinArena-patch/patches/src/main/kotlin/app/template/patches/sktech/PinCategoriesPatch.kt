@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.template.patches.shared.patching.alreadyPatched
 
 /**
  * SK Tech TV 2.8 - pin categories to the top of the Category section, at runtime, from the app.
@@ -62,30 +63,6 @@ private class WriteSite(
     val params: List<CharSequence>,
     val index: Int,
 )
-
-/**
- * Refuse to apply this patch to an APK that already carries it.
- *
- * Every hook below calls into `Pins`, a descriptor that cannot appear in one of these apps before
- * the patch has run. So one match is proof the work is already done - and because the patch writes
- * at a fixed offset in a fixed method, a second run would insert the same call again rather than
- * noticing. That double injection does not break the app (`init` is guarded, `useProfile` is
- * idempotent), but handing out a silently doubled APK is worse than refusing.
- *
- * Applying *different* patches to an already-patched APK is unaffected and stays supported.
- */
-private fun checkNotAlreadyPatched(method: com.android.tools.smali.dexlib2.iface.Method) {
-    val already = method.implementation?.instructions?.any { insn ->
-        (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
-            ?.reference
-            ?.let { it is com.android.tools.smali.dexlib2.iface.reference.MethodReference && it.definingClass == "L$PINS;" }
-            ?: false
-    } ?: false
-    check(!already) {
-        "This APK already has the category pinning patch applied. Patching it again would insert " +
-            "the same hooks a second time. Patch the stock APK instead, or apply a different patch."
-    }
-}
 
 private fun ReferenceInstruction.methodRef() = reference as? MethodReference
 private fun ReferenceInstruction.fieldRef() = reference as? FieldReference
@@ -155,11 +132,11 @@ private object SkTechCategoryAdapterInitFingerprint : Fingerprint(
 
 @Suppress("unused")
 val pinCategoriesPatch = bytecodePatch(
-    name = "Pin favourite categories",
+    name = "Pin favourite categories to the top",
     description = "Long-press a category to pin it above the rest; long-press a pinned one to " +
         "reorder it. The order survives restarts and reloads. Experimental, and it needs the " +
         "bundled playfy extension. Off by default.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SK_TECH_TV)
     extendWith("extensions/playfy.mpe")
@@ -171,18 +148,12 @@ val pinCategoriesPatch = bytecodePatch(
                 packageMetadata.versionCode == "18"
         ) { "Unsupported SK Tech TV build for the category pinning patch." }
 
-        // ---- 0. refuse a second application -----------------------------------------------
-        // This patch inserts at a fixed offset, so it cannot tell an unpatched method from one it
-        // has already patched: running it twice would inject SKTECH twice into the same method and
-        // put two copies of the extension in the APK. Nothing breaks at runtime - `init` is
-        // guarded and `useProfile` is idempotent - but a silently doubled APK is not something to
-        // hand out. The hook call is the evidence: it only exists if this patch (or a bundle
-        // carrying it) has already run. Refuse loudly instead.
-        //
-        // Applying DIFFERENT patches to an already-patched APK is fine and stays supported; only
-        // re-applying THIS one is refused.
+        // ---- 0. no-op on a second application ---------------------------------------------
+          // Re-running a bundle over its own output, and adding one patch to an already-patched
+          // APK, are both normal workflows: neither should abort over work that is already done.
+          // The hook call is the evidence that this patch has run here before.
         val onCreate = SkTechAppCreateFingerprint.method
-        checkNotAlreadyPatched(onCreate)
+        if (alreadyPatched(onCreate, PINS)) return@execute
 
         // ---- 1. tell the extension which app it is inside ---------------------------------
         //

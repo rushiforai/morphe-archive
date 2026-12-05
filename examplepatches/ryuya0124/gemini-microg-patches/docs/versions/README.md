@@ -10,9 +10,12 @@
 | Google 17.76.20.ve.arm64 / 301838242 | [Google_17_76_20.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_76_20.kt) | [JSON](com.google.android.googlequicksearchbox/17.76.20.ve.arm64.json) |
 | Google 17.78.14.ve.arm64 / 301841514 | [Google_17_78_14.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_78_14.kt) | [JSON](com.google.android.googlequicksearchbox/17.78.14.ve.arm64.json) |
 | Google 17.78.15.sa.arm64 / 301841543 | [Google_17_78_15_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_78_15_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.78.15.sa.arm64.json) |
+| Google 17.80.18.ve.arm64 / 301844614 | [Google_17_80_18_ve.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_80_18_ve.kt) | [JSON](com.google.android.googlequicksearchbox/17.80.18.ve.arm64.json) |
+| Google 17.80.18.sa.arm64 / 301844619 | [Google_17_80_18_sa.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_80_18_sa.kt) | [JSON](com.google.android.googlequicksearchbox/17.80.18.sa.arm64.json) |
 | Gemini 1.0.958859967 / 332 | [Gemini_1_0_958859967.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_958859967.kt) | [JSON](com.google.android.apps.bard/1.0.958859967.json) |
 | Gemini 1.0.995038376 / 345 | [Gemini_1_0_995038376.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_995038376.kt) | [JSON](com.google.android.apps.bard/1.0.995038376.json) |
 | Gemini 1.0.1009090390 / 353 | [Gemini_1_0_1009090390.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_1009090390.kt) | [JSON](com.google.android.apps.bard/1.0.1009090390.json) |
+| Gemini 1.0.1029085851 / 361 | [Gemini_1_0_1029085851.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_1029085851.kt) | [JSON](com.google.android.apps.bard/1.0.1029085851.json) |
 
 ## 記録する内容
 

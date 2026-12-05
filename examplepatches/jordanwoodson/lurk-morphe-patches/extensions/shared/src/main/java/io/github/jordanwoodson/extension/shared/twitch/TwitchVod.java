@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -239,7 +240,7 @@ public final class TwitchVod {
         button.setImageResource(drawable);
         button.setColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN);
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        button.setContentDescription("Chapters");
+        button.setContentDescription(Strings.t("Chapters"));
         button.setLayoutParams(new LinearLayout.LayoutParams(sibling.getLayoutParams()));
         button.setPadding(sibling.getPaddingLeft(), sibling.getPaddingTop(),
                 sibling.getPaddingRight(), sibling.getPaddingBottom());
@@ -338,7 +339,7 @@ public final class TwitchVod {
         final Object presenter = targetFor(button, resolved);
         final String id = vodOf(presenter);
         if (id == null) {
-            toast(button.getContext(), "No chapters for this video");
+            toast(button.getContext(), Strings.t("No chapters for this video"));
             return;
         }
         Logger.d("vod chapters: open " + id + (resolved[0] ? " (overlay)" : " (most recent)"));
@@ -487,7 +488,7 @@ public final class TwitchVod {
         for (Pending pending : ready) if (pending.current()) {
             View button = pending.button.get();
             if (button == null) continue;
-            if (pending.result == null) toast(button.getContext(), "Couldn't load chapters");
+            if (pending.result == null) toast(button.getContext(), Strings.t("Couldn't load chapters"));
             else show(button.getContext(), pending.presenter.get(), pending.id, pending.result);
         }
     }
@@ -497,7 +498,7 @@ public final class TwitchVod {
         if (!Settings.isEnabled("vod_chapters") || !id.equals(vodOf(presenter))
                 || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (chapters.isEmpty()) {
-            toast(context, "This video has no chapters");
+            toast(context, Strings.t("This video has no chapters"));
             return;
         }
         CharSequence[] items = new CharSequence[chapters.size()];
@@ -508,7 +509,7 @@ public final class TwitchVod {
         final WeakReference<Object> target = new WeakReference<>(presenter);
         try {
             new AlertDialog.Builder(activity)
-                    .setTitle("Chapters")
+                    .setTitle(Strings.t("Chapters"))
                     .setItems(items, (dialog, which) -> seekTo(target.get(), id, chapters.get(which).positionMs))
                     .show();
         } catch (RuntimeException e) {

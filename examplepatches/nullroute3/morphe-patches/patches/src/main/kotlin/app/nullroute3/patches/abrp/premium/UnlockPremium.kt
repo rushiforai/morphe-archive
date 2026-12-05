@@ -1,61 +1,72 @@
 package app.nullroute3.patches.abrp.premium
 
 import app.nullroute3.patches.abrp.updates.disableExpoOtaPatch
+import app.nullroute3.patches.abrp.shared.Constants.ABRP_7_1_13
+import app.nullroute3.patches.abrp.shared.Constants.ABRP_8_0_1
 import app.nullroute3.patches.abrp.shared.Constants.COMPATIBILITY_ABRP
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
-import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
 
 private const val BUNDLE_PATH = "assets/index.android.bundle"
 
-private const val GET_BY_ID = 0x45
-private const val GET_BY_ID_SIZE = 6
-private const val LOAD_CONST_TRUE = 0x95
-private const val RET = 0x76
-
-/** String table index of `isPremiumUser` in the 7.1.13 bundle. */
-private const val IS_PREMIUM_USER = 0x37F7
+private const val HERMES_MAGIC = 0x1F1903C103BC1FC6L
+private const val HERMES_VERSION = 98
+private const val FILE_LENGTH_OFFSET = 32
+private const val FOOTER_SIZE = 20
+private const val LOAD_CONST_TRUE = 0x95.toByte()
+private const val RET = 0x76.toByte()
 
 /**
- * Result function of `isPremiumUserSelector`, 100 bytes:
- * `(roles, isPremiumDisabled, isAndroidAutomotiveTemplate) => boolean`.
- * It returns false when Premium is disabled, true on Android Automotive, and otherwise
- * whether the roles include `premium` or `admin`.
+ * The selector's result function checks whether Premium is disabled, whether the app is
+ * running on Android Automotive, and whether the roles include `premium` or `admin`.
  */
-private val PREMIUM_SELECTOR_RESULT = (
-    "890202b05d023402003b020202440202006745020201cff4b044028906019400160106009302b0110144" +
-        "05060294900422976e02050604b01d02160106009303b011014405060294900454a06e03050604100203" +
-        "d1060200960276029500760096007600"
-    ).hexToByteArray()
+private val selectorResults = mapOf(
+    ABRP_7_1_13 to (
+        "890202b05d023402003b020202440202006745020201cff4b044028906019400160106009302b0110144" +
+            "05060294900422976e02050604b01d02160106009303b011014405060294900454a06e03050604100203" +
+            "d1060200960276029500760096007600"
+        ).hexToByteArray(),
+    ABRP_8_0_1 to (
+        "890202b05d023402003b0202024402020066450202014bf5b044028906019400160106009302b0110144" +
+            "05060296900417926e02050604b01d02160106009303b0110144050602969004789b6e03050604100203" +
+            "d1060200960276029500760096007600"
+        ).hexToByteArray(),
+)
+
+// Little-endian string ID operands for the GetById instructions that read isPremiumUser.
+private val premiumUserOperands = mapOf(
+    ABRP_7_1_13 to "37f7",
+    ABRP_8_0_1 to "4df6",
+)
+
+private val premiumReads = mapOf(
+    "constructChargingOptions" to "450b0400",
+    "constructWeatherOptions" to "45050300",
+    "ConnectLiveData" to "4513111a",
+)
 
 private fun String.hexToByteArray(): ByteArray =
     chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
 /**
- * `LoadConstTrue r0; Ret r0`, padded to [size].
+ * `LoadConstTrue r0; Ret r0`, padded with `Unreachable` to [size].
  *
- * The padding is never executed (the function returns at offset 2), so the function keeps
- * its bytecode size and the function header table needs no change. The padding uses
- * `LoadConstTrue r0` rather than `Unreachable` so that even a stray jump into the padding
- * cannot crash the VM.
+ * Keep the function size and fill the space after the return with valid 2-byte loads.
  */
 private fun returnTrue(size: Int): ByteArray {
-    val code = byteArrayOf(LOAD_CONST_TRUE.toByte(), 0x00, RET.toByte(), 0x00)
-    return code + ByteArray(size - code.size) { LOAD_CONST_TRUE.toByte() }
+    val code = byteArrayOf(LOAD_CONST_TRUE, 0, RET, 0)
+    return code + loadTrue(0, size - code.size)
 }
 
-/**
- * `LoadConstTrue <register>` repeated to fill [size] bytes.
- *
- * `LoadConstTrue` is 2 bytes and idempotent, so repeating it keeps the destination register
- * `true` while consuming exactly the size of the replaced instruction. Padding with
- * `Unreachable` would crash the VM: execution continues right after the first
- * `LoadConstTrue`, straight into the padding.
- */
+/** Repeat a 2-byte load to preserve the instruction width and allow fall-through. */
 private fun loadTrue(register: Byte, size: Int): ByteArray {
     require(size % 2 == 0) { "the replacement size must be a multiple of 2" }
-    return ByteArray(size) { i -> if (i % 2 == 0) LOAD_CONST_TRUE.toByte() else register }
+    return ByteArray(size) { i -> if (i % 2 == 0) LOAD_CONST_TRUE else register }
 }
 
 private fun ByteArray.indexOf(pattern: ByteArray, from: Int = 0): Int {
@@ -78,37 +89,30 @@ private fun ByteArray.replaceExactlyOne(pattern: ByteArray, replacement: ByteArr
     replacement.copyInto(this, at)
 }
 
-/**
- * Replaces every `GetById <dst>, <src>, <cache>, isPremiumUser` with `LoadConstTrue <dst>`.
- *
- * These read the premium flag off a state object instead of going through
- * `isPremiumUserSelector`, so they need their own patch.
- */
-private fun ByteArray.unlockPremiumReads() {
-    // GetById <dst>, <src>, <cache>, isPremiumUser. The three operand bytes vary per call site,
-    // so only the opcode and the string index are matched.
-    val stringIndexHigh = (IS_PREMIUM_USER shr 8).toByte()
-    val stringIndexLow = IS_PREMIUM_USER.toByte()
-    var patched = 0
-    var at = 0
-
-    while (at <= size - GET_BY_ID_SIZE) {
-        val matches = this[at] == GET_BY_ID.toByte() &&
-            this[at + 4] == stringIndexHigh &&
-            this[at + 5] == stringIndexLow
-        if (!matches) {
-            at++
-            continue
-        }
-
-        loadTrue(this[at + 1], GET_BY_ID_SIZE).copyInto(this, at)
-        patched++
-        at += GET_BY_ID_SIZE
+private fun ByteArray.patchPremium(version: String) {
+    val selector = selectorResults[version] ?: throw PatchException("Unsupported ABRP version: $version")
+    val stringOperand = premiumUserOperands.getValue(version)
+    val header = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN)
+    if (size < FILE_LENGTH_OFFSET + Int.SIZE_BYTES + FOOTER_SIZE ||
+        header.long != HERMES_MAGIC ||
+        header.int != HERMES_VERSION ||
+        header.getInt(FILE_LENGTH_OFFSET) != size
+    ) {
+        throw PatchException("Unexpected Hermes header in $BUNDLE_PATH")
     }
 
-    if (patched != 3) {
-        throw PatchException("Expected 3 isPremiumUser reads in $BUNDLE_PATH, found $patched")
+    replaceExactlyOne(selector, returnTrue(selector.size), "isPremiumUserSelector result function")
+
+    for ((function, instruction) in premiumReads) {
+        val pattern = (instruction + stringOperand).hexToByteArray()
+        val replacement = loadTrue(pattern[1], pattern.size)
+        replaceExactlyOne(pattern, replacement, "$function isPremiumUser read")
     }
+
+    val footerOffset = size - FOOTER_SIZE
+    val digest = MessageDigest.getInstance("SHA-1")
+    digest.update(this, 0, footerOffset)
+    digest.digest().copyInto(this, footerOffset)
 }
 
 /**
@@ -131,17 +135,9 @@ val unlockPremiumPatch = patch(
     dependsOn(disableExpoOtaPatch)
 
     finalize {
-        val bundle: File = resourceFile(BUNDLE_PATH)
+        val bundle = resourceFile(BUNDLE_PATH)
         val bytes = bundle.readBytes()
-
-        bytes.replaceExactlyOne(
-            pattern = PREMIUM_SELECTOR_RESULT,
-            replacement = returnTrue(PREMIUM_SELECTOR_RESULT.size),
-            what = "isPremiumUserSelector result function",
-        )
-
-        bytes.unlockPremiumReads()
-
+        bytes.patchPremium(packageMetadata.versionName)
         bundle.writeBytes(bytes)
     }
 }

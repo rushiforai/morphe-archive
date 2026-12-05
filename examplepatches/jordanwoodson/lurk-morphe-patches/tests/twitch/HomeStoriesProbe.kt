@@ -54,7 +54,7 @@ private object JsUndefined { override fun toString() = "undefined" }
 private class RecapsHook(val result: Boolean)
 private object ConstantsModule
 
-/** The few v98 instructions of the three Stories sites, run on the function's (edited) bytes. */
+/** The few v99 instructions of the three Stories sites, run on the function's (edited) bytes. */
 private class StoriesRun(val bundle: HermesBundle, val body: ByteArray) {
     val registers = mutableMapOf<Int, Any?>()
     fun u(at: Int) = body[at].toInt() and 255
@@ -73,8 +73,8 @@ private class StoriesRun(val bundle: HermesBundle, val body: ByteArray) {
                 0x10 -> { registers[u(pc + 1)] = registers[u(pc + 2)]; pc += 3 } // Mov
                 0x93 -> { registers[u(pc + 1)] = JsUndefined; pc += 2 } // LoadConstUndefined
                 0x97 -> { registers[u(pc + 1)] = 0.0; pc += 2 } // LoadConstZero
-                0xb0 -> pc += if (truth(registers[u(pc + 2)])) s(pc + 1) else 3 // JmpTrue
-                0xb2 -> pc += if (truth(registers[u(pc + 2)])) 3 else s(pc + 1) // JmpFalse
+                0xb1 -> pc += if (truth(registers[u(pc + 2)])) s(pc + 1) else 3 // JmpTrue
+                0xb3 -> pc += if (truth(registers[u(pc + 2)])) 3 else s(pc + 1) // JmpFalse
                 0x5e -> { registers[u(pc + 1)] = ConstantsModule; pc += 4 } // GetByIndex: the constants module's require ID
                 0x6e -> { registers[u(pc + 1)] = ConstantsModule; pc += 5 } // Call2: require
                 0x45 -> { // GetById dst, module, cache, id

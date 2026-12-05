@@ -28,6 +28,7 @@ const ALLOW = [
   ["morphe_navigation_bar_animations", "picture-swap", "Off shows the tab changing with no animation: that is the setting"],
   ["morphe_disable_resuming_shorts_player", "picture-swap", "the app restarting is a cut"],
   ["morphe_playback_buffer_size", "slow-start", "the first size is the first drawing and stays a full step, like the others"],
+  ["morphe_disable_layout_updates", "slow-start", "the server's message is held 1 s to be read before the outcome (Max, round 9: it flashed for 1/20 s)"],
   ["morphe_swipe_press_to_engage", "sides-end-same", "both phones end on the volume overlay: the difference is the press before the swipe"],
 ];
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
@@ -46,12 +47,14 @@ function serve(dir) {
 // is the same every time and takes a few milliseconds per frame instead of real time.
 const FLAGS = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging", "--disable-new-content-rendering-timeout", "--disable-image-animation-resync"];
 const hr = () => Number(process.hrtime.bigint() / 1000000n), sleep = ms => new Promise(r => setTimeout(r, ms));
-async function openPage(browser, url) {
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, colorScheme: "dark" }); // YouTube dark, as the checks were written (Dec 1: the editor follows YouTube light or dark)
+// (size, pixel ratio and extra init scripts: for tools that drive the page the same way)
+async function openPage(browser, url, { size = [VW, VH], scripts = [], dpr = 1 } = {}) {
+  const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: dpr, hasTouch: true, colorScheme: "dark" }); // YouTube dark, as the checks were written (Dec 1: the editor follows YouTube light or dark)
   const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await routeFonts(page);
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); ["tabs", "clean", "grouped"].forEach(x => localStorage.setItem("morphe-visual-editor-v1-tut-" + x, "1")); } catch (e) { /* no storage */ } });
   await page.addInitScript({ path: path.join(HERE, "probe.js") });
+  for (const f of scripts) await page.addInitScript({ path: f });
   const cdp = await page.context().newCDPSession(page);
   let ticks = hr(), pumping = true;
   const frame = (interval, shot) => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: ticks, interval, noDisplayUpdates: !shot, ...(shot ? { screenshot: { format: "png" } } : {}) });
@@ -118,7 +121,8 @@ async function runJob(P, job, info, sheetDir) {
   }
   return res;
 }
-(async () => {
+module.exports = { serve, openPage, FLAGS };
+if (require.main === module) (async () => {
   fs.mkdirSync(path.join(OUT, "sheets"), { recursive: true }); fs.mkdirSync(path.join(OUT, "frames"), { recursive: true });
   const t0 = Date.now(), all = [];
   for (const target of TARGETS) {

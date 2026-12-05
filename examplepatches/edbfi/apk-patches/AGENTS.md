@@ -11,7 +11,7 @@ file.
 
 - Each bundle tree has its own Gradle wrapper and configuration. Paths in Patches and in each tree's section are
   relative to the tree.
-- At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it and `docs/revanced/` for ReVanced's pages,
+- At the root are `catalog/<app>.toml`, `docs/<app>.md` made from it,
   `behaviour/` for code Morphe and Reseam both compile,
   `keys/release-signing.asc` for the ReVanced and Morphe GPG key, `scripts/` for the catalog, the release and REA,
   `justfile`, and `.github/`.
@@ -55,6 +55,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## Commands
 
+- On the shared machine, run one build, patch run or test-device boot at a time. Coordinate with other agents.
 - `just check` runs the prek hooks and the three bundle checks. `just build` builds all three bundles. Each tree's
   section names its own recipes. Run `./gradlew` from the corresponding tree.
 - ReVanced and Morphe read `githubPackagesUsername` and `githubPackagesPassword` from `~/.gradle/gradle.properties`.
@@ -69,7 +70,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   Use `ANDROID_SERIAL=127.0.0.1:5600`. Agents share it and take turns.
   `just device-reset` deletes it and its data, the owner's login included: run it only when the owner asks.
 - Test a bundle on it with the device-test skill for its ecosystem: `revanced-device-test` or `morphe-device-test`.
-  All three patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.keystore`.
+  All three patch recipes call `just test-keystore` to create or reuse the main checkout’s `tmp/test-signing.p12`.
+  On upgrade it imports the key from `tmp/test-signing.keystore` (BKS), compares certificates and keeps the original.
+  The PKCS#12 alias is `edbfi-test`, with store and entry password `edbfi-local-test`. ReVanced CLI needs a BKS
+  copy, which its recipe creates temporarily with the same credentials. For ReVanced Manager, source
+  `scripts/test-signing.sh` in Bash and run `export_revanced_keystore "$(just test-keystore)" "$scratch/test.bks"`
+  in a private scratch directory. Import the BKS with the same alias and password, then delete the copy.
   Verify the APK certificate against the installed copy before updating with `adb install -r`.
 - The host kernel needs binderfs and PSI; where PSI is off by default, boot with `psi=1`. On arm64 Linux, use a
   native `adb` on `PATH`, not the SDK's x86_64 one.
@@ -110,15 +116,36 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   banner and album ads, and Disable ads wins; and through the proxy that nothing asks api.synccit.com,
   rifnotifier.talklittle.com or redditthemes.com. Then run the Settings Search check
   (`reseam/tests/android-framework/run.sh`, Reseam section) on each edition's APK.
-- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated
-  over a build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings
-  Search; check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra.
-  In Reseam, check that Ultra describes local tags and paints without the cloud shortcut or terms, and that Search
-  finds no cloud backup, Restore or purchase row and still finds others, such as **Backup now**, which opens. Paint a
-  user and add, edit and remove a tag, checking the author after a cold start each time; **Force refresh** does nothing
-  where shown, **Clear all** keeps entries and shows “TODO”, and the tag menu hides **Import local**. Restore comment
-  shows on no comment. Open an AMP link and a Rickroll link and check each dialog. Nothing asks Firebase Functions or
-  `*.syncforreddit.com`, except Developer options' stock `ap.syncforreddit.com/stats.json`.
+- After changing Enable Sync Ultra, check each edition as a guest through a proxy, on a fresh install and updated over a
+  build without the patch that holds a tag and a paint. Open every settings screen, Ultra, Backup and Settings Search;
+  check the Settings entry summary and that no **Get Sync Ultra** shows in the drawer, account picker or Ultra. Check
+  that Ultra describes local tags and paints without the cloud shortcut, terms or renewal text, that Backup shows no
+  cloud row, and that Search finds no cloud backup, Restore or purchase row and still finds others, such as
+  **Backup now** and **Website previews**, which open. Save a local backup, change a harmless setting, restore the
+  backup and check the saved value after a cold start. Paint a user and add, edit and remove a tag, checking the author
+  after a cold start each time; **Force refresh** does nothing where shown, **Clear all** keeps entries and shows
+  “TODO”, and the tag menu hides **Import local**. Restore comment shows on no comment. Open an AMP link and a Rickroll
+  link and check each dialog. Nothing asks Firebase Functions or `*.syncforreddit.com`, except Developer options' stock
+  `ap.syncforreddit.com/stats.json`.
+- After changing Sync's website previews, check each edition as a guest through a proxy that can inject comments, on
+  a fresh install. Show a comment link to a page with a public `og:image`, inline and in Link options, and one to a
+  page with only `twitter:image`; check retry after an image fails. Turn **Website previews** in Sync Ultra off and on,
+  and check Settings Search opens it. Check with DNS over HTTPS on and off; with a proxy configured, that previews stay
+  blank and the link actions work; and that a link to a private or loopback address or a `.local` name is never asked.
+  Tenor previews, Imgur album thumbnails and YouTube previews still show, and nothing asks
+  `ap.syncforreddit.com/image`.
+- After changing Sync's Translate, check each edition as a guest through a proxy, on a fresh install. Translate a
+  German comment and text post (r/de): without Google Play services, a message names it and **Translate from** opens;
+  choosing German downloads its model and adds the English text below the original, ending in plain "Translated by
+  Google". Check **Translate all**'s closing message, and turn it off and on with **Action visibility → Translate**.
+  Delay another language's model through the proxy, then rotate, and in another run close the sheet: the translation
+  is saved and nothing crashes. With Play services, check automatic detection and that Translate all says
+  "Translation complete". Nothing asks `*.syncforreddit.com` or Firebase Functions.
+- After changing Sync's Extract text, check each edition as a guest through a proxy. On a loaded image, check the
+  message naming why without Play services, or with them the text, selection and **Copy text**. Fail the image through
+  the proxy with the sheet open: it closes with "Error extracting text". Open Extract text twice on the same image,
+  and rotate after the image loads: the second sheet answers. Delay the image, and a failure, past closing the sheet
+  and past rotating it: no late message, no crash, and a recreated sheet shows its own answer.
 
 ## rea
 
@@ -138,8 +165,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 - Docs hold only what the code can't say: this file, `README.md` and `docs/` for users, and short comments next to
   the code they explain. No reports, plans or notes in the repo: evidence goes in the PR body.
 - When a fact changes, fix or delete every other statement of it; never append history.
-- `README.md` lists each app in Supported apps: its name, its package, and a column per ecosystem that links the
-  app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
+- `README.md` lists each app in Supported apps: its name, its package, and a column each for Morphe and Reseam that links
+  the app's page, named by its number of patches, or holds `—` where the bundle has none. It also holds what all apps
   share, such as Install for each manager and CLI.
 - Morphe and Reseam share one page per app, `docs/<app>.md` (`<app>` as in its package dir), which
   `python3 scripts/catalog/render.py` writes from `catalog/<app>.toml`; never edit it by hand. Its top holds what both
@@ -147,8 +174,6 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   text (what options are for, not their defaults) and Known issues (bold symptom, then cause; deleted once fixed).
   Each edition's differences, own options text, notes and known issues go in its collapsed section.
   A prek hook fails on a stale page.
-- ReVanced keeps a page per app, `docs/revanced/<app>.md`: Tested version, Patches, Options and Known issues, checked
-  by its `ReadmeTest`.
 - Use `Compatible version` for Reseam until the build has runtime evidence for every listed version.
 - Keep the product name "edbfi patches" (`apk-patches` for the repository). Morphe's NOTICE forbids "Morphe" in a
   project, bundle or product name; secondary wording such as "for use with Morphe" is fine.
@@ -221,6 +246,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   check each label shows as one link that opens its target, and the code stays literal. After changing `MediaLinks`,
   tap in a proxy-injected comment `reddit.com/media?url=` links to i.redd.it and preview.redd.it and one to another
   host in rif in each edition, and check the first two open rif's image viewer and the third stays as it is.
+  After changing `OpenGraph` or `PublicAddress`, run Sync's website-previews check (Test device).
+  After changing `MlKitMessages`, run Sync's Translate and Extract text checks (Test device).
   After changing `OtherDiscussions`, open Other discussions of a link post from its discussion actions and from the
   "Edit current" sheet's chip as a guest in Sync in each edition, and check through a proxy that each sends one
   `oauth.reddit.com/search.json?q=url:` request with the token and no `submit.json?url=`, lists the link's posts under
@@ -244,6 +271,8 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   The release workflow builds and signs the assets, attaches ReVanced's feed, and pushes Morphe's feed,
   `patches-bundle.json` at the root of main, with a deploy key. Never edit that file by hand. Never move, delete
   or reuse a tag. Fix a bad release with a new one.
+- While releases include the frozen `.rvp`, the release workflow adds the ReVanced deprecation notice and migration
+  link to the release notes and Manager feeds.
 - Bump from all commits since the last tag, whichever tree they touch: breaking → major (minor while the version is
   `0.y.z`), `feat` → minor, `fix` or `perf` → patch. A release sets the same version on each bundle. A change is
   breaking when users must act on it: a removed or renamed patch or option, or a
@@ -251,11 +280,12 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
 
 ## ReVanced (`revanced/`)
 
+This edition is deprecated. Keep its patches and dependencies frozen until the breaking release that removes it.
+
 - ReVanced Patcher v22 API only: `bytecodePatch`/`resourcePatch` with `apply {}` and declarative method matchers,
   never `execute {}` or `fingerprint {}`. A feature's matchers go in `Matchers.kt` beside its `<Feature>Patch.kt`.
 - Each patch's `compatibleWith` names the package and the versions it was tested on.
 - An extension's file is `extensions/edbfi/<app>.rve`.
-- Its app pages are `docs/revanced/<app>.md`, and its README column is ReVanced.
 - `just revanced-check` lints, tests and builds the bundle; `just revanced-build` builds
   `revanced/patches/build/libs/patches-<version>.rvp`. `just revanced-patch <apk>` applies it with the pinned
   revanced-cli into `tmp/out/`, signed with the shared test key.
@@ -284,7 +314,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   `catalog/`. It needs Python 3.11 or later as `python3`.
 - `just morphe-check` lints, tests and builds the bundle; `just morphe-build` builds
   `morphe/patches/build/libs/patches-<version>.mpp`, unsigned. `just morphe-patch <apk>` applies it with the pinned
-  Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.keystore`.
+  Morphe CLI into `tmp/out/`, signed with the shared `tmp/test-signing.p12`.
 - The release writes an Ed25519 signature into the `.mpp`'s zip comment. Morphe Manager and the Morphe CLI check it
   when they download the bundle and pin the key; its public half is `morphe-signing.pub`.
 
@@ -321,27 +351,7 @@ All trees follow the naming and matching rules. Use the Reseam section for its l
   rif’s own search over its settings screens and checks the hidden rows are left out. Install SDK Platform 36 and Build
   Tools 36.0.0 under `ANDROID_HOME`, patch rif 5.6.22 with either edition’s built bundle, set `ANDROID_SERIAL` and run
   `bash reseam/tests/android-framework/run.sh <patched rif APK>`.
-- After changing Sync’s Backup screen, test backup and restore on a disposable profile. Change a harmless setting
-  after saving, restore the backup, and verify the saved value after a cold start.
-- For Sync’s locally implemented features, use a fresh, unsubscribed install on a disposable device as the primary
-  check, through the app’s normal UI. Archived, genuinely subscribed installs are optional comparison controls.
-  Use a device with Google Play services to verify automatic detection and successful **Translate all** output.
-- After changing Sync’s translation, open an eligible comment and text post as a guest and check their translation
-  actions. Use **Action visibility → Translate** to turn **Translate all** off and back on. Check source selection,
-  cancel and retry, missing Play services and model availability, and the return to the discussion. With ML Kit
-  available, check the English result against known source text and confirm the original text is preserved.
-- After changing Sync’s image text recognition, set `ANDROID_SERIAL` to the disposable device and run
-  `bash reseam/tests/android-framework/image-text.sh reseam/build/reseam/unsigned/edbfi-patches.reseam`.
-  Open an image in the guest viewer and choose **Extract text**. With Play services and the ML Kit Latin OCR module,
-  use a known-text image to check selection, **Copy text**, and return to the viewer. Without Play services, check
-  the availability message and return to the viewer. Check an HTTP image failure with the sheet open, then repeat
-  with a delayed failure after dismissing the sheet and after rotating it.
-  Confirm the old callback runs without showing an error or closing a replacement sheet.
-- After changing Sync’s website previews, open an eligible comment link with a public `og:image` inline and in
-  Link options on a fresh guest install. Check retry after an image fails. Use **Settings → Link handling → Website
-  previews** to turn them off and back on. Verify that Settings Search opens that switch. With a proxy configured,
-  check that previews are suppressed and the ordinary link actions still work.
 - Reseam's release job signs the bundle with its own key and attaches `edbfi-patches.reseam` and the Reseam source
-  index `patches.json` to the GitHub release. Before the first Reseam release, review and commit the authorized
-  publisher public key at `keys/reseam-signing.pub` for the release tag and provision the matching
-  `RESEAM_SIGNING_KEY_B64` secret. Local checks use a temporary key.
+  index `patches.json` to the GitHub release. For each release, check the authorized publisher public key in
+  `keys/reseam-signing.pub` at the release tag. Before signing, the job verifies that the repository Actions secret
+  `RESEAM_SIGNING_KEY_B64` holds the matching signing key. Local checks use a temporary key.

@@ -71,6 +71,7 @@ sealed interface HermesMutation {
 
     data class EnableCameraRollVideoUpload(
         val maxFileSizeBytes: Int = DEFAULT_VIDEO_PICKER_MAX_FILE_BYTES,
+        val maxSizeValueKey: String? = null,
     ) : HermesMutation {
         init {
             require(maxFileSizeBytes > 0) {
@@ -97,6 +98,7 @@ sealed interface HermesMutation {
         val configKey: String,
         val intValue: Int,
         val requiredStrings: List<String> = emptyList(),
+        val valueKey: String? = null,
     ) : HermesMutation {
         override val label: String
             get() = "GuardIntWithRNFBConfig($functionName:$configKey=$intValue)"
@@ -107,6 +109,7 @@ sealed interface HermesMutation {
         val configKey: String,
         val doubleValue: Double,
         val requiredStrings: List<String> = emptyList(),
+        val valueKey: String? = null,
     ) : HermesMutation {
         override val label: String
             get() = "GuardDoubleWithRNFBConfig($functionName:$configKey=$doubleValue)"
@@ -116,6 +119,8 @@ sealed interface HermesMutation {
         val configKey: String = "android_use_thumbnails_in_timeline",
         val videoResolutionPx: Int = 1080,
         val maxDurationMs: Int = 15_000,
+        val videoResolutionValueKey: String = "android_camera_video_recording",
+        val maxDurationValueKey: String = "maximumDuration",
     ) : HermesMutation {
         override val label: String
             get() = "UpgradeCameraQualityAndVideoConfig(${videoResolutionPx}p,${maxDurationMs}ms)"
@@ -145,6 +150,7 @@ sealed interface HermesMutation {
     data class UnlockUnsendAndDelete(
         val configKey: String = "android_unsend_message_enabled",
         val skipConfirmation: Boolean = false,
+        val skipConfirmKey: String = "unsend_message_confirmation_title",
     ) : HermesMutation {
         override val label: String
             get() = "UnlockUnsendAndDelete($configKey,skipConfirm=$skipConfirmation)"
@@ -155,9 +161,39 @@ sealed interface HermesMutation {
         val maxLines: Int = 12,
         val maxMultilineChars: Int = 1000,
         val maxSingleLineChars: Int = 240,
+        val uncapHistoryLines: Boolean = true,
+        val maxLinesValueKey: String = "MULTILINE_MAX_LINES",
+        val maxMultilineCharsValueKey: String = "maxLength",
+        val maxSingleLineCharsValueKey: String = "MAX_CHARS",
+        val uncapHistoryValueKey: String = "max_lines",
     ) : HermesMutation {
         override val label: String
-            get() = "UnlockUnlimitedCaptions(lines=$maxLines,multi=$maxMultilineChars,single=$maxSingleLineChars)"
+            get() = "UnlockUnlimitedCaptions(lines=$maxLines,multi=$maxMultilineChars,single=$maxSingleLineChars,uncapHistory=$uncapHistoryLines)"
+    }
+
+    data class UnlockQrCode(
+        val configKey: String = "android_qr_code_config",
+    ) : HermesMutation {
+        override val label: String
+            get() = "UnlockQrCode($configKey)"
+    }
+
+    data class CustomQuickReactions(
+        val configKey: String = "quick_reaction_params",
+        val emojiCodePoints: List<IntArray>,
+        val pinOrder: Boolean = true,
+        val emojisValueKey: String = "default_reactions",
+        val suggestionsValueKey: String = "suggestions_enabled",
+    ) : HermesMutation {
+        override val label: String
+            get() = "CustomQuickReactions($configKey,count=${emojiCodePoints.size},pinOrder=$pinOrder)"
+    }
+
+    data class UnlockCatchUpPreview(
+        val configKey: String = "android_catch_up_enabled",
+    ) : HermesMutation {
+        override val label: String
+            get() = "UnlockCatchUpPreview($configKey)"
     }
 
     data class UnmirrorFrontCameraSelfie(
@@ -195,6 +231,32 @@ sealed interface HermesMutation {
     ) : HermesMutation {
         override val label: String
             get() = "ForceSelfGoldBadge($configKey:$badgeValue)"
+    }
+
+    data class BypassCaptureMethodTakePhoto(
+        val configKey: String = "take_photo_api_levels",
+    ) : HermesMutation {
+        override val label: String
+            get() = "BypassCaptureMethodTakePhoto($configKey)"
+    }
+
+    data class GuardInitialCameraFacing(
+        val configKey: String = "cameraPosition",
+    ) : HermesMutation {
+        override val label: String
+            get() = "GuardInitialCameraFacing($configKey)"
+    }
+
+    data object ReturnTrueFromAsyncCaptureOverrides : HermesMutation {
+        override val label: String
+            get() = "ReturnTrueFromAsyncCaptureOverrides"
+    }
+
+    data class FilterSnapshotFallbackCatch(
+        val configKey: String = "Camera is not ready for a snapshot",
+    ) : HermesMutation {
+        override val label: String
+            get() = "FilterSnapshotFallbackCatch($configKey)"
     }
 
     companion object {
@@ -241,6 +303,7 @@ object HermesPatcher {
 
         val doc = HbcDocument.parse(bundle)
         val mutations = entries.map { it.mutation }
+        val failures = ArrayList<MutationFailure>()
 
         // 1. Pre-pass: repurpose exclusive non-overlapping string slots before resolving string IDs.
         for (entry in entries) {
@@ -265,19 +328,30 @@ object HermesPatcher {
                     }
                     else -> Unit
                 }
-            } catch (ex: IllegalArgumentException) {
-                throw IllegalArgumentException("[${entry.ownerPatch}] ${entry.mutation.label}: ${ex.message}", ex)
+            } catch (ex: RuntimeException) {
+                failures.add(MutationFailure(entry, ex))
             }
         }
+        throwIfFailed(failures)
 
-        // 2. Resolve all required string IDs in one pass.
-        val requiredStrings = collectRequiredStrings(mutations)
+        // 2. Resolve all required string IDs in one pass, attributing any missing strings to their owning patch.
+        val requiredByEntry = entries.map { collectRequiredStrings(listOf(it.mutation)) }
+        val requiredStrings = requiredByEntry.flatMapTo(LinkedHashSet()) { it }
         val stringIds = doc.resolveStringIds(requiredStrings)
-        val optionalStrings = setOf("__turboModuleProxy", "nativeModuleProxy", "getConstants")
-        val missing = requiredStrings.filter { it !in stringIds && it !in optionalStrings }
-        require(missing.isEmpty()) {
-            "Target Hermes bundle is missing required string(s): ${missing.joinToString(", ")}."
+        for ((i, entry) in entries.withIndex()) {
+            val missing = requiredByEntry[i].filter { it !in stringIds && it !in OPTIONAL_STRINGS }
+            if (missing.isNotEmpty()) {
+                failures.add(
+                    MutationFailure(
+                        entry,
+                        IllegalArgumentException(
+                            "Target Hermes bundle is missing required string(s): ${missing.joinToString(", ")}.",
+                        ),
+                    ),
+                )
+            }
         }
+        throwIfFailed(failures)
 
         // 3. Index target function headers once.
         val wantedNameIds = buildSet {
@@ -316,12 +390,19 @@ object HermesPatcher {
                         add(stringIds.getValue("t18"))
                         add(stringIds.getValue("?anon_0_"))
                         add(stringIds.getValue("useCurrentHistoryMoment"))
-                        if (m.skipConfirmation) {
-                            add(stringIds.getValue("t16"))
-                            add(stringIds.getValue(""))
-                        }
+                        add(stringIds.getValue("t16"))
+                        add(stringIds.getValue(""))
                     }
-                    is HermesMutation.UnlockUnlimitedCaptions -> add(stringIds.getValue(""))
+                    is HermesMutation.UnlockUnlimitedCaptions -> {
+                        add(stringIds.getValue(""))
+                        add(stringIds.getValue("BasicCaptionOverlayWrapperForSentOverlayItem"))
+                    }
+                    is HermesMutation.UnlockQrCode -> add(stringIds.getValue("androidQrCodeConfig"))
+                    is HermesMutation.CustomQuickReactions -> add(stringIds.getValue("quickReactionParams"))
+                    is HermesMutation.UnlockCatchUpPreview -> {
+                        add(stringIds.getValue("AccountManagementSheet"))
+                        add(stringIds.getValue("t2"))
+                    }
                     is HermesMutation.UnmirrorFrontCameraSelfie -> {
                         add(stringIds.getValue("?anon_0_"))
                         add(stringIds.getValue(""))
@@ -335,6 +416,10 @@ object HermesPatcher {
                     }
                     is HermesMutation.ForceGoldAvatarRing -> add(stringIds.getValue("getDynamicStyles"))
                     is HermesMutation.ForceSelfGoldBadge -> add(stringIds.getValue(""))
+                    is HermesMutation.BypassCaptureMethodTakePhoto -> add(stringIds.getValue("?anon_0_"))
+                    is HermesMutation.GuardInitialCameraFacing -> add(stringIds.getValue("Home"))
+                    is HermesMutation.ReturnTrueFromAsyncCaptureOverrides -> add(stringIds.getValue("applyCaptureOverrides"))
+                    is HermesMutation.FilterSnapshotFallbackCatch -> add(stringIds.getValue("?anon_0_"))
                 }
             }
         }
@@ -375,6 +460,12 @@ object HermesPatcher {
                         appliedSites.addAll(UnsendDeleteRewriter.applyUnlockUnsendAndDelete(doc, stringIds, m).sites)
                     is HermesMutation.UnlockUnlimitedCaptions ->
                         appliedSites.addAll(CaptionAndMirrorRewriter.applyUnlockUnlimitedCaptions(doc, stringIds, m).sites)
+                    is HermesMutation.UnlockQrCode ->
+                        appliedSites.addAll(Wave2FeaturesRewriter.applyUnlockQrCode(doc, stringIds, m).sites)
+                    is HermesMutation.CustomQuickReactions ->
+                        appliedSites.addAll(Wave2FeaturesRewriter.applyCustomQuickReactions(doc, stringIds, m).sites)
+                    is HermesMutation.UnlockCatchUpPreview ->
+                        appliedSites.addAll(Wave2FeaturesRewriter.applyUnlockCatchUpPreview(doc, stringIds, m).sites)
                     is HermesMutation.UnmirrorFrontCameraSelfie ->
                         appliedSites.addAll(CaptionAndMirrorRewriter.applyUnmirrorFrontCameraSelfie(doc, stringIds, m).sites)
                     is HermesMutation.FixHistoryReactionPayload ->
@@ -385,16 +476,58 @@ object HermesPatcher {
                         appliedSites.addAll(GoldCosmeticsRewriter.applyForceGoldAvatarRing(doc, stringIds, m).sites)
                     is HermesMutation.ForceSelfGoldBadge ->
                         appliedSites.addAll(GoldCosmeticsRewriter.applyForceSelfGoldBadge(doc, stringIds, m).sites)
+                    is HermesMutation.BypassCaptureMethodTakePhoto ->
+                        appliedSites.addAll(CameraEnhancementsRewriter.applyBypassCaptureMethodTakePhoto(doc, stringIds, m).sites)
+                    is HermesMutation.GuardInitialCameraFacing ->
+                        appliedSites.addAll(CameraEnhancementsRewriter.applyGuardInitialCameraFacing(doc, stringIds, m).sites)
+                    is HermesMutation.ReturnTrueFromAsyncCaptureOverrides ->
+                        appliedSites.addAll(CameraEnhancementsRewriter.applyReturnTrueFromAsyncCaptureOverrides(doc, stringIds, m).sites)
+                    is HermesMutation.FilterSnapshotFallbackCatch ->
+                        appliedSites.addAll(CameraEnhancementsRewriter.applyFilterSnapshotFallbackCatch(doc, stringIds, m).sites)
                 }
-            } catch (ex: IllegalArgumentException) {
-                throw IllegalArgumentException("[${entry.ownerPatch}] ${entry.mutation.label}: ${ex.message}", ex)
+            } catch (ex: RuntimeException) {
+                // Keep going so one patch run reports every incompatible patch at once; the partially
+                // mutated document is discarded because throwIfFailed aborts before toFinalBytes().
+                failures.add(MutationFailure(entry, ex))
             }
         }
+        throwIfFailed(failures)
 
         return BatchPatchResult(bytes = doc.toFinalBytes(), appliedSites = appliedSites)
     }
 
     internal fun hermesIdentifierHash(value: String): Int = HbcDocument.hermesIdentifierHash(value)
+
+    /** Strings resolved opportunistically by the RNFBConfigModule guard (absent on some RN architectures). */
+    private val OPTIONAL_STRINGS = setOf("__turboModuleProxy", "nativeModuleProxy", "getConstants")
+
+    private class MutationFailure(val entry: TaggedMutation, val cause: RuntimeException) {
+        val line: String
+            get() = "[${entry.ownerPatch}] ${entry.mutation.label}: ${cause.message ?: cause.javaClass.simpleName}"
+    }
+
+    /**
+     * Throws one [IllegalArgumentException] describing every recorded failure, tagged by owning patch.
+     * A single failure keeps the legacy `[Patch] label: reason` message; multiple failures list each
+     * line plus the distinct patch names to deselect, with remaining causes attached as suppressed.
+     */
+    private fun throwIfFailed(failures: List<MutationFailure>) {
+        if (failures.isEmpty()) return
+        if (failures.size == 1) {
+            val only = failures.single()
+            throw IllegalArgumentException(only.line, only.cause)
+        }
+        val owners = failures.map { it.entry.ownerPatch }.distinct()
+        val message = buildString {
+            append(failures.size).append(" Hermes bundle mutations failed across ")
+            append(owners.size).append(" patch(es): ").append(owners.joinToString(", "))
+            append(". Deselect these patches or use a supported Locket version.")
+            for (f in failures) append("\n- ").append(f.line)
+        }
+        val error = IllegalArgumentException(message, failures.first().cause)
+        for (f in failures.drop(1)) error.addSuppressed(f.cause)
+        throw error
+    }
 
     private fun collectRequiredStrings(mutations: List<HermesMutation>): Set<String> = buildSet {
         for (m in mutations) {
@@ -415,17 +548,26 @@ object HermesPatcher {
                 is HermesMutation.ForceEntryJumpTrue -> {
                     add(m.functionName); addAll(m.requiredStrings)
                 }
-                is HermesMutation.EnableCameraRollVideoUpload -> addAll(VideoUploadRewriter.REQUIRED_STRINGS)
+                is HermesMutation.EnableCameraRollVideoUpload -> {
+                    addAll(VideoUploadRewriter.REQUIRED_STRINGS)
+                    m.maxSizeValueKey?.let { key ->
+                        add(key)
+                        add("__turboModuleProxy"); add("nativeModuleProxy")
+                        add("RNFBConfigModule"); add("getConstants")
+                    }
+                }
                 is HermesMutation.GuardWithRNFBConfig -> {
                     add(m.functionName); add(m.configKey); addAll(m.requiredStrings)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule"); add("getConstants")
                 }
                 is HermesMutation.GuardIntWithRNFBConfig -> {
                     add(m.functionName); add(m.configKey); addAll(m.requiredStrings)
+                    m.valueKey?.let(::add)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule"); add("getConstants")
                 }
                 is HermesMutation.GuardDoubleWithRNFBConfig -> {
                     add(m.functionName); add(m.configKey); addAll(m.requiredStrings)
+                    m.valueKey?.let(::add)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule"); add("getConstants")
                 }
                 is HermesMutation.UpgradeCameraQualityAndVideoConfig -> {
@@ -433,6 +575,7 @@ object HermesPatcher {
                     add("Camera is not ready for a snapshot"); add("jpg")
                     add("getAndroidCameraVideoRecordingConfig"); add("android_camera_video_recording")
                     add("default"); add("gold"); add("maximumDuration"); add("size"); add("fileType"); add("mp4")
+                    add(m.videoResolutionValueKey); add(m.maxDurationValueKey)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
                 }
@@ -469,15 +612,44 @@ object HermesPatcher {
                     add("applyOptimisticReactionAdded"); add("Failed to add group reaction")
                     add("useCurrentHistoryMoment"); add("celebrity"); add("canShare"); add("isOwnMoment")
                     add("canDelete")
-                    if (m.skipConfirmation) {
-                        add("t16"); add(""); add("hasDeletedFirstPhoto"); add("user")
-                        add("delete_first_photo_alert_title"); add("delete_photo_globally_confirmation")
-                    }
+                    add("t16"); add(""); add("hasDeletedFirstPhoto"); add("user")
+                    add("delete_first_photo_alert_title"); add("delete_photo_globally_confirmation")
+                    add(m.skipConfirmKey)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
                 }
                 is HermesMutation.UnlockUnlimitedCaptions -> {
                     add(""); add("MULTILINE_MAX_LINES"); add("MULTILINE_MAX_CHARS"); add("MAX_CHARS")
+                    add("BasicCaptionOverlayWrapperForSentOverlayItem"); add("max_lines")
+                    add("numberOfLines"); add("Caption")
+                    add(m.maxLinesValueKey); add(m.maxMultilineCharsValueKey)
+                    add(m.maxSingleLineCharsValueKey); add(m.uncapHistoryValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.UnlockQrCode -> {
+                    add("androidQrCodeConfig"); add("android_qr_code_config"); add("QrCodeConfigJsonCodec")
+                    add("profileEnabled"); add("scanningEnabled")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.CustomQuickReactions -> {
+                    add("quickReactionParams"); add("quick_reaction_params")
+                    add("Invalid JSON in quick_reaction_params"); add("String"); add("fromCodePoint")
+                    add("concat"); add("suggestions_enabled"); add("default_reactions")
+                    add("default_bonus_count"); add("frequency_weight"); add("time_weight")
+                    add("split"); add("|"); add(m.emojisValueKey); add(m.suggestionsValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.UnlockCatchUpPreview -> {
+                    add("AccountManagementSheet"); add("debugMenuEnabled"); add("Debug")
+                    add("androidCatchUpEnabled"); add("Catch-Up Preview"); add("jsx")
+                    add("Section"); add("Cell"); add("LocketVectorDrawable"); add("ic_photo_library")
+                    add("catchUpPreviewIcon"); add("resourceName"); add("style"); add("icon")
+                    add("title"); add("onPress"); add("children")
+                    add("t2"); add("expoConfig"); add("extra"); add("isBeta"); add("flatMap")
+                    add("momentTimestampMillis"); add("lastSeenMs"); add("latestMomentTimestampMs")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
                 }
@@ -513,6 +685,27 @@ object HermesPatcher {
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey); add("Object"); add("assign")
                     add("badge"); add(m.badgeValue)
+                }
+                is HermesMutation.BypassCaptureMethodTakePhoto -> {
+                    add("?anon_0_"); add("Camera ref is null in captureButtonOnPress")
+                    add("isApiLevelInRange"); add("captureMethod"); add("takePhoto")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.GuardInitialCameraFacing -> {
+                    add("Home"); add("useCameraDevice"); add("cameraPosition")
+                    add("useState"); add("front"); add("back")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.ReturnTrueFromAsyncCaptureOverrides -> {
+                    add("applyCaptureOverrides"); add("CameraConfig"); add("setCaptureOverrides")
+                }
+                is HermesMutation.FilterSnapshotFallbackCatch -> {
+                    add("?anon_0_"); add("Camera ref is null in captureButtonOnPress")
+                    add("takeSnapshotFallback"); add("message"); add("Camera is not ready for a snapshot")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
                 }
             }
         }

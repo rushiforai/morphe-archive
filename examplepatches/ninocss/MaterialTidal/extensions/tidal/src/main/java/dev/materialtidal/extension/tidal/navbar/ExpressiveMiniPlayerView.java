@@ -30,6 +30,7 @@ import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import dev.materialtidal.extension.tidal.player.CoverLiquidTransitionRenderer;
 import dev.materialtidal.extension.tidal.player.ExpressivePlayerView;
 import dev.materialtidal.extension.tidal.playlist.ExpressiveMediaStyleKit;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
@@ -103,6 +104,9 @@ public final class ExpressiveMiniPlayerView extends View {
     private float artFadeAlpha = 1f;
     private float artBloom = 0f;
     private float artBloomVel = 0f;
+    private final CoverLiquidTransitionRenderer coverLiquidRenderer = new CoverLiquidTransitionRenderer();
+    private int coverTransitionDir = CoverLiquidTransitionRenderer.DIR_NEXT;
+    private float coverTransitionSeed = 1.3f;
 
     private int prevAccentRgb = 0;
     private boolean prevHasAccent = false;
@@ -142,6 +146,14 @@ public final class ExpressiveMiniPlayerView extends View {
     private float swipeCommitPulse = 0f;
     private float swipeCommitVel = 0f;
     private float bufferingAngleDeg = 0f;
+
+    // Standby M3 Expressive cover shape morphing (active while Playing)
+    private final ExpressiveCoverShapes.Scratch shapeScratch = new ExpressiveCoverShapes.Scratch();
+    private int standbySeqIndex = 0;
+    private float standbyHoldSec = 0f;
+    private float standbyMorphLinear = 0f;
+    private boolean standbyMorphing = false;
+    private float standbyRotationDeg = 0f;
 
     // Touch tracking
     private static final int HIT_NONE = 0;
@@ -257,6 +269,7 @@ public final class ExpressiveMiniPlayerView extends View {
         boolean startedPlaying = !"Playing".equals(this.playState) && "Playing".equals(safePlayState);
         boolean coverChanged = (newCoverId != null && !newCoverId.equals(this.coverId))
                 || (newCoverId == null && this.coverId != null);
+        boolean trackChanged = wasVisible && activeTrackKey != null && !activeTrackKey.equals(newTrackKey);
 
         if (!wasVisible) {
             enterProgress = 0f;
@@ -264,7 +277,7 @@ public final class ExpressiveMiniPlayerView extends View {
             playShapeMorph = "Playing".equals(safePlayState) ? 1f : 0f;
             playShapeVel = 0f;
             ExpressiveScaffoldBridge.notifyDockMiniPlayerPresenceChanged(true);
-        } else if (activeTrackKey != null && !activeTrackKey.equals(newTrackKey)) {
+        } else if (trackChanged) {
             if (trackSlideProgress > 0.35f) {
                 outgoingTitle = this.title;
                 outgoingArtist = this.artist;
@@ -293,6 +306,12 @@ public final class ExpressiveMiniPlayerView extends View {
             ExpressivePlayerView.prewarmArtwork(newCoverId);
             dev.materialtidal.extension.tidal.player.waveform.SongWaveformExtractor
                     .prewarmCurrentTrackIfEnabled(getContext());
+        } else if (trackChanged && currentBitmap != null && !currentBitmap.isRecycled()) {
+            previousBitmap = currentBitmap;
+            artFadeAlpha = 0f;
+            coverTransitionDir = CoverLiquidTransitionRenderer.peekRecentSkipDirection(
+                    trackSlideDir != 0 ? trackSlideDir : CoverLiquidTransitionRenderer.DIR_NEXT);
+            coverTransitionSeed = (coverTransitionSeed + 1.618f) % 6.28318f;
         }
 
         startAnimationLoop();
@@ -364,6 +383,9 @@ public final class ExpressiveMiniPlayerView extends View {
         previousBitmap = currentBitmap;
         currentBitmap = entry.bitmap;
         artFadeAlpha = 0f;
+        coverTransitionDir = CoverLiquidTransitionRenderer.peekRecentSkipDirection(
+                trackSlideDir != 0 ? trackSlideDir : CoverLiquidTransitionRenderer.DIR_NEXT);
+        coverTransitionSeed = (coverTransitionSeed + 1.618f) % 6.28318f;
         targetAccentRgb = entry.accentRgb;
         targetHasAccent = entry.hasAccent;
         glowColorProgress = 0f;
@@ -389,7 +411,7 @@ public final class ExpressiveMiniPlayerView extends View {
         float g = Math.max(0f, Math.min(1f, glowColorProgress));
         float prevS = prevHasAccent ? 1f : 0f;
         float targetS = targetHasAccent ? 1f : 0f;
-        return prevS * (1f - g) + targetS * g;
+        return 0.42f * (prevS * (1f - g) + targetS * g);
     }
 
     private static Bitmap fetchCoverBitmap(String resourceId) {
@@ -548,7 +570,8 @@ public final class ExpressiveMiniPlayerView extends View {
 
         // 7. Artwork crossfade, cover bloom, ambient glow color blend & text slide
         if (artFadeAlpha < 1f) {
-            artFadeAlpha = Math.min(1f, artFadeAlpha + dt / 0.26f);
+            float artDur = (previousBitmap != null) ? 0.98f : 0.26f;
+            artFadeAlpha = Math.min(1f, artFadeAlpha + dt / artDur);
             if (artFadeAlpha >= 1f) {
                 previousBitmap = null;
             } else {
@@ -593,6 +616,37 @@ public final class ExpressiveMiniPlayerView extends View {
         if ("Buffering".equals(playState)) {
             bufferingAngleDeg = (bufferingAngleDeg + 360f * dt) % 360f;
             settled = false;
+        }
+
+        // 9. Standby M3 Expressive cover shape morphing while Playing
+        if ("Playing".equals(playState)
+                && !expandOverlayActive
+                && getVisibility() == VISIBLE
+                && isAttachedToWindow()) {
+            standbyRotationDeg =
+                    (standbyRotationDeg + ExpressiveCoverShapes.ROTATION_DEG_PER_SEC * dt) % 360f;
+            if (standbyMorphing) {
+                standbyMorphLinear += dt / ExpressiveCoverShapes.MORPH_DURATION_SEC;
+                if (standbyMorphLinear >= 1f) {
+                    standbyMorphLinear = 0f;
+                    standbyMorphing = false;
+                    standbyHoldSec = 0f;
+                    standbySeqIndex =
+                            (standbySeqIndex + 1) % ExpressiveCoverShapes.STANDBY_SEQUENCE.length;
+                }
+            } else {
+                standbyHoldSec += dt;
+                if (standbyHoldSec >= ExpressiveCoverShapes.HOLD_DURATION_SEC) {
+                    standbyHoldSec = 0f;
+                    standbyMorphing = true;
+                    standbyMorphLinear = 0f;
+                }
+            }
+            settled = false;
+        } else if (!"Playing".equals(playState) && playShapeMorph < 0.01f && standbyMorphing) {
+            standbyMorphing = false;
+            standbyMorphLinear = 0f;
+            standbyHoldSec = 0f;
         }
 
         invalidate();
@@ -699,6 +753,9 @@ public final class ExpressiveMiniPlayerView extends View {
     public void setExpandOverlayActive(boolean active) {
         if (this.expandOverlayActive != active) {
             this.expandOverlayActive = active;
+            if (!active && hasMedia) {
+                startAnimationLoop();
+            }
             invalidate();
         }
     }
@@ -911,47 +968,91 @@ public final class ExpressiveMiniPlayerView extends View {
             canvas.drawRoundRect(tempRect, handleH * 0.5f, handleH * 0.5f, fillPaint);
         }
 
-        // 2. Morphing Concentric Album Art (48dp x 48dp, 22dp Paused circle <-> 15dp Playing squircle)
+        // 2. Morphing Concentric Album Art (48dp x 48dp, Circle when Paused <-> M3 Expressive Standby Shapes while Playing)
         float clampedMorph = Math.max(0f, Math.min(1f, playShapeMorph));
         float artSize = ART_SIZE_DP * density;
         float artPad = (cardH - artSize) * 0.5f;
         float artLeft = cardRect.left + artPad;
         float artTop = cardRect.top + artPad;
         artRect.set(artLeft, artTop, artLeft + artSize, artTop + artSize);
-        float artRadius = (22f * (1f - clampedMorph) + 15f * clampedMorph) * density;
+
+        float standbyMorphT = standbyMorphing
+                ? ExpressiveCoverShapes.evaluateMorphCurve(standbyMorphLinear)
+                : 0f;
+        int fromShape = ExpressiveCoverShapes.STANDBY_SEQUENCE[standbySeqIndex];
+        int toShape = ExpressiveCoverShapes.STANDBY_SEQUENCE[
+                (standbySeqIndex + 1) % ExpressiveCoverShapes.STANDBY_SEQUENCE.length];
+        float morphBreath = standbyMorphing
+                ? (0.025f * (float) Math.sin(Math.PI * Math.min(1f, standbyMorphLinear)))
+                : 0f;
+        float artCx = artRect.centerX();
+        float artCy = artRect.centerY();
 
         canvas.save();
-        float artScale = 1f + artBloom;
+        float artScale = 1f + artBloom + morphBreath;
         if (Math.abs(artScale - 1f) > 0.001f) {
-            canvas.scale(artScale, artScale, artRect.centerX(), artRect.centerY());
+            canvas.scale(artScale, artScale, artCx, artCy);
         }
 
-        artClipPath.reset();
-        artClipPath.addRoundRect(artRect, artRadius, artRadius, Path.Direction.CW);
+        ExpressiveCoverShapes.buildMorphedPath(
+                artClipPath,
+                shapeScratch,
+                artCx,
+                artCy,
+                artSize * 0.5f,
+                clampedMorph,
+                fromShape,
+                toShape,
+                standbyMorphT);
         canvas.save();
+        float clipRotDeg = standbyRotationDeg * clampedMorph;
+        if (Math.abs(clipRotDeg) > 0.02f) {
+            canvas.rotate(clipRotDeg, artCx, artCy);
+        }
         canvas.clipPath(artClipPath);
-
-        if ((currentBitmap == null && previousBitmap == null) || artFadeAlpha < 0.99f) {
-            fillPaint.setStyle(Paint.Style.FILL);
-            fillPaint.setColor(MaterialYouColorEngine.getMiniPlayerArtworkFallbackBg());
-            canvas.drawRect(artRect, fillPaint);
-            drawVinylFallbackIcon(
-                    canvas, artRect.centerX(), artRect.centerY(), artSize * 0.28f, titleColor);
+        if (Math.abs(clipRotDeg) > 0.02f) {
+            canvas.rotate(-clipRotDeg, artCx, artCy);
         }
 
-        if (previousBitmap != null && !previousBitmap.isRecycled() && artFadeAlpha < 0.99f) {
-            prevArtPaint.setAlpha(Math.round(255f * (1f - artFadeAlpha)));
-            canvas.drawBitmap(previousBitmap, null, artRect, prevArtPaint);
-        }
+        if (previousBitmap != null && !previousBitmap.isRecycled()
+                && currentBitmap != null && !currentBitmap.isRecycled()
+                && artFadeAlpha < 0.999f) {
+            coverLiquidRenderer.draw(
+                    canvas,
+                    artRect,
+                    previousBitmap,
+                    currentBitmap,
+                    artFadeAlpha,
+                    coverTransitionDir,
+                    coverTransitionSeed,
+                    1.12f,
+                    1.25f);
+        } else {
+            if ((currentBitmap == null && previousBitmap == null)
+                    || (previousBitmap == null && artFadeAlpha < 0.99f)) {
+                fillPaint.setStyle(Paint.Style.FILL);
+                fillPaint.setColor(MaterialYouColorEngine.getMiniPlayerArtworkFallbackBg());
+                canvas.drawRect(artRect, fillPaint);
+                drawVinylFallbackIcon(
+                        canvas, artRect.centerX(), artRect.centerY(), artSize * 0.28f, titleColor);
+            }
 
-        if (currentBitmap != null && !currentBitmap.isRecycled() && artFadeAlpha > 0.01f) {
-            float fadeEase = 1f - (1f - artFadeAlpha) * (1f - artFadeAlpha);
-            float inScale = 0.90f + 0.10f * fadeEase;
-            canvas.save();
-            canvas.scale(inScale, inScale, artRect.centerX(), artRect.centerY());
-            artPaint.setAlpha(Math.round(255f * artFadeAlpha));
-            canvas.drawBitmap(currentBitmap, null, artRect, artPaint);
-            canvas.restore();
+            if (previousBitmap != null && !previousBitmap.isRecycled() && artFadeAlpha < 0.99f) {
+                prevArtPaint.setAlpha(Math.round(255f * (1f - artFadeAlpha)));
+                canvas.drawBitmap(previousBitmap, null, artRect, prevArtPaint);
+            }
+
+            if (currentBitmap != null && !currentBitmap.isRecycled() && artFadeAlpha > 0.01f) {
+                float fadeEase = 1f - (1f - artFadeAlpha) * (1f - artFadeAlpha);
+                float inScale = (previousBitmap != null) ? 1f : (0.90f + 0.10f * fadeEase);
+                canvas.save();
+                if (Math.abs(inScale - 1f) > 0.001f) {
+                    canvas.scale(inScale, inScale, artRect.centerX(), artRect.centerY());
+                }
+                artPaint.setAlpha(Math.round(255f * artFadeAlpha));
+                canvas.drawBitmap(currentBitmap, null, artRect, artPaint);
+                canvas.restore();
+            }
         }
         canvas.restore();
         canvas.restore();
@@ -1351,6 +1452,7 @@ public final class ExpressiveMiniPlayerView extends View {
     }
 
     private void triggerDirectionalTrackSlide(int dir) {
+        CoverLiquidTransitionRenderer.recordSkipDirection(dir);
         pendingSlideDir = dir;
         outgoingTitle = this.title;
         outgoingArtist = this.artist;

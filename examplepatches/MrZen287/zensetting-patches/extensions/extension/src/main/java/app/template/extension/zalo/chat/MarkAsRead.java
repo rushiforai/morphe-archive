@@ -13,7 +13,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
@@ -24,7 +24,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
  */
 public final class MarkAsRead {
     private static final String TAG = "MarkAsRead";
-    private static final String VIEW_TAG = "nezumi_mark_as_read";
+    private static final String VIEW_TAG = "zen_mark_as_read";
     private static final int ICON_FALLBACK = 0x7f081632;
     private static final int TITLE_FALLBACK = 0x7f1018eb;
     private static final ThreadLocal<Boolean> SEEN_BYPASS = new ThreadLocal<>();
@@ -63,7 +63,7 @@ public final class MarkAsRead {
             if (button.getParent() != null) ((ViewGroup) button.getParent()).removeView(button);
             container.addView(button, Math.max(0, container.indexOfChild(drawer)));
         } catch (Exception | LinkageError error) {
-            NezumiLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to attach mark as read button", error);
+            ZenLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to attach mark as read button", error);
         }
     }
 
@@ -96,7 +96,7 @@ public final class MarkAsRead {
             button.setTag(VIEW_TAG);
             return button;
         } catch (ReflectiveOperationException | RuntimeException error) {
-            NezumiLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to create mark as read button", error);
+            ZenLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to create mark as read button", error);
             return null;
         }
     }
@@ -115,10 +115,10 @@ public final class MarkAsRead {
             Object messages = chat == null ? null : chat.getClass().getMethod("d0").invoke(chat);
             List<?> snapshot = messages instanceof List ? (List<?>) messages : null;
             Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-            Thread worker = new Thread(() -> run(appContext, convId, group, snapshot), "nezumi-mark-read");
+            Thread worker = new Thread(() -> run(appContext, convId, group, snapshot), "zen-mark-read");
             worker.start();
         } catch (Exception | LinkageError error) {
-            NezumiLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Mark as read click failed", error);
+            ZenLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Mark as read click failed", error);
         }
     }
 
@@ -128,12 +128,12 @@ public final class MarkAsRead {
             sendSeen(convId, group, messages);
             ok = true;
         } catch (Exception | LinkageError error) {
-            NezumiLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to send seen ACK", error);
+            ZenLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to send seen ACK", error);
         }
         try {
             clearLocalUnread(convId);
         } catch (Exception | LinkageError error) {
-            NezumiLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to clear local unread state", error);
+            ZenLog.w(Patch.HIDE_READ_RECEIPTS, TAG, "Unable to clear local unread state", error);
         }
         if (ok) {
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.HIDE_READ_RECEIPTS, context);
@@ -165,7 +165,7 @@ public final class MarkAsRead {
             Object store = Class.forName("y8g").getMethod("a").invoke(null);
             tracked = store.getClass().getMethod("z", String.class).invoke(store, convId);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "tracked conversation lookup unavailable (y8g)", failure);
+            ZenLog.swallowedOnce(Patch.HIDE_READ_RECEIPTS, TAG, "tracked conversation lookup unavailable (y8g)", failure);
         }
         if (tracked != null && !isValid(tracked)) tracked = null;
 

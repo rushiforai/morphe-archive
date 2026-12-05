@@ -114,6 +114,7 @@ final class SwitchLabels {
         if (setting == Settings.RETURN_REFRESH_NO_LIMIT) return L10n.t("No time limit");
         if (setting == Settings.BACK_KEEPS_HOME) return L10n.t("Back leaves Home where it is");
         if (setting == Settings.HIDE_BACK_REMINDER) return L10n.t("Hide the Back reminder");
+        if (setting == Settings.BACK_LEAVES_FACEBOOK) return L10n.t("Back on Home leaves Facebook");
         if (setting == Settings.HIDE_AI_DETECTED_POSTS) return L10n.t("Hide AI-detected posts");
         if (setting == Settings.HIDE_AI_LABELLED_POSTS) return L10n.t("Also hide posts labeled as AI");
         if (setting == Settings.HIDE_META_AI_FEED_UNITS) return L10n.t("Hide Meta AI in the feed");
@@ -440,6 +441,8 @@ final class SwitchLabels {
         if (setting == Settings.SETTINGS_SHORTCUT) return L10n.t("Settings shortcut on the app icon");
         if (setting == Settings.SETTINGS_LOGO_PRESS) return L10n.t("Open settings from the logo");
         if (setting == Settings.SETTINGS_MENU_ROW) return L10n.t("Settings row in Menu");
+        if (setting == Settings.CATEGORY_GRID) return L10n.t("Sections as tiles");
+        if (setting == Settings.DESCRIPTIONS_BEHIND_INFO) return L10n.t("Descriptions behind an info button");
         if (setting == Settings.APP_LOCK) return L10n.t("Lock Facebook");
         if (setting == Settings.SAVE_CRASH_FILE) return L10n.t("Save crashes to Downloads");
         if (setting == Settings.CLOSE_WHEN_LEFT) return L10n.t("Close Facebook when you leave it");

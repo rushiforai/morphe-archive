@@ -202,6 +202,8 @@ final class Icons {
         private final Path scaled = new Path();
         private final Matrix matrix = new Matrix();
         private final RectF bounds = new RectF();
+        /** An icon that points along the reading direction, such as Back: drawn the other way round in RTL. */
+        private boolean mirrored;
 
         PathDrawable(Path path, float viewport, int color, int size, int backgroundColor, float corner) {
             this.path = path;
@@ -219,6 +221,23 @@ final class Icons {
         }
 
         @Override
+        public void setAutoMirrored(boolean mirrored) {
+            this.mirrored = mirrored;
+            invalidateSelf();
+        }
+
+        @Override
+        public boolean isAutoMirrored() {
+            return mirrored;
+        }
+
+        @Override
+        public boolean onLayoutDirectionChanged(int layoutDirection) {
+            if (mirrored) invalidateSelf();
+            return mirrored;
+        }
+
+        @Override
         public void draw(Canvas canvas) {
             Rect area = getBounds();
             float scaleX = area.width() / viewport, scaleY = area.height() / viewport;
@@ -226,8 +245,13 @@ final class Icons {
                 bounds.set(area);
                 canvas.drawRoundRect(bounds, corner * scaleX, corner * scaleY, background);
             }
-            matrix.setScale(scaleX, scaleY);
-            matrix.postTranslate(area.left, area.top);
+            if (mirrored && getLayoutDirection() == 1 /* View.LAYOUT_DIRECTION_RTL */) {
+                matrix.setScale(-scaleX, scaleY);
+                matrix.postTranslate(area.right, area.top);
+            } else {
+                matrix.setScale(scaleX, scaleY);
+                matrix.postTranslate(area.left, area.top);
+            }
             path.transform(matrix, scaled);
             canvas.drawPath(scaled, paint);
         }

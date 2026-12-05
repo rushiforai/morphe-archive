@@ -1,8 +1,8 @@
 [
   {
     "meta": {
-      "source": "patches-2.10.0.mpp",
-      "sha256": "c21112f3b73a76de126965125b0564784ad78e111ceb979d472cacb9d7341d57"
+      "source": "patches-2.10.4.mpp",
+      "sha256": "844a86ee857d2b4c4234a4a0b444468549f81c6e3114545be23de68bffd92111"
     },
     "patches": {
       "120 refresh rate": {
@@ -111,8 +111,8 @@
   },
   {
     "meta": {
-      "source": "tutto-enhancements-1.7.0.mpp",
-      "sha256": "0acfc4e57fde500953747d32f4bd0d4e08605cd3634d33c8b11350f61056d707"
+      "source": "tutto-enhancements-1.7.1.mpp",
+      "sha256": "f12f52077587eca3b4256765022b33a03f156d63108971eecd65f36758c2fabd"
     },
     "patches": {
       "Home and Work shortcuts": {

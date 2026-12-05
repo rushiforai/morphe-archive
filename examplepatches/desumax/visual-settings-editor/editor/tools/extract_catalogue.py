@@ -893,6 +893,24 @@ internal = sorted(k for k in SETTINGS if k not in PREFS)
 consts = (ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt").read_text()
 yt_versions = [{"version": m.group(1), "experimental": "isExperimental = true" in m.group(0)}
                for m in re.finditer(r'AppTarget\(\s*version\s*=\s*"([^"]+)"[^)]*\)', consts)]
+# Video effects (VideoEffectsPatch): the shader functions every effect can use and the default effects, as Morphe's own text,
+# so the editor draws the Video effect story through the real shader code (Max, Dec 4: "Run Morphe's real shaders").
+def java_text_block(text, name):
+    m = re.search(r'\b' + name + r'\s*=\s*"""\n(.*?)"""', text, re.S)
+    if not m: return None
+    lines = m.group(1).split("\n")
+    ind = min((len(l) - len(l.lstrip(" ")) for l in lines if l.strip()), default=0)
+    return "\n".join(l[ind:] for l in lines).rstrip() + "\n"
+def load_video_effects():
+    base = ROOT / "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches"
+    try: patch, presets = (base / "VideoEffectsPatch.java").read_text(), (base / "VideoEffectPresets.java").read_text()
+    except OSError: return None
+    fns, dflt = java_text_block(patch, "FRAGMENT_SHADER_FUNCTIONS"), java_text_block(presets, "DEFAULT_CUSTOM_EFFECTS")
+    if not fns or not dflt: return None
+    # the shared functions from PI on: the lines above are the Android video texture and its HDR conversions
+    i = fns.find("const float PI")
+    return {"functions": fns[i:] if i >= 0 else fns, "presets": dflt}
+
 out = {
     "source": "MorpheApp/morphe-patches@" + rev,
     "youtubeVersions": yt_versions,
@@ -908,6 +926,7 @@ out = {
     "internalSettings": internal,
     "renames": dict(sorted(RENAMES.items())),
 }
+if (vfx := load_video_effects()): out["videoEffects"] = vfx
 if SINCE:
     # what is new since the reviewed catalogue: a setting it did not have (a renamed one is not new: the
     # rename pairs say what it was called), and a list value its setting did not offer
@@ -934,7 +953,12 @@ if SINCE:
         if k in here:
             have = vals(here[k]); keep = [v for v in vs if v in have and v not in new_vals.get(k, [])]
             if keep: new_vals[k] = new_vals.get(k, []) + keep
+    # settings whose previews Max approved since that review stay reviewed: the baseline is older than the approvals, so
+    # without this list a fresh extraction would tag them New again (Max, Dec 3: approved New tab stories lose the tag)
+    reviewed = sorted(k for k in pn.get("reviewed", []) if k in here)
+    new_keys = [k for k in new_keys if k not in reviewed]
+    for k in reviewed: new_vals.pop(k, None)
     out["newSince"] = {"source": pn["source"] if pn.get("keys") and pn.get("source") else old["source"],
-                       "keys": sorted(new_keys), "values": dict(sorted(new_vals.items()))}
+                       "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed}
 OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
 print(json.dumps(out["counts"]))

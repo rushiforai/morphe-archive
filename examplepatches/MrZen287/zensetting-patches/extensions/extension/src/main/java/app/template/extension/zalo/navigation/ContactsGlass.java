@@ -9,7 +9,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.ui.ZaloUi;
 
 public final class ContactsGlass {
@@ -20,7 +20,7 @@ public final class ContactsGlass {
     private static final java.util.Map<View, android.graphics.RenderNode> STICKY_NODES = new java.util.WeakHashMap<>();
 
     private static boolean enabled(View view) {
-        return view != null && NezumiPrefs.glassEnabled(view.getContext(), NezumiPrefs.LIQUID_GLASS_NAV);
+        return view != null && ZenPrefs.glassEnabled(view.getContext(), ZenPrefs.LIQUID_GLASS_NAV);
     }
 
     private static View find(View root, String name) {

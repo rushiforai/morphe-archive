@@ -3,6 +3,7 @@ package io.github.jordanwoodson.patches.twitch.playback
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -19,8 +20,35 @@ import io.github.jordanwoodson.patches.twitch.settings.twitchSettingsPatch
 import io.github.jordanwoodson.patches.twitch.shared.Constants.COMPATIBILITY_TWITCH
 import io.github.jordanwoodson.patches.twitch.shared.requireNotBranchTarget
 import io.github.jordanwoodson.patches.twitch.shared.twitchMatch
+import org.w3c.dom.Element
 
 private const val STATS = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchStats;"
+private const val STATS_BUTTON = "video_debug_info_button"
+
+/**
+ * The stats button is Twitch's own debug control, which Twitch never gave a name for screen readers. Each player
+ * controls layout that has it gets one, next to the buttons that say "Unmute" and "Rotate device".
+ */
+private val videoStatsLabelPatch = resourcePatch {
+    compatibleWith(COMPATIBILITY_TWITCH)
+    execute {
+        var named = 0
+        for (layout in listOf("bottom_player_overlay_controls", "bottom_player_control_overlay_widget")) {
+            document("res/layout/$layout.xml").use { doc ->
+                val elements = doc.getElementsByTagName("ImageView")
+                for (i in 0 until elements.length) {
+                    val button = elements.item(i) as Element
+                    if (button.getAttribute("android:id").substringAfter('/') != STATS_BUTTON) continue
+                    if (button.getAttribute("android:contentDescription").isEmpty()) {
+                        button.setAttribute("android:contentDescription", "Video stats")
+                    }
+                    named++
+                }
+            }
+        }
+        if (named != 2) throw PatchException("Twitch: the video stats button is in ${'$'}named player layouts, not 2")
+    }
+}
 
 @Suppress("unused")
 val videoStatsPatch = bytecodePatch(
@@ -29,7 +57,7 @@ val videoStatsPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)
-    dependsOn(twitchSettingsPatch)
+    dependsOn(twitchSettingsPatch, videoStatsLabelPatch)
     execute {
         VideoDebugPanelFingerprint.twitchMatch("video stats panel gate").method
             .addInstructionsIfEnabled("video_stats", "const/4 v0, 0x1\nreturn v0")

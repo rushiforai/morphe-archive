@@ -1,6 +1,8 @@
 # Gboard Rambler Enhancements
 
 [![Add Source to Morphe](https://img.shields.io/badge/Morphe-Add%20Patch%20Source-4285F4?style=for-the-badge)](https://morphe.software/add-source?github=abotmaker/gboard-rambler-enhancements&name=Gboard%20Rambler%20Enhancements&app=com.google.android.inputmethod.latin&appName=Gboard)
+[![Latest Release](https://img.shields.io/github/v/release/abotmaker/gboard-rambler-enhancements?style=for-the-badge&color=34A853)](https://github.com/abotmaker/gboard-rambler-enhancements/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/abotmaker/gboard-rambler-enhancements/total?style=for-the-badge&color=FBBC05&label=Downloads)](https://github.com/abotmaker/gboard-rambler-enhancements/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge)](LICENSE)
 
 Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** — **[Hex](https://github.com/anomalyco/hex)** waveforms + voice productivity tools. Stacks cleanly with **[GboardWu](https://github.com/jasonwu1994/Gboard-patches)** (`v4.5.0+`).

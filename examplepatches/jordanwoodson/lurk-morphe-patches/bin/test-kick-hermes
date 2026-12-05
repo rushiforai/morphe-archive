@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Kick's structural checks, no device needed: the Hermes edits of a patched APK decoded independently (hermes-dec),
-# executed where they matter (Interface patches, Stay on channel, Guest chat, Default video quality), the
-# literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the emitted smali hooks, the player and privacy
-# helpers, Chat filters and timestamps against Twitch's, and the sources.
+# executed where they matter (Interface patches, Stay on channel, Guest chat, Default video quality, Fix chat
+# replay), the literal-buffer edits, the JVM Hermes helper probe on the stock bundle, the emitted smali hooks, the
+# player and privacy helpers, Chat filters and timestamps against Twitch's, and the sources.
 # Usage: bin/test-kick-hermes <patched.apk> [stock index.android.bundle]
 # The stock bundle defaults to $MORPHE_WORK/kick/<version>/hermes/index.android.bundle (bin/decompile kick).
 # HERMES_PYTHON names a Python with hermes-dec; by default the mise-installed one (bin/bootstrap) is used.
@@ -57,6 +57,11 @@ if [[ "$keys" == *" default_video_quality "* ]]; then
 else
     note "skipped verify_quality.py: the APK has no Default video quality (patch with -e \"Default video quality\")"
 fi
+if [[ "$keys" == *" fix_chat_replay "* ]]; then
+    run "$hermes_python" -I "$ROOT/tests/kick/verify_chat_replay.py" "$stock" "$apk"
+else
+    note "skipped verify_chat_replay.py: the APK has no Fix chat replay"
+fi
 run python3 -I "$ROOT/tests/kick/kotlin_probe.py" "$out/hermes-probe" "$ROOT/tests/kick/HermesProbe.kt" \
     io.github.jordanwoodson.patches.kick.shared.HermesProbeKt "$stock" "$out/probe.bundle" "$out/probe-manifest.json"
 run python3 -I "$ROOT/tests/kick/verify_player.py"
@@ -72,6 +77,11 @@ if grep -qs 'KickPlayer;->onPlayWhenReady' "$out"/apktool/smali*/com/kick/mobile
     run python3 -I "$ROOT/tests/kick/verify_sleep_timer.py" "$out/apktool"
 else
     note "skipped verify_sleep_timer.py: the APK has no Sleep timer"
+fi
+if grep -rqs 'KickSystemBars;->navigationBar' "$out"/apktool/smali*/com/facebook/react/views; then
+    run python3 -I "$ROOT/tests/kick/verify_system_bars.py" "$out/apktool"
+else
+    note "skipped verify_system_bars.py: the APK has no System navigation bar"
 fi
 # bin/decompile keeps the stock decode next to the stock bundle: kick/<version>/{hermes,apktool}.
 stock_decoded="$(dirname "$(dirname "$stock")")/apktool"

@@ -401,6 +401,9 @@ public class PausedHooksTest {
         // A finger on the logo is timed for a long press, and the Menu list gets the Hushfacebook row.
         probes.put(Settings.SETTINGS_LOGO_PRESS, LogoPressTest::aPressIsTimed);
         probes.put(Settings.SETTINGS_MENU_ROW, app.morphe.extension.facebook.menu.MenuSettingsRowTest::aListGetsTheRow);
+        // The settings home draws its sections as tiles, and a switch's description goes behind its "i".
+        probes.put(Settings.CATEGORY_GRID, CategoryGrid::wanted);
+        probes.put(Settings.DESCRIPTIONS_BEHIND_INFO, DescriptionInfo::chosen);
         // A cold start on a phone with a screen lock covers Facebook and asks for it.
         probes.put(Settings.APP_LOCK, AppLockForTests::aStartLocks);
         // A crash that ends the app writes its file to Downloads.
@@ -440,12 +443,13 @@ public class PausedHooksTest {
      * The switches that keep working while paused. Lock Facebook guards the phone's owner rather
      * than changing Facebook, and every way to pause is in reach of someone holding the phone: the
      * Pause switch, a marker file left over USB, safe mode after a few quick crashes. The settings
-     * shortcut, the logo press and the Menu row are ways back to the screen where a pause is lifted (#146). A method, not a field, so
+     * shortcut, the logo press and the Menu row are ways back to the screen where a pause is lifted (#146). The tiles and the
+     * info button are looks of that screen, which change nothing in Facebook. A method, not a field, so
      * the class doesn't load Settings before the rule hands it a context.
      */
     private static Set<BooleanSetting> kept() {
         return new HashSet<>(Arrays.asList(Settings.APP_LOCK, Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
-                Settings.SETTINGS_MENU_ROW));
+                Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.DESCRIPTIONS_BEHIND_INFO));
     }
 
     /** The probes whose switch is in [kept] when [keep], and the others otherwise. */
@@ -559,9 +563,9 @@ public class PausedHooksTest {
                 // A friend's profile left as it is when your own picture syncs (#637).
                 () -> ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"),
                 () -> {
-                    // A Back on a scrolled Home (#247), past the last one's two seconds so it's a first Back.
+                    // A Back on a scrolled Home (#247, #675), past the last one's two seconds so it's a first Back.
                     SystemClock.sleep(3_000);
-                    return HomeBack.holdScrollToTop();
+                    return HomeBack.backScrolled();
                 }));
         // A story Facebook's own detection marked as made with AI, one only its creator labelled as AI,
         // and a reel whose GenAI attribution carries the detected flag, at both levels a page of reels
@@ -1191,7 +1195,9 @@ public class PausedHooksTest {
         // A comment sheet's summary and the one under a post get a no from their sockets' checks.
         probes.put(PatchFamily.META_AI_SUMMARIES, Arrays.asList(
                 () -> MetaAiSummaries.holds(MetaAiSummaries.SHEET_SUMMARY),
-                () -> MetaAiSummaries.holds(MetaAiSummaries.POST_SUMMARY)));
+                () -> MetaAiSummaries.holds(MetaAiSummaries.POST_SUMMARY),
+                // The comment shown in a summary's place comes without the reply Facebook picked for it (#460).
+                () -> MetaAiSummaries.hidesPreviewReply(0)));
         // The comment box's check answers no for its GIF and sticker buttons, a long press on Like
         // returns before the reaction picker opens, a comment starts with its replies open, an open
         // thread's replies page on as they're scrolled, a View more replies row takes a tap anywhere

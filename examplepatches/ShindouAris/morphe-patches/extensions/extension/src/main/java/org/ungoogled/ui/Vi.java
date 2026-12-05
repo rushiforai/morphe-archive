@@ -106,9 +106,28 @@ public final class Vi {
                 "Mọi nơi: bản đồ đen của màn hình tiết kiệm pin, chỉ có đường, không có tên địa điểm");
 
         // Android Auto.
+        p("Waze Mod source", "Nguồn Waze Mod");
+        p("Alert source", "Nguồn cảnh báo");
+        p("Manage alert access", "Quản lý quyền chia sẻ cảnh báo");
+        p("VIETMAP LIVE with Share Alerts is not installed", "Chưa cài VIETMAP LIVE có Share Alerts");
+        p("Lets Maps read speed, speed limit and alerts from VIETMAP LIVE",
+                "Cho Maps đọc tốc độ, giới hạn tốc độ và cảnh báo từ VIETMAP LIVE");
+        p("Allow Maps to read VIETMAP LIVE alerts", "Cho phép Maps đọc cảnh báo VIETMAP LIVE");
+        p("Tap to open VIETMAP LIVE's permission screen", "Chạm để mở màn hình cấp quyền của VIETMAP LIVE");
+        p("Open the phone to let Maps read VIETMAP LIVE alerts", "Mở điện thoại để cho phép Maps đọc cảnh báo VIETMAP LIVE");
+        p("Speed limit on phone", "Biển giới hạn trên điện thoại");
+        p("Show on phone map", "Hiện trên bản đồ điện thoại");
+        p("Upcoming alerts", "Cảnh báo phía trước");
+        p("Alert size", "Cỡ cảnh báo");
+        p("Auto-fit speedometer", "Tự thu nhỏ ô tốc độ");
+        p("Shrinks the speedometer when there is less room", "Thu nhỏ ô tốc độ khi vùng hiển thị thiếu chỗ");
+        p("Ignore speedometer SafeZone", "Bỏ qua SafeZone của ô tốc độ");
+        p("Allows the speedometer to cover cards and buttons", "Cho phép ô tốc độ đè lên thẻ và nút");
+        p("Rail (V2)", "Dải (V2)");
+        p("List (V1)", "Danh sách (V1)");
         p("Request Waze Mod permission", "Yêu cầu quyền Waze Mod");
-        p("Lets Maps read speed, speed limit and alerts from Waze Mod, for the overlay on Android Auto",
-                "Cho Maps đọc tốc độ, giới hạn tốc độ và cảnh báo từ Waze Mod để hiện lớp phủ trên Android Auto");
+        p("Lets Maps read speed, speed limit and alerts from Waze Mod",
+                "Cho Maps đọc tốc độ, giới hạn tốc độ và cảnh báo từ Waze Mod");
         p("Waze Mod with the Data API is not installed", "Chưa cài Waze Mod có Data API");
         p("Request xADAS permission", "Yêu cầu quyền xADAS");
         p("Maps is already allowed in xADAS", "Maps đã được cấp quyền trong xADAS");
@@ -120,6 +139,7 @@ public final class Vi {
         p("xADAS is not installed", "Chưa cài xADAS");
         p("Waze Mod", "Waze Mod");
         p("Allowed", "Đã cấp quyền");
+        p("Checking access…", "Đang kiểm tra quyền…");
         p("Not allowed yet", "Chưa cấp quyền");
         p("Not allowed, or sharing is off in xADAS Pro", "Chưa cấp quyền, hoặc xADAS Pro đang tắt chia sẻ");
         p("Not installed", "Chưa cài");
@@ -127,12 +147,15 @@ public final class Vi {
         p("Could not check", "Không kiểm tra được");
         p("Style", "Kiểu");
         p("Position", "Vị trí");
-        p("Size", "Cỡ");
+        p("Speedometer size", "Cỡ đồng hồ tốc độ");
         p("Speed dial beside the sign", "Đồng hồ tốc độ cạnh biển báo");
         p("Small speed badge on the sign", "Huy hiệu tốc độ nhỏ trên biển báo");
         p("Signs only", "Chỉ biển báo");
-        p("Left, beside Maps' buttons", "Bên trái, cạnh các nút của Maps");
+        p("Left edge", "Sát mép trái");
         p("Top right", "Góc trên bên phải");
+        p("Top left", "Góc trên bên trái");
+        p("Bottom left", "Góc dưới bên trái");
+        p("Bottom right", "Góc dưới bên phải");
         p("Allow Maps to read Waze Mod data", "Cho phép Maps đọc dữ liệu Waze Mod");
         p("Tap to open Waze Mod's permission screen", "Chạm để mở màn hình cấp quyền của Waze Mod");
         p("Open the phone to let Maps read Waze Mod data", "Mở điện thoại để cho phép Maps đọc dữ liệu Waze Mod");

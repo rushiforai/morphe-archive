@@ -6,3 +6,6 @@
 -dontwarn com.android.volley.**
 -dontwarn okhttp3.**
 -dontwarn com.google.android.exoplayer2.**
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.mlkit.**
+-dontwarn com.laurencedawson.reddit_sync.**

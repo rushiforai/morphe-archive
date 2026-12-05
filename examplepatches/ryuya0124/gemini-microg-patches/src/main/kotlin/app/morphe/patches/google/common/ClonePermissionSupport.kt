@@ -21,6 +21,7 @@ object ClonePermissionNames {
 
 private fun permissionSupport(originalPackage: String): app.morphe.patcher.patch.BytecodePatch {
     var names = emptyMap<String, String>()
+    var robinAuthority = emptyMap<String, String>()
     val manifestReferences = rawResourcePatch {
         dependsOn(automaticCloneSetupPatch)
         execute {
@@ -32,6 +33,14 @@ private fun permissionSupport(originalPackage: String): app.morphe.patcher.patch
                     check(old.isNotBlank())
                     old to ClonePermissionNames.renamed(old, originalPackage)
                 }
+                // Media sharing resolves the authority declared by the same manifest clone.
+                robinAuthority = doc.elements("provider")
+                    .filter { it.android("name") == ROBIN_FILE_PROVIDER }
+                    .associate { provider ->
+                        val authority = provider.android("authorities")
+                        check(authority.isNotBlank() && !authority.contains(';') && !authority.startsWith('@'))
+                        authority to cloneProviderAuthority(authority, originalPackage)
+                    }
                 for (element in doc.elements("*")) {
                     // The automatic clone finalizer owns declarations; leaving them
                     // unchanged here also avoids double rewriting by optional Clone app.
@@ -49,22 +58,24 @@ private fun permissionSupport(originalPackage: String): app.morphe.patcher.patch
         execute {
             VersionHookRegistry.requireProfile(packageMetadata)
             check(packageMetadata.packageName == originalPackage && names.isNotEmpty())
+            val dexNames = names + robinAuthority + robinAuthority.mapKeys { (old, _) -> "content://$old" }
+                .mapValues { (_, new) -> "content://$new" }
             var rewritten = 0
             // Static String field initial values are not const-string instructions. Read the
             // indexed candidates first and make only classes with a matching field mutable.
-            val fieldClasses = names.keys.flatMap { classDefByStrings(it) }.distinctBy { it.type }
-                .filter { clazz -> clazz.fields.any { (it.initialValue as? StringEncodedValue)?.value in names } }
+            val fieldClasses = dexNames.keys.flatMap { classDefByStrings(it) }.distinctBy { it.type }
+                .filter { clazz -> clazz.fields.any { (it.initialValue as? StringEncodedValue)?.value in dexNames } }
             for (clazz in fieldClasses) {
                 for (field in mutableClassDefBy(clazz).fields) {
                     val value = field.initialValue as? StringEncodedValue ?: continue
-                    names[value.value]?.let { replacement ->
+                    dexNames[value.value]?.let { replacement ->
                         (field.initialValue as MutableStringEncodedValue).value = replacement
                         rewritten++
                     }
                 }
             }
-            rewritten += replaceStrings(names.map { (old, new) -> string(old) to new })
-            println("[ClonePermissions] ${names.size} declared permissions; $rewritten DEX references updated for $originalPackage.morphe")
+            rewritten += replaceStrings(dexNames.map { (old, new) -> string(old) to new })
+            println("[ClonePermissions] ${names.size} declared permissions; $rewritten permission and provider references updated for $originalPackage.morphe")
         }
     }
 }

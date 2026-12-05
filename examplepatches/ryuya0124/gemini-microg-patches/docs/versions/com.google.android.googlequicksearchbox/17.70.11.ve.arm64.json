@@ -12,6 +12,56 @@
     "2026-11-03: new signing key, user 150 reinstall succeeded; local feature-disabled path restored components; user then confirmed chat send/response. Force-stop/reboot not re-tested."
   ],
   "hooks": {
+    "GEMINI_TASK_SWITCH": {
+      "className": "Lbdnk;",
+      "methodName": "P",
+      "methodDescriptor": "()V",
+      "fieldName": "k",
+      "fieldType": "Z",
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {
+        "controller": "Lbdrx;"
+      },
+      "enabled": true,
+      "description": "Select native rendering for the Chat / Task switch."
+    },
+    "CONVERSATION_UPDATE_WARNING": {
+      "className": "Latvf;",
+      "methodName": "a",
+      "methodDescriptor": "(Ljava/lang/Object;)V",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Not intercepting onMessage of method %s due to non-proto message type!"
+      ],
+      "methodSignatures": [
+        "Laopg;-><init>(Lgdev;)V",
+        "Laory;-><init>(Lgdev;)V"
+      ],
+      "expectedMatches": 2,
+      "integers": {
+        "historyPresence": 1,
+        "replyPresence": 512,
+        "replyThreadPresence": 1024
+      },
+      "values": {
+        "receiverParent": "Lheli;",
+        "historyResponse": "Lgdge;",
+        "replyResponse": "Lgdev;",
+        "warningType": "Lgfzn;",
+        "presenceField": "b",
+        "historyWarningFields": "d",
+        "replyWarningFields": "p,q",
+        "warningTitle": "b",
+        "warningBody": "c",
+        "warningBehavior": "f"
+      },
+      "enabled": true,
+      "description": "Remove the recognized update notice from history and reply protobufs while preserving the response."
+    },
     "DEVICE_COMPLIANCE_FEATURE": {
       "className": "Ldsvb;",
       "methodName": "a",

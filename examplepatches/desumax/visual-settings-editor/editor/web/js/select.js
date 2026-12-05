@@ -91,6 +91,7 @@ function select(k, from, arrive = false) {
   if (section === "shorts" && (SHORTS_SHEET.has(k) || SHORTS_SHEET.has(prevSel))) redraw();
   if (section === "feed" && (k === "morphe_feed_card_layout" || prevSel === "morphe_feed_card_layout")) redraw();
   if (section === "captions" && (k === "morphe_secondary_caption_language" || prevSel === "morphe_secondary_caption_language")) redraw();
+  if (section === "playback" && (k === "morphe_video_delay" || prevSel === "morphe_video_delay")) redraw(); // its button shows while it is open
   if (section === "look" && LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prevSel)) redraw(); // the light theme page (stories/misc.js)
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
   // (unless the new selection needs it, such as the hidden seekbar for Tap to seek)
@@ -108,7 +109,7 @@ function select(k, from, arrive = false) {
   const a = A[k];
   const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`);
   if (notApplicable && SCENES[section]) {
-    const why = k === "morphe_hide_end_screen_suggested_video" ? "Appears only when autoplay is off. Set Autoplay mode to Off to see it."
+    const why = k === "morphe_hide_end_screen_suggested_video" ? "Appears only while YouTube's own Autoplay next video is off."
       : k === "morphe_hide_autoplay_preview" ? "Appears only when autoplay is on."
       : /^morphe_miniplayer_/.test(k) ? "Not part of the current miniplayer type." : "Not shown in the current layout.";
     label(why, true, 2600, true);

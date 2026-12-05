@@ -27,6 +27,8 @@
 package app.template.extension.zalo.navigation.liquidglass;
 
 import android.graphics.Canvas;
+import android.graphics.RenderNode;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -82,16 +84,13 @@ final class BackdropCapture {
     /** Draws {@code host} itself while {@code hidden} is INVISIBLE, so dispatchDraw skips it. */
     private void drawContent(Canvas canvas, View host, View hidden) {
         int save = canvas.save();
-        // The public View.draw(Canvas) does not apply the scroll offset (the framework adds it in
-        // updateDisplayListIfDirty); without it a scrolled source such as a ViewPager is misplaced.
-        canvas.translate(-host.getScrollX(), -host.getScrollY());
         // setTransitionVisibility only flips the flag; it does not invalidate.
         hidden.setTransitionVisibility(View.INVISIBLE);
         boolean nested = depth > 0;
         if (nested) hideOtherGlass(host, hidden);
         depth++;
         try {
-            host.draw(canvas);
+            drawHost(canvas, host);
         } finally {
             depth--;
             if (nested) {
@@ -101,6 +100,44 @@ final class BackdropCapture {
             hidden.setTransitionVisibility(View.VISIBLE);
             canvas.restoreToCount(save);
         }
+    }
+
+    /**
+     * Runs {@code host.draw} inside a throwaway RenderNode.
+     *
+     * <p>On API 31+ an overscrolled host (the main ViewPager pulled past its first or last page)
+     * draws a stretch EdgeEffect, which does not paint pixels but calls {@code stretch()} on the
+     * RenderNode that owns the recording canvas. Recorded straight into the glass's own long-lived
+     * node, that stretch distorts the pill and drop lens and is never cleared (the framework only
+     * clears it on nodes that views own), so it lingers until the effect animates back to zero. A
+     * fresh node per draw takes the stretch for this frame only, matching the stretched content on
+     * screen.
+     */
+    private static void drawHost(Canvas canvas, View host) {
+        int width = host.getWidth();
+        int height = host.getHeight();
+        // The public View.draw(Canvas) does not apply the scroll offset (the framework adds it in
+        // updateDisplayListIfDirty); without it a scrolled source such as a ViewPager is misplaced.
+        float dx = -host.getScrollX();
+        float dy = -host.getScrollY();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canvas.isHardwareAccelerated()
+                || width <= 0 || height <= 0) {
+            canvas.translate(dx, dy);
+            host.draw(canvas);
+            return;
+        }
+        RenderNode scratch = new RenderNode("LiquidGlassCapture");
+        scratch.setPosition(0, 0, width, height);
+        // Same reach as drawing straight into the canvas: callers clip where the view would.
+        scratch.setClipToBounds(false);
+        Canvas recording = scratch.beginRecording(width, height);
+        try {
+            recording.translate(dx, dy);
+            host.draw(recording);
+        } finally {
+            scratch.endRecording();
+        }
+        canvas.drawRenderNode(scratch);
     }
 
     /** Hides the other glass views directly under {@code host}; does not descend into containers. */

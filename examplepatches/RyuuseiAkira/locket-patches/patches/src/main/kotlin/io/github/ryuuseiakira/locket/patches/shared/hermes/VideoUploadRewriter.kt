@@ -86,6 +86,7 @@ internal object VideoUploadRewriter {
                 candidates = doc.functionsNamed(stringIds.getValue("?anon_0_")),
                 stringIds = stringIds,
                 maxFileSizeBytes = mutation.maxFileSizeBytes,
+                maxSizeValueKey = mutation.maxSizeValueKey,
             ),
         )
         val stageC = patchHomeOnSuccessVideoRouting(doc, doc.functionsNamed(stringIds.getValue("Home")), stringIds)
@@ -162,6 +163,7 @@ internal object VideoUploadRewriter {
         candidates: List<FunctionMeta>,
         stringIds: Map<String, Int>,
         maxFileSizeBytes: Int,
+        maxSizeValueKey: String?,
     ): List<AppliedSite> {
         val reqPermsId = stringIds.getValue("requestMediaLibraryPermissionsAsync")
         val launchPickerId = stringIds.getValue("launchImageLibraryAsync")
@@ -182,10 +184,12 @@ internal object VideoUploadRewriter {
         require(!fn.overflowed) { "openCameraRoll fn#${fn.index} unexpectedly uses overflowed header." }
         val code = doc.copySlice(fn.codeOffset, fn.codeSize)
 
-        // 1. Rewrite 100 MiB LoadConstInt threshold in-place.
+        // 1. Locate 100 MiB LoadConstInt threshold + following JGreater.
         var sizeMatches = 0
         var sizeRelOff = -1
+        var sizeInsEnd = -1
         var sizeReg = -1
+        var cmpReg = -1
 
         var pos = 0
         while (pos < code.size) {
@@ -196,7 +200,13 @@ internal object VideoUploadRewriter {
                     if (HbcDecoder.isJGreaterWithReg(code, pos + 6, reg)) {
                         sizeMatches++
                         sizeRelOff = pos + 2
+                        sizeInsEnd = pos + 6
                         sizeReg = reg
+                        val jPos = pos + 6
+                        val isLong = code[jPos] == HbcOpcodes.OP_JGREATER_LONG
+                        val regA = code[jPos + if (isLong) 5 else 2].toInt() and 0xff
+                        val regB = code[jPos + if (isLong) 6 else 3].toInt() and 0xff
+                        cmpReg = if (regA == reg) regB else regA
                     }
                 }
             }
@@ -205,10 +215,8 @@ internal object VideoUploadRewriter {
         require(sizeMatches == 1) {
             "Expected 1 max-file-size check ($ORIGINAL_PICKER_MAX_FILE_BYTES) in openCameraRoll fn#${fn.index}, found $sizeMatches."
         }
-        val sizeAbsOff = fn.codeOffset + sizeRelOff
-        doc.writeU32Le(sizeAbsOff, maxFileSizeBytes.toLong())
 
-        // 2. Rewrite `env[slot].MediaTypes.cameraRollImage` -> `cameraRollImage` + `fileType: asset.type`.
+        // 2. Locate `env[slot].MediaTypes.cameraRollImage` -> `cameraRollImage` + `fileType: asset.type`.
         var typeMatches = 0
         var replaceStart = -1
         var replaceEnd = -1
@@ -287,22 +295,97 @@ internal object VideoUploadRewriter {
             typeId = typeId,
             fileTypeId = fileTypeId,
         )
-        val replaceAbs = fn.codeOffset + replaceStart
-        doc.writeBytes(replaceAbs, replacement)
-        doc.writeSmallFuncHighestReadCacheIndex(fn.index, newReadCacheIdx)
 
+        if (maxSizeValueKey == null) {
+            val sizeAbsOff = fn.codeOffset + sizeRelOff
+            doc.writeU32Le(sizeAbsOff, maxFileSizeBytes.toLong())
+            val replaceAbs = fn.codeOffset + replaceStart
+            doc.writeBytes(replaceAbs, replacement)
+            doc.writeSmallFuncHighestReadCacheIndex(fn.index, newReadCacheIdx)
+
+            return listOf(
+                AppliedSite(
+                    label = "EnableCameraRollVideoUpload:MaxFileSize",
+                    functionIndex = fn.index,
+                    patchOffset = sizeAbsOff,
+                    byteCount = 4,
+                    register = sizeReg,
+                ),
+                AppliedSite(
+                    label = "EnableCameraRollVideoUpload:FileTypeTag",
+                    functionIndex = fn.index,
+                    patchOffset = replaceAbs,
+                    byteCount = windowLen,
+                    register = rScratch,
+                ),
+            )
+        }
+
+        // Runtime-customizable maxSize mode: apply fallback threshold + fileType tag into buffer,
+        // then insert a runtime RNFBConfigModule[maxSizeValueKey] override right before JGreater.
+        require((fn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "openCameraRoll fn#${fn.index} unexpectedly carries debug info."
+        }
+        HbcOpcodes.writeU32Le(code, sizeRelOff, maxFileSizeBytes.toLong() and 0xffffffffL)
+        System.arraycopy(replacement, 0, code, replaceStart, windowLen)
+
+        val excHandlers = HbcRelocator.readExceptionHandlers(doc, fn)
+        val scratch = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = code,
+            atPc = sizeInsEnd,
+            frameSize = fn.frameSize,
+            exclude = setOf(sizeReg, cmpReg),
+            count = 3,
+            exceptionHandlers = excHandlers,
+        )
+        val (s0, s1, s2) = scratch
+
+        val baseCache = maxOf(newReadCacheIdx, HbcDecoder.maxUsedReadCacheIndex(code)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = 112)
+        val lblRead = asm.createLabel("readMaxSize")
+        val lblDone = asm.createLabel("keepDefaultMaxSize")
+
+        RNFBConfigGuardRewriter.emitLoadConfigObject(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            onLoaded = lblRead,
+            onMissing = lblDone,
+        )
+        asm.bind(lblRead)
+        asm.loadConstString(s2, stringIds.getValue(maxSizeValueKey))
+        asm.getByVal(s0, s1, s2)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, s2)
+        asm.jStrictEqual(s0, s2, lblDone)
+        asm.mov(sizeReg, s0)
+        asm.bind(lblDone)
+
+        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = code,
+            insertOff = sizeInsEnd,
+            insertedBlock = asm.finish(),
+            label = "openCameraRoll.maxSize",
+        )
+        val reloc = HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = fn,
+            newCode = insertion.code,
+            newFrameSize = fn.frameSize,
+            newHighestReadCacheIndex = maxOf(newReadCacheIdx, asm.highestReadCacheIndex),
+            siteLabel = "EnableCameraRollVideoUpload:MaxFileSizeRuntime",
+            exceptionHandlerMap = insertion.origToNewPc,
+        )
+        val relocSite = reloc.sites.single()
+        val relocatedTagOff = relocSite.patchOffset + insertion.origToNewPc.getValue(replaceStart)
         return listOf(
-            AppliedSite(
-                label = "EnableCameraRollVideoUpload:MaxFileSize",
-                functionIndex = fn.index,
-                patchOffset = sizeAbsOff,
-                byteCount = 4,
-                register = sizeReg,
-            ),
+            relocSite,
             AppliedSite(
                 label = "EnableCameraRollVideoUpload:FileTypeTag",
                 functionIndex = fn.index,
-                patchOffset = replaceAbs,
+                patchOffset = relocatedTagOff,
                 byteCount = windowLen,
                 register = rScratch,
             ),

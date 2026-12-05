@@ -2,8 +2,8 @@
  "branches": [
   "main",
   {
-    "name": "Sleeptimer",
-    "prerelease": "sleeptimer"
+    "name": "Experimental",
+    "prerelease": "experimental"
   }
 ],
   "plugins": [

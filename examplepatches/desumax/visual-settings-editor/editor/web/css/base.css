@@ -220,3 +220,8 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
   background: rgba(40,40,40,.94); color: #f1f1f1; font: 500 17px/1.3 Roboto, system-ui, sans-serif; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.5);
   pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.9); transition: opacity .2s var(--ease), transform .3s var(--spring, ease-out); }
 .pvtoast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* No text in the editor can be selected (Max, Dec 4: a long press in the main menu selected text, which broke picking
+   things, and its handles showed in front of an opened card until the editor was left). Typing fields and the export's
+   JSON (selectPre in list.js) stay selectable. */
+#phone, #phone * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#phone :is(input, textarea, [contenteditable]:not([contenteditable="false"]), #json, #json *) { -webkit-user-select: text; user-select: text; }

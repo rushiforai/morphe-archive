@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
@@ -12,6 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal fun Instruction.isOpcode(expected: String): Boolean =
     opcode.name.normalizedGboardOpcode() == expected.normalizedGboardOpcode()
@@ -21,6 +23,16 @@ internal fun Instruction.isMethodReference(descriptor: String): Boolean =
 
 internal fun Instruction.isMethodReferenceInClass(classDescriptor: String): Boolean =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == classDescriptor
+
+internal fun Instruction.fieldDescriptor(): String =
+    ((this as? ReferenceInstruction)?.reference as? FieldReference)?.toString()
+        ?: error("Not a field access: `${opcode.name}`")
+
+internal fun Instruction.fieldReferenceOrNull(): FieldReference? =
+    (this as? ReferenceInstruction)?.reference as? FieldReference
+
+internal fun Instruction.stringOrNull(): String? =
+    ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 internal fun Instruction.isFieldReference(descriptor: String): Boolean =
     ((this as? ReferenceInstruction)?.reference as? FieldReference)?.toString() == descriptor
@@ -111,5 +123,31 @@ private fun Instruction.registerShape(): List<Int>? = when (this) {
     else -> null
 }
 
+internal fun Instruction.opcodeName(): String =
+    opcode.name.uppercase().replace('-', '_').replace('/', '_')
+
 private fun String.normalizedGboardOpcode(): String =
     uppercase().replace('-', '_').replace('/', '_')
+
+internal fun List<Instruction>.codeAddresses(): IntArray {
+    val addresses = IntArray(size)
+    var pc = 0
+    forEachIndexed { i, instruction ->
+        addresses[i] = pc
+        pc += instruction.codeUnits
+    }
+    return addresses
+}
+
+internal fun assertTailReturnUntargeted(body: List<Instruction>, index: Int, what: String) {
+    check(index in body.indices && body[index].opcodeName().startsWith("RETURN")) {
+        "$what has no return at the insertion point $index"
+    }
+    check(body.none { it is SwitchPayload }) {
+        "$what contains a switch payload; case offsets need inspection before a tail insertion"
+    }
+    val addresses = body.codeAddresses()
+    check(body.withIndex().none { (i, instruction) ->
+        instruction is OffsetInstruction && addresses[i] + instruction.codeOffset == addresses[index]
+    }) { "$what has a branch into its return, which would skip the refresh block" }
+}

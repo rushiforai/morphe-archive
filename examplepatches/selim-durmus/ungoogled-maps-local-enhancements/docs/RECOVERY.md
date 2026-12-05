@@ -8,7 +8,7 @@ The full pipeline is:
 
 1. Verify the stock Maps APK and tool hashes against config/build-lock.json.
 2. Verify both bundles against config/morphe-source-lock.json and our bundle's source checksums.
-3. Run the preserved Morphe Desktop CLI with the bearinmind release and Tutto Enhancements version locked in config/morphe-source-lock.json (bearinmind 2.10.0 and Tutto 1.7.0), using config/morphe-combined-options.json.
+3. Run the preserved Morphe Desktop CLI with the bearinmind release and Tutto Enhancements version locked in config/morphe-source-lock.json (bearinmind 2.10.4 and Tutto 1.7.1), using config/morphe-combined-options.json.
 4. Apply 21 upstream patches plus our enhancement patch in FULL bytecode mode. Ad hiding is included; microG is disabled.
 5. Align, sign with the same key, and compare the output certificate with the preserved working app.
 

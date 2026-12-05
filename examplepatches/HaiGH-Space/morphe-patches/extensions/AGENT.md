@@ -126,8 +126,12 @@ Once patched, classes under `app.morphe.extension.*` execute inside the target A
    - Define a constant `EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/.../MyPatch;"` in the Kotlin patch file rather than hardcoding class descriptors repeatedly across multiple `addInstruction` / `replaceInstruction` calls.
 3. **ProGuard / R8 Safety:**
    - Any class, method, or field invoked from Smali hooks in `patches/` **must** be preserved from obfuscation or dead-code stripping via `extensions/proguard-rules.pro`.
-4. **Java Compatibility:**
-   - Write extension code in clean Java (or Kotlin if configured in the module) compatible with Android's D8 desugaring pipeline and the target app's `minSdk`. Avoid reflection unless interacting with unexposed target-app internals.
+4. **Reflection & Dynamic Target Interop (Anti-Hardcoding Rule):**
+   - When Extension code needs to call target app internal methods, read/write fields, or instantiate target classes, **DO NOT** hardcode obfuscated target symbol names (e.g. `Lcom/a/b/c;->d()V`) directly in extension Java/Kotlin source code.
+   - Use Java Reflection (`Class.forName(...)`, `getDeclaredMethod(...)`, `getDeclaredField(...)`) with signature filtering, or accept target class/method references passed dynamically from patch execution hooks.
+   - Wrap reflection calls in proper try-catch blocks (`ReflectiveOperationException`) to fail gracefully or log errors if target signatures shift in future app versions.
+5. **Java Compatibility:**
+   - Write extension code in clean Java (or Kotlin if configured in the module) compatible with Android's D8 desugaring pipeline and the target app's `minSdk`.
 
 ---
 

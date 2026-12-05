@@ -1,0 +1,223 @@
+/*
+ * Copyright (C) 2026 lavinhoque33
+ * Licensed under the GNU General Public License v3.0.
+ * Written by lavinhoque33, 2026-12-04.
+ */
+
+package app.morphe.patches.shared.misc.settings
+
+import app.morphe.patches.music.utils.settings.MUSIC_APPEARANCE
+import app.morphe.patches.music.utils.settings.MUSIC_BACKUP
+import app.morphe.patches.music.utils.settings.MUSIC_CAPTIONS
+import app.morphe.patches.music.utils.settings.MUSIC_DOWNLOADS_CATEGORY
+import app.morphe.patches.music.utils.settings.arrangeMusicSettings
+import app.morphe.patches.youtube.utils.settings.arrangeYouTubeSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Element
+import javax.xml.parsers.DocumentBuilderFactory
+
+class RvxSettingsSectionsTest {
+    @Test
+    fun youtubePromotesRealScreensAndPreservesControls() {
+        val root = xml(
+            """
+            ${screen("general", """
+                <PreferenceScreen android:key="morphe_preference_screen_theme_settings">
+                    <Preference android:key="morphe_settings_name" />
+                    <Preference android:key="morphe_dark_theme" />
+                </PreferenceScreen>
+                ${screen("navigation_bar", leaf("hide_navigation"))}
+                ${screen("hook_buttons", leaf("revanced_open_offline_library") + leaf("other_hook"))}
+                ${leaf("revanced_disable_auto_captions")}
+            """)}
+            ${screen("ads")}
+            ${screen("feed")}
+            ${screen("shorts")}
+            ${screen("player", """
+                ${screen("comments", """
+                    <SwitchPreference android:key="hide_comments" android:dependency="comments_enabled" />
+                    ${leaf("comments_enabled")}
+                """)}
+                <PreferenceScreen android:key="morphe_captions_screen">
+                    <Preference android:key="bilingual" />
+                </PreferenceScreen>
+                ${leaf("other_player_setting")}
+            """)}
+            ${screen("video", """
+                <PreferenceCategory android:title="Video quality" />
+                ${leaf("default_quality")}
+            """)}
+            ${screen("swipe_controls")}
+            ${screen("sb")}
+            ${screen("alt_thumbnails")}
+            ${screen("ryd")}
+            ${screen("return_youtube_username")}
+            ${screen("gemini")}
+            ${screen("vot")}
+            ${screen("misc", """
+                ${screen("import_export", leaf("export"))}
+                ${leaf("revanced_language")}
+                ${leaf("revanced_open_links_externally")}
+                ${leaf("misc_control")}
+            """)}
+            ${screen("about")}
+            ${screen("addon")}
+            """.trimIndent(),
+        )
+        val before = indexedRows(root)
+
+        arrangeYouTubeSettings(root)
+
+        val groups = root.preferenceChildren().toList()
+        assertEquals(listOf("content", "playback", "integrations", "app", "miscellaneous"), sectionNames(root))
+        assertEquals(
+            listOf("ads", "feed", "shorts", "comments").map(::screenKey) + DOWNLOADS_SCREEN,
+            directKeys(groups.first()),
+        )
+        assertEquals(listOf("sb", "alt_thumbnails", "ryd", "return_youtube_username", "gemini", "vot")
+            .map(::screenKey), directKeys(groups[2]))
+        assertEquals(screenKey("addon"), groups.last().getAttribute(KEY_ATTRIBUTE))
+        assertParent(root, "hide_comments", screenKey("comments"))
+        assertParent(root, "revanced_disable_auto_captions", "morphe_captions_screen")
+        assertParent(root, "revanced_open_offline_library", DOWNLOADS_SCREEN)
+        assertParent(root, "other_hook", screenKey("hook_buttons"))
+        assertParent(root, "morphe_settings_name", screenKey("import_export"))
+        assertParent(root, "revanced_language", screenKey("import_export"))
+        assertParent(root, screenKey("about"), screenKey("import_export"))
+        assertParent(root, "revanced_open_links_externally", PRIVACY_SCREEN)
+        assertEquals("comments_enabled", indexedRows(root).getValue("hide_comments").getAttribute("android:dependency"))
+        assertTrue(indexedRows(root).getValue(screenKey("video")).preferenceChildren().first().tagName
+            .endsWith("RvxChapterPreferenceCategory"))
+        val after = indexedRows(root)
+        assertEquals(before.keys + setOf(PRIVACY_SCREEN, DOWNLOADS_SCREEN), after.keys)
+        before.forEach { (key, row) -> assertSame(key, row, after.getValue(key)) }
+    }
+
+    @Test
+    fun youtubeExcludedPatchesLeaveOnlyNonemptyScreens() {
+        val root = xml(
+            screen("general", leaf("revanced_disable_auto_captions")) +
+                screen("shorts", "<PreferenceCategory android:title=\"Empty chapter\" />") +
+                screen("misc", screen("import_export", leaf("export"))),
+        )
+
+        arrangeYouTubeSettings(root)
+
+        assertEquals(listOf("playback", "miscellaneous"), sectionNames(root))
+        val rows = indexedRows(root)
+        assertParent(root, "revanced_disable_auto_captions", "morphe_captions_screen")
+        assertFalse(rows.containsKey(screenKey("shorts")))
+        assertFalse(rows.containsKey(screenKey("general")))
+        assertFalse(rows.containsKey(DOWNLOADS_SCREEN))
+        assertFalse(rows.containsKey(PRIVACY_SCREEN))
+    }
+
+    @Test
+    fun musicPromotesDownloadsKeepsLeafKeysAndMovesSettingsActions() {
+        val root = xml(
+            """
+            ${screen("general", leaf("morphe_dark_theme") +
+                leaf("revanced_disable_auto_captions") + leaf("other_general"))}
+            ${screen("misc", """
+                <PreferenceCategory android:key="$MUSIC_DOWNLOADS_CATEGORY" android:title="Downloads">
+                    <SwitchPreference android:key="morphe_music_downloaded_checkmarks" />
+                </PreferenceCategory>
+                <Preference android:key="revanced_settings_import_export">
+                    <intent android:data="revanced_settings_import_export" />
+                </Preference>
+                ${leaf("revanced_app_info")}
+                ${leaf("revanced_watch_history_type")}
+                ${leaf("advanced_control")}
+            """)}
+            ${screen("ads")}
+            ${screen("feed")}
+            ${screen("player", "<PreferenceScreen android:key=\"miniplayer\">${leaf("mini")}</PreferenceScreen>")}
+            ${screen("video")}
+            ${screen("lyrics")}
+            ${screen("sb")}
+            ${screen("ryd")}
+            ${screen("return_youtube_username")}
+            ${screen("scrobbling")}
+            ${screen("discord_rpc")}
+            ${screen("account")}
+            ${screen("navigation")}
+            ${screen("action_bar")}
+            ${screen("flyout")}
+            """.trimIndent(),
+        )
+        val before = indexedRows(root)
+
+        arrangeMusicSettings(root)
+
+        assertEquals(listOf("content", "playback", "integrations", "app", "miscellaneous"), sectionNames(root))
+        val after = indexedRows(root)
+        assertEquals(before.keys + setOf(PRIVACY_SCREEN, MUSIC_APPEARANCE, MUSIC_BACKUP, MUSIC_CAPTIONS), after.keys)
+        assertEquals("PreferenceScreen", after.getValue(MUSIC_DOWNLOADS_CATEGORY).tagName)
+        assertParent(root, "morphe_music_downloaded_checkmarks", MUSIC_DOWNLOADS_CATEGORY)
+        assertParent(root, "morphe_dark_theme", MUSIC_APPEARANCE)
+        assertParent(root, "revanced_disable_auto_captions", MUSIC_CAPTIONS)
+        assertParent(root, "revanced_app_info", MUSIC_BACKUP)
+        assertParent(root, "revanced_settings_import_export", MUSIC_BACKUP)
+        assertParent(root, "revanced_watch_history_type", PRIVACY_SCREEN)
+        assertParent(root, "miniplayer", screenKey("player"))
+        assertEquals(
+            "revanced_settings_import_export",
+            after.getValue("revanced_settings_import_export").preferenceChildren().single()
+                .getAttribute("android:data"),
+        )
+    }
+
+    @Test
+    fun musicWithoutDownloadsStillPreservesExternalDownloader() {
+        val withoutDownloaders = xml(screen("misc", leaf("revanced_app_info")))
+        val withExternalDownloader = xml(screen("misc", leaf("revanced_external_downloader_action")))
+
+        arrangeMusicSettings(withoutDownloaders)
+        arrangeMusicSettings(withExternalDownloader)
+
+        assertEquals(listOf("miscellaneous"), sectionNames(withoutDownloaders))
+        assertNull(indexedRows(withoutDownloaders)[DOWNLOADS_SCREEN])
+        assertEquals(listOf("content"), sectionNames(withExternalDownloader))
+        assertParent(withExternalDownloader, "revanced_external_downloader_action", DOWNLOADS_SCREEN)
+    }
+
+    private fun xml(xml: String): Element = DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder().parse("<PreferenceScreen>$xml</PreferenceScreen>".byteInputStream()).documentElement
+
+    private fun leaf(key: String) = """<Preference android:key="$key" />"""
+
+    private fun screenKey(suffix: String) = SETTINGS_SCREEN_PREFIX + suffix
+
+    private fun screen(suffix: String, content: String = leaf(suffix + "_control")) =
+        """<PreferenceScreen android:key="${screenKey(suffix)}">$content</PreferenceScreen>"""
+
+    private fun directKeys(parent: Element) =
+        parent.preferenceChildren().map { it.getAttribute(KEY_ATTRIBUTE) }.toList()
+
+    private fun sectionNames(root: Element): List<String> = root.preferenceChildren()
+        .filter { it.tagName.endsWith("RvxSectionPreferenceCategory") }
+        .map { it.getAttribute(TITLE_ATTRIBUTE).removePrefix("@string/revanced_settings_section_") }.toList()
+
+    private fun assertParent(root: Element, key: String, parentKey: String) {
+        val child = indexedRows(root)[key]
+        assertNotNull(key, child)
+        assertEquals(parentKey, (child!!.parentNode as Element).getAttribute(KEY_ATTRIBUTE))
+    }
+
+    private fun indexedRows(root: Element): Map<String, Element> = buildMap {
+        fun index(parent: Element) {
+            for (child in parent.preferenceChildren()) {
+                val key = child.getAttribute(KEY_ATTRIBUTE)
+                if (key.isNotEmpty()) assertNull("Duplicate preference key: $key", put(key, child))
+                index(child)
+            }
+        }
+        index(root)
+    }
+}

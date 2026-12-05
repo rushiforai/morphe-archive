@@ -10,7 +10,24 @@
     "versionsFile": "patches/src/main/kotlin/app/template/patches/brave/Compatibility.kt",
     "patches": [
       "Brave font picker in settings",
-      "Brave auto-hide toolbar with accessibility services"
+      "Brave auto-hide toolbar with accessibility services",
+      "Brave search engine icons"
+    ]
+  },
+  "brave-nightly": {
+    "label": "Brave Nightly",
+    "repo": "brave/brave-browser",
+    "scheduleWeekday": "Sat",
+    "reportPass": false,
+    "releaseNamePrefix": "Nightly v",
+    "apkAsset": "^Bravearm64Universal\\.apk$",
+    "sha256Asset": "^Bravearm64Universal\\.apk\\.sha256$",
+    "locator": "scripts/brave/NativeLocatorCheck.c",
+    "versionsFile": null,
+    "patches": [
+      "Brave font picker in settings",
+      "Brave auto-hide toolbar with accessibility services",
+      "Brave search engine icons"
     ]
   },
   "titanium": {

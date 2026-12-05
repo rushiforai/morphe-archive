@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import dev.srwi.gintype.patches.gboard.shared.GBOARD_BASIC_MOTION_EVENT_HANDLER_CLASS
 import dev.srwi.gintype.patches.gboard.shared.GBOARD_SOFT_KEY_DEF_CLASS
+import dev.srwi.gintype.patches.gboard.shared.GBOARD_SOFT_KEYBOARD_VIEW_CLASS
 import dev.srwi.gintype.patches.gboard.shared.GBOARD_SOFT_KEY_VIEW_CLASS
 import dev.srwi.gintype.patches.gboard.shared.findBasicMotionEventHandlerFireKeyDataMethod
 import dev.srwi.gintype.patches.gboard.shared.findPopupManagerClass
@@ -32,7 +33,7 @@ import dev.srwi.gintype.patches.shared.Constants.COMPATIBILITY_GBOARD
 private const val ORIG_FIRE_KEY_DATA_HELPER_NAME = "gboardPatchesOriginalFireKeyData"
 
 internal val gboardCustomHoldPopupsBytecodePatch = bytecodePatch(
-    description = "Hooks SoftKeyView.setSoftKeyDef, hold popup selection/dismissal, and key commit dispatch for customizable hold popups.",
+    description = "Hooks SoftKeyView.setSoftKeyDef, hold popup selection/dismissal, key commit dispatch, and keyboard touch dispatch for customizable hold popups and swipe up on Enter.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
@@ -221,6 +222,48 @@ internal val gboardCustomHoldPopupsBytecodePatch = bytecodePatch(
                 """.trimIndent(),
             )
             basicHandlerClass.methods.add(wrapperMethod)
+        }
+
+        // 6. SoftKeyboardView.dispatchTouchEvent(MotionEvent)Z — swipe up from Enter types "?".
+        // The runtime returns the event to dispatch (original, or a synthesized ACTION_CANCEL when
+        // the swipe triggers) or null to consume it.
+        val softKeyboardViewClass = mutableClass(GBOARD_SOFT_KEYBOARD_VIEW_CLASS)
+        val dispatchTouchMethod = softKeyboardViewClass.methods.firstOrNull {
+            it.name == "dispatchTouchEvent" &&
+                it.returnType == "Z" &&
+                it.parameterTypes == listOf("Landroid/view/MotionEvent;")
+        } ?: throw PatchException(
+            "Could not find dispatchTouchEvent(MotionEvent) in $GBOARD_SOFT_KEYBOARD_VIEW_CLASS",
+        )
+        val filterTouchAbi = RuntimeAbiCatalog.abi(
+            RuntimeCallId.CUSTOM_HOLD_POPUPS_RUNTIME_FILTER_KEYBOARD_TOUCH_EVENT,
+        )
+        val existingFilterHooks = dispatchTouchMethod.implementation?.instructions
+            ?.count { it.isMethodReference(filterTouchAbi.reference) } ?: 0
+        if (existingFilterHooks == 0) {
+            val regCount = dispatchTouchMethod.implementation?.registerCount ?: 0
+            // p0 (this) + p1 (MotionEvent) are the last two registers; v0 must be a free local.
+            if (regCount < 3) {
+                throw PatchException(
+                    "dispatchTouchEvent(MotionEvent) in $GBOARD_SOFT_KEYBOARD_VIEW_CLASS has insufficient local registers ($regCount)",
+                )
+            }
+            val filterInvoke = RuntimeCallEmitter.invoke(
+                RuntimeCallId.CUSTOM_HOLD_POPUPS_RUNTIME_FILTER_KEYBOARD_TOUCH_EVENT,
+                "p0, p1",
+            )
+            dispatchTouchMethod.addInstructionsWithLabels(
+                0,
+                """
+                    $filterInvoke
+                    move-result-object p1
+                    if-nez p1, :custom_hold_popups_enter_swipe_dispatch
+                    const/4 v0, 0x1
+                    return v0
+                    :custom_hold_popups_enter_swipe_dispatch
+                    nop
+                """.trimIndent(),
+            )
         }
     }
 }

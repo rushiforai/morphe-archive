@@ -32,6 +32,7 @@ import dev.materialtidal.patches.shared.EXPRESSIVE_FACTORY_CLASS
 import dev.materialtidal.patches.shared.EXPRESSIVE_PLAYER_BRIDGE_CLASS
 import dev.materialtidal.patches.shared.EXTENSION_PATH
 import dev.materialtidal.patches.shared.MATERIAL_YOU_CONFIG_CLASS
+import dev.materialtidal.patches.tidal.gestures.trackswipe.TrackFavoriteRepoRemoveFingerprint
 
 private val PLAYER_STYLE_CHOICES = mapOf(
     "Cover Pastel & Blur (Recommended)" to 0,
@@ -869,6 +870,46 @@ val expressivePlayerPatch = patch(
                 $invokeQueueOp { v0, p0 }, Lhpd;->removeIfNotCurrent(I)V
                 :done
                 return-void
+            """,
+        )
+
+        val favRepoClass = TrackFavoriteRepoRemoveFingerprint.matchSingle().classDef
+        val isFavoriteMethod = favRepoClass.methods.single {
+            AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == "I" &&
+                it.returnType == "Z"
+        }
+        replaceBridgeMethod(
+            bridgeClass,
+            "nativeIsCurrentTrackFavorite",
+            """
+                invoke-static {}, Lcom/aspiro/wamp/player/a${'$'}c;->a()Lcom/aspiro/wamp/player/a;
+                move-result-object v0
+                if-eqz v0, :not_fav
+                iget-object v0, v0, Lcom/aspiro/wamp/player/a;->l:Litd;
+                if-eqz v0, :not_fav
+                $invokeItdOp { v0 }, Litd;->getPlayQueue()Lhpd;
+                move-result-object v0
+                if-eqz v0, :not_fav
+                $invokeQueueOp { v0 }, Lhpd;->getCurrentItem()Luqd;
+                move-result-object v0
+                if-eqz v0, :not_fav
+                $invokeItemOp { v0 }, Luqd;->getMediaItemParent()Lcom/aspiro/wamp/model/MediaItemParent;
+                move-result-object v0
+                if-eqz v0, :not_fav
+                invoke-virtual { v0 }, Lcom/aspiro/wamp/model/MediaItemParent;->getMediaItem()Lcom/aspiro/wamp/model/MediaItem;
+                move-result-object v0
+                if-eqz v0, :not_fav
+                invoke-virtual { v0 }, Lcom/aspiro/wamp/model/MediaItem;->getId()I
+                move-result v0
+                if-lez v0, :not_fav
+                invoke-static { v0 }, $isFavoriteMethod
+                move-result v0
+                return v0
+                :not_fav
+                const/4 v0, 0x0
+                return v0
             """,
         )
 

@@ -6,7 +6,7 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.ui.ZaloUi;
 
 public final class ChatScreenGlass {
@@ -99,7 +99,7 @@ public final class ChatScreenGlass {
                 if (container.getClipToPadding()) container.setClipToPadding(false);
                 if (container == header) break;
             }
-            alignHeadingItem(title, origin[0] + titleInset, position);
+            alignHeadingItem(title, header, titleInset);
             CharSequence statusText = "";
             if (subtitle instanceof android.widget.TextView) {
                 android.widget.TextView status = (android.widget.TextView) subtitle;
@@ -140,9 +140,7 @@ public final class ChatScreenGlass {
                 float titleBaseY = position[1] - hostPosition[1] - name.getTranslationY();
                 name.setTranslationY(textTop - nameFont.ascent - name.getBaseline() - titleBaseY);
                 if (twoLines) {
-                    name.getLocationInWindow(position);
-                    int available = Math.max(0, position[0] + name.getWidth() - name.getPaddingRight()
-                        - (origin[0] + titleInset));
+                    int available = Math.max(0, name.getWidth() - name.getPaddingRight());
                     if (available > 0 && folder.getLayoutParams().width != available) {
                         folder.getLayoutParams().width = available;
                         folder.requestLayout();
@@ -231,6 +229,7 @@ public final class ChatScreenGlass {
             int nativeSize = Math.round(48 * context.getResources().getDisplayMetrics().density);
             drawing.setScaleX(size / (float) nativeSize);
             drawing.setScaleY(size / (float) nativeSize);
+            slot.setClipChildren(false);
             slot.addView(drawing, new FrameLayout.LayoutParams(nativeSize, nativeSize, android.view.Gravity.CENTER));
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
@@ -283,19 +282,26 @@ public final class ChatScreenGlass {
         return java.util.Collections.emptyList();
     }
 
-    private static void alignHeadingItem(View item, int target, int[] position) {
+    private static void alignHeadingItem(View item, View header, int target) {
         if (item == null || !item.isShown() || item.getWidth() == 0) return;
-        item.getLocationInWindow(position);
-        int delta = target - position[0];
-        if (delta != 0) item.setTranslationX(item.getTranslationX() + delta);
+        float left = item.getLeft();
+        android.view.ViewParent node = item.getParent();
+        while (node instanceof View && node != header) {
+            View ancestor = (View) node;
+            left += ancestor.getLeft() + ancestor.getTranslationX() - ancestor.getScrollX();
+            node = ancestor.getParent();
+        }
+        if (node != header) return;
+        float shift = target - left + header.getScrollX();
+        if (Math.abs(item.getTranslationX() - shift) > 1f) item.setTranslationX(shift);
     }
 
     private static void attach(View root, Object chat, java.lang.reflect.Field drawerField) {
         if (root == null) return;
         View header = find(root, "zds_action_bar");
-        boolean customHeading = NezumiPrefs.customAvatar(root.getContext(), NezumiPrefs.CHAT_HEADER_AVATAR);
+        boolean customHeading = ZenPrefs.customAvatar(root.getContext(), ZenPrefs.CHAT_HEADER_AVATAR);
         if (header != null && customHeading) alignConversationHeading(header, chat);
-        if (!NezumiPrefs.glassEnabled(root.getContext(), NezumiPrefs.LIQUID_GLASS_CHAT)) return;
+        if (!ZenPrefs.glassEnabled(root.getContext(), ZenPrefs.LIQUID_GLASS_CHAT)) return;
         View backdrop = find(root, "chatlinelist");
         View composer = find(root, "chat_input_bar_container");
         if (backdrop == null || header == null || !(header.getParent() instanceof FrameLayout)
@@ -333,7 +339,8 @@ public final class ChatScreenGlass {
                 Object value = drawerField.get(chat);
                 if (value instanceof View) drawer = (View) value;
             } catch (IllegalAccessException ignored) { }
-            if (header.isShown() && header.getWidth() > 0 && header.getHeight() > 0) {
+            if (!FoldChrome.hasFoldHeaderBackground(header)
+                    && header.isShown() && header.getWidth() > 0 && header.getHeight() > 0) {
                 View currentTitle = title != null && title.isShown() ? title : headerButton(header, "getMiddleTitleItem");
                 View currentSubtitle = subtitle != null && subtitle.isShown() ? subtitle : headerButton(header, "getMiddleSubTitleItem");
                 top.header(customHeading ? null : back, currentTitle, drawer);
@@ -362,7 +369,7 @@ public final class ChatScreenGlass {
             if (editor.isShown() && emoji.isShown() && editor.getHeight() > 0) {
                 View end = send.isShown() && send.getWidth() > 0 ? send : gallery;
                 if (end.isShown() && end.getWidth() > 0) {
-                    compactActions(more, composer.findViewWithTag("nezumi_rich_text_aa"), voice, gallery, send);
+                    compactActions(more, composer.findViewWithTag("zen_rich_text_aa"), voice, gallery, send);
                     restoreMicrophone(voice, Math.round(24 * density));
                     float shift = Math.round(4 * density);
                     if (drawer != null && drawer.isShown() && drawer.getWidth() > 0) {

@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.4.0...v1.5.0) (2026-12-04)
+
+- Support RuStore 1.116.0.1
+- Consolidate the 19 patches into 10 selectable patches, keeping Kaspersky background scan separate
+- Block startup ad-placement requests, home-feed promotions, web game app tracking URLs, Tracer log sampling, and extra onboarding prompts
+
 ## [1.4.0](https://github.com/Freeman022026/rustore-privacy-patches/compare/v1.3.0...v1.4.0) (2026-11-14)
 
 - Added RuStore 1.114.0.3 support.

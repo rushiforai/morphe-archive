@@ -65,10 +65,10 @@ public final class TenorImages implements Interceptor {
         this.transport = transport;
     }
 
-    /** Replaces the {@code build()} of Sync's image client, on both of its paths (with and without DNS over HTTPS). */
+    /** Adds Tenor previews to Sync's image client as it is built, on both of its paths (with and without DNS over HTTPS). */
     @Export
-    public static OkHttpClient build(OkHttpClient.Builder builder) {
-        return builder.addInterceptor(new TenorImages(TENOR)).build();
+    public static void addTo(OkHttpClient.Builder builder) {
+        builder.addInterceptor(new TenorImages(TENOR));
     }
 
     /** Throws only IOException: anything else thrown here would crash Sync on OkHttp's thread. */

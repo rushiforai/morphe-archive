@@ -3,6 +3,7 @@ package app.badfella.patches.ticktick.premium
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.badfella.patches.ticktick.shared.Constants.COMPATIBILITY_TICKTICK
+import app.badfella.patches.ticktick.shared.tickTickNativeLibrariesPatch
 
 @Suppress("unused")
 val tickTickPremiumPatch = bytecodePatch(
@@ -10,6 +11,7 @@ val tickTickPremiumPatch = bytecodePatch(
     description = "Enables client-side premium features and limits. Does not grant server-side AI access or a subscription."
 ) {
     compatibleWith(COMPATIBILITY_TICKTICK)
+    dependsOn(tickTickNativeLibrariesPatch)
 
     execute {
         // User.isPro() → always true (primary gate for all 45+ premium features)

@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.jordanwoodson.extension.shared.Strings;
+
 /**
  * Lurk settings as a JSON file, for Export settings and Import settings:
  *
@@ -49,11 +51,11 @@ final class Backup {
         final String app;
         /** Key to new value as text, in screen order. */
         final Map<String, String> changes = new LinkedHashMap<>();
-        /** One line per change: "Title: old → new". */
+        /** One line per change, in the shown language: "Title: old → new". */
         final List<String> lines = new ArrayList<>();
         /** Settings in the file that already have its value. */
         int unchanged;
-        /** Settings in the file this build doesn't have, or with a value it can't take. */
+        /** Settings in the file with a value they can't take (by shown title), or that this build doesn't have (by key). */
         final List<String> skipped = new ArrayList<>();
 
         Plan(String app) {
@@ -76,7 +78,7 @@ final class Backup {
             if (!settings.has(entry.key)) continue;
             String value = accept(entry, settings.opt(entry.key));
             if (value == null) {
-                plan.skipped.add(entry.title);
+                plan.skipped.add(Strings.t(entry.title));
                 continue;
             }
             String old = current.get(entry.key);
@@ -85,7 +87,7 @@ final class Backup {
                 continue;
             }
             plan.changes.put(entry.key, value);
-            plan.lines.add(entry.title + ": " + describe(entry, old) + " → " + describe(entry, value));
+            plan.lines.add(Strings.t(entry.title) + ": " + describe(entry, old) + " → " + describe(entry, value));
         }
         for (Iterator<String> keys = settings.keys(); keys.hasNext(); ) {
             String key = keys.next();
@@ -110,12 +112,12 @@ final class Backup {
         return raw instanceof String ? ((String) raw).trim() : null;
     }
 
-    /** A value for people: on/off, a choice's label, or the text. */
+    /** A value for people, in the shown language: on/off, a choice's label, or the text. */
     static String describe(Registry.Entry entry, String value) {
         if (value == null) return "?";
-        if (entry.isSwitch()) return Boolean.parseBoolean(value) ? "on" : "off";
-        if (Registry.CHOICE.equals(entry.type)) return entry.choiceLabel(value);
-        if (value.isEmpty()) return "not set";
+        if (entry.isSwitch()) return Boolean.parseBoolean(value) ? Strings.t("on") : Strings.t("off");
+        if (Registry.CHOICE.equals(entry.type)) return Strings.t(entry.choiceLabel(value));
+        if (value.isEmpty()) return Strings.t("not set");
         String line = value.replace('\n', ' ');
         return "“" + (line.length() > 40 ? line.substring(0, 39) + "…" : line) + "”";
     }

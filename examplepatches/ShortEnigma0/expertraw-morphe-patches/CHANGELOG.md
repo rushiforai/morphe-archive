@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/ShortEnigma0/expertraw-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-04)
+
+### ✨ New Features
+
+* **expertraw:** add "Enable Astro portrait" patch ([efd43ae](https://github.com/ShortEnigma0/expertraw-morphe-patches/commit/efd43ae9e0a93aa5031bd36e6351d4676f38bca5))
+
 ## [1.1.1](https://github.com/ShortEnigma0/expertraw-morphe-patches/compare/v1.1.0...v1.1.1) (2026-11-30)
 
 ### 🐛 Bug Fixes

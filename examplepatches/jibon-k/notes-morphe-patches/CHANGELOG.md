@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/jibon-k/notes-morphe-patches/compare/v1.3.1...v1.4.0) (2026-12-04)
+
+### ✨ New Features
+
+* note fonts with system and imported fonts ([97f454e](https://github.com/jibon-k/notes-morphe-patches/commit/97f454e88fce01b65eb095846ee897bf9492ab11)), closes [#2](https://github.com/jibon-k/notes-morphe-patches/issues/2)
+
 ## [1.3.1](https://github.com/jibon-k/notes-morphe-patches/compare/v1.3.0...v1.3.1) (2026-11-19)
 
 ### 🐛 Bug Fixes

@@ -12,9 +12,9 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -88,14 +88,14 @@ public final class CallRecorder {
     private static synchronized void scheduleAutoCheck() {
         if (autoStarted || autoCheck != null) return;
         Context app = ZaloEnv.appContext(Patch.CALL_RECORDING);
-        if (app == null || !NezumiPrefs.bool(app, NezumiPrefs.CALL_RECORDING, true)) return;
+        if (app == null || !ZenPrefs.bool(app, ZenPrefs.CALL_RECORDING, true)) return;
         autoCheck = new Runnable() {
             private int remaining = 6;
 
             @Override public void run() {
                 synchronized (CallRecorder.class) {
                     if (autoCheck != this) return;
-                    if (!autoStarted && recordsThisCallType(app, NezumiPrefs.RecordingMode.AUTO)
+                    if (!autoStarted && recordsThisCallType(app, ZenPrefs.RecordingMode.AUTO)
                             && confirmConnected() && peerHandle() != null) {
                         start(app);
                     }
@@ -115,11 +115,11 @@ public final class CallRecorder {
         return recording ? System.currentTimeMillis() - startedAt : 0;
     }
 
-    private static boolean recordsThisCallType(Context context, NezumiPrefs.RecordingMode mode) {
-        if (!NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING, true)) return false;
-        android.content.SharedPreferences prefs = NezumiPrefs.of(context);
-        boolean voice = NezumiPrefs.recordingMode(prefs, false) == mode;
-        boolean video = NezumiPrefs.recordingMode(prefs, true) == mode;
+    private static boolean recordsThisCallType(Context context, ZenPrefs.RecordingMode mode) {
+        if (!ZenPrefs.bool(context, ZenPrefs.CALL_RECORDING, true)) return false;
+        android.content.SharedPreferences prefs = ZenPrefs.of(context);
+        boolean voice = ZenPrefs.recordingMode(prefs, false) == mode;
+        boolean video = ZenPrefs.recordingMode(prefs, true) == mode;
         if (voice == video) return voice;
         Boolean isVideo = videoCallType();
         return isVideo != null && (isVideo ? video : voice);
@@ -132,13 +132,13 @@ public final class CallRecorder {
             Object type = model.getClass().getMethod("v").invoke(model);
             return type instanceof Boolean ? (Boolean) type : null;
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "Cannot read call type", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "Cannot read call type", failure);
             return null;
         }
     }
 
     static boolean isManualMode(Context context) {
-        return recordsThisCallType(context, NezumiPrefs.RecordingMode.MANUAL);
+        return recordsThisCallType(context, ZenPrefs.RecordingMode.MANUAL);
     }
 
     static synchronized boolean startManually(Context context) {
@@ -163,7 +163,7 @@ public final class CallRecorder {
             return;
         }
         try {
-            File dir = new File(app.getCacheDir(), "nezumi_call_rec");
+            File dir = new File(app.getCacheDir(), "zen_call_rec");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("cache dir");
             String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
             File file = new File(dir, "rec_" + stamp + "_" + System.nanoTime() + ".wav");
@@ -176,9 +176,9 @@ public final class CallRecorder {
             recording = true;
             autoStarted = true;
             startVideo(app);
-            NezumiLog.i(Patch.CALL_RECORDING, TAG, "start " + file);
+            ZenLog.i(Patch.CALL_RECORDING, TAG, "start " + file);
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "start failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "start failed", failure);
             toast("Không thể bắt đầu ghi âm");
         }
     }
@@ -192,7 +192,7 @@ public final class CallRecorder {
             capture = CallVideoCapture.start(context, CallVideoCapture.DEFAULT_QUALITY, peerName, timeline);
             if (capture != null) videoTimeline = timeline;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "Video unavailable; keeping audio", failure);
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "Video unavailable; keeping audio", failure);
         } finally {
             if (capture == null) CallVideoCapture.setListening(false);
         }
@@ -228,11 +228,11 @@ public final class CallRecorder {
         try {
             Object peer = peerHandle();
             if (peer != null) nativeRecord(peer, false, "");
-            else NezumiLog.w(Patch.CALL_RECORDING, TAG, "peer already gone at stop; WAV header may be unfinished");
+            else ZenLog.w(Patch.CALL_RECORDING, TAG, "peer already gone at stop; WAV header may be unfinished");
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "native stop failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "native stop failed", failure);
         }
-        NezumiLog.i(Patch.CALL_RECORDING, TAG, "stop after " + duration + " ms");
+        ZenLog.i(Patch.CALL_RECORDING, TAG, "stop after " + duration + " ms");
         final File wav = file;
         final String who = name;
         final boolean isOut = out;
@@ -255,7 +255,7 @@ public final class CallRecorder {
                             }
                         }
                     } catch (Exception failure) {
-                        NezumiLog.w(Patch.CALL_RECORDING, TAG, "MP4 save failed; keeping audio", failure);
+                        ZenLog.w(Patch.CALL_RECORDING, TAG, "MP4 save failed; keeping audio", failure);
                     } finally {
                         if (picture != null) picture.delete();
                     }
@@ -276,10 +276,10 @@ public final class CallRecorder {
                 }
                 RecordingSaver.save(wav, who, id, isOut, when, MIN_DURATION_MS);
             } catch (Throwable failure) {
-                NezumiLog.e(Patch.CALL_RECORDING, TAG, "save failed", failure);
+                ZenLog.e(Patch.CALL_RECORDING, TAG, "save failed", failure);
                 toast("Lưu bản ghi thất bại");
             }
-        }, "NezumiCallRecSave");
+        }, "ZenCallRecSave");
         worker.start();
     }
 
@@ -292,7 +292,7 @@ public final class CallRecorder {
             Field field = holder.getClass().getField(PEER_FIELD);
             return field.get(holder);
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "peer lookup failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "peer lookup failed", failure);
             return null;
         }
     }
@@ -314,7 +314,7 @@ public final class CallRecorder {
             Object model = callModel();
             return model != null && (Boolean) model.getClass().getMethod(CALL_MODEL_CONNECTED).invoke(model);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "connected check failed, assuming connected", failure);
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "connected check failed, assuming connected", failure);
             return true;
         }
     }
@@ -337,7 +337,7 @@ public final class CallRecorder {
             long id = field.getLong(model);
             return id > 0 ? Long.toString(id) : "";
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "Caller ID unavailable", failure);
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "Caller ID unavailable", failure);
             return "";
         }
     }
@@ -350,12 +350,12 @@ public final class CallRecorder {
                 Object value = model.getClass().getMethod(CALL_MODEL_NAME, Context.class).invoke(model, context);
                 if (value instanceof String && !((String) value).isEmpty()) return (String) value;
             } catch (Throwable failure) {
-                NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name lookup failed, using fallback", failure);
+                ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name lookup failed, using fallback", failure);
             }
             Object value = model.getClass().getMethod(CALL_MODEL_NAME_FALLBACK).invoke(model);
             return value instanceof String ? (String) value : "";
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name unavailable, recording unnamed", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "caller name unavailable, recording unnamed", failure);
             return "";
         }
     }
@@ -371,7 +371,7 @@ public final class CallRecorder {
                 | android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             context.startActivity(intent);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "open folder failed", failure);
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "open folder failed", failure);
             Toast.makeText(context, "Thư mục bản ghi: " + RecordingSaver.RELATIVE_PATH, Toast.LENGTH_LONG).show();
         }
     }

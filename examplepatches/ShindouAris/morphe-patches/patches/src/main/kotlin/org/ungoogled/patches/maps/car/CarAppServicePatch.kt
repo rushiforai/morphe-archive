@@ -18,6 +18,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.nio.ByteBuffer
+import org.ungoogled.patches.maps.ui.activityContextHookPatch
+import org.ungoogled.patches.maps.ui.markPatched
 import org.ungoogled.patches.maps.ui.sharedExtensionPatch
 import org.ungoogled.patches.shared.Constants.COMPATIBILITY_MAPS
 import org.w3c.dom.Element
@@ -109,7 +111,8 @@ private val carAppManifestPatch = resourcePatch(
             // Waze Mod's Data API (speed, limit and alerts over the car UI): Maps must see the service and the
             // permission screen (Android 11+ package visibility), and opens that screen from the phone.
             val queries = manifest.createElement("queries")
-            for (name in listOf(WAZE_MOD_BIND, WAZE_MOD_REQUEST_ACCESS)) {
+            for (name in listOf(WAZE_MOD_BIND, WAZE_MOD_REQUEST_ACCESS,
+                "vn.vietmap.live.sharealerts.BIND", "vn.vietmap.live.sharealerts.REQUEST_ACCESS")) {
                 val intent = manifest.createElement("intent")
                 val intentAction = manifest.createElement("action")
                 intentAction.setAttribute("android:name", name)
@@ -117,7 +120,7 @@ private val carAppManifestPatch = resourcePatch(
                 queries.appendChild(intent)
             }
             // Waze Mod itself, so Maps can tell "not installed" from "installed without the Data API".
-            for (name in listOf("com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh")) {
+            for (name in listOf("com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh", "vn.vietmap.live")) {
                 val wazePackage = manifest.createElement("package")
                 wazePackage.setAttribute("android:name", name)
                 queries.appendChild(wazePackage)
@@ -251,9 +254,10 @@ val carAppServicePatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
-    dependsOn(sharedExtensionPatch, carAppManifestPatch)
+    dependsOn(sharedExtensionPatch, activityContextHookPatch, carAppManifestPatch)
 
     execute {
+        markPatched("phoneSpeedLimitPatched")
         useBundledCarAppLibrary()
 
         // AppInfo.create reads the library version from a string resource of the Car App Library's AAR.

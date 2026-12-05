@@ -7,16 +7,16 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
  * Launcher icon presets. The Custom app icon patch declares one MAIN/LAUNCHER activity-alias per
  * preset ({@code com.zing.zalo.nezumi.icon.<Alias>}, all targeting ZaloLauncherActivity) and enables
  * exactly one. Switching enables the new alias, then disables the others. The enabled alias is the
- * source of truth; {@link NezumiPrefs#APP_ICON} only caches it.
+ * source of truth; {@link ZenPrefs#APP_ICON} only caches it.
  *
  * <p>Also called from three Zalo hooks: the notification builder (small icon and accent color), the
  * pinned launcher shortcut and the legacy launcher badge counters (both need the launcher component).
@@ -85,7 +85,7 @@ public final class CustomIcon {
         try {
             return info.loadIcon(context.getPackageManager());
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON, TAG, "icon of " + KEYS[preset] + " unavailable", failure);
+            ZenLog.swallowedOnce(Patch.CUSTOM_APP_ICON, TAG, "icon of " + KEYS[preset] + " unavailable", failure);
             return null;
         }
     }
@@ -109,7 +109,7 @@ public final class CustomIcon {
         int cached = selected;
         if (cached >= 0) return cached;
         PackageManager manager = context.getPackageManager();
-        String saved = NezumiPrefs.of(context).getString(NezumiPrefs.APP_ICON, null);
+        String saved = ZenPrefs.of(context).getString(ZenPrefs.APP_ICON, null);
         int found = -1;
         for (int preset = 0; preset < KEYS.length; preset++) {
             if (!isEnabled(manager, context, preset)) continue;
@@ -117,7 +117,7 @@ public final class CustomIcon {
         }
         if (found < 0) found = indexOf(saved);
         if (found < 0) found = ORIGINAL;
-        if (!KEYS[found].equals(saved)) NezumiPrefs.of(context).edit().putString(NezumiPrefs.APP_ICON, KEYS[found]).apply();
+        if (!KEYS[found].equals(saved)) ZenPrefs.of(context).edit().putString(ZenPrefs.APP_ICON, KEYS[found]).apply();
         selected = found;
         return found;
     }
@@ -142,8 +142,8 @@ public final class CustomIcon {
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
         selected = preset;
-        NezumiPrefs.of(context).edit().putString(NezumiPrefs.APP_ICON, KEYS[preset]).apply();
-        NezumiLog.i(Patch.CUSTOM_APP_ICON, TAG, "app icon set to " + KEYS[preset]);
+        ZenPrefs.of(context).edit().putString(ZenPrefs.APP_ICON, KEYS[preset]).apply();
+        ZenLog.i(Patch.CUSTOM_APP_ICON, TAG, "app icon set to " + KEYS[preset]);
         return true;
     }
 
@@ -169,7 +169,7 @@ public final class CustomIcon {
         ids = new int[KEYS.length + 1];
         ids[0] = drawableId(context, STOCK_NOTIFICATION);
         for (int preset = 0; preset < KEYS.length; preset++) {
-            ids[preset + 1] = preset == ORIGINAL ? 0 : drawableId(context, "nezumi_icon_" + KEYS[preset] + "_notification");
+            ids[preset + 1] = preset == ORIGINAL ? 0 : drawableId(context, "zen_icon_" + KEYS[preset] + "_notification");
         }
         notificationIds = ids;
         return ids;
@@ -234,7 +234,7 @@ public final class CustomIcon {
 
     private static void swallow(String message, Throwable failure) {
         try {
-            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON, TAG, message, failure);
+            ZenLog.swallowedOnce(Patch.CUSTOM_APP_ICON, TAG, message, failure);
         } catch (Throwable ignored) {
             // Logging must not break a notification or a launcher broadcast.
         }

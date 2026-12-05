@@ -2,6 +2,10 @@ package app.template.patches.adguardmini
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.Opcode
 import app.template.patches.shared.Constants
 
 /**
@@ -22,6 +26,25 @@ import app.template.patches.shared.Constants
  * settings storages are pinned names with interface-shape guards.
  */
 @Suppress("unused")
+/** Settings-storage class holding the crash-reporting getter. */
+private const val CRASH_STORAGE_TYPE = "LL/w;"
+private const val CRASH_GETTER_METHOD = "c"
+
+/**
+ * True when this getter already begins `sget-object <Boolean>.FALSE; return-object`.
+ *
+ * Read-only: this is the re-patch marker, so it must not use Fingerprint or any Mutable* type.
+ */
+private fun Method.alreadyReturnsFalse(): Boolean {
+    val insns = implementation?.instructions?.toList() ?: return false
+    if (insns.size < 2) return false
+    val field = (insns[0] as? ReferenceInstruction)?.reference as? FieldReference ?: return false
+    return insns[0].opcode == Opcode.SGET_OBJECT &&
+        field.definingClass == "Ljava/lang/Boolean;" &&
+        field.name == "FALSE" &&
+        insns[1].opcode == Opcode.RETURN_OBJECT
+}
+
 val adGuardMiniPrivacyPatch = bytecodePatch(
     name = "Disable AdGuard Mini analytics",
     description = "Forces the crash-reporting and telemetry settings off at the storage " +
@@ -33,6 +56,18 @@ val adGuardMiniPrivacyPatch = bytecodePatch(
 
     execute {
         val falseRef = "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
+
+        // Re-patch guard, entirely read-only: resolve by class name and inspect the body directly.
+        // Touching CrashReportingGetter.classDef/.method (or any Fingerprint) binds the class for
+        // mutation, which makes the patcher emit a fresh dex on every run even when nothing changes.
+        // The forged getter always begins `sget-object FALSE; return-object`, which stock never does.
+        val crashStorage = classDefByOrNull(CRASH_STORAGE_TYPE)
+        val crashGetter = crashStorage?.methods?.firstOrNull {
+            it.name == CRASH_GETTER_METHOD && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Boolean;"
+        }
+        if (crashGetter != null && crashGetter.alreadyReturnsFalse()) {
+            return@execute
+        }
 
         // Guard: the settings storages must implement their settings interfaces.
         if ("LL/v;" !in CrashReportingGetter.classDef.interfaces) {

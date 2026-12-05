@@ -55,6 +55,25 @@ public final class MaterialYouConfig {
     public static final int SEARCH_BAR_STYLE_PILL = 0;
     public static final int SEARCH_BAR_STYLE_SQUIRCLE = 1;
 
+    public static final int HOME_STYLE_EXPRESSIVE = 0;
+    public static final int HOME_STYLE_CLEAN = 1;
+
+    public static final int HOME_HEADER_AUTO = 0;
+    public static final int HOME_HEADER_GREETING = 1;
+    public static final int HOME_HEADER_ORIGINAL = 2;
+    public static final int HOME_HEADER_MINIMAL = 3;
+
+    public static final int HOME_GLOW_AUTO = 0;
+    public static final int HOME_GLOW_MONET = 1;
+    public static final int HOME_GLOW_SUBTLE = 2;
+    public static final int HOME_GLOW_OFF = 3;
+
+    public static final int HOME_ARTIST_SHAPE_AUTO = 0;
+    public static final int HOME_ARTIST_SHAPE_ORGANIC = 1;
+    public static final int HOME_ARTIST_SHAPE_SQUIRCLE = 2;
+    public static final int HOME_ARTIST_SHAPE_CIRCLE_RING = 3;
+    public static final int HOME_ARTIST_SHAPE_CIRCLE_PLAIN = 4;
+
     private MaterialYouConfig() {
     }
 
@@ -363,6 +382,69 @@ public final class MaterialYouConfig {
 
     public static boolean isExpressiveHomeEnabled() {
         return true;
+    }
+
+    public static int defaultHomeStylePreset() {
+        return HOME_STYLE_EXPRESSIVE;
+    }
+
+    public static int getHomeStylePreset() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_HOME_STYLE_PRESET, defaultHomeStylePreset());
+    }
+
+    public static boolean isHomeExpressivePreset() {
+        return getHomeStylePreset() == HOME_STYLE_EXPRESSIVE;
+    }
+
+    public static int defaultHomeHeaderStyle() {
+        return HOME_HEADER_AUTO;
+    }
+
+    public static int getHomeHeaderStyle() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_HOME_HEADER_STYLE, defaultHomeHeaderStyle());
+    }
+
+    public static int getEffectiveHomeHeaderStyle() {
+        int raw = getHomeHeaderStyle();
+        if (raw == HOME_HEADER_AUTO) {
+            return isHomeExpressivePreset() ? HOME_HEADER_GREETING : HOME_HEADER_ORIGINAL;
+        }
+        return raw;
+    }
+
+    public static int defaultHomeAmbientGlow() {
+        return HOME_GLOW_AUTO;
+    }
+
+    public static int getHomeAmbientGlow() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_HOME_AMBIENT_GLOW, defaultHomeAmbientGlow());
+    }
+
+    public static int getEffectiveHomeAmbientGlow() {
+        if (isAmoledPureBlack()) {
+            return HOME_GLOW_OFF;
+        }
+        int raw = getHomeAmbientGlow();
+        if (raw == HOME_GLOW_AUTO) {
+            return isHomeExpressivePreset() ? HOME_GLOW_MONET : HOME_GLOW_SUBTLE;
+        }
+        return raw;
+    }
+
+    public static int defaultHomeArtistShape() {
+        return HOME_ARTIST_SHAPE_AUTO;
+    }
+
+    public static int getHomeArtistShape() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_HOME_ARTIST_SHAPE, defaultHomeArtistShape());
+    }
+
+    public static int getEffectiveHomeArtistShape() {
+        int raw = getHomeArtistShape();
+        if (raw == HOME_ARTIST_SHAPE_AUTO) {
+            return isHomeExpressivePreset() ? HOME_ARTIST_SHAPE_ORGANIC : HOME_ARTIST_SHAPE_CIRCLE_RING;
+        }
+        return raw;
     }
 
     public static int defaultHomeCoverCornerRadiusInt() {

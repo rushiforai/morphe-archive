@@ -1,3 +1,15 @@
+## [1.8.6](https://github.com/RikoDEV/morphed-pl/compare/v1.8.5...v1.8.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* add Yanosik 26.11.0 support, tiny map shelf and map settings button removal ([395d14c](https://github.com/RikoDEV/morphed-pl/commit/395d14c3eea941573cccc1843c029e59d4f67a99))
+
+## [1.8.5](https://github.com/RikoDEV/morphed-pl/compare/v1.8.4...v1.8.5) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* add Lidl Plus 17.14.21, Żappka 4.52.1, OLX 5.189.0 and eduVULCAN 26.09.00 support ([8d82856](https://github.com/RikoDEV/morphed-pl/commit/8d82856c3974b802be95c83a716966d94af819b4)), closes [#54](https://github.com/RikoDEV/morphed-pl/issues/54) [#53](https://github.com/RikoDEV/morphed-pl/issues/53) [#44](https://github.com/RikoDEV/morphed-pl/issues/44) [#43](https://github.com/RikoDEV/morphed-pl/issues/43)
+
 ## [1.8.4](https://github.com/RikoDEV/morphed-pl/compare/v1.8.3...v1.8.4) (2026-12-02)
 
 ### 🐛 Bug Fixes

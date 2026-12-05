@@ -17,11 +17,11 @@ Morphe can reapply bundle updates to its saved APK. A new RuStore version requir
 ## Supported version
 
 <!-- PATCHES_START -->
-Current bundle: [v1.4.0](https://github.com/Freeman022026/rustore-privacy-patches/releases/tag/v1.4.0) on `main`.
+Current bundle: [v1.5.0](https://github.com/Freeman022026/rustore-privacy-patches/releases/tag/v1.5.0) on `main`.
 
-Supported RuStore versions: `1.114.0.3`
+Supported RuStore versions: `1.116.0.1`
 
-19 selectable patches.
+10 selectable patches.
 <!-- PATCHES_END -->
 
 The repository distributes patch bundles only. It does not redistribute RuStore APKs.

@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -19,6 +20,7 @@ import io.github.ryuuseiakira.locket.patches.shared.LocketBundleSession
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.indexAfterSuperCall
+import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnNewIntentFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnResumeFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainApplicationOnCreateFingerprint
@@ -52,13 +54,38 @@ val locketSettingsMenuPatch = patch(
 
     extendWith("extensions/extension.mpe")
 
+    val defaultLogMode by stringOption(
+        key = "defaultLogMode",
+        default = "standard",
+        values = mapOf(
+            "Off (No bug logs or crash recording)" to "off",
+            "Standard (Default)" to "standard",
+            "Detailed (Verbose hook, bridge & video traces)" to "detailed",
+        ),
+        title = "Default diagnostic logging mode",
+        description = "Initial logging level on first launch (can also be changed live anytime in Locket Patches settings).",
+        required = true,
+    ) { value -> value in setOf("off", "standard", "detailed") }
+
     execute {
         LocketBundleSession.reset()
 
+        val logMode = defaultLogMode ?: "standard"
+        if (logMode !in setOf("off", "standard", "detailed")) {
+            throw PatchException("defaultLogMode must be one of off, standard, detailed (got '$logMode').")
+        }
+
         val onCreateMethod = mainApplicationOnCreateFingerprint.method
+        if (onCreateMethod.localRegisterCount() < 1) {
+            throw PatchException("MainApplication.onCreate has no spare local register for setDefaultLogMode.")
+        }
         onCreateMethod.addInstructions(
             onCreateMethod.indexAfterSuperCall("onCreate"),
-            "invoke-static {p0}, $LOCKET_PATCHES_SETTINGS_CLASS->init(Landroid/content/Context;)V",
+            """
+                const-string v0, "$logMode"
+                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->setDefaultLogMode(Ljava/lang/String;)V
+                invoke-static {p0}, $LOCKET_PATCHES_SETTINGS_CLASS->init(Landroid/content/Context;)V
+            """.trimIndent(),
         )
 
         val onResumeMethod = mainActivityOnResumeFingerprint.method

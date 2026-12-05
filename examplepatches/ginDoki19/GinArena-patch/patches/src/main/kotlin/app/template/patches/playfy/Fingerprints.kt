@@ -281,3 +281,55 @@ internal object SnifferCheckFingerprint : Fingerprint(
         string("UmVxYWJsZQ=="),
     ),
 )
+
+// ============================================================================
+// 5. Promo announcement marquee (`hidePromoMarquee`)
+// ============================================================================
+
+/**
+ * Matches `cf.m.D(MessageLyBinding, SharedPreferences)V` — the method that fills the promo
+ * card's text view.
+ *
+ * The card is inflated into the events list (`fragment_events.xml` -> `MessageLyBinding`) and
+ * into the player (`activity_player.xml`), and both are filled by this one method: it reads the
+ * `message` preference (the server's announcement string) and calls `setText` on the ticker,
+ * then attaches the click that opens the announcement URL. The layout's own placeholder text
+ * never ships, because this method always overwrites it before the card is shown.
+ *
+ * Anchored on the layout id it writes to and the preference key it reads, not on the method
+ * name: `D` is one letter in a shared obfuscated class (`cf.m` also holds the sniffer check).
+ */
+internal object PromoMarqueeFingerprint : Fingerprint(
+    definingClass = PLAYFY_SNIFFER_CLASS,
+    name = "D",
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/playfy/tv/databinding/MessageLyBinding;",
+        "Landroid/content/SharedPreferences;",
+    ),
+    filters = listOf(
+        string("message"),
+        methodCall(
+            definingClass = "Landroid/widget/TextView;",
+            name = "setText",
+        ),
+    ),
+)
+
+/**
+ * Matches the card's click handler in the shared `fd.b` dispatch lambda, which resolves the
+ * `mu` preference into the announcement URL and opens it.
+ *
+ * Only the URL resolution is dropped; the surrounding cases in that lambda (donation address,
+ * clipboard, navigation) must keep working, so this is never a whole-body replacement.
+ */
+internal object PromoMarqueeClickFingerprint : Fingerprint(
+    definingClass = "Lfd/b;",
+    name = "onClick",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;"),
+    filters = listOf(
+        string("mu"),
+        string("https://google.com"),
+    ),
+)

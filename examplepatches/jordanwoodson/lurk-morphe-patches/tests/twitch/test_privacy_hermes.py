@@ -46,7 +46,7 @@ def decoded(reader, header, data):
 
 def verify(stock, embedded, manifest):
     assert sha256(stock).hexdigest() == STOCK_SHA256, "Unexpected stock asset"
-    assert manifest["format"] == 1 and manifest["version"] == 98, "Unexpected manifest format"
+    assert manifest["format"] == 1 and manifest["version"] == 99, "Unexpected manifest format"
     assert manifest["sourceSha256"] == STOCK_SHA256, "Manifest source differs"
     assert sha256(embedded).hexdigest() == manifest["embeddedSha256"], "Embedded hash differs"
     append = manifest.get("append")
@@ -81,7 +81,7 @@ def verify(stock, embedded, manifest):
 
     reader = HBCReader()
     reader.read_whole_file(BytesIO(stock))
-    assert reader.header.version == 98
+    assert reader.header.version == 99
     affected = set()
     for edit in edits:
         owners = [index for index, header in enumerate(reader.function_headers)

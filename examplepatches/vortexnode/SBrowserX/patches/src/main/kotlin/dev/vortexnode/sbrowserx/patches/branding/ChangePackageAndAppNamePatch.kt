@@ -66,6 +66,7 @@ private val EXACT_AUTHORITY_SUFFIXES = setOf(
 
 private const val ICON_SBROWSERX = "sbrowserx"
 private const val ICON_ORIGINAL = "original"
+private const val ICON_ONEGLASS = "oneglass"
 
 internal object SBrowserPackageRenameTarget {
     @Volatile
@@ -75,7 +76,7 @@ internal object SBrowserPackageRenameTarget {
     var appName: String = SBROWSER_DEFAULT_APP_NAME
 
     @Volatile
-    var useCustomIcon: Boolean = true
+    var selectedIcon: String = ICON_SBROWSERX
 }
 
 internal val changePackageAndAppNameResourcePatch = resourcePatch(
@@ -97,8 +98,29 @@ internal val changePackageAndAppNameResourcePatch = resourcePatch(
                 rewriteManifestForClone(root, application, SBROWSER_PACKAGE_NAME, newPackage)
             }
 
-            application.setAttributeNS(ANDROID_NS, "android:label", newAppName)
+            setAndroidLabel(application, newAppName)
             rewriteAppLabels(root, newAppName)
+
+            if (SBrowserPackageRenameTarget.selectedIcon == ICON_ONEGLASS) {
+                application.setAttributeNS(ANDROID_NS, "android:icon", "@drawable/internet_foreground")
+                if (application.hasAttributeNS(ANDROID_NS, "roundIcon") || application.hasAttribute("android:roundIcon")) {
+                    application.setAttributeNS(ANDROID_NS, "android:roundIcon", "@drawable/internet_foreground")
+                }
+                for (tag in listOf("activity", "activity-alias")) {
+                    val nodes = application.getElementsByTagName(tag)
+                    for (i in 0 until nodes.length) {
+                        val el = nodes.item(i) as? Element ?: continue
+                        val ic = el.getAttributeNS(ANDROID_NS, "icon").ifEmpty { el.getAttribute("android:icon") }
+                        if (ic.contains("sbrowser_icon") || ic.contains("sbrowser_beta_icon")) {
+                            el.setAttributeNS(ANDROID_NS, "android:icon", "@drawable/internet_foreground")
+                        }
+                        val ric = el.getAttributeNS(ANDROID_NS, "roundIcon").ifEmpty { el.getAttribute("android:roundIcon") }
+                        if (ric.contains("sbrowser_icon") || ric.contains("sbrowser_beta_icon")) {
+                            el.setAttributeNS(ANDROID_NS, "android:roundIcon", "@drawable/internet_foreground")
+                        }
+                    }
+                }
+            }
         }
 
         // Also update app_name & app_name_internet in res/values*/strings.xml so Share sheet,
@@ -124,16 +146,92 @@ internal val changePackageAndAppNameResourcePatch = resourcePatch(
             }
         }
 
-        // Apply custom SBrowserX launcher icon ("X" badge) across all densities + monochrome theme
-        // unless the user chose the original Samsung Internet icon in patch options.
-        if (SBrowserPackageRenameTarget.useCustomIcon) {
+        val arscFile = get("resources.arsc")
+        if (arscFile.exists() && arscFile.isFile) {
+            patchResourcesArscAppName(arscFile, newAppName)
+        }
+
+        // Apply selected launcher icon across all densities + monochrome theme
+        val selectedIcon = SBrowserPackageRenameTarget.selectedIcon
+        if (selectedIcon == ICON_SBROWSERX || selectedIcon == ICON_ONEGLASS) {
+            val iconDir = if (selectedIcon == ICON_ONEGLASS) "sbrowserx/icon_oneglass" else "sbrowserx/icon"
+            val densities = if (selectedIcon == ICON_ONEGLASS) {
+                listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+            } else {
+                listOf("mdpi", "xhdpi", "xxhdpi")
+            }
             val iconClassLoader = SBrowserPackageRenameTarget::class.java.classLoader
-            for (density in listOf("mdpi", "xhdpi", "xxhdpi")) {
+            for (density in densities) {
                 for (fileName in listOf("internet_foreground.webp", "internet_color_theme.webp")) {
                     val targetFile = get("res/drawable-$density/$fileName")
                     if (targetFile.exists()) {
-                        iconClassLoader.getResourceAsStream("sbrowserx/icon/drawable-$density/$fileName")?.use { input ->
+                        iconClassLoader.getResourceAsStream("$iconDir/drawable-$density/$fileName")?.use { input ->
                             targetFile.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    }
+                }
+            }
+            if (selectedIcon == ICON_ONEGLASS) {
+                // Convert <adaptive-icon> XMLs to plain <bitmap> referencing @drawable/internet_foreground
+                // without deleting any file from resources.arsc, so Android renders the transparent PNG/WebP
+                // directly over the wallpaper at 100% scale with no black adaptive mask.
+                for (mipmapXmlPath in listOf(
+                    "res/mipmap-anydpi-v26/sbrowser_icon.xml",
+                    "res/mipmap-anydpi/sbrowser_icon.xml",
+                    "res/mipmap-anydpi-v26/sbrowser_beta_icon.xml",
+                    "res/mipmap-anydpi/sbrowser_beta_icon.xml",
+                )) {
+                    val xmlFile = get(mipmapXmlPath)
+                    if (xmlFile.exists()) {
+                        document(mipmapXmlPath).use { doc ->
+                            val root = doc.documentElement
+                            if (root != null) {
+                                val bitmapEl = doc.createElement("bitmap")
+                                bitmapEl.setAttribute("xmlns:android", ANDROID_NS)
+                                bitmapEl.setAttributeNS(ANDROID_NS, "android:src", "@drawable/internet_foreground")
+                                doc.replaceChild(bitmapEl, root)
+                            }
+                        }
+                    }
+                }
+            }
+            if (selectedIcon == ICON_ONEGLASS && resDir.exists() && resDir.isDirectory) {
+                val transparentShape = """<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#00000000" />
+</shape>
+""".trimIndent()
+                resDir.listFiles()?.forEach { dir ->
+                    if (dir.isDirectory && (dir.name.startsWith("drawable") || dir.name.startsWith("mipmap"))) {
+                        val bgXml = java.io.File(dir, "internet_background.xml")
+                        if (bgXml.exists()) {
+                            bgXml.writeText(transparentShape, Charsets.UTF_8)
+                        }
+                        val bgWebp = java.io.File(dir, "internet_background.webp")
+                        if (bgWebp.exists()) {
+                            iconClassLoader.getResourceAsStream("$iconDir/transparent_bg.webp")?.use { input ->
+                                bgWebp.outputStream().use { output -> input.copyTo(output) }
+                            }
+                        }
+                        val bgPng = java.io.File(dir, "internet_background.png")
+                        if (bgPng.exists()) {
+                            iconClassLoader.getResourceAsStream("$iconDir/transparent_bg.png")?.use { input ->
+                                bgPng.outputStream().use { output -> input.copyTo(output) }
+                            }
+                        }
+                    }
+                    if (dir.isDirectory && (dir.name == "values" || dir.name.startsWith("values-"))) {
+                        val colorsFile = java.io.File(dir, "colors.xml")
+                        if (colorsFile.exists() && colorsFile.isFile) {
+                            val content = colorsFile.readText(Charsets.UTF_8)
+                            if (content.contains("internet_background") || content.contains("ic_launcher_background")) {
+                                val updated = content
+                                    .replace(Regex("""(<color\s+name="internet_background[^"]*"[^>]*>)[^<]*(</color>)""")) { m -> m.groupValues[1] + "#00000000" + m.groupValues[2] }
+                                    .replace(Regex("""(<color\s+name="ic_launcher_background[^"]*"[^>]*>)[^<]*(</color>)""")) { m -> m.groupValues[1] + "#00000000" + m.groupValues[2] }
+                                if (updated != content) {
+                                    colorsFile.writeText(updated, Charsets.UTF_8)
+                                }
+                            }
                         }
                     }
                 }
@@ -145,7 +243,7 @@ internal val changePackageAndAppNameResourcePatch = resourcePatch(
 @Suppress("unused")
 val changePackageAndAppNamePatch = bytecodePatch(
     name = "Change package and app name",
-    description = "Changes the package name, custom permissions, provider authorities, internal content:// URIs, UriMatcher rules, app display name, and launcher icon (SBrowserX X logo or original Samsung Internet icon) so SBrowserX runs cleanly alongside stock Samsung Internet.",
+    description = "Changes the package name, custom permissions, provider authorities, internal content:// URIs, UriMatcher rules, app display name, and launcher icon (SBrowserX X logo, original Samsung Internet, or OneGlass by Eatos) so SBrowserX runs cleanly alongside stock Samsung Internet.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SBROWSER)
@@ -186,13 +284,14 @@ val changePackageAndAppNamePatch = bytecodePatch(
         values = linkedMapOf(
             "SBrowserX (X logo)" to ICON_SBROWSERX,
             "Original Samsung Internet" to ICON_ORIGINAL,
+            "OneGlass (Eatos)" to ICON_ONEGLASS,
         ),
         title = "App icon",
-        description = "Choose between the SBrowserX icon with the X logo (default) or the original Samsung Internet icon.",
+        description = "Choose between the SBrowserX icon with the X logo (default), the original Samsung Internet icon, or the OneGlass icon by Eatos.",
         required = true,
     ) { value ->
         val trimmed = value?.trim()
-        trimmed == ICON_SBROWSERX || trimmed == ICON_ORIGINAL
+        trimmed == ICON_SBROWSERX || trimmed == ICON_ORIGINAL || trimmed == ICON_ONEGLASS
     }
 
     execute {
@@ -208,7 +307,7 @@ val changePackageAndAppNamePatch = bytecodePatch(
 
         SBrowserPackageRenameTarget.packageName = newPackage
         SBrowserPackageRenameTarget.appName = newAppName
-        SBrowserPackageRenameTarget.useCustomIcon = (selectedIcon != ICON_ORIGINAL)
+        SBrowserPackageRenameTarget.selectedIcon = selectedIcon
 
         if (newPackage == SBROWSER_PACKAGE_NAME) return@execute
 
@@ -293,24 +392,49 @@ private fun escapeSmali(input: String): String =
 private fun escapeXmlText(input: String): String =
     input.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("'", "\\'")
 
+private fun setAndroidLabel(el: Element, value: String) {
+    try {
+        el.removeAttributeNS(ANDROID_NS, "label")
+    } catch (_: Throwable) {}
+    try {
+        el.removeAttribute("android:label")
+    } catch (_: Throwable) {}
+    el.setAttributeNS(ANDROID_NS, "android:label", value)
+}
+
+private fun getAndroidAttr(el: Element, localName: String): String {
+    val nsVal = el.getAttributeNS(ANDROID_NS, localName)
+    if (!nsVal.isNullOrEmpty()) return nsVal
+    return el.getAttribute("android:$localName")
+}
+
 private fun rewriteAppLabels(root: Element, newAppName: String) {
+    val mainActivities = setOf(
+        "com.sec.android.app.sbrowser.SBrowserLauncherActivity",
+        "com.sec.android.app.sbrowser.SBrowserMainActivity",
+        "com.sec.android.app.sbrowser.SBrowserMainActivity2",
+        "com.sec.android.app.sbrowser.SBrowserMainActivity3",
+        "com.sec.android.app.sbrowser.SBrowserMainActivity4",
+        "com.sec.android.app.sbrowser.SBrowserMainActivity5",
+    )
     val allElements = root.getElementsByTagName("*")
     for (i in 0 until allElements.length) {
         val el = allElements.item(i) as? Element ?: continue
-        val label = el.getAttributeNS(ANDROID_NS, "label")
-        if (label == "@string/app_name" || label == "@string/app_name_internet") {
-            el.setAttributeNS(ANDROID_NS, "android:label", newAppName)
-        }
-        // SBrowserLauncherActivity handles ACTION_SEND (Share sheet) and MAIN/LAUNCHER
-        // and normally inherits label; set it explicitly so Share sheet shows newAppName.
-        if (el.tagName == "activity" &&
-            el.getAttributeNS(ANDROID_NS, "name") == "com.sec.android.app.sbrowser.SBrowserLauncherActivity"
+        val label = getAndroidAttr(el, "label")
+        if (label == "@string/app_name" ||
+            label == "@string/app_name_internet" ||
+            label == "@0x7f140152" ||
+            label == "@0x7f140156"
         ) {
-            el.setAttributeNS(ANDROID_NS, "android:label", newAppName)
+            setAndroidLabel(el, newAppName)
+        }
+        val actName = getAndroidAttr(el, "name")
+        if (el.tagName == "activity" && mainActivities.contains(actName)) {
+            setAndroidLabel(el, newAppName)
             val filters = el.getElementsByTagName("intent-filter")
             for (j in 0 until filters.length) {
                 val inf = filters.item(j) as? Element ?: continue
-                inf.setAttributeNS(ANDROID_NS, "android:label", newAppName)
+                setAndroidLabel(inf, newAppName)
             }
         }
     }
@@ -419,4 +543,149 @@ private fun remapAttrIfPresent(
     if (updated != null) {
         el.setAttributeNS(ANDROID_NS, "android:$attrLocalName", updated)
     }
+}
+
+private fun patchResourcesArscAppName(arscFile: java.io.File, newAppName: String) {
+    val data = arscFile.readBytes()
+    if (data.size < 40) return
+    val buf = java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    val tableType = buf.getShort(0).toInt() and 0xFFFF
+    val tableHdrSize = buf.getShort(2).toInt() and 0xFFFF
+    if (tableType != 0x0002 || tableHdrSize < 12) return
+
+    val spOff = tableHdrSize
+    val spType = buf.getShort(spOff).toInt() and 0xFFFF
+    val spHdrSize = buf.getShort(spOff + 2).toInt() and 0xFFFF
+    val spChunkSize = buf.getInt(spOff + 4)
+    if (spType != 0x0001 || spHdrSize < 28) return
+
+    val strCount = buf.getInt(spOff + 8)
+    val styleCount = buf.getInt(spOff + 12)
+    val flags = buf.getInt(spOff + 16)
+    val stringsStart = buf.getInt(spOff + 20)
+    val stylesStart = buf.getInt(spOff + 24)
+    val isUtf8 = (flags and 0x100) != 0
+
+    val newStrBytes = if (isUtf8) {
+        val u8 = newAppName.toByteArray(Charsets.UTF_8)
+        val u16Len = newAppName.length
+        val out = java.io.ByteArrayOutputStream()
+        if (u16Len >= 0x80) {
+            out.write(0x80 or ((u16Len shr 8) and 0x7F))
+            out.write(u16Len and 0xFF)
+        } else {
+            out.write(u16Len)
+        }
+        if (u8.size >= 0x80) {
+            out.write(0x80 or ((u8.size shr 8) and 0x7F))
+            out.write(u8.size and 0xFF)
+        } else {
+            out.write(u8.size)
+        }
+        out.write(u8)
+        out.write(0)
+        out.toByteArray()
+    } else {
+        val u16 = newAppName.toByteArray(Charsets.UTF_16LE)
+        val out = java.io.ByteArrayOutputStream()
+        val len = newAppName.length
+        out.write(len and 0xFF)
+        out.write((len shr 8) and 0xFF)
+        out.write(u16)
+        out.write(0)
+        out.write(0)
+        out.toByteArray()
+    }
+
+    val oldStrEnd = if (stylesStart != 0) (spOff + stylesStart) else (spOff + spChunkSize)
+    val oldStrDataLen = oldStrEnd - (spOff + stringsStart)
+    val pad = (4 - ((oldStrDataLen + newStrBytes.size) % 4)) % 4
+    val newStrBytesPadded = newStrBytes + ByteArray(pad)
+    val newStrIdx = strCount
+
+    val strOffsEnd = spOff + 28 + strCount * 4
+    val styleOffsEnd = spOff + stringsStart
+
+    val newStringsStart = stringsStart + 4
+    val newStylesStart = if (stylesStart != 0) (stylesStart + 4 + newStrBytesPadded.size) else 0
+    val newSpChunkSize = spChunkSize + 4 + newStrBytesPadded.size
+
+    val out = java.io.ByteArrayOutputStream(data.size + 4 + newStrBytesPadded.size)
+    out.write(data, 0, tableHdrSize)
+
+    val spHdr = java.nio.ByteBuffer.allocate(28).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    spHdr.putShort(spType.toShort())
+    spHdr.putShort(spHdrSize.toShort())
+    spHdr.putInt(newSpChunkSize)
+    spHdr.putInt(strCount + 1)
+    spHdr.putInt(styleCount)
+    spHdr.putInt(flags)
+    spHdr.putInt(newStringsStart)
+    spHdr.putInt(newStylesStart)
+    out.write(spHdr.array())
+
+    out.write(data, spOff + 28, strOffsEnd - (spOff + 28))
+    val newOffBuf = java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    newOffBuf.putInt(oldStrDataLen)
+    out.write(newOffBuf.array())
+    if (styleOffsEnd > strOffsEnd) {
+        out.write(data, strOffsEnd, styleOffsEnd - strOffsEnd)
+    }
+    out.write(data, spOff + stringsStart, oldStrDataLen)
+    out.write(newStrBytesPadded)
+    if (stylesStart != 0) {
+        out.write(data, spOff + stylesStart, (spOff + spChunkSize) - (spOff + stylesStart))
+    }
+
+    val pkgOff = out.size()
+    out.write(data, spOff + spChunkSize, data.size - (spOff + spChunkSize))
+
+    val patched = out.toByteArray()
+    val pBuf = java.nio.ByteBuffer.wrap(patched).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    pBuf.putInt(4, patched.size)
+
+    // Patch string/app_name (0x0152) and string/app_name_internet (0x0156) across all locales
+    if (pkgOff + 8 <= patched.size) {
+        val pType = pBuf.getShort(pkgOff).toInt() and 0xFFFF
+        val pHdrSize = pBuf.getShort(pkgOff + 2).toInt() and 0xFFFF
+        val pChunkSize = pBuf.getInt(pkgOff + 4)
+        if (pType == 0x0200) {
+            var pos = pkgOff + pHdrSize
+            val pkgEnd = pkgOff + pChunkSize
+            while (pos + 8 <= pkgEnd && pos + 8 <= patched.size) {
+                val cType = pBuf.getShort(pos).toInt() and 0xFFFF
+                val cHdr = pBuf.getShort(pos + 2).toInt() and 0xFFFF
+                val cSize = pBuf.getInt(pos + 4)
+                if (cSize <= 0) break
+                if (cType == 0x0201 && pos + 20 <= patched.size) {
+                    val typeId = patched[pos + 8].toInt() and 0xFF
+                    val entryCount = pBuf.getInt(pos + 12)
+                    val entriesStart = pBuf.getInt(pos + 16)
+                    if (typeId == 0x14) {
+                        val offsetsBase = pos + cHdr
+                        for (eid in intArrayOf(0x0152, 0x0156)) {
+                            if (eid < entryCount && offsetsBase + eid * 4 + 4 <= patched.size) {
+                                val eoff = pBuf.getInt(offsetsBase + eid * 4)
+                                if (eoff != -1) {
+                                    val ep = pos + entriesStart + eoff
+                                    if (ep + 16 <= patched.size) {
+                                        val eflags = pBuf.getShort(ep + 2).toInt() and 0xFFFF
+                                        if ((eflags and 1) == 0) {
+                                            val valType = patched[ep + 8 + 3].toInt() and 0xFF
+                                            if (valType == 3) {
+                                                pBuf.putInt(ep + 8 + 4, newStrIdx)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                pos += cSize
+            }
+        }
+    }
+
+    arscFile.writeBytes(patched)
 }

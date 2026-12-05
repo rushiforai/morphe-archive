@@ -12,10 +12,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
@@ -240,25 +240,25 @@ private fun BytecodePatchContext.hidePrivateCallouts() {
     val read = instructions[cast + 2]
     if (read.opcode != Opcode.IGET_OBJECT || (read as TwoRegisterInstruction).registerA == scratch ||
         read.registerB == scratch) throw PatchException("Twitch: private callout scratch register is in use")
-    // The case returns the same Unit it loaded before its switch; reuse it for the early return.
-    val returned = (create until instructions.size).first { instructions[it].opcode == Opcode.RETURN_OBJECT }
-    val result = (instructions[returned] as OneRegisterInstruction).registerA
-    val writes = instructions.indices.filter { index ->
-        val instruction = instructions[index]
-        instruction !is FiveRegisterInstruction &&
-            (instruction as? OneRegisterInstruction)?.registerA == result &&
-            instruction.opcode.setsRegister()
-    }
-    if (writes.size != 1 || writes.single() >= cast || instructions[writes.single()].opcode != Opcode.SGET_OBJECT ||
+    // The case ends: construct the event, queue it, load Kotlin's Unit and return it. Since 32.3.0 each case loads
+    // Unit itself (before, one register held it from before the switch), so the early return loads it too.
+    val load = instructions.getOrNull(create + 3)
+    val returned = instructions.getOrNull(create + 4)
+    val unit = ((load as? ReferenceInstruction)?.reference as? FieldReference)
+        ?.takeIf { load.opcode == Opcode.SGET_OBJECT && it.type == it.definingClass }
+    if (unit == null || instructions[create + 1].opcode != Opcode.INVOKE_DIRECT ||
+        instructions[create + 2].opcode != Opcode.INVOKE_VIRTUAL || returned?.opcode != Opcode.RETURN_OBJECT ||
+        (returned as OneRegisterInstruction).registerA != (load as OneRegisterInstruction).registerA ||
         modelRegister > 15 || scratch > 15) {
-        throw PatchException("Twitch: private callout result register is not a plain constant")
+        throw PatchException("Twitch: private callout dispatch doesn't end by returning a singleton")
     }
     method.addInstructionsWithLabels(cast + 2, """
         iget-object v$scratch, v$modelRegister, ${typeField.reference()}
         invoke-static { v$scratch }, $HIGHLIGHTS_CLASS->hideCallout(Ljava/lang/Enum;)Z
         move-result v$scratch
         if-eqz v$scratch, :lurk_keep_callout
-        return-object v$result
+        sget-object v$scratch, $unit
+        return-object v$scratch
     """, ExternalLabel("lurk_keep_callout", method.getInstruction(cast + 2)))
 }
 

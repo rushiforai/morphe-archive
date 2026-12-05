@@ -163,7 +163,6 @@ Account facts,Thông tin tài khoản
 Account facts copied,Đã sao chép thông tin tài khoản
 Account facts on profiles,Thông tin tài khoản trên trang cá nhân
 Account region,Khu vực tài khoản
-Active,Hoạt động
 Activity,Hoạt động
 Activity center (PIA),Trung tâm hoạt động (PIA)
 Add,Thêm
@@ -1190,7 +1189,6 @@ Log diagnostics,Ghi nhật ký chẩn đoán
 Log diagnostics for 15 minutes,Ghi nhật ký chẩn đoán trong 15 phút
 Logging diagnostics until %1$s,Đang ghi nhật ký chẩn đoán cho đến %1$s
 Logging until %1$s. Tap to stop now.,Đang ghi nhật ký cho đến %1$s. Chạm để dừng ngay.
-"Logging, hook status and reports","Nhật ký, trạng thái hook và báo cáo"
 "Logs for 15 minutes, then stops on its own. Restarting TikTok doesn't move the end, and the switch above stays as you set it.",Ghi nhật ký trong 15 phút rồi tự động dừng. Việc khởi động lại TikTok không làm thay đổi thời gian kết thúc và công tắc phía trên vẫn giữ nguyên như bạn đã đặt.
 Long press,Nhấn giữ
 Long-press Home for Hushfeed settings,Nhấn giữ nút Trang chủ để vào cài đặt Hushfeed
@@ -2078,7 +2076,6 @@ Subscriber-only posts,Bài đăng dành riêng cho người đăng ký
 Subtitle language,Ngôn ngữ phụ đề
 Subtitles,Phụ đề
 Subtitles: %1$s,Phụ đề: %1$s
-Support Hushfeed,Hỗ trợ Hushfeed
 Swap the website in shared links,Thay đổi trang web trong các liên kết chia sẻ
 Swipe for brightness and volume,Vuốt để chỉnh độ sáng và âm lượng
 Swipe left,Vuốt sang trái
@@ -2633,7 +2630,6 @@ You stay off the Profile views list of people whose profile you open. Needs Ghos
 Hide typing,Ẩn trạng thái đang gõ
 People you chat with won't see that you're typing. Needs Ghost mode on.,Những người bạn trò chuyện sẽ không thấy bạn đang gõ. Yêu cầu bật Chế độ ẩn danh.
 Show all settings as a list,Hiển thị tất cả cài đặt dạng danh sách
-Show settings by category,Hiển thị cài đặt theo danh mục
 Long-press Inbox for read receipts,Nhấn giữ Hộp thư để bật tắt xác nhận đã đọc
 "Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.","Nhấn giữ tab Hộp thư để bật hoặc tắt Ẩn trạng thái đã đọc. Một thông báo cho biết đang ở trạng thái nào. Chạm vào Hộp thư vẫn hoạt động như trước. Nếu nhấn giữ Hộp thư đã làm gì đó cho bạn, tùy chọn này sẽ lấy lần nhấn đó."
 Read receipts hidden,Đã ẩn xác nhận đã đọc
@@ -2892,7 +2888,7 @@ You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let tha
 Double tap to let the host see you,Chạm hai lần để chủ phòng thấy bạn
 "No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.","Không có con mắt trên video. Chạm hai lần vào LIVE để chủ phòng thấy bạn, và LIVE tiếp theo bạn mở sẽ ẩn bạn lại. Yêu cầu bật Xem LIVE mà không bị thấy."
 Keep likes on this phone,Giữ lượt thích trên điện thoại này
-"A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it and it isn't on your profile. Needs Ghost mode on.","Lượt thích bạn dành cho video chỉ ở trên điện thoại này. Trái tim chuyển đỏ nhưng TikTok không được báo, nên nhà sáng tạo không bao giờ thấy và nó không có trên hồ sơ của bạn. Yêu cầu bật Chế độ ẩn danh."
+"A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it. Your own Liked videos tab shows it first, on this phone only. Needs Ghost mode on.","Lượt thích bạn dành cho video chỉ ở trên điện thoại này. Trái tim chuyển đỏ nhưng TikTok không được báo, nên nhà sáng tạo không bao giờ thấy. Video hiện đầu tiên trong thẻ video đã thích trên hồ sơ của bạn, chỉ trên điện thoại này. Yêu cầu bật Chế độ ẩn danh."
 My likes on this phone,Lượt thích của tôi trên điện thoại này
 Find and reopen the videos you liked only on this phone,Tìm và mở lại các video bạn chỉ thích trên điện thoại này
 Videos you like on this phone show up here,Các video bạn thích trên điện thoại này sẽ hiện ở đây
@@ -3385,3 +3381,25 @@ Moves Animated text's colors along the counts under a video's buttons.,Làm màu
 Moves Animated text's colors along the view counts on profile grids.,Làm màu của Chữ chuyển động chạy dọc số lượt xem trên lưới trang cá nhân.
 Hide Popular LIVE on the search page,Ẩn LIVE phổ biến trên trang tìm kiếm
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Ẩn danh sách LIVE phổ biến gồm các tài khoản đang phát trực tiếp trên trang tìm kiếm của TikTok trước khi bạn nhập. Lịch sử tìm kiếm của bạn được giữ lại.
+About your TikTok account,Về tài khoản TikTok của bạn
+"TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Hushfeed. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.","Điều khoản của TikTok không cho phép các phiên bản ứng dụng đã bị thay đổi như bản này, nhưng đến nay chưa ai báo tài khoản bị cấm vì dùng Hushfeed. Các công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng gửi cho ByteDance, công ty đứng sau TikTok, nên họ có thể thấy khi chúng đang bật. Hãy để chúng tắt nếu bạn muốn an toàn."
+TikTok can see this.,TikTok có thể thấy điều này.
+Content,Nội dung
+Media and storage,Phương tiện và bộ nhớ
+Look,Giao diện
+Colors and language,Màu sắc và ngôn ngữ
+"Theme, animated text and language","Chủ đề, chữ chuyển động và ngôn ngữ"
+Pause and diagnostics,Tạm dừng và chẩn đoán
+"Pause Hushfeed, logging, hook status and reports","Tạm dừng Hushfeed, nhật ký, trạng thái hook và báo cáo"
+Show categories as a grid,Hiển thị danh mục dạng lưới
+Tap to apply changes,Nhấn để áp dụng thay đổi
+Reset to defaults,Đặt lại về mặc định
+This page is already at its defaults,Trang này đã ở mặc định
+Page reset to defaults,Đã đặt lại trang về mặc định
+Export settings,Xuất cài đặt
+Import settings,Nhập cài đặt
+If your account gets suspended,Nếu tài khoản của bạn bị đình chỉ
+What to do,Cần làm gì
+"Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.","Mở thông báo cấm trong TikTok và nhấn Kháng nghị. Nếu thông báo không còn, hãy vào Cài đặt và quyền riêng tư, rồi Báo cáo sự cố, và yêu cầu xem xét lại. Hãy tạm dừng Hushfeed trong lúc chờ."
+TikTok's help page for banned accounts,Trang trợ giúp của TikTok về tài khoản bị cấm
+Read the warning from the top of these settings again,Đọc lại cảnh báo ở đầu phần cài đặt này

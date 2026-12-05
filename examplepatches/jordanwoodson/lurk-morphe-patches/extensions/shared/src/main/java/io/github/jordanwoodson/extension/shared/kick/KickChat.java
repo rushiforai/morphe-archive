@@ -24,6 +24,7 @@ import java.util.UUID;
 
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -311,7 +312,12 @@ public final class KickChat {
         int textSize = Settings.isRegistered(TEXT_SIZE) ? Settings.getInt(TEXT_SIZE) : 0;
         if (textSize >= 10 && textSize <= 32) options.put("textSize", textSize);
         if (on(COMPACT)) options.put("compact", true);
-        if (on(SEARCH)) options.put("search", true);
+        if (on(SEARCH)) {
+            options.put("search", true);
+            // The page script's own words are English; these are the same in Lurk's language.
+            options.put("labels", new JSONObject().put("searchChat", Strings.t("Search chat"))
+                    .put("closeSearch", Strings.t("Close chat search")));
+        }
         JSONArray hide = new JSONArray();
         for (String[] lines : HIDE) {
             if (!on(lines[0])) continue;

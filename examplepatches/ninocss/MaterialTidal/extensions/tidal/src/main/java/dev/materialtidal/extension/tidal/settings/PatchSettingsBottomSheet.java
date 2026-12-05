@@ -126,6 +126,10 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_SWIPE_THRESHOLD_DP,
     };
     private static final int[] OPT_IDS_SCREEN_HOME = {
+            PatchSettingsPrefs.OPT_HOME_STYLE_PRESET,
+            PatchSettingsPrefs.OPT_HOME_HEADER_STYLE,
+            PatchSettingsPrefs.OPT_HOME_AMBIENT_GLOW,
+            PatchSettingsPrefs.OPT_HOME_ARTIST_SHAPE,
             PatchSettingsPrefs.OPT_HOME_COVER_RADIUS_DP,
             PatchSettingsPrefs.OPT_HOME_PULL_TO_REFRESH,
             PatchSettingsPrefs.OPT_HIDE_HOME_HEADLINERS,
@@ -1032,8 +1036,76 @@ public final class PatchSettingsBottomSheet {
         }
 
         private void populateScreenHomePage() {
-            addSectionHeader(de ? "Layout & Interaktion" : "Layout & interaction");
+            addSectionHeader(de ? "Design-Stil" : "Style preset");
+            List<View> presetGroup = new ArrayList<>();
+            presetGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_PALETTE,
+                    de ? "Homepage-Stil" : "Homepage preset",
+                    de ? "Expressive (PixelPlayer) oder Clean M3 (Rhythm/Metrolist)"
+                            : "Expressive (PixelPlayer) or Clean M3 (Rhythm/Metrolist)",
+                    new Choice[]{
+                            new Choice(MaterialYouConfig.HOME_STYLE_EXPRESSIVE, "Expressive"),
+                            new Choice(MaterialYouConfig.HOME_STYLE_CLEAN, "Clean M3"),
+                    },
+                    MaterialYouConfig::getHomeStylePreset,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_HOME_STYLE_PRESET, v),
+                    RELOAD_ACTIVITY,
+                    false
+            ));
+            addGroupedSection(presetGroup);
+
+            addSectionHeader(de ? "Header & Atmosphäre" : "Header & atmosphere");
+            List<View> headerGroup = new ArrayList<>();
+            headerGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_HOME,
+                    de ? "Header-Stil" : "Header style",
+                    de ? "Begrüßung, Original-Titel & Tonal-Icons" : "Greeting, original title & tonal icons",
+                    new Choice[]{
+                            new Choice(MaterialYouConfig.HOME_HEADER_AUTO, "Auto"),
+                            new Choice(MaterialYouConfig.HOME_HEADER_GREETING, de ? "Begrüßung" : "Greeting"),
+                            new Choice(MaterialYouConfig.HOME_HEADER_ORIGINAL, "Original"),
+                            new Choice(MaterialYouConfig.HOME_HEADER_MINIMAL, "Minimal"),
+                    },
+                    MaterialYouConfig::getHomeHeaderStyle,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_HOME_HEADER_STYLE, v),
+                    RELOAD_ACTIVITY,
+                    false
+            ));
+            headerGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_SPARKLE,
+                    "Ambient Top Glow",
+                    de ? "Weicher Monet-Verlauf oben (bei AMOLED aus)" : "Soft Monet top wash (disabled in AMOLED)",
+                    new Choice[]{
+                            new Choice(MaterialYouConfig.HOME_GLOW_AUTO, "Auto"),
+                            new Choice(MaterialYouConfig.HOME_GLOW_MONET, "Monet"),
+                            new Choice(MaterialYouConfig.HOME_GLOW_SUBTLE, de ? "Dezent" : "Subtle"),
+                            new Choice(MaterialYouConfig.HOME_GLOW_OFF, de ? "Aus" : "Off"),
+                    },
+                    MaterialYouConfig::getHomeAmbientGlow,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_HOME_AMBIENT_GLOW, v),
+                    RELOAD_ACTIVITY,
+                    false
+            ));
+            addGroupedSection(headerGroup);
+
+            addSectionHeader(de ? "Formen & Interaktion" : "Shapes & interaction");
             List<View> shapeGroup = new ArrayList<>();
+            shapeGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_ARTIST,
+                    de ? "Künstler-Form" : "Artist shape",
+                    de ? "Form & Monet-Ring für Künstler-Cover" : "Shape & Monet ring for artist artwork",
+                    new Choice[]{
+                            new Choice(MaterialYouConfig.HOME_ARTIST_SHAPE_AUTO, "Auto"),
+                            new Choice(MaterialYouConfig.HOME_ARTIST_SHAPE_ORGANIC, de ? "Organisch" : "Organic"),
+                            new Choice(MaterialYouConfig.HOME_ARTIST_SHAPE_SQUIRCLE, "Squircle"),
+                            new Choice(MaterialYouConfig.HOME_ARTIST_SHAPE_CIRCLE_RING, de ? "Kreis + Ring" : "Circle + Ring"),
+                            new Choice(MaterialYouConfig.HOME_ARTIST_SHAPE_CIRCLE_PLAIN, de ? "Kreis" : "Circle"),
+                    },
+                    MaterialYouConfig::getHomeArtistShape,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_HOME_ARTIST_SHAPE, v),
+                    RELOAD_ACTIVITY,
+                    false
+            ));
             shapeGroup.add(createChoiceRow(
                     PatchSettingsIcons.ICON_SHAPES,
                     de ? "Cover- & Shortcut-Ecken" : "Cover & shortcut corners",
@@ -2076,8 +2148,10 @@ public final class PatchSettingsBottomSheet {
                 }
                 case PAGE_NAV_SWIPE:
                     return TrackSwipeConfig.getSwipeThresholdDp() + " dp";
-                case PAGE_SCREEN_HOME:
-                    return MaterialYouConfig.getHomeCoverCornerRadiusInt() + " dp";
+                case PAGE_SCREEN_HOME: {
+                    String preset = MaterialYouConfig.isHomeExpressivePreset() ? "Expressive" : "Clean M3";
+                    return preset + " · " + MaterialYouConfig.getHomeCoverCornerRadiusInt() + " dp";
+                }
                 case PAGE_SCREEN_PLAYLIST:
                     return MaterialYouConfig.getPlaylistAccentMode() == MaterialYouConfig.PLAYLIST_ACCENT_ADAPTIVE
                             ? "Cover + Monet" : "System Monet";
@@ -2200,6 +2274,10 @@ public final class PatchSettingsBottomSheet {
                 case PAGE_SCREEN_HOME: {
                     int c = 0;
                     if (MaterialYouConfig.isExpressiveHomePatchInstalled()) {
+                        if (MaterialYouConfig.getHomeStylePreset() != MaterialYouConfig.defaultHomeStylePreset()) c++;
+                        if (MaterialYouConfig.getHomeHeaderStyle() != MaterialYouConfig.defaultHomeHeaderStyle()) c++;
+                        if (MaterialYouConfig.getHomeAmbientGlow() != MaterialYouConfig.defaultHomeAmbientGlow()) c++;
+                        if (MaterialYouConfig.getHomeArtistShape() != MaterialYouConfig.defaultHomeArtistShape()) c++;
                         if (MaterialYouConfig.getHomeCoverCornerRadiusInt() != MaterialYouConfig.defaultHomeCoverCornerRadiusInt()) c++;
                         if (MaterialYouConfig.isHomePullToRefreshEnabled() != MaterialYouConfig.defaultHomePullToRefreshEnabled()) c++;
                         if (MaterialYouConfig.isHideHomeHeadlinersBanner() != MaterialYouConfig.defaultHideHomeHeadlinersBanner()) c++;

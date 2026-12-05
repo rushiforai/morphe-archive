@@ -8,67 +8,37 @@ Not affiliated with the Morphe project or with tvDev. See the [NOTICE](NOTICE).
 ## ❓ About
 
 tvQuickActions gates its premium features behind a bundled Google LVL fork, and since 3.8.0 it
-loads a native engine library from `Application.onCreate` that **aborts the process when the APK
-is not signed with the original certificate**. That makes a plain "patch and re-sign" impossible:
-the app dies a fraction of a second after launch, before it draws anything.
+loads a native engine (`libd.so`) from `Application.onCreate` that **aborts the process when the APK
+is not signed with the original certificate**: an `INIT_ARRAY` constructor destroys a global mutex,
+and every thread that locks it afterwards dies with
+`FORTIFY: pthread_mutex_lock called on a destroyed mutex`. A plain "patch and re-sign" is therefore
+impossible - an APK that is only re-signed crashes the same way, which is what the device log in
+[docs/CRASH-ANALYSIS.md](docs/CRASH-ANALYSIS.md) shows.
 
-The bundle contains five patches:
+The bundle contains three patches:
 
-1. **Unlock premium** (bytecode) forces the licence policy to always report the app as licensed.
-2. **Unlock native engine** (native library) patches `libd.so` so that the library loads and keeps
-   working on a re-signed APK. It edits the library's own code, because that is where the abort
-   comes from:
-   - constructor 2 of the library's `INIT_ARRAY` destroys a global mutex, and every thread that
-     locks that mutex afterwards dies with
-     `FORTIFY: pthread_mutex_lock called on a destroyed mutex`;
-   - the library's verification routine, which it runs at load time *and* periodically on one of
-     its own worker threads, has failure paths built from deliberate `udf #0` (SIGILL) and writes
-     of `0xdead` to a null pointer (SIGSEGV).
+1. **Unlock premium** (bytecode) makes the licence policy's `allowAccess()` return true. That method
+   is the only place the licence is decided: `checkAccess()` opens with `if (policy.allowAccess())`
+   and answers the caller `LICENSED` without binding the licensing service or asking the server,
+   and the validator re-checks the same method after a response.
+2. **Unlock native engine** (native library) disarms the engine's anti-tamper in `libd.so` for
+   `arm64-v8a` and `armeabi-v7a`: the constructor that destroys the mutex is redirected at the
+   guarded constructor beside it, and the `udf #0` (SIGILL) and `0xdead` store (SIGSEGV) traps the
+   verification routine carries are replaced by no-ops. The routine itself is left intact and is
+   simply never called - running it in full ANRs the startup, and gutting its prologue breaks
+   `nativeActions`, which is the JNI entry every key-code injection goes through.
 
-   Both are neutralised in place, which leaves the engine's own initialisation intact. This is what
-   makes **Web Widget Overlay** and **button emulation** work; a bytecode-only patch cannot reach
-   them, which is why earlier releases of this bundle dropped the engine altogether.
-
-   The routine itself is **not** stubbed out. Only the traps are no-ops; the routine runs in full.
-   Up to 1.6.9 its prologue was overwritten with `mov w0, wzr; ret`, which removed the routine
-   rather than disarming it: the engine came up half-initialised and `nativeActions` - the JNI
-   entry point every key-code injection goes through - did nothing, so a remote's **numpad** was
-   dead while pointer input kept working through `nativeRender`. If a future release needs the
-   engine touched again, keep that distinction in mind.
+3. **Never stop itself** (bytecode) keeps the app from stopping its own package. With "Use ADB
+   speed up" on, the app runs its stop actions over its own ADB server, and it is in the recents
+   list those actions work from, so it stops itself and restarts in a loop. The patch drops any
+   command that stops its own package before it reaches the shell, in both the service command
+   runner and the shell helper a custom "ADB command" action goes through.
 
 **Unlock native engine** depends on **Unlock premium**, so selecting the former runs both.
 
-3. **Never stop itself** (bytecode) keeps the app from stopping its own package. **Stop recent
-   apps**, **Restart app** and **Force stop app** all end in `am force-stop <package>` handed to
-   the app's ADB service, and the app is in the recents list those actions work from, so once an
-   ADB connection is up the action stops *itself*, restarts, and loops every few seconds. The
-   patch drops that command in the service's command runner, which is the single place every one
-   of them passes through, and also takes the app out of the recents list used when ADB is off.
-   The app only skips the foreground app, and only when "Don't kill foreground app" is enabled,
-   so the patch covers what that preference does not.
-
-4. **Input without the ADB server** (bytecode) keeps numpad keys, pointer and gamepad input
-   working while the "Use ADB speed up" server is down. With that preference on, the app stops
-   injecting input itself and sends every key, tap and swipe to a small HTTP server it starts as
-   the shell user on `localhost:15000`; the requests are fired at a closed port while that server
-   is not running and are dropped without the app noticing, so the ordinary path (the input
-   method, the accessibility service, a shell `input` command) is never reached and the numpad and
-   the pointer do nothing. Each of those request sites is gated on `h3.e.n()` - the app's own
-   "is port 15000 taken" probe - so the request is only made while a server is listening and the
-   site's own fallback runs otherwise. Nothing changes while the server is up.
-
-5. **ADB server log** (bytecode) is a diagnostic: it makes the server's own output readable, which
-   is not otherwise possible because its logger is built at a level that drops everything and its
-   stdout goes to `/dev/null`. It also appends the server's exit status, so a `Killed` line can be
-   told apart from the app's own `System.exit(255)`.
-
-There is deliberately **no** patch that touches `Server.main`'s `Looper.prepare()`. An earlier
-release replaced it with `Looper.myLooper()` on the theory that `app_process` had already prepared
-the main Looper; the device says otherwise. The server's own log contains
-`MainLooper already prepared: The main Looper has already been prepared.`, which is written from
-inside the coroutine (`P3/C2.<clinit>`) that is only reached *after* `Looper.prepare()` succeeded
-and set `sMainLooper` by reflection. Dropping the call therefore only removed the Looper that
-`Looper.loop()` needs, and the server exited with 255 on every start.
+Earlier releases also rewrote the licence checker, the DataStore shared counter, the
+preference-store factory and the Firebase heartbeat storage while chasing this crash. None of them
+was the cause, and three emitted dex the verifier rejects; all four are gone.
 
 ### How to use these patches
 
@@ -104,8 +74,8 @@ https://github.com/6zev/morphe-patches
 
 | App version | Status |
 |---|---|
-| 3.8.0 | ✅ developed and tested against this release; both patches apply |
-| 3.7.0 | ⚠️ licence patch only — that release does not load the engine |
+| 3.8.0 (427) | ✅ developed and tested against this build; the native patch is pinned to its offsets |
+| any other 3.x | ⚠️ licence patch only - it matches by structure, the native offsets do not |
 
 Get the **original, unmodified APK** (ApkMirror, UpToDown or the Play Store) — do not patch an
 APK that was already modded, its fingerprints will not match.
@@ -114,28 +84,14 @@ APK that was already modded, its fingerprints will not match.
 
 - Morphe signs the patched APK with its own key, so you must **uninstall the original app first**.
   App settings are lost unless the app ships its own backup/export.
-- The engine patch edits `libd.so` of the **ARM builds**, `lib/arm64-v8a` and `lib/armeabi-v7a`.
-  Android TV 10 boxes are often 32-bit and use the second one, so patch the APK on a device of
-  the same architecture as the one you install it on, and check the patched APK still contains
-  that `lib/<abi>/libd.so`.
-- The engine patch verifies the known layout of each library before it changes a byte, and refuses
-  to patch a library that does not match, so it is limited to 3.8.0 instead of quietly damaging a
-  future release. A future release will need its offsets re-derived.
-- Everything the app did before still works: key remapping, custom menus, macros, ADB/Shizuku,
-  cloud/NAS sources, settings, premium — now including **Web Widget Overlay** and
-  **button emulation**.
+- The native patch verifies the known layout of `libd.so` before it changes a byte and refuses a
+  library that does not match, so a future release needs its offsets re-derived rather than being
+  quietly damaged.
 - Root is **not** required.
-- A restored backup can carry a trigger or mapping that runs **Stop recent apps**, which
-  kills every app in the recents list over ADB - including tvQuickActions itself. On 3.8
-  that makes the app restart every few seconds (`Force stopping dev.vodik7.tvquickactions`),
-  and enabling ADB is what makes it start, because the kill needs the ADB connection.
-  **Never stop itself** makes the app's own stop command a no-op, so the action is safe to keep;
-  turning on **Don't kill foreground app** in the app covers only the case where the app is in
-  front.
-- If the app is updated, the patches may need adjustments: class and method names are obfuscated
-  differently in every release. The patches anchor on data that does not change (the LVL
-  preferences file name, the unobfuscated `App` class), which should keep them working across
-  releases, but a new app version always deserves a test run.
+- A restored backup can carry a trigger or mapping that runs **Stop recent apps**, which kills
+  every app in the recents list over ADB - including tvQuickActions itself, which then restarts
+  every few seconds. Turn on **Don't kill foreground app** in the app before reusing an old
+  backup.
 
 ## 🚀 Development
 
@@ -161,16 +117,13 @@ java -jar morphe-desktop-*-all.jar patch -p patches-*.mpp tvquickactions.apk
 patches/src/main/kotlin/app/tvqa/patches/
 ├── shared/Constants.kt                     # app compatibility (package, versions)
 └── tvquickactions/
-    ├── AdbServerLogPatch.kt                  # redirects ADB server output to a readable log
-    ├── AdbInputFallbackPatch.kt              # speed-up requests only while its server is up
-    ├── UnlockPremiumPatch.kt                  # licence policy -> allowAccess() = true
-    ├── NativeEnginePatch.kt                   # libd anti-tamper + liba server self-stop (ARM32/64)
-    └── NeverStopItselfPatch.kt                # stop actions: drop the app's own stop command
+    ├── UnlockPremiumPatch.kt               # licence policy -> allowAccess() = true
+    ├── NativeEnginePatch.kt                # libd anti-tamper disarm (ARM64/ARM32)
+    └── NeverStopItselfPatch.kt             # drop commands that stop the app's own package
 ```
 
-`NativeEnginePatch` is a resource patch. Morphe's patcher does not list native libraries as
-decodable files, but it extracts one on request and writes it back into the APK, which is what the
-patch relies on.
+`docs/CRASH-ANALYSIS.md` records the device evidence behind the native patch, the exact bytes it
+rewrites, the APK variants used to isolate the failure, and the dex-version trap.
 
 ## 📜 License
 

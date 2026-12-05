@@ -30,4 +30,30 @@ object Constants {
         // expects is not there.
         targets = listOf(AppTarget(version = null))
     )
+
+    /**
+     * The 3.8.0 build, which the native patch is pinned to: its edits are instruction offsets
+     * inside libd.so, so the patch can only be offered for the build those offsets came from.
+     */
+    val TVQUICKACTIONS_3_8 = Compatibility(
+        name = "tvQuickActions Pro",
+        packageName = "dev.vodik7.tvquickactions",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1565C0,
+        targets = listOf(AppTarget(version = "3.8.0")),
+    )
+
+    /**
+     * The 3.9.0 build (versionCode 435), which moved every native offset.
+     *
+     * Its anti-tamper reacts to a changed APK signature and punishes from the library constructors,
+     * so the patch for this build disables the constructors instead of the code they call.
+     */
+    val TVQUICKACTIONS_3_9 = Compatibility(
+        name = "tvQuickActions Pro",
+        packageName = "dev.vodik7.tvquickactions",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1565C0,
+        targets = listOf(AppTarget(version = "3.9.0")),
+    )
 }

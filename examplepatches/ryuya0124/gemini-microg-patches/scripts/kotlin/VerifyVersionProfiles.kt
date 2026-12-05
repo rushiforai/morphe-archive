@@ -11,6 +11,11 @@ fun main(args: Array<String>) {
     for (profile in VersionHookRegistry.profiles) {
         check(profile.versionCode.all(Char::isDigit))
         check(profile.validation.isNotEmpty())
+        if (profile.packageName == "com.google.android.googlequicksearchbox") {
+            check(profile.hooks[HookId.GEMINI_TASK_SWITCH]?.enabled == true) {
+                "Missing Chat / Task switch hook for ${profile.versionName}"
+            }
+        }
         check(VersionHookRegistry.findProfile(profile.packageName, profile.versionName + ".unverified") == null)
         check(runCatching { VersionHookRegistry.requireProfile(profile.packageName, "unknown") }.isFailure)
         check(runCatching {

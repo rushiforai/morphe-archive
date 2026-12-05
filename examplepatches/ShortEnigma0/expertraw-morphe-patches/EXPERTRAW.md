@@ -9,6 +9,7 @@ Morphe patches for Samsung Expert RAW **6.0.02.8**.
 |---|---|---|
 | Disable post-processing | on | Settings → Pictures → "Disable post-processing": single-frame capture, saved immediately, no "Refining image" notification, working thumbnail. Depends on the patch below. |
 | Samsung signature compatibility | on | Lets a re-signed Expert RAW run on a stock Galaxy (safe wrappers for signature-permission calls, `/data/sec` → app storage, secmedia emulated via MediaStore, GPPM disabled). Voice shutter and volume-key shutter stop working. |
+| Enable Astro portrait | off | Turns on the Astro portrait lab mode on devices that ship without it, such as the Galaxy S23. Tested on S23. Ocean mode and 24MP were tried too and fail on S23 (camera HAL crash, no 5712x4284 stream). |
 
 ## Files
 

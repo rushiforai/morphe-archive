@@ -1,6 +1,9 @@
 # Build outputs
 build/
 dist/
+# Build output that mirrors src/main; regenerable, never committed. No script in this repo writes
+# it, so when it shows up it came from a build run outside them (an IDE, a bare gradle call).
+bin/
 *.apk
 *.apks
 

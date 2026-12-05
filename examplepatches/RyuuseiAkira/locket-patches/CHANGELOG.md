@@ -1,3 +1,60 @@
+## [1.3.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+### ✨ New Features
+
+* Add QR code & scanner, Catch Up deck, Custom quick reactions, Account export & copy link, and History caption uncap ([84ec4de](https://github.com/RyuuseiAkira/locket-patches/commit/84ec4de3e134d876aa0643ac09bf405f6ec4299b))
+* **logging:** add live Off/Standard/Detailed diagnostic logging modes and Morphe default ([7e53a55](https://github.com/RyuuseiAkira/locket-patches/commit/7e53a554d0caded2e92184cf9cec1a5eb78ea1aa))
+* **settings:** expose all 13 Morphe patch options as runtime in-app settings ([f000307](https://github.com/RyuuseiAkira/locket-patches/commit/f00030799685e2426e91499c9ef9802d5d5f1efc))
+* **ui:** collapse settings sub-options into recessed trays and polish option picker ([9a12744](https://github.com/RyuuseiAkira/locket-patches/commit/9a12744c195e0f1cc9f16cc144eb18e42a1277c9))
+* Wave-3 camera/media patches (video passthrough, smooth render, double-shutter guard) & upgrades (Crashlytics/Sessions, adaptive bitrate, toggleable back camera) ([eef55f8](https://github.com/RyuuseiAkira/locket-patches/commit/eef55f8a4bceafe0d8c64187a379a7284b219456))
+
+### 🐛 Bug Fixes
+
+* Aggregate Hermes mutation failures, commit settings before restart, and enforce quick-reaction frame size ([d78033e](https://github.com/RyuuseiAkira/locket-patches/commit/d78033e02fcf1baa93341f8be903f43477d26bf6))
+* **catch-up:** hook native widget gate, expose Settings preview, bypass isBeta ([a4f4323](https://github.com/RyuuseiAkira/locket-patches/commit/a4f43239f8311a2e9aad629a30f5bf766742d4e6))
+
+## [1.3.0-dev.7](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0-dev.6...v1.3.0-dev.7) (2026-12-04)
+
+### ✨ New Features
+
+* **ui:** collapse settings sub-options into recessed trays and polish option picker ([9a12744](https://github.com/RyuuseiAkira/locket-patches/commit/9a12744c195e0f1cc9f16cc144eb18e42a1277c9))
+
+## [1.3.0-dev.6](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0-dev.5...v1.3.0-dev.6) (2026-12-04)
+
+### ✨ New Features
+
+* **logging:** add live Off/Standard/Detailed diagnostic logging modes and Morphe default ([7e53a55](https://github.com/RyuuseiAkira/locket-patches/commit/7e53a554d0caded2e92184cf9cec1a5eb78ea1aa))
+
+## [1.3.0-dev.5](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0-dev.4...v1.3.0-dev.5) (2026-12-04)
+
+### ✨ New Features
+
+* **settings:** expose all 13 Morphe patch options as runtime in-app settings ([f000307](https://github.com/RyuuseiAkira/locket-patches/commit/f00030799685e2426e91499c9ef9802d5d5f1efc))
+
+## [1.3.0-dev.4](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0-dev.3...v1.3.0-dev.4) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **catch-up:** hook native widget gate, expose Settings preview, bypass isBeta ([a4f4323](https://github.com/RyuuseiAkira/locket-patches/commit/a4f43239f8311a2e9aad629a30f5bf766742d4e6))
+
+## [1.3.0-dev.3](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0-dev.2...v1.3.0-dev.3) (2026-12-04)
+
+### ✨ New Features
+
+* Wave-3 camera/media patches (video passthrough, smooth render, double-shutter guard) & upgrades (Crashlytics/Sessions, adaptive bitrate, toggleable back camera) ([eef55f8](https://github.com/RyuuseiAkira/locket-patches/commit/eef55f8a4bceafe0d8c64187a379a7284b219456))
+
+## [1.3.0-dev.2](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Aggregate Hermes mutation failures, commit settings before restart, and enforce quick-reaction frame size ([d78033e](https://github.com/RyuuseiAkira/locket-patches/commit/d78033e02fcf1baa93341f8be903f43477d26bf6))
+
+## [1.3.0-dev.1](https://github.com/RyuuseiAkira/locket-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-04)
+
+### ✨ New Features
+
+* Add QR code & scanner, Catch Up deck, Custom quick reactions, Account export & copy link, and History caption uncap ([84ec4de](https://github.com/RyuuseiAkira/locket-patches/commit/84ec4de3e134d876aa0643ac09bf405f6ec4299b))
+
 ## [1.2.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.1.1...v1.2.0) (2026-12-04)
 
 ### ✨ New Features

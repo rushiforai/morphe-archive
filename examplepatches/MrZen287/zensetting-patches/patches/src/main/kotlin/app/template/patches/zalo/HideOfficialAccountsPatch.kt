@@ -57,6 +57,6 @@ val hideOfficialAccountsPatch = bytecodePatch(
             method.addInstructions(index + 1, "move-result-object v$register\nreturn-object v$register")
         }
         registerHooks(PatchId.HIDE_OA_ACCOUNTS_IN_MESSAGES, method)
-        attachNezumiSettings("attachOAMessages")
+        attachZenSettings("attachOAMessages")
     }
 }

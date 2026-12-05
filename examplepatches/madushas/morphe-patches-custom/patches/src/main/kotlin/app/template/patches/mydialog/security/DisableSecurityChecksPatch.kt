@@ -92,7 +92,9 @@ val myDialogDisableSecurityChecksPatch = bytecodePatch(
                     "Ljava/lang/Throwable;->getMessage()Ljava/lang/String;"
             }
             if (getMsgIdx >= 0) {
-                onCreate.addInstructions(getMsgIdx, "invoke-virtual {p1}, Ljava/lang/Throwable;->printStackTrace()V")
+                // Insert after the catch label; inserting at getMsgIdx places the call
+                // before the label, where the catch branch jumps over it.
+                onCreate.addInstructions(getMsgIdx + 1, "invoke-virtual {p1}, Ljava/lang/Throwable;->printStackTrace()V")
             }
 
             // The RP0 error dialog (a/x1.run): shown when the integrity/server

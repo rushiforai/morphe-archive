@@ -27,7 +27,7 @@ jobs:
           test -n "$version"
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
       # prek is the only uv user here, so there's no uv cache to save (the post-step would fail).
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { python-version: "${{ steps.python.outputs.version }}", enable-cache: false }
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with: { extra-args: "--all-files --hook-stage manual" }
@@ -86,16 +86,8 @@ jobs:
           printf '%s  %s\n' 409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e "$archive" | sha256sum -c
           tar -xzf "$archive" -C "$RUNNER_TEMP" just
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Create and reuse the APK test keystore
-        run: |
-          key=$(just test-keystore)
-          sha256sum "$key" > "$RUNNER_TEMP/test-key.sha256"
-          test "$(just test-keystore)" = "$key"
-          sha256sum -c "$RUNNER_TEMP/test-key.sha256"
-          keytool -importkeystore -noprompt -srcstoretype BKS -srckeystore "$key" \
-            -srcstorepass '' -srcalias 'ReVanced Key' -srckeypass '' \
-            -providerclass org.bouncycastle.jce.provider.BouncyCastleProvider -providerpath "$(just _revanced-cli)" \
-            -deststoretype PKCS12 -destkeystore "$RUNNER_TEMP/test-key.p12" -deststorepass fixture-only
+      - name: Check APK test key creation, migration and signer verification
+        run: bash scripts/tests/test-signing.sh
       - run: just reseam-check
   ci-ok:
     if: always()

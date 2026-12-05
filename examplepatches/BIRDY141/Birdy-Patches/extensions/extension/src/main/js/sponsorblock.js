@@ -192,18 +192,23 @@
             " pointer-events: none; cursor: pointer; }" +
             ".birdy-skip-notice.show, .farotv-skip-notice.show," +
             ".birdy-skip-prompt.show, .farotv-skip-prompt.show { opacity: 1; transform: translateY(0); pointer-events: auto; }" +
+            ".birdy-in-player { position: absolute !important; z-index: 60 !important; right: 3.5% !important; bottom: 7% !important; left: auto !important; }" +
+            "[dir='rtl'].birdy-in-player { right: auto !important; left: 3.5% !important; }" +
             "[dir='rtl'] .birdy-skip-notice, [dir='rtl'] .farotv-skip-notice," +
             "[dir='rtl'] .birdy-skip-prompt, [dir='rtl'] .farotv-skip-prompt { right: auto; left: 4.5rem; }" +
             ".birdy-skip-notice b, .farotv-skip-notice b { color: #ffffff; font-weight: 500; margin-left: 0.3rem; }" +
             ".birdy-skip-icon { width: 1.4rem; height: 1.4rem; fill: #ffffff; margin-left: 0.6rem; vertical-align: middle; flex-shrink: 0; }" +
             "[dir='rtl'] .birdy-skip-icon { margin-left: 0; margin-right: 0.6rem; transform: scaleX(-1); }" +
-            ".birdy-sb-track-markers { position: fixed; left: 0; top: 0; width: 0; height: 4px; -webkit-transform: translateY(-50%); transform: translateY(-50%);" +
-            " pointer-events: none; z-index: 2147483640; overflow: hidden; border-radius: 9999px; display: none;" +
-            " transition: height 120ms ease, opacity 120ms ease; }" +
-            ".birdy-sb-marker { position: absolute; top: 0; bottom: 0; height: 100%; border-radius: 0; opacity: 0.88;" +
-            " box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); pointer-events: none; }" +
             ".birdy-setting-prompt-button { outline: none; cursor: pointer; }");
         document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
+    } catch (e) {}
+
+    var sbBarSheet = null;
+    try {
+        if (typeof CSSStyleSheet === "function" && document && document.adoptedStyleSheets) {
+            sbBarSheet = new CSSStyleSheet();
+            document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sbBarSheet]);
+        }
     } catch (e) {}
 
     function createSkipIcon() {
@@ -233,6 +238,36 @@
         return null;
     }
 
+    function getPlayerMount() {
+        if (!document) return null;
+        try {
+            if (typeof document.getElementById === "function") {
+                var mp = document.getElementById("movie_player");
+                if (mp && typeof mp.appendChild === "function") return mp;
+            }
+            if (typeof document.querySelector === "function") {
+                var hp = document.querySelector(".html5-video-player");
+                if (hp && typeof hp.appendChild === "function") return hp;
+                var v = document.querySelector("video");
+                if (v && v.parentElement && typeof v.parentElement.appendChild === "function") return v.parentElement;
+            }
+        } catch (e) {}
+        return document.body || null;
+    }
+
+    function mountOverlay(el) {
+        var mount = getPlayerMount();
+        if (!mount) return false;
+        var inPlayer = mount !== document.body;
+        if (el.parentNode !== mount) {
+            mount.appendChild(el);
+        }
+        if (el.classList) {
+            el.classList.toggle("birdy-in-player", inPlayer);
+        }
+        return inPlayer;
+    }
+
     // Feedback notice: identical sleek dark pill design
     var notice = null;
     var noticeTimer = null;
@@ -242,7 +277,7 @@
             notice = document.createElement("div");
             notice.className = "birdy-skip-notice farotv-skip-notice";
         }
-        if (!notice.parentNode) document.body.appendChild(notice);
+        var inPlayer = mountOverlay(notice);
         notice.dir = window.farotvI18n.direction();
         notice.textContent = "";
 
@@ -257,7 +292,7 @@
         var icon = createSkipIcon();
         if (icon && notice.appendChild) notice.appendChild(icon);
 
-        notice.className = "birdy-skip-notice farotv-skip-notice show";
+        notice.className = "birdy-skip-notice farotv-skip-notice show" + (inPlayer ? " birdy-in-player" : "");
         clearTimeout(noticeTimer);
         noticeTimer = setTimeout(function () {
             notice.className = "birdy-skip-notice farotv-skip-notice";
@@ -344,31 +379,16 @@
     function syncPromptPosition() {
         if (!prompt || !isPromptShowing()) return;
         try {
+            var inPlayer = mountOverlay(prompt);
+            if (inPlayer) {
+                prompt.style.left = "";
+                prompt.style.right = "";
+                prompt.style.bottom = "";
+                prompt.style.zIndex = "";
+                return;
+            }
             var focused = isVideoPlayerFocused();
             prompt.style.zIndex = focused ? "2147483647" : "1";
-
-            var videoEl = document.querySelector ? document.querySelector("video") : null;
-            if (videoEl && typeof videoEl.getBoundingClientRect === "function") {
-                var vRect = videoEl.getBoundingClientRect();
-                var winW = window.innerWidth || 1920;
-                var winH = window.innerHeight || 1080;
-                if (vRect && vRect.width > 100 && vRect.height > 100 && vRect.width < winW * 0.92) {
-                    var padX = Math.max(16, Math.round(vRect.width * 0.03));
-                    var padY = Math.max(20, Math.round(vRect.height * 0.06));
-                    if (prompt.dir === "rtl") {
-                        prompt.style.left = Math.max(16, Math.round(vRect.left + padX)) + "px";
-                        prompt.style.right = "auto";
-                    } else {
-                        prompt.style.right = Math.max(16, Math.round(winW - vRect.right + padX)) + "px";
-                        prompt.style.left = "auto";
-                    }
-                    prompt.style.bottom = Math.max(20, Math.round(winH - vRect.bottom + padY)) + "px";
-                } else {
-                    prompt.style.left = "";
-                    prompt.style.right = "";
-                    prompt.style.bottom = "";
-                }
-            }
         } catch (e) {}
     }
 
@@ -389,28 +409,25 @@
                 }
             };
         }
-        if (!prompt.parentNode) document.body.appendChild(prompt);
+        var inPlayer = mountOverlay(prompt);
 
         activePromptSegment = s;
         prompt.dir = window.farotvI18n.direction();
 
         updatePromptView();
-        prompt.className = "birdy-skip-prompt farotv-skip-prompt show";
+        prompt.className = "birdy-skip-prompt farotv-skip-prompt show" + (inPlayer ? " birdy-in-player" : "");
         syncPromptPosition();
 
         window.removeEventListener("keydown", onPromptKeyDown, true);
         window.addEventListener("keydown", onPromptKeyDown, true);
     }
 
-    // ---- seekbar colored markers (Picture 3) --------------------------------------------------
-    // Mounted on document.body (outside YouTube's Incremental DOM) so playhead updates never
-    // reconcile/delete the marker nodes and cause flickering.
+    // ---- seekbar colored markers (attached directly to native timeline via CSS) ----------------
+    // Uses a CSS pseudo-element + :root CSS variable (--birdy-sb-gradient) on the native progress
+    // bar track itself, so Incremental DOM never deletes it on 1-second playhead ticks (zero
+    // flashing) and it tracks focus/unfocus/fade/scrub animations at 60fps in the GPU.
     var lastMarkersKey = "";
-    var markersContainer = null;
-    var hasMarkers = false;
-    var lastBox = { left: -1, top: -1, width: -1, height: -1, opacity: -1, visible: false };
-    var syncRafId = 0;
-    var syncUntilMs = 0;
+    var lastBarSelector = "";
 
     function findProgressBar() {
         if (!document || typeof document.querySelector !== "function") return null;
@@ -446,7 +463,6 @@
                 var child = pb.children[i];
                 if (child.className && String(child.className).indexOf("birdy-sb") !== -1) continue;
                 var text = (child.textContent || "").trim();
-                // If it doesn't contain time separator ":", it is the slider bar track!
                 if (text.indexOf(":") === -1) {
                     var track = child.querySelector ? (child.querySelector("[idomkey='progress-bar'], [idomkey='slider'], [class*='bar'], [class*='marker']") || child) : child;
                     if (track && track.tagName !== "VIDEO") return track;
@@ -454,41 +470,27 @@
             }
         }
 
-        // 3. Fallback to generic progress-bar element if not VIDEO
-        var fallback = document.querySelector("[idomkey='progress-bar']");
-        if (fallback && fallback.tagName !== "VIDEO" && typeof fallback.querySelector === "function") return fallback;
-        return null;
-    }
-
-    function hideSeekbarContainer() {
-        if (markersContainer && lastBox.visible) {
-            markersContainer.style.display = "none";
-            lastBox.visible = false;
+        var allPb = document.querySelectorAll ? document.querySelectorAll("[idomkey='progress-bar']") : null;
+        if (allPb && allPb.length) {
+            // Prefer the innermost thin bar track (not the tall outer ytlr-progress-bar wrapper)
+            var best = null;
+            for (var p = allPb.length - 1; p >= 0; p--) {
+                var cand = allPb[p];
+                if (!cand || cand.tagName === "VIDEO") continue;
+                var cr = typeof cand.getBoundingClientRect === "function" ? cand.getBoundingClientRect() : null;
+                if (cr && cr.width > 10 && cr.height >= 2 && cr.height <= 18) return cand;
+                if (!best) best = cand;
+            }
+            if (best) return best;
         }
+        return null;
     }
 
     function clearSeekbarMarkers() {
         lastMarkersKey = "";
-        hasMarkers = false;
-        lastBox = { left: -1, top: -1, width: -1, height: -1, opacity: -1, visible: false };
-        if (syncRafId && typeof cancelAnimationFrame === "function") {
-            cancelAnimationFrame(syncRafId);
-            syncRafId = 0;
-        }
-        if (markersContainer) {
-            markersContainer.textContent = "";
-            markersContainer.style.display = "none";
-        }
-        if (!document || typeof document.querySelectorAll !== "function") return;
         try {
-            var existing = document.querySelectorAll(".birdy-sb-track-markers");
-            for (var i = 0; i < existing.length; i++) {
-                if (existing[i] === markersContainer) continue;
-                if (typeof existing[i].remove === "function") {
-                    existing[i].remove();
-                } else if (existing[i].parentNode) {
-                    existing[i].parentNode.removeChild(existing[i]);
-                }
+            if (document && document.documentElement && document.documentElement.style) {
+                document.documentElement.style.removeProperty("--birdy-sb-gradient");
             }
         } catch (e) {}
     }
@@ -516,103 +518,158 @@
         return opacity;
     }
 
-    function syncSeekbarPosition(bar) {
-        if (!markersContainer || !bar || typeof bar.getBoundingClientRect !== "function") {
-            hideSeekbarContainer();
-            return;
-        }
-        if (!seekbarFeature || !seekbarFeature.enabled() || !hasMarkers) {
-            hideSeekbarContainer();
-            return;
-        }
-        var rect = bar.getBoundingClientRect();
-        var winH = window.innerHeight || 1080;
-        if (!rect || rect.width <= 1 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= winH) {
-            hideSeekbarContainer();
-            return;
-        }
-        var opacity = getBarVisibilityAndOpacity(bar);
-        if (opacity <= 0.02) {
-            hideSeekbarContainer();
-            return;
-        }
+    var KNOWN_BAR_SELECTORS = [
+        ".ytlr-multi-markers-player-bar-renderer-bar",
+        ".progress-bar-line",
+        ".ytp-progress-bar",
+        "ytlr-multi-markers-player-bar-renderer",
+        "[idomkey='multi-markers-player-bar']",
+        "[idomkey='player-bar']",
+        "[idomkey='progress-bar']"
+    ];
 
-        var left = Math.round(rect.left * 10) / 10;
-        var isFocused = false;
+    function getNativeBarSelector(bar) {
+        if (!bar) return "";
         try {
-            if (typeof bar.matches === "function" && bar.matches(":focus, :focus-within")) {
-                isFocused = true;
-            } else {
-                var pb = bar.closest ? bar.closest("ytlr-progress-bar, .ytlr-progress-bar") : null;
-                if (pb && typeof pb.matches === "function" && pb.matches(":focus, :focus-within")) isFocused = true;
+            var tag = (bar.tagName || "div").toLowerCase();
+            var sel = "";
+            if (typeof bar.matches === "function") {
+                for (var i = 0; i < KNOWN_BAR_SELECTORS.length; i++) {
+                    if (bar.matches(KNOWN_BAR_SELECTORS[i])) {
+                        sel = KNOWN_BAR_SELECTORS[i];
+                        break;
+                    }
+                }
             }
+            if (!sel) {
+                var idom = typeof bar.getAttribute === "function" ? bar.getAttribute("idomkey") : "";
+                sel = tag;
+                if (idom && /^[A-Za-z0-9_-]+$/.test(idom)) {
+                    sel = tag + "[idomkey='" + idom + "']";
+                } else if (bar.classList && bar.classList.length) {
+                    for (var c = 0; c < bar.classList.length; c++) {
+                        var cls = bar.classList[c];
+                        if (cls && !/^birdy-/.test(cls) && !/focus|active|hover|scrub/i.test(cls) && /^[A-Za-z0-9_-]+$/.test(cls)) {
+                            sel += "." + cls;
+                            break;
+                        }
+                    }
+                }
+            }
+            // If selector matches multiple nested elements (e.g. 2 or 3 nested [idomkey='progress-bar']),
+            // keep qualifying with ancestor selectors until it matches ONLY the innermost bar track.
+            if (sel && document && typeof document.querySelectorAll === "function") {
+                var baseSel = sel;
+                var curNode = bar;
+                var guard = 0;
+                while (guard++ < 5 && document.querySelectorAll(sel).length > 1) {
+                    var anc = curNode && curNode.parentElement && curNode.parentElement.closest
+                        ? curNode.parentElement.closest(baseSel)
+                        : null;
+                    if (anc && anc !== curNode) {
+                        sel = baseSel + " " + sel;
+                        curNode = anc;
+                    } else if (sel.charAt(0) === "[" || sel.charAt(0) === ".") {
+                        sel = tag + sel;
+                        break;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            return sel;
         } catch (e) {}
-        var centerY = Math.round((rect.top + rect.height / 2 + (isFocused ? 0 : 2.5)) * 10) / 10;
-        var width = Math.round(rect.width * 10) / 10;
-        var height = isFocused ? Math.max(8, Math.min(12, Math.round(rect.height * 10) / 10)) : 6;
-        var roundedOpacity = Math.round(opacity * 100) / 100;
-
-        if (!lastBox.visible) {
-            markersContainer.style.display = "block";
-            lastBox.visible = true;
-        }
-        if (lastBox.left !== left) {
-            markersContainer.style.left = left + "px";
-            lastBox.left = left;
-        }
-        if (lastBox.top !== centerY) {
-            markersContainer.style.top = centerY + "px";
-            lastBox.top = centerY;
-        }
-        if (lastBox.width !== width) {
-            markersContainer.style.width = width + "px";
-            lastBox.width = width;
-        }
-        if (lastBox.height !== height) {
-            markersContainer.style.height = height + "px";
-            lastBox.height = height;
-        }
-        if (lastBox.opacity !== roundedOpacity) {
-            markersContainer.style.opacity = String(roundedOpacity);
-            lastBox.opacity = roundedOpacity;
-        }
+        return "";
     }
 
-    function kickSeekbarPositionSync(durationMs) {
-        if (typeof requestAnimationFrame !== "function") return;
-        var targetEnd = Date.now() + (durationMs || 600);
-        if (targetEnd > syncUntilMs) syncUntilMs = targetEnd;
-        if (syncRafId) return;
-        function step() {
-            syncRafId = 0;
-            if (!markersContainer || !hasMarkers) return;
-            var bar = findProgressBar();
-            syncSeekbarPosition(bar);
-            if (Date.now() < syncUntilMs) {
-                syncRafId = requestAnimationFrame(step);
+    function syncBarFocusState() {
+        try {
+            if (!document || !document.documentElement || !document.documentElement.classList) return;
+            var ae = document.activeElement;
+            var isFocused = false;
+            if (ae) {
+                var tag = (ae.tagName || "").toUpperCase();
+                if (tag === "YTLR-PROGRESS-BAR" || tag === "YTLR-MULTI-MARKERS-PLAYER-BAR-RENDERER") {
+                    isFocused = true;
+                } else if (ae.closest && ae.closest("ytlr-progress-bar, .ytlr-progress-bar, [idomkey='progress-bar'], ytlr-multi-markers-player-bar-renderer")) {
+                    isFocused = true;
+                }
             }
-        }
-        syncRafId = requestAnimationFrame(step);
+            document.documentElement.classList.toggle("birdy-sb-bar-focused", isFocused);
+        } catch (e) {}
     }
 
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-        window.addEventListener("keydown", function () {
-            if (segments && segments.length && seekbarFeature && seekbarFeature.enabled()) {
-                kickSeekbarPositionSync(700);
+        window.addEventListener("focusin", syncBarFocusState, true);
+        window.addEventListener("focusout", syncBarFocusState, true);
+        window.addEventListener("keydown", function () { setTimeout(syncBarFocusState, 30); }, true);
+    }
+
+    function ensureBarRule(bar) {
+        if (!sbBarSheet || !bar) return;
+        var sel = getNativeBarSelector(bar);
+        if (!sel || sel === lastBarSelector) return;
+        var pseudo = "::after";
+        try {
+            if (window.getComputedStyle) {
+                var afterContent = window.getComputedStyle(bar, "::after").content;
+                if (afterContent && afterContent !== "none" && afterContent !== "normal" && afterContent !== "\"\"" && afterContent !== "''") {
+                    pseudo = "::before";
+                }
             }
-        }, true);
+        } catch (e) {}
+        try {
+            sbBarSheet.replaceSync(
+                sel + " { position: relative !important; }\n" +
+                sel + pseudo + " { content: '' !important; position: absolute !important; left: 0 !important; right: 0 !important;" +
+                " top: calc(50% + 2.5px) !important; height: 6px !important;" +
+                " -webkit-transform: translateY(-50%) !important; transform: translateY(-50%) !important;" +
+                " background-image: var(--birdy-sb-gradient, none) !important; background-size: 100% 100% !important; background-repeat: no-repeat !important;" +
+                " pointer-events: none !important; border-radius: 9999px !important; z-index: 1 !important; }\n" +
+                "html.birdy-sb-bar-focused " + sel + pseudo + " { top: 50% !important; height: 100% !important; }\n" +
+                "ytlr-progress-bar [idomkey*='playhead'], ytlr-progress-bar [idomkey*='scrubber'], ytlr-progress-bar [idomkey*='thumb']," +
+                " ytlr-progress-bar [class*='playhead'], ytlr-progress-bar [class*='scrubber'], ytlr-progress-bar [class*='thumb'] { z-index: 10 !important; }"
+            );
+            lastBarSelector = sel;
+            syncBarFocusState();
+            youtv.report("sponsorblock: attached timeline CSS to " + sel + pseudo);
+        } catch (e) {}
+    }
+
+    function buildGradient(activeSegs, duration) {
+        var sorted = activeSegs.slice().sort(function (a, b) { return a.start - b.start; });
+        var stops = ["transparent 0%"];
+        var cursor = 0;
+        var count = 0;
+        for (var j = 0; j < sorted.length; j++) {
+            var seg = sorted[j];
+            var color = CATEGORY_COLORS[seg.category];
+            if (!color) continue;
+            var startPct = Math.max(cursor, Math.max(0, Math.min(100, (seg.start / duration) * 100)));
+            var endPct = Math.max(startPct, Math.max(0, Math.min(100, (seg.end / duration) * 100)));
+            if (endPct - startPct <= 0.05) continue;
+            var sStr = startPct.toFixed(2) + "%";
+            var eStr = endPct.toFixed(2) + "%";
+            stops.push("transparent " + sStr);
+            stops.push(color + " " + sStr);
+            stops.push(color + " " + eStr);
+            stops.push("transparent " + eStr);
+            cursor = endPct;
+            count++;
+        }
+        if (!count) return "none";
+        stops.push("transparent 100%");
+        return "linear-gradient(to right, " + stops.join(", ") + ")";
     }
 
     function updateSeekbarMarkers() {
-        if (!seekbarFeature || !seekbarFeature.enabled()) {
+        if (!feature || !feature.enabled() || !seekbarFeature || !seekbarFeature.enabled()) {
             clearSeekbarMarkers();
             return;
         }
         var bar = findProgressBar();
-        if (!bar) {
-            hideSeekbarContainer();
-            return;
-        }
+        if (!bar) return;
+
         var video = document.querySelector ? document.querySelector("video") : null;
         if (!video || !isFinite(video.duration) || video.duration <= 0 || !segments.length) {
             clearSeekbarMarkers();
@@ -633,48 +690,22 @@
             return;
         }
 
+        ensureBarRule(bar);
+        syncBarFocusState();
+
         var markersKey = (videoId || "") + ":" + Math.round(duration) + ":" + activeSegs.map(function (s) {
             return s.category + ":" + s.start.toFixed(1) + "-" + s.end.toFixed(1);
         }).join(",");
 
-        var mountRoot = (document && (document.body || document.documentElement)) || null;
-        if (!markersContainer && mountRoot && typeof document.createElement === "function") {
-            markersContainer = document.createElement("div");
-            markersContainer.className = "birdy-sb-track-markers";
-            mountRoot.appendChild(markersContainer);
-        } else if (markersContainer && mountRoot && markersContainer.parentNode !== mountRoot) {
-            mountRoot.appendChild(markersContainer);
-        }
-        if (!markersContainer) return;
-
-        if (!hasMarkers || markersKey !== lastMarkersKey) {
-            var fragment = document.createDocumentFragment ? document.createDocumentFragment() : document.createElement("div");
-            for (var j = 0; j < activeSegs.length; j++) {
-                var seg = activeSegs[j];
-                var color = CATEGORY_COLORS[seg.category];
-
-                var startPct = Math.max(0, Math.min(100, (seg.start / duration) * 100));
-                var endPct = Math.max(0, Math.min(100, (seg.end / duration) * 100));
-                var widthPct = endPct - startPct;
-                if (widthPct <= 0.05) continue;
-
-                var marker = document.createElement("div");
-                marker.className = "birdy-sb-marker";
-                if (marker.style) {
-                    marker.style.left = startPct.toFixed(2) + "%";
-                    marker.style.width = widthPct.toFixed(2) + "%";
-                    marker.style.backgroundColor = color;
+        if (markersKey !== lastMarkersKey) {
+            var grad = buildGradient(activeSegs, duration);
+            try {
+                if (document && document.documentElement && document.documentElement.style) {
+                    document.documentElement.style.setProperty("--birdy-sb-gradient", grad);
                 }
-                if (typeof fragment.appendChild === "function") fragment.appendChild(marker);
-            }
-
-            markersContainer.textContent = "";
-            if (typeof markersContainer.appendChild === "function") markersContainer.appendChild(fragment);
+            } catch (e) {}
             lastMarkersKey = markersKey;
-            hasMarkers = true;
         }
-
-        syncSeekbarPosition(bar);
     }
 
     // ---- 3-choice settings page enhancer (On, Prompt to skip, Off) ----------------------------

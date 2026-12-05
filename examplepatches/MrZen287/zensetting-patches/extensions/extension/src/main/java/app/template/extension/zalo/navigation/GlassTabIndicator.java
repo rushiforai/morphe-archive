@@ -35,6 +35,8 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
     private final Host host;
     private final LiquidGlassView drop;
     private final boolean blurMode;
+    private final boolean nativeDock;
+    private java.lang.reflect.Method currentPage;
     private final int[] tabLocation = new int[2];
     private final int[] iconLocation = new int[2];
     private final int[] hostLocation = new int[2];
@@ -43,9 +45,7 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
     static final int UNREAD_TEXT_DP = 10;
 
     static float unreadPulse() {
-        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return .55f;
-        float phase = (SystemClock.uptimeMillis() % 2250L) / 2250f;
-        return .5f - .5f * (float) Math.cos(phase * Math.PI * 2);
+        return app.template.extension.zalo.ui.UnreadGlow.pulse();
     }
     private android.graphics.drawable.GradientDrawable unreadBadgeFill;
     private long nextUnreadRefresh;
@@ -125,7 +125,10 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         flatTint = dark ? 0x40FFFFFF : 0xC0FFFFFF;
         hairline = dark ? 0x33FFFFFF : 0x1A000000;
 
-        blurMode = app.template.extension.zalo.settings.NezumiPrefs.softBlur(pill.getContext());
+        nativeDock = "sliding_tabs".equals(resourceName(tabBar));
+        blurMode = nativeDock && app.template.extension.zalo.settings.ZenPrefs.softBlur(pill.getContext())
+            && !app.template.extension.zalo.settings.ZenPrefs.glassEnabled(
+                pill.getContext(), app.template.extension.zalo.settings.ZenPrefs.LIQUID_GLASS_NAV);
         drop = new LiquidGlassView(pill.getContext());
         this.pager = pager;
         drop.setBackdropSource(pager);
@@ -220,7 +223,6 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
     @Override
     public boolean onPreDraw() {
         try {
-            scaleSelectedIcons();
             step();
         } catch (RuntimeException ignored) {
             // Geometry is best effort; never break the window's draw.
@@ -228,26 +230,12 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         return true;
     }
 
-    private void scaleSelectedIcons() {
-        LinearLayout row = tabsRow(tabBar);
-        if (row == null) return;
-        int activeIconId = resourceId("iconActive");
-        if (activeIconId == 0) return;
-        for (int index = 0; index < row.getChildCount(); index++) {
-            View icon = row.getChildAt(index).findViewById(activeIconId);
-            if (icon == null || icon.getScaleX() == 1.25f) continue;
-            icon.setScaleX(1.25f);
-            icon.setScaleY(1.25f);
-        }
-    }
-
     private void step() {
         LinearLayout row = tabsRow(tabBar);
-        if (row == null || pill.getVisibility() != View.VISIBLE || host.getHeight() <= 0) return;
+        if (row == null || !dropEnabled || pill.getVisibility() != View.VISIBLE || host.getHeight() <= 0) return;
         int count = row.getChildCount();
         if (count == 0) return;
-        updateDockIcons(row);
-        if (!dropEnabled) return;
+        if (!nativeDock) updateDockIcons(row);
 
         float slotWidth = row.getWidth() / (float) count;
         float targetLeft;
@@ -258,9 +246,16 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
             float max = min + row.getWidth() - targetWidth;
             targetLeft = Math.max(min, Math.min(max, fingerX - targetWidth / 2f));
         } else if (releaseTab >= 0 && releaseTab < count && holdRelease(row, slotWidth)) {
-            targetWidth = slotWidth;
-            float center = (releaseTab + .5f) * slotWidth;
-            targetLeft = row.getLeft() + tabBar.getLeft() + center - targetWidth / 2f;
+            View tab = row.getChildAt(releaseTab);
+            targetWidth = nativeDock ? tab.getWidth() : slotWidth;
+            targetLeft = row.getLeft() + tabBar.getLeft() + (nativeDock ? tab.getLeft() : releaseTab * slotWidth);
+        } else if (nativeDock) {
+            int selected = currentPage();
+            if (selected < 0 || selected >= count) return;
+            View tab = row.getChildAt(selected);
+            if (tab.getVisibility() != View.VISIBLE) return;
+            targetLeft = row.getLeft() + tabBar.getLeft() + tab.getLeft();
+            targetWidth = tab.getWidth();
         } else {
             // CustomMainTab widens the selected tab (TabMainView.setProgess: width = narrow +
             // (wide - narrow) * progress) and drives the progress from the pager's scroll, so the
@@ -528,27 +523,38 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
 
     private boolean holdRelease(LinearLayout row, float slotWidth) {
         long elapsed = SystemClock.uptimeMillis() - releaseStarted;
-        try {
-            int current = ((Number) pager.getClass().getMethod("getCurrentItem").invoke(pager)).intValue();
-            if (current == releaseTab) {
-                float expectedCenter = row.getLeft() + tabBar.getLeft()
-                    + ((releaseTab + .5f) * slotWidth);
-                int widest = 0;
-                for (int index = 1; index < row.getChildCount(); index++) {
-                    if (row.getChildAt(index).getWidth() > row.getChildAt(widest).getWidth()) widest = index;
-                }
-                if (widest == releaseTab && Math.abs(left + width / 2f - expectedCenter) <= 0.5f) {
-                    releaseTab = -1;
-                    return false;
-                }
-                if (elapsed < 1000L) return true;
+        if (currentPage() == releaseTab) {
+            float expectedCenter = row.getLeft() + tabBar.getLeft() + ((releaseTab + .5f) * slotWidth);
+            int widest = 0;
+            for (int index = 1; index < row.getChildCount(); index++) {
+                if (row.getChildAt(index).getWidth() > row.getChildAt(widest).getWidth()) widest = index;
             }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // Fall back to the native target if the pager cannot confirm the selection.
+            if (nativeDock || (widest == releaseTab && Math.abs(left + width / 2f - expectedCenter) <= 0.5f)) {
+                releaseTab = -1;
+                return false;
+            }
         }
         if (elapsed < 1000L) return true;
         releaseTab = -1;
         return false;
+    }
+
+    private int currentPage() {
+        try {
+            if (currentPage == null) currentPage = pager.getClass().getMethod("getCurrentItem");
+            return ((Number) currentPage.invoke(pager)).intValue();
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return -1;
+        }
+    }
+
+    private static String resourceName(View view) {
+        if (view.getId() == View.NO_ID) return "";
+        try {
+            return view.getResources().getResourceEntryName(view.getId());
+        } catch (android.content.res.Resources.NotFoundException unavailable) {
+            return "";
+        }
     }
 
     private void release() {
@@ -564,14 +570,17 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
     private int tabAt(LinearLayout row, float x) {
         float local = x - row.getLeft() - tabBar.getLeft();
         int count = row.getChildCount();
-        if (count > 0 && row.getWidth() > 0) {
+        if (!nativeDock && count > 0 && row.getWidth() > 0) {
             return Math.max(0, Math.min(count - 1, (int) (local * count / row.getWidth())));
         }
+        int lastVisible = -1;
         for (int index = 0; index < count; index++) {
             View child = row.getChildAt(index);
+            if (child.getVisibility() != View.VISIBLE) continue;
             if (local < child.getRight()) return index;
+            lastVisible = index;
         }
-        return count - 1;
+        return lastVisible;
     }
 
     /** CustomMainTab holds a RevealView and the LinearLayout of TabMainViews. */
@@ -594,35 +603,20 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         private int r;
         private int b;
 
-        private android.graphics.RadialGradient unreadGlow;
-        private float glowX, glowY, glowRadius;
-        private final android.graphics.Paint glowPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final app.template.extension.zalo.ui.UnreadGlow unreadGlow =
+            new app.template.extension.zalo.ui.UnreadGlow();
 
         void setUnreadGlow(float x, float y, float radius) {
-            if (x == glowX && y == glowY && radius == glowRadius) return;
-            glowX = x;
-            glowY = y;
-            glowRadius = radius;
-            unreadGlow = radius > 0f ? new android.graphics.RadialGradient(x, y, radius,
-                new int[]{0x80FF404F, 0x36FF404F, 0x00FF404F}, new float[]{0f, .48f, 1f},
-                android.graphics.Shader.TileMode.CLAMP) : null;
-            invalidate();
+            if (unreadGlow.setBounds(x, y, radius)) invalidate();
         }
+
         @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
             super.dispatchDraw(canvas);
-            if (unreadGlow != null) {
-                glowPaint.setShader(unreadGlow);
-                boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled();
-                float pulse = unreadPulse();
-                float scale = 0.90f + 0.30f * pulse;
-                glowPaint.setAlpha(Math.round(34f + 221f * pulse));
-                int state = canvas.save();
-                canvas.scale(scale, scale, glowX, glowY);
-                canvas.drawCircle(glowX, glowY, glowRadius, glowPaint);
-                canvas.restoreToCount(state);
-                if (animate && isShown() && hasWindowFocus()) postInvalidateDelayed(32);
+            if (!unreadGlow.isVisible()) return;
+            unreadGlow.draw(canvas);
+            if (android.animation.ValueAnimator.areAnimatorsEnabled() && isShown() && hasWindowFocus()) {
+                postInvalidateDelayed(32);
             }
-
         }
 
         Host(android.content.Context context) {

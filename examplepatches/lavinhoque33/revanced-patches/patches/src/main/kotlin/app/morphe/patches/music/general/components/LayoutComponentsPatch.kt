@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-20.
  *
@@ -60,6 +61,7 @@ import app.morphe.patches.music.utils.extension.Constants.GENERAL_PATH
 import app.morphe.patches.music.utils.patch.PatchList.HIDE_LAYOUT_COMPONENTS
 import app.morphe.patches.music.utils.playservice.is_6_42_or_greater
 import app.morphe.patches.music.utils.playservice.is_6_48_or_greater
+import app.morphe.patches.music.utils.playservice.is_7_25_or_greater
 import app.morphe.patches.music.utils.playservice.is_8_05_or_greater
 import app.morphe.patches.music.utils.playservice.is_8_12_or_greater
 import app.morphe.patches.music.utils.playservice.is_8_15_or_greater
@@ -97,6 +99,8 @@ private const val LAYOUT_COMPONENTS_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/LayoutComponentsFilter;"
 private const val SPEED_DIAL_SHELF_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/SpeedDialShelfFilter;"
+private const val SHELF_TITLE_FILTER_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/MusicShelfTitleFilter;"
 
 @Suppress("unused")
 val layoutComponentsPatch = bytecodePatch(
@@ -423,9 +427,20 @@ val layoutComponentsPatch = bytecodePatch(
             printWarn("Hide 'You may also like' search suggestions requires YouTube Music 9.00 or newer.")
         }
 
+        // The shelves are found by the buffer of their root cell, which only the newer Litho hook provides.
+        if (is_7_25_or_greater) {
+            addLithoFilter(SHELF_TITLE_FILTER_CLASS_DESCRIPTOR)
+        } else {
+            printWarn(
+                "Hide Albums for you, Ask for music, Keep listening, Live performances, Recaps and " +
+                        "Shows for you shelves require YouTube Music 7.25 or newer."
+            )
+        }
+
         addFeedPreferences(
             hasSpeedDialShelf = is_8_12_or_greater,
             hasYouMayAlsoLikeSection = is_9_00_or_greater,
+            hasShelvesByTitle = is_7_25_or_greater,
         )
 
         updatePatchStatus(HIDE_LAYOUT_COMPONENTS)
@@ -437,18 +452,28 @@ val layoutComponentsPatch = bytecodePatch(
  * Adds the switches of the Feed screen in the order of their visible titles. Settings that moved here from
  * General keep their keys, so saved values carry over. Shelves that older versions do not have are left out.
  */
-private fun addFeedPreferences(hasSpeedDialShelf: Boolean, hasYouMayAlsoLikeSection: Boolean) {
+private fun addFeedPreferences(
+    hasSpeedDialShelf: Boolean,
+    hasYouMayAlsoLikeSection: Boolean,
+    hasShelvesByTitle: Boolean,
+) {
     val feedKeys = listOfNotNull(
+        "morphe_music_hide_albums_for_you_shelf".takeIf { hasShelvesByTitle },
+        "morphe_music_hide_ask_for_music_shelf".takeIf { hasShelvesByTitle },
         "revanced_hide_podcast_episode_download_button",
         "revanced_hide_button_shelf",
         "revanced_hide_category_bar",
         "revanced_hide_carousel_shelf",
         "morphe_music_hide_horizontal_shelves",
+        "morphe_music_hide_keep_listening_shelf".takeIf { hasShelvesByTitle },
         "morphe_music_hide_list_shelves",
+        "morphe_music_hide_live_performances_shelf".takeIf { hasShelvesByTitle },
         "revanced_hide_floating_button",
         "morphe_music_hide_new_from_shelf",
         "revanced_hide_playlist_card_shelf",
+        "morphe_music_hide_recaps_shelf".takeIf { hasShelvesByTitle },
         "revanced_hide_samples_shelf",
+        "morphe_music_hide_shows_for_you_shelf".takeIf { hasShelvesByTitle },
         "revanced_hide_speed_dial_shelf".takeIf { hasSpeedDialShelf },
         "morphe_music_hide_you_may_also_like_section".takeIf { hasYouMayAlsoLikeSection },
         "morphe_music_hide_your_downloads_shelf",

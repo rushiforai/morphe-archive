@@ -439,11 +439,20 @@
         return id;
     }
 
+    function translate(lang, text, callback) {
+        var id = nextRequest++;
+        var entry = { url: "", callbacks: [callback], timer: null };
+        pending[id] = entry;
+        entry.timer = setTimeout(function () { deliver(id, 0, ""); }, 30000);
+        report("@tx " + id + " " + lang + " " + JSON.stringify(text));
+        return id;
+    }
+
     function deliver(id, status, body) {
         var entry = pending[id];
         if (!entry) return;
         delete pending[id];
-        delete pendingUrls[entry.url];
+        if (entry.url) delete pendingUrls[entry.url];
         clearTimeout(entry.timer);
         entry.callbacks.forEach(function (callback) {
             try { callback(status, body); }
@@ -542,6 +551,7 @@
         rawParse: parse,
         feature: defineFeature,
         request: request,
+        translate: translate,
         // true if the response text contains any of the markers (or the text is unknown).
         mentions: function (text, markers) {
             if (!text) return true;

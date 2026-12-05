@@ -1,6 +1,7 @@
 package app.morphe.patches.google.common.versions
 
 import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.conversation.conversationUpdateTarget
 import app.morphe.patches.google.common.TargetSpec
 
 private val previous = google177620.hooks
@@ -16,6 +17,15 @@ val google177814 = google177620.copy(
         "2026-11-26: both emulators reached Gemini sign-in; authenticated chat and Samsung Secure Folder remain unverified"
     ),
     hooks = previous - HookId.GEMINI_HAPTICS_COMPOSE + mapOf(
+        HookId.GEMINI_TASK_SWITCH to TargetSpec(
+            className = "Lbeos;", methodName = "af", methodDescriptor = "()V",
+            fieldName = "j", fieldType = "Z", values = mapOf("controller" to "Lbetl;"),
+            description = "Select the native Chat / Task switch renderer without changing account availability."
+        ),
+        HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
+            "Lasyr;", "Lhkur;", "Lgjzj;", "Lgjxy;", "Lgmrd;",
+            listOf("Lamva;")
+        ),
         HookId.DEVICE_COMPLIANCE_FEATURE to previous.getValue(HookId.DEVICE_COMPLIANCE_FEATURE).copy(
             className = "Ldydo;"
         ),

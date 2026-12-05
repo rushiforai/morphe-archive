@@ -12,6 +12,55 @@
     "2026-11-30: same-key update from 17.78.14.ve.arm64 reached Gemini sign-in on API 31 and 37"
   ],
   "hooks": {
+    "GEMINI_TASK_SWITCH": {
+      "className": "Lbmrd;",
+      "methodName": "af",
+      "methodDescriptor": "()V",
+      "fieldName": "j",
+      "fieldType": "Z",
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {
+        "controller": "Lbmvw;"
+      },
+      "enabled": true,
+      "description": "Select the native Chat / Task switch renderer without changing account availability."
+    },
+    "CONVERSATION_UPDATE_WARNING": {
+      "className": "Lbazc;",
+      "methodName": "a",
+      "methodDescriptor": "(Ljava/lang/Object;)V",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Not intercepting onMessage of method %s due to non-proto message type!"
+      ],
+      "methodSignatures": [
+        "Lautq;-><init>(Lhamp;)V"
+      ],
+      "expectedMatches": 1,
+      "integers": {
+        "historyPresence": 1,
+        "replyPresence": 512,
+        "replyThreadPresence": 1024
+      },
+      "values": {
+        "receiverParent": "Licpc;",
+        "historyResponse": "Lhaob;",
+        "replyResponse": "Lhamp;",
+        "warningType": "Lhdgh;",
+        "presenceField": "b",
+        "historyWarningFields": "d",
+        "replyWarningFields": "p,q",
+        "warningTitle": "b",
+        "warningBody": "c",
+        "warningBehavior": "f"
+      },
+      "enabled": true,
+      "description": "Remove the recognized update notice from history and reply protobufs while preserving the response."
+    },
     "DEVICE_COMPLIANCE_FEATURE": {
       "className": "Lelmu;",
       "methodName": "c",

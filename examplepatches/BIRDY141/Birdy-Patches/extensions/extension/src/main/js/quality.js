@@ -20,37 +20,79 @@
     var VIDEO_CUSTOM_SPEED_KEY = "YOUTV_VIDEO_CUSTOM_SPEED";
     var SHORTS_CUSTOM_SPEED_KEY = "YOUTV_SHORTS_CUSTOM_SPEED";
     var VIDEO_PIP_KEY = "YOUTV_VIDEO_PIP";
+    var VIDEO_DISABLE_HDR_KEY = "YOUTV_VIDEO_DISABLE_HDR";
+    var VIDEO_CODEC_KEY = "YOUTV_VIDEO_CODEC";
 
     var SPEED_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3, 3.5, 4];
 
     var QUALITY_ORDER = ["highres", "hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
 
     var TRANSLATION_LANGUAGES = [
-        { code: "en", name: "English" },
+        { code: "af", name: "Afrikaans" },
+        { code: "sq", name: "Albanian" },
         { code: "ar", name: "Arabic" },
-        { code: "es", name: "Spanish" },
-        { code: "fr", name: "French" },
-        { code: "de", name: "German" },
-        { code: "it", name: "Italian" },
-        { code: "pt", name: "Portuguese" },
-        { code: "ru", name: "Russian" },
-        { code: "ja", name: "Japanese" },
-        { code: "ko", name: "Korean" },
+        { code: "hy", name: "Armenian" },
+        { code: "az", name: "Azerbaijani" },
+        { code: "bn", name: "Bengali" },
+        { code: "bs", name: "Bosnian" },
+        { code: "bg", name: "Bulgarian" },
+        { code: "ca", name: "Catalan" },
         { code: "zh-Hans", name: "Chinese (Simplified)" },
         { code: "zh-Hant", name: "Chinese (Traditional)" },
-        { code: "hi", name: "Hindi" },
-        { code: "tr", name: "Turkish" },
+        { code: "hr", name: "Croatian" },
+        { code: "cs", name: "Czech" },
+        { code: "da", name: "Danish" },
         { code: "nl", name: "Dutch" },
-        { code: "pl", name: "Polish" },
-        { code: "sv", name: "Swedish" },
-        { code: "id", name: "Indonesian" },
-        { code: "vi", name: "Vietnamese" },
-        { code: "th", name: "Thai" },
-        { code: "uk", name: "Ukrainian" },
+        { code: "en", name: "English" },
+        { code: "et", name: "Estonian" },
+        { code: "fil", name: "Filipino" },
+        { code: "fi", name: "Finnish" },
+        { code: "fr", name: "French" },
+        { code: "ka", name: "Georgian" },
+        { code: "de", name: "German" },
+        { code: "el", name: "Greek" },
+        { code: "gu", name: "Gujarati" },
         { code: "he", name: "Hebrew" },
+        { code: "hi", name: "Hindi" },
+        { code: "hu", name: "Hungarian" },
+        { code: "is", name: "Icelandic" },
+        { code: "id", name: "Indonesian" },
+        { code: "ga", name: "Irish" },
+        { code: "it", name: "Italian" },
+        { code: "ja", name: "Japanese" },
+        { code: "kn", name: "Kannada" },
+        { code: "kk", name: "Kazakh" },
+        { code: "ko", name: "Korean" },
+        { code: "lv", name: "Latvian" },
+        { code: "lt", name: "Lithuanian" },
+        { code: "mk", name: "Macedonian" },
+        { code: "ms", name: "Malay" },
+        { code: "ml", name: "Malayalam" },
+        { code: "mr", name: "Marathi" },
+        { code: "mn", name: "Mongolian" },
+        { code: "ne", name: "Nepali" },
+        { code: "no", name: "Norwegian" },
         { code: "fa", name: "Persian" },
+        { code: "pl", name: "Polish" },
+        { code: "pt", name: "Portuguese" },
+        { code: "pa", name: "Punjabi" },
+        { code: "ro", name: "Romanian" },
+        { code: "ru", name: "Russian" },
+        { code: "sr", name: "Serbian" },
+        { code: "sk", name: "Slovak" },
+        { code: "sl", name: "Slovenian" },
+        { code: "es", name: "Spanish" },
+        { code: "sw", name: "Swahili" },
+        { code: "sv", name: "Swedish" },
+        { code: "ta", name: "Tamil" },
+        { code: "te", name: "Telugu" },
+        { code: "th", name: "Thai" },
+        { code: "tr", name: "Turkish" },
+        { code: "uk", name: "Ukrainian" },
         { code: "ur", name: "Urdu" },
-        { code: "bn", name: "Bengali" }
+        { code: "uz", name: "Uzbek" },
+        { code: "vi", name: "Vietnamese" },
+        { code: "cy", name: "Welsh" }
     ];
 
     var shortsVideoIds = new Set();
@@ -171,15 +213,51 @@
         return code;
     }
 
+    function detectVideoLanguage(response, cap) {
+        try {
+            var formats = response && response.streamingData && response.streamingData.adaptiveFormats;
+            if (Array.isArray(formats)) {
+                var fallbackId = "";
+                for (var i = 0; i < formats.length; i++) {
+                    var at = formats[i] && formats[i].audioTrack;
+                    if (!at || !at.id) continue;
+                    var dn = String(at.displayName || "").toLowerCase();
+                    if (dn.indexOf("original") !== -1) {
+                        return String(at.id).split(".")[0];
+                    }
+                    if (!fallbackId && at.audioIsDefault) {
+                        fallbackId = String(at.id).split(".")[0];
+                    }
+                }
+                if (fallbackId) return fallbackId;
+            }
+        } catch (e) {}
+        if (cap && Array.isArray(cap.captionTracks)) {
+            for (var c = 0; c < cap.captionTracks.length; c++) {
+                var tr = cap.captionTracks[c];
+                if (tr && tr.kind === "asr" && tr.languageCode) return tr.languageCode;
+            }
+        }
+        return "";
+    }
+
     function applyCaptionsToResponse(response, captionLang, moreAutoTranslate) {
         var cap = response && response.captions && response.captions.playerCaptionsTracklistRenderer;
         if (!cap || !Array.isArray(cap.captionTracks) || !cap.captionTracks.length) return;
+
+        var vid = response && response.videoDetails && response.videoDetails.videoId;
+        var videoLang = detectVideoLanguage(response, cap);
+        if (vid && videoLang) {
+            window._birdyVideoLangByVid = window._birdyVideoLangByVid || {};
+            window._birdyVideoLangByVid[vid] = videoLang;
+        }
 
         if (moreAutoTranslate || (captionLang && captionLang !== "auto" && captionLang !== "video")) {
             for (var i = 0; i < cap.captionTracks.length; i++) {
                 if (cap.captionTracks[i]) cap.captionTracks[i].isTranslatable = true;
             }
             var existing = Array.isArray(cap.translationLanguages) ? cap.translationLanguages : [];
+            var origTransLen = existing.length;
             var seen = {};
             for (var e = 0; e < existing.length; e++) {
                 if (existing[e] && existing[e].languageCode) seen[existing[e].languageCode] = true;
@@ -202,17 +280,28 @@
                 });
             }
             cap.translationLanguages = existing;
+            youtv.report("captions: origTranslationLangs=" + origTransLen + " total=" + existing.length + " sample=" + JSON.stringify(existing[0] || null));
         }
 
         if (!captionLang || captionLang === "auto") return;
 
         var chosenIdx = -1;
         if (captionLang === "video") {
-            // Prefer non-ASR track, else first track
-            for (var v = 0; v < cap.captionTracks.length; v++) {
-                if (cap.captionTracks[v] && cap.captionTracks[v].kind !== "asr") {
-                    chosenIdx = v;
-                    break;
+            if (videoLang) {
+                for (var v = 0; v < cap.captionTracks.length; v++) {
+                    var vt = cap.captionTracks[v];
+                    if (vt && langMatches(vt.languageCode, videoLang)) {
+                        if (chosenIdx === -1 || vt.kind !== "asr") chosenIdx = v;
+                        if (vt.kind !== "asr") break;
+                    }
+                }
+            }
+            if (chosenIdx === -1) {
+                for (var v2 = 0; v2 < cap.captionTracks.length; v2++) {
+                    if (cap.captionTracks[v2] && cap.captionTracks[v2].kind !== "asr") {
+                        chosenIdx = v2;
+                        break;
+                    }
                 }
             }
             if (chosenIdx === -1) chosenIdx = 0;
@@ -364,6 +453,115 @@
         return out;
     }
 
+    function isHdrFormat(fmt) {
+        if (!fmt) return false;
+        var ql = String(fmt.qualityLabel || "");
+        if (/\bHDR\b/i.test(ql)) return true;
+        var tc = fmt.colorInfo && String(fmt.colorInfo.transferCharacteristics || "");
+        if (/SMPTEST2084|ARIB_STD_B67/i.test(tc)) return true;
+        var mime = String(fmt.mimeType || "");
+        if (/vp09\.02|av01\.0\.(08|09|12)M\.10/i.test(mime)) return true;
+        return false;
+    }
+
+    function applyVideoStreamFilters(response) {
+        var disableHdr = getBoolSetting(VIDEO_DISABLE_HDR_KEY, false);
+        var codecPref = getStringSetting(VIDEO_CODEC_KEY, "auto");
+        if (!disableHdr && (!codecPref || codecPref === "auto")) return;
+
+        var formats = response && response.streamingData && response.streamingData.adaptiveFormats;
+        if (!Array.isArray(formats) || !formats.length) return;
+
+        var audioFormats = [];
+        var videoFormats = [];
+        for (var i = 0; i < formats.length; i++) {
+            var f = formats[i];
+            if (!f) continue;
+            var mime = String(f.mimeType || "");
+            if (mime.indexOf("video/") === 0) videoFormats.push(f);
+            else audioFormats.push(f);
+        }
+        if (!videoFormats.length) return;
+
+        var filtered = videoFormats;
+        var changed = false;
+
+        if (disableHdr) {
+            var sdrOnly = filtered.filter(function (f) { return !isHdrFormat(f); });
+            if (sdrOnly.length > 0 && sdrOnly.length < filtered.length) {
+                filtered = sdrOnly;
+                changed = true;
+                youtv.report("video: stripped HDR formats (" + sdrOnly.length + " SDR kept)");
+            }
+        }
+
+        if (codecPref === "vp9") {
+            var vp9Only = filtered.filter(function (f) { return /vp9|vp09/i.test(String(f.mimeType || "")); });
+            if (vp9Only.length > 0) {
+                filtered = vp9Only;
+                changed = true;
+                youtv.report("video: forced VP9 formats (" + vp9Only.length + "/" + videoFormats.length + " kept)");
+            } else {
+                var noAv1 = filtered.filter(function (f) { return !/av01/i.test(String(f.mimeType || "")); });
+                if (noAv1.length > 0 && noAv1.length < filtered.length) {
+                    filtered = noAv1;
+                    changed = true;
+                    youtv.report("video: blocked AV1 formats (" + noAv1.length + "/" + videoFormats.length + " kept)");
+                }
+            }
+        } else if (codecPref === "avc") {
+            var avcOnly = filtered.filter(function (f) { return /avc1/i.test(String(f.mimeType || "")); });
+            if (avcOnly.length > 0) {
+                filtered = avcOnly;
+                changed = true;
+                youtv.report("video: forced H.264/AVC formats (" + avcOnly.length + "/" + videoFormats.length + " kept)");
+            }
+        }
+
+        if (changed) {
+            response.streamingData.adaptiveFormats = filtered.concat(audioFormats);
+        }
+    }
+
+    function isBlockedVideoMime(mimeType, transferFn) {
+        var m = String(mimeType || "");
+        if (getBoolSetting(VIDEO_DISABLE_HDR_KEY, false)) {
+            if (/smpte2084|arib-std-b67|vp09\.02|av01\.0\.(08|09|12)M\.10/i.test(m)) return true;
+            if (transferFn && /pq|hlg/i.test(String(transferFn))) return true;
+        }
+        var cp = getStringSetting(VIDEO_CODEC_KEY, "auto");
+        if (cp === "vp9" && /av01/i.test(m)) return true;
+        if (cp === "avc" && /av01|vp9|vp09/i.test(m)) return true;
+        return false;
+    }
+
+    // Hook MediaSource.isTypeSupported & navigator.mediaCapabilities.decodingInfo
+    // so Cobalt respects Disable HDR & Codec Preference before requesting streams.
+    if (typeof window !== "undefined" && window.MediaSource && typeof window.MediaSource.isTypeSupported === "function" && !window._birdyMsHooked) {
+        window._birdyMsHooked = true;
+        var origIsTypeSupported = window.MediaSource.isTypeSupported.bind(window.MediaSource);
+        window.MediaSource.isTypeSupported = function (mimeType) {
+            try {
+                if (isBlockedVideoMime(mimeType, "")) return false;
+            } catch (e) {}
+            return origIsTypeSupported(mimeType);
+        };
+    }
+
+    if (typeof navigator !== "undefined" && navigator.mediaCapabilities && typeof navigator.mediaCapabilities.decodingInfo === "function" && !navigator.mediaCapabilities._birdyHooked) {
+        navigator.mediaCapabilities._birdyHooked = true;
+        var origDecodingInfo = navigator.mediaCapabilities.decodingInfo.bind(navigator.mediaCapabilities);
+        navigator.mediaCapabilities.decodingInfo = function (config) {
+            try {
+                var v = config && config.video;
+                if (v && isBlockedVideoMime(v.contentType, v.transferFunction)) {
+                    return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+                }
+            } catch (e) {}
+            return origDecodingInfo(config);
+        };
+    }
+
     var inOnApiResponse = false;
 
     function onApiResponse(response, settings, text) {
@@ -382,10 +580,11 @@
                     response.microformat.playerMicroformatRenderer.canonicalUrl.indexOf("/shorts/") !== -1)
             );
 
-            // 1. Original Audio in /player
-            var origAudio = getBoolSetting(isShortResp ? SHORTS_ORIG_AUDIO_KEY : VIDEO_ORIG_AUDIO_KEY, false);
-            if (origAudio && response.streamingData) {
-                applyOriginalAudioToResponse(response);
+            // 1. Original Audio & Video Stream Filters (Disable HDR / Codec Preference) in /player
+            if (response.streamingData) {
+                var origAudio = getBoolSetting(isShortResp ? SHORTS_ORIG_AUDIO_KEY : VIDEO_ORIG_AUDIO_KEY, false);
+                if (origAudio) applyOriginalAudioToResponse(response);
+                applyVideoStreamFilters(response);
             }
 
             // 1b. Unlock playback speed in playerConfig if restricted
@@ -456,7 +655,7 @@
             }
             node = node.parentElement;
         }
-        return null;
+        return byId || byClass || null;
     }
 
     function getVideoId(player) {
@@ -565,10 +764,8 @@
 
     function enforceCaptions(player, isShort, vid, forceNow) {
         var desiredLang = getStringSetting(isShort ? SHORTS_CAPTION_KEY : VIDEO_CAPTION_KEY, "auto");
-        if (!desiredLang || desiredLang === "auto" || desiredLang === "video") {
-            // "video" is already forced at playerResponse level in applyCaptionsToResponse;
-            // do not call setOption later so Video Settings -> Captions / Auto-translate works freely.
-            lastCaptionLang = desiredLang || "auto";
+        if (!desiredLang || desiredLang === "auto") {
+            lastCaptionLang = "auto";
             return;
         }
         if (!forceNow && lastCaptionVid === vid && lastCaptionLang === desiredLang) return;
@@ -590,20 +787,28 @@
 
             var chosen = null;
             if (desiredLang === "video") {
-                var prCap = (typeof player.getPlayerResponse === "function") ? player.getPlayerResponse() : null;
-                var capR = prCap && prCap.captions && prCap.captions.playerCaptionsTracklistRenderer;
-                if (capR && Array.isArray(capR.audioTracks) && capR.audioTracks.length && Array.isArray(capR.captionTracks)) {
-                    var daIdx = typeof capR.defaultAudioTrackIndex === "number" ? capR.defaultAudioTrackIndex : 0;
-                    var daTrack = capR.audioTracks[daIdx] || capR.audioTracks[0];
-                    if (daTrack && typeof daTrack.defaultCaptionTrackIndex === "number") {
-                        var defCap = capR.captionTracks[daTrack.defaultCaptionTrackIndex];
-                        if (defCap) chosen = defCap;
+                var vLang = (vid && window._birdyVideoLangByVid && window._birdyVideoLangByVid[vid]) || "";
+                if (!vLang) {
+                    for (var a = 0; a < tracklist.length; a++) {
+                        if (tracklist[a] && tracklist[a].kind === "asr" && tracklist[a].languageCode) {
+                            vLang = tracklist[a].languageCode;
+                            break;
+                        }
+                    }
+                }
+                if (vLang) {
+                    for (var i = 0; i < tracklist.length; i++) {
+                        var vt = tracklist[i];
+                        if (vt && langMatches(vt.languageCode, vLang)) {
+                            if (!chosen || vt.kind !== "asr") chosen = vt;
+                            if (vt.kind !== "asr") break;
+                        }
                     }
                 }
                 if (!chosen) {
-                    for (var i = 0; i < tracklist.length; i++) {
-                        if (tracklist[i] && tracklist[i].kind !== "asr") {
-                            chosen = tracklist[i];
+                    for (var i2 = 0; i2 < tracklist.length; i2++) {
+                        if (tracklist[i2] && tracklist[i2].kind !== "asr") {
+                            chosen = tracklist[i2];
                             break;
                         }
                     }
@@ -741,6 +946,16 @@
                 window._birdyYtcfgSpeedUnlocked = true;
             } catch (e) {}
         }
+        if (player && !player._birdySetOptHooked && typeof player.setOption === "function") {
+            player._birdySetOptHooked = true;
+            var origSetOpt = player.setOption;
+            player.setOption = function (mod, opt, val) {
+                if (mod === "captions") {
+                    try { youtv.report("captions: setOption(" + opt + ")=" + JSON.stringify(val)); } catch (e) {}
+                }
+                return origSetOpt.apply(this, arguments);
+            };
+        }
         if (player && !player._birdySpeedPatched) {
             player._birdySpeedPatched = true;
             try {
@@ -812,7 +1027,24 @@
         var video = document.querySelector("video");
         if (video && !video._birdyQualityBound) {
             video._birdyQualityBound = true;
-            var onEvt = function () { applyAllTweaks(false); };
+            var onEvt = function () {
+                applyAllTweaks(false);
+                if (!video._birdyCapLogged) {
+                    var p = findPlayer();
+                    if (p) {
+                        video._birdyCapLogged = true;
+                        try {
+                            if (typeof p.loadModule === "function") p.loadModule("captions");
+                            var opts = typeof p.getOptions === "function" ? p.getOptions() : null;
+                            var tl = typeof p.getOption === "function" ? p.getOption("captions", "tracklist") : null;
+                            var tr = typeof p.getOption === "function" ? p.getOption("captions", "track") : null;
+                            youtv.report("captions: playerFound opts=" + JSON.stringify(opts) + " tl=" + (tl ? tl.length : "null") + " tr=" + JSON.stringify(tr));
+                        } catch (e) {
+                            youtv.report("captions: debug err=" + e);
+                        }
+                    }
+                }
+            };
             video.addEventListener("loadedmetadata", onEvt);
             video.addEventListener("playing", onEvt);
             video.addEventListener("durationchange", onEvt);
@@ -935,7 +1167,7 @@
                 if (r && r.height > 0) return head;
             }
         }
-        return null;
+        return byId || byClass || null;
     }
 
     function createCheckSvg(visible) {
@@ -1275,6 +1507,59 @@
         }
     }
 
+    function findTranslationLangByText(text) {
+        if (!text) return null;
+        var t = text.trim().toLowerCase();
+        if (!t) return null;
+        for (var i = 0; i < TRANSLATION_LANGUAGES.length; i++) {
+            var tl = TRANSLATION_LANGUAGES[i];
+            if (t === tl.name.toLowerCase() || t.indexOf(tl.name.toLowerCase()) === 0) {
+                return tl;
+            }
+        }
+        return null;
+    }
+
+    function applyManualTranslation(langObj) {
+        if (!langObj) return;
+        var p = findPlayer();
+        if (!p || typeof p.setOption !== "function") return;
+        try {
+            if (typeof p.loadModule === "function") p.loadModule("captions");
+            var tl = typeof p.getOption === "function" ? p.getOption("captions", "tracklist") : null;
+            if (!Array.isArray(tl) || !tl.length) {
+                var pr = typeof p.getPlayerResponse === "function" ? p.getPlayerResponse() : null;
+                var cap = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer;
+                if (cap && Array.isArray(cap.captionTracks)) tl = cap.captionTracks;
+            }
+            if (!Array.isArray(tl) || !tl.length) return;
+            var base = tl[0];
+            for (var i = 0; i < tl.length; i++) {
+                if (tl[i] && tl[i].kind !== "asr") { base = tl[i]; break; }
+            }
+            // Clear then set new translationLanguage so switching from one auto-translate to another reloads timedtext
+            try { p.setOption("captions", "track", {}); } catch (e0) {}
+            if (typeof p.toggleSubtitlesOn === "function") {
+                try { p.toggleSubtitlesOn(); } catch (e1) {}
+            }
+            p.setOption("captions", "track", {
+                languageCode: base.languageCode,
+                vssId: base.vssId || base.vss_id,
+                vss_id: base.vss_id || base.vssId,
+                translationLanguage: {
+                    languageCode: langObj.code,
+                    languageName: langObj.name
+                }
+            });
+            setTimeout(function () {
+                try {
+                    var checkTr = typeof p.getOption === "function" ? p.getOption("captions", "track") : null;
+                    youtv.report("captions: applied manual translation " + langObj.code + " tr=" + JSON.stringify(checkTr));
+                } catch (e2) {}
+            }, 250);
+        } catch (e) {}
+    }
+
     // Intercept clicks and Enter keys on the "Speed" item in the settings menu
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
         window.addEventListener("keydown", function (e) {
@@ -1282,7 +1567,19 @@
             var code = e.keyCode || e.which;
             if (code === 13 || code === 23 || code === 66) {
                 var active = document.activeElement;
-                var focused = document.querySelector(".focused, [focused]");
+                var allFoc = document.querySelectorAll(".focused, [focused], [aria-selected='true']");
+                var focWithText = null;
+                for (var fi = allFoc.length - 1; fi >= 0; fi--) {
+                    var ft = (allFoc[fi].textContent || "").trim();
+                    if (ft && ft.length < 80) { focWithText = allFoc[fi]; break; }
+                }
+                var targetEl = focWithText || active;
+                if (targetEl && !isSettingsHubActive() && !(targetEl.closest && targetEl.closest("#birdytv-settings-hub, #birdy-custom-speed-drawer"))) {
+                    var itemTxt = (targetEl.textContent || "").trim();
+                    if (itemTxt && itemTxt.length < 80) {
+                        youtv.report("captions: keyOK tag=" + targetEl.tagName + " txt=" + itemTxt);
+                    }
+                }
                 if (isSpeedMenuItem(active) || isSpeedMenuItem(focused)) {
                     var player = findPlayer();
                     var isShort = isCurrentShort(player);

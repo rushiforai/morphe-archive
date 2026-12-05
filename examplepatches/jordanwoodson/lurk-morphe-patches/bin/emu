@@ -3,37 +3,63 @@
 # One AVD per port in $WORK/avd ("morphe" on the default port 5580, "morphe-<port>" on others), so
 # parallel worktrees can each run their own. Snapshots make restarts cheap: a named snapshot keeps a
 # prepared state (apps installed, signed in, on a channel); quickboot keeps whatever was on screen.
-# Usage: bin/emu [--port N] start [SNAPSHOT] | stop | restart [SNAPSHOT] | status | serial | shot [name]
+# Usage: bin/emu [--port N] [--fold] start [SNAPSHOT] | stop | restart [SNAPSHOT] | status | serial | shot [name]
 #                           | save NAME | load NAME | snapshots | delete NAME | wipe
+#                           | posture [open|half|closed|ANGLE] | rotate [0|90|180|270]
 #   start            boot; restores the quickboot state saved by the last stop, else cold-boots
 #   start NAME       boot into snapshot NAME; changes are thrown away at stop (NAME stays pristine)
 #   save NAME        snapshot the running state (overwrites NAME)
 #   load NAME        jump the running emulator back to NAME without restarting it
 #   restart          stop + start: releases the host renderer's memory, keeps the state
 #   wipe             delete the AVD (apps, data, snapshots) and create it again
+#   --fold           the foldable instead of the phone: AVD "morphe-fold" on port 5590 (other ports:
+#                    "morphe-fold-<port>"), a book-style foldable with the Pixel 11 Pro Fold's screens
+#   posture          (--fold) set the hinge: open (180 degrees, flat), half (90, tabletop or book by
+#                    rotation), closed (0, the cover screen), or an angle; without one, print the state
+#   rotate           turn the device: 0 is its natural orientation, 90 turns it a quarter left (on the
+#                    foldable that lays the hinge across the screen: with posture half, tabletop)
 source "$(dirname "$0")/lib/common.sh"
 
 export ANDROID_AVD_HOME="$WORK/avd"
 IMAGE="system-images;android-36;google_apis;x86_64"
-PORT="${EMU_PORT:-5580}"
-case "${1:-}" in
-    --port=*) PORT="${1#--port=}"; shift ;;
-    --port) PORT="${2:?--port needs a number}"; shift 2 ;;
-esac
+PORT="${EMU_PORT:-}" FOLD="${EMU_FOLD:-}"
+while :; do
+    case "${1:-}" in
+        --port=*) PORT="${1#--port=}"; shift ;;
+        --port) PORT="${2:?--port needs a number}"; shift 2 ;;
+        --fold) FOLD=1; shift ;;
+        *) break ;;
+    esac
+done
+if [[ -n "$FOLD" ]]; then
+    PORT="${PORT:-5590}"
+    AVD=morphe-fold
+    (( PORT != 5590 )) && AVD="morphe-fold-$PORT"
+    DEVICE=pixel_10_pro_fold
+else
+    PORT="${PORT:-5580}"
+    AVD=morphe
+    (( PORT != 5580 )) && AVD="morphe-$PORT"
+    DEVICE=pixel_7
+fi
 [[ "$PORT" =~ ^[0-9]+$ ]] && (( PORT >= 5554 && PORT <= 5682 && PORT % 2 == 0 )) ||
     die "port must be an even number from 5554 to 5682 (got '$PORT')"
-AVD=morphe
-(( PORT != 5580 )) && AVD="morphe-$PORT"
 export ANDROID_SERIAL="emulator-$PORT"
 EMULATOR="$ANDROID_HOME/emulator/emulator"
 AVD_DIR="$ANDROID_AVD_HOME/$AVD.avd"
 LOG="$ANDROID_AVD_HOME/$AVD.log"
+SELF=("$0" --port "$PORT" ${FOLD:+--fold})
 
 # Hardware profile. Rendering is SwiftShader on the CPU (the host has no X server, which the
 # emulator needs to use the GPU), so every pixel costs CPU time: 720x1600 at 280 dpi is a third of the
 # Pixel 7's 1080x2400 and still a normal phone layout. The host has cores and memory to spare.
 # Changing a value here makes the AVD's snapshots unloadable; start deletes them and cold-boots.
 PROFILE=(hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.cpu.ncore=8 hw.ramSize=6144 hw.keyboard=yes)
+# The foldable is the SDK's Pixel 10 Pro Fold (2076x2152 at 390 dpi inside, the hinge down the middle)
+# with the Pixel 11 Pro Fold's shorter cover screen, 1080x2342. Full size, four times the phone's pixels:
+# the image's camera cutout and corners are given in pixels of that panel, so a scaled-down screen would
+# get a status bar twice as tall.
+[[ -n "$FOLD" ]] && PROFILE=(hw.displayRegion.0.1.height=2342 hw.cpu.ncore=8 hw.ramSize=6144 hw.keyboard=yes)
 
 running() { adb devices 2>/dev/null | grep -q "^$ANDROID_SERIAL[[:space:]]"; }
 # The QEMU process behind this port (the newest one that bin/emu started: never a -read-only one).
@@ -48,10 +74,30 @@ has_snapshot() { [[ -f "$AVD_DIR/snapshots/$1/snapshot.pb" ]]; }
 need_running() { running || die "$ANDROID_SERIAL is not running (bin/emu start)"; }
 emu() { adb -s "$ANDROID_SERIAL" emu "$@"; }
 
+# The display's rotation in degrees, and turning the device to one. Through the emulated accelerometer
+# with auto-rotate on, the way a hand turns a device: a foldable keeps its own rotation lock per posture
+# and drops a rotation that is set from the shell.
+rotation() {
+    adb -s "$ANDROID_SERIAL" shell dumpsys window displays | tr -d '\r' |
+        sed -n 's/.*mCurrentRotation=ROTATION_\([0-9]*\).*/\1/p' | sed -n 1p
+}
+turn() {
+    local gravity
+    case "$1" in
+        0) gravity=0:9.81:0 ;;
+        90) gravity=9.81:0:0 ;;
+        180) gravity=0:-9.81:0 ;;
+        270) gravity=-9.81:0:0 ;;
+        *) die "no rotation '$1'" ;;
+    esac
+    adb -s "$ANDROID_SERIAL" shell settings put system accelerometer_rotation 1
+    emu sensor set acceleration "$gravity" >/dev/null
+}
+
 create_avd() {
     mkdir -p "$ANDROID_AVD_HOME"
     note "creating AVD $AVD in $ANDROID_AVD_HOME"
-    echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" -s create avd -n "$AVD" -k "$IMAGE" -d pixel_7 >/dev/null
+    echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" -s create avd -n "$AVD" -k "$IMAGE" -d "$DEVICE" >/dev/null
 }
 
 # Apply PROFILE to config.ini; drop snapshots when it changed (they only load into the same hardware).
@@ -83,6 +129,11 @@ wait_boot() {
         sleep 1
     done
     adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+    # Closing the foldable would otherwise stop at "Swipe up to continue" on the cover screen.
+    if [[ -n "$FOLD" ]]; then
+        adb -s "$ANDROID_SERIAL" shell locksettings set-disabled true >/dev/null 2>&1 || true
+        adb -s "$ANDROID_SERIAL" shell settings put secure fold_lock_behavior_setting stay_awake_on_fold_key >/dev/null 2>&1 || true
+    fi
     note "booted in $(( SECONDS - t0 )) s as $ANDROID_SERIAL"
 }
 
@@ -109,7 +160,7 @@ case "$cmd" in
         nohup "${cap[@]}" "$EMULATOR" "${args[@]}" >"$LOG" 2>&1 &
         note "booting $ANDROID_SERIAL${snapshot:+ from snapshot $snapshot} (log: $LOG)"
         wait_boot $!
-        (( PORT != 5580 )) && note "point the test scripts at it: export ANDROID_SERIAL=$ANDROID_SERIAL"
+        [[ "$AVD" != morphe ]] && note "point the test scripts at it: export ANDROID_SERIAL=$ANDROID_SERIAL"
         [[ -z "$snapshot" ]] && note "install with: bin/patch <app> --install=$ANDROID_SERIAL"
         ;;
     stop)
@@ -129,8 +180,8 @@ case "$cmd" in
         note "stopped ($kept) in $(( SECONDS - t0 )) s"
         ;;
     restart)
-        "$0" --port "$PORT" stop
-        exec "$0" --port "$PORT" start "$@"
+        "${SELF[@]}" stop
+        exec "${SELF[@]}" start "$@"
         ;;
     status)
         running || { echo "$ANDROID_SERIAL not running"; exit; }
@@ -172,19 +223,54 @@ case "$cmd" in
         note "deleted snapshot $name"
         ;;
     wipe)
-        running && die "stop it first: bin/emu --port $PORT stop"
+        running && die "stop it first: bin/emu --port $PORT${FOLD:+ --fold} stop"
         [[ -d "$AVD_DIR" ]] || die "no AVD $AVD to wipe"
         note "deleting $AVD_DIR ($(du -sh "$AVD_DIR" | cut -f1)) and its snapshots"
         rm -rf "$AVD_DIR" "$ANDROID_AVD_HOME/$AVD.ini"
         create_avd
-        note "fresh AVD $AVD; bin/emu --port $PORT start cold-boots it"
+        note "fresh AVD $AVD; bin/emu --port $PORT${FOLD:+ --fold} start cold-boots it"
         ;;
     shot)
         need_running
         mkdir -p "$WORK/shots"
         f="$WORK/shots/${1:-$(date +%Y%m%d-%H%M%S)}.png"
-        adb -s "$ANDROID_SERIAL" exec-out screencap -p >"$f"
+        # A foldable has two screens and screencap wants to be told which: the one the default display is on.
+        display="$(adb -s "$ANDROID_SERIAL" shell dumpsys display | tr -d '\r' |
+            awk '/^  Display 0:/ { on = 1 } on && !id && /mPrimaryDisplayDevice=/ && match($0, /local:[0-9]+/) { id = substr($0, RSTART + 6, RLENGTH - 6) } END { print id }')"
+        adb -s "$ANDROID_SERIAL" exec-out screencap ${display:+-d "$display"} -p >"$f"
         echo "$f"
         ;;
-    *) die "usage: bin/emu [--port N] start [SNAPSHOT] | stop | restart [SNAPSHOT] | status | serial | shot [name] | save NAME | load NAME | snapshots | delete NAME | wipe" ;;
+    posture)
+        need_running
+        [[ -n "$FOLD" ]] || die "posture needs the foldable: bin/emu --fold posture ..."
+        case "${1:-}" in
+            "") angle="" ;;
+            open) angle=180 ;;
+            half) angle=90 ;;
+            closed) angle=0 ;;
+            *) [[ "$1" =~ ^[0-9]+$ ]] && (( $1 <= 180 )) || die "usage: bin/emu --fold posture [open|half|closed|0..180]"
+               angle="$1" ;;
+        esac
+        if [[ -n "$angle" ]]; then
+            # Moving the hinge puts the emulator's model of the device upright again: turn it back.
+            turned="$(rotation)"
+            emu sensor set hinge-angle0 "$angle" >/dev/null
+            sleep 1
+            turn "${turned:-0}"
+        fi
+        # The state Android settled on, by its own name (CLOSED, HALF_OPENED, OPENED).
+        state="$(adb -s "$ANDROID_SERIAL" shell cmd device_state print-state 2>/dev/null | tr -d '\r')"
+        adb -s "$ANDROID_SERIAL" shell cmd device_state print-states 2>/dev/null |
+            sed -n "s/.*identifier=$state, name='\([^']*\)'.*/\1/p"
+        emu sensor get hinge-angle0 2>/dev/null | sed -n 's/^hinge-angle0 = \([0-9.]*\).*/hinge \1 degrees/p'
+        ;;
+    rotate)
+        need_running
+        case "${1:-}" in
+            "") rotation ;;
+            0|90|180|270) turn "$1" ;;
+            *) die "usage: bin/emu rotate [0|90|180|270]" ;;
+        esac
+        ;;
+    *) die "usage: bin/emu [--port N] [--fold] start [SNAPSHOT] | stop | restart [SNAPSHOT] | status | serial | shot [name] | save NAME | load NAME | snapshots | delete NAME | wipe | posture [open|half|closed|ANGLE] | rotate [0|90|180|270]" ;;
 esac

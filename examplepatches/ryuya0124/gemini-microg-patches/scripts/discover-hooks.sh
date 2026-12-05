@@ -2,14 +2,15 @@
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 source "$ROOT/scripts/lib/files.sh"
+source "$ROOT/scripts/lib/dexkit.sh"
 [[ $# -eq 1 ]] || fail "Usage: $0 APK"
 require_file "$1"
-dexkit="$ROOT/tools/dexkit-src/dexkit/build"
+dexkit="$DEXKIT_SOURCE_DIR/dexkit/build"
 [[ -d "$dexkit/library" ]] || fail 'Run scripts/setup-dexkit.sh first.'
 native="$(find "$dexkit/library" -maxdepth 1 -type f \( -name 'libdexkit.dylib' -o -name 'libdexkit.so' \) -print -quit)"
 [[ -n "$native" ]] || fail 'Run scripts/setup-dexkit.sh first (macOS/Linux).'
-commit="$(git -C "$ROOT/tools/dexkit-src" rev-parse HEAD)"
-[[ "$commit" == c9cd12a14b75409bebd2f73e4dfc5ff575df3eb8 ]] || fail 'DexKit revision mismatch'
+commit="$(git -C "$DEXKIT_SOURCE_DIR" rev-parse HEAD)"
+[[ "$commit" == "$DEXKIT_REVISION" ]] || fail 'DexKit revision mismatch'
 classpath="$dexkit/libs/dexkit.jar:$dexkit/libs/flatbuffers-java-23.5.26.jar:$MORPHE"
 rules="$ROOT/config/hook-discovery.tsv"
 source_file="$ROOT/analysis/dexkit/DexkitDiscover.kt"

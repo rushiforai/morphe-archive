@@ -365,7 +365,7 @@ public final class ChatArtProbe {
                 check(embedded.equals(edit.getBoolean("default") ? replacement : original), "Embedded bytes differ at " + offset);
                 if (edit.getString("key").equals("chat_anonymous")) {
                     anonymous++;
-                    check(!edit.getBoolean("default") && original.equals("890301b20903") && replacement.equals("890301b00903"),
+                    check(!edit.getBoolean("default") && original.equals("890301b30903") && replacement.equals("890301b10903"),
                         "Unexpected chatAuthOptions edit");
                 } else if (edit.getString("key").equals("chat_ignore_clears")) {
                     clears++;

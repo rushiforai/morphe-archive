@@ -31,9 +31,9 @@ import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 
 private const val SMART_CHANNEL_LAYOUT =
     "Lcom/linecorp/line/admolin/smartch/v2/view/SmartChannelViewLayout;"
-private const val RENDERER = "Ldz2/a;"
+private const val RENDERER = "Lu33/a;"
 private const val FLOW_CONTINUATION = "Lkotlin/coroutines/Continuation;"
-private const val UNIT = "Lvs8/i0;"
+private const val UNIT = "Llm8/j0;"
 private const val UNIT_INSTANCE = "a"
 private const val SMART_CHANNEL_HOOK =
     "Ldev/utaa/linimal/extension/features/SmartChannelHooks;->shouldSuppressRenderer(Ljava/lang/Object;)Z"
@@ -71,12 +71,12 @@ private val smartChannelUiStateFingerprint = Fingerprint(
             opcode = Opcode.INVOKE_INTERFACE,
         ),
         methodCall(
-            parameters = listOf("Lsx5/a;", "Ldy5/a;", "Ljava/lang/String;", "L"),
+            parameters = listOf("Lg46/b;", "Lr46/a;", "Ljava/lang/String;", "L"),
             returnType = "V",
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
         methodCall(
-            definingClass = "Ldy5/a;",
+            definingClass = "Lr46/a;",
             name = "j",
             parameters = emptyList(),
             returnType = "V",
@@ -91,7 +91,7 @@ private val smartChannelUiStateFingerprint = Fingerprint(
  */
 private val smartChannelInitialBindFingerprint = Fingerprint(
     returnType = "V",
-    parameters = listOf("Lsx5/a;", "Ldy5/a;", "Ljava/lang/String;", "L"),
+    parameters = listOf("Lg46/b;", "Lr46/a;", "Ljava/lang/String;", "L"),
     filters = listOf(
         fieldAccess(type = SMART_CHANNEL_LAYOUT, opcode = Opcode.IGET_OBJECT),
         methodCall(
@@ -116,13 +116,13 @@ private val smartChannelInitialBindFingerprint = Fingerprint(
         checkCast(RENDERER),
         methodCall(
             definingClass = RENDERER,
-            name = "l",
-            parameters = listOf("Llw2/c;"),
+            name = "s",
+            parameters = listOf("Lb13/b;"),
             returnType = "V",
             opcode = Opcode.INVOKE_INTERFACE,
         ),
         methodCall(
-            definingClass = "Ldy5/a;",
+            definingClass = "Lr46/a;",
             name = "j",
             parameters = emptyList(),
             returnType = "V",
@@ -131,7 +131,7 @@ private val smartChannelInitialBindFingerprint = Fingerprint(
     ),
 )
 
-/** orientation rebind callback: existing renderer lookup → renderer.l(model) → View.post. */
+/** orientation rebind callback: existing renderer lookup → renderer.s(model) → View.post. */
 private val smartChannelRebindFingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = emptyList(),
@@ -146,8 +146,8 @@ private val smartChannelRebindFingerprint = Fingerprint(
         methodCall(parameters = emptyList(), returnType = RENDERER, opcode = Opcode.INVOKE_VIRTUAL),
         methodCall(
             definingClass = RENDERER,
-            name = "l",
-            parameters = listOf("Llw2/c;"),
+            name = "s",
+            parameters = listOf("Lb13/b;"),
             returnType = "V",
             opcode = Opcode.INVOKE_INTERFACE,
         ),
@@ -244,6 +244,7 @@ internal fun smartChannelSuppressionRecord(
     actualTargetCount = actualTargetCount,
     reason = when {
         actualTargetCount == SMART_CHANNEL_TARGET_COUNT -> "SmartChannelFrameAndBindGuarded"
+        actualTargetCount == 0 -> "SmartChannelTargetsNotFound"
         !frameGateApplied -> "SmartChannelFrameGateMissing"
         else -> "SmartChannelTargetPartial"
     },
@@ -283,6 +284,7 @@ private fun planPlacementUiStateGuard(match: Match): SmartChannelInjection? {
         scratchWrite == null ||
         scratchWrite.registerA !in 0..15 ||
         scratchWrite.registerA == frameRead.registerA ||
+        scratchWrite.registerB == scratchWrite.registerA ||
         isDivertedInjectionIndex(instructions, frameIndex + 2, exceptionHandlerAddresses(implementation))
     ) {
         return null
@@ -393,8 +395,8 @@ private fun planRebindGuard(match: Match): SmartChannelInjection? {
         bind?.opcode != Opcode.INVOKE_INTERFACE ||
         bind.registerCount != 2 ||
         bindReference?.definingClass != RENDERER ||
-        bindReference.name != "l" ||
-        bindReference.parameterTypes != listOf("Llw2/c;") ||
+        bindReference.name != "s" ||
+        bindReference.parameterTypes != listOf("Lb13/b;") ||
         rendererRegister == null ||
         rendererRegister !in 0..15 ||
         modelRegister == null ||

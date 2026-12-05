@@ -20,7 +20,7 @@ val linimalExtensionMergePatch = bytecodePatch(
             PatchAvailability.UNAVAILABLE
         }
     }
-    dependsOn(linimalManifestComponentRegistrationPatch)
+    dependsOn(linimalResourceCatalogPatch)
     extendWith("extensions/linimal.mpe")
 
     execute {

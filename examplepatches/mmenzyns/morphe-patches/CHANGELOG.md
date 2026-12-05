@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/mmenzyns/morphe-patches/compare/v1.11.1...v1.12.0) (2026-12-04)
+
+### ✨ New Features
+
+* **peptiq:** add PeptIQ paywall bypass patches ([50526c9](https://github.com/mmenzyns/morphe-patches/commit/50526c98b207259f41705fb726adb22cad9cd209))
+
 ## [1.11.1](https://github.com/mmenzyns/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

@@ -617,6 +617,62 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryGroups.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryStrip.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's settings home: the groups its sections are sorted into, each group's name over its first section, and the row of chips over the sections with the copy that stays at the top of the list once the row scrolls off. Hushfacebook's 21 sections go into five groups of its own (Feed and posts, Videos, People and chats, Look and layout, Privacy and Hushfacebook). HushGram opens a section as a page of its own; here a section opens in place on the one list, so a section's chips swap the open section for another, a chip outside the picked group shows that group, and a jump leaves the pinned copy room. The group name's look is HushGram's paintGroupLabel, added to ScreenColors, and the chips' new-row dot is NewRowDots.paintTitle."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryGrid.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's category grid: the sections as tiles in two columns (three at 600 dp and wider) in one row of the list, each with its icon, title and intro, the open one outlined in the accent, and the tile's screen-reader button with its Expanded or Collapsed state. HushGram hands the grid its own section headings and opens a page or a section in place; here the grid takes Hushfacebook's sections as plain tiles (route id, title, intro, icon, open, new) from SettingsNavigation, which puts the open section's heading and rows under the tiles and folds it on a second tap, filters the tiles by the picked group chip, and keeps the switch (Settings.CATEGORY_GRID, under Appearance) through a pause."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DescriptionInfo.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's description info button: the ring with an i drawn at the end of a switch's title, beside the new-row dot when there is one, the finger's width of give around it, and the dialog with the description a tap on it shows. Hushfacebook draws every row anew, so the put-back for a reused row is gone, a search or a greyed-out switch passes no description instead of HushGram's searching flag, the dialog goes through the settings page's own show so it takes the screen's colours and closes with it, and the switch (Settings.DESCRIPTIONS_BEHIND_INFO, under Appearance) is kept through a pause."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MetaSees.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's MetaSees: the red ring with an ! in the leading icon's place and the red last line painted onto a marked switch's summary as the row binds, kept when the description goes behind the i, with the switch's own summary and search text left as they were. The key list is Hushfacebook's own, read from each switch's hook: held-back seen, typing, read, analytics, sensor, screenshot, link history and search history records, the chat connection without calls, game ad requests held back or answered, larger uploads, query values changed for this account, other feeds, orders, date ranges and results tabs asked for, and reply and translation requests nobody tapped for. HushGram's extras key for a row with no setting is gone, since every marked Hushfacebook row has its own switch, and the dark looks take their own brighter red."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SearchWords.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's settings search words: the table of words people type for what the settings call something else, and the rule that a typed word finds the settings' word in English and in the shown language only at the start of a word, with Thai and the CJK blocks matched anywhere. The table is rewritten for Facebook's sections and rows (Tab bar, Chats and Messenger, ads, News feed, Marketplace, Lock Facebook and the rest), plurals fall back to their singular, and the matching runs over SettingsNavigation's search texts in place of SettingsSearch.matchesTerms."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/settings/SettingsLogo.kt"
       ],
       "origin": "ported",
@@ -1060,7 +1116,7 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook for issue #400: the profile pictures at the top of posts and next to comments. In Facebook 585 the one static holding the FeedStoryBaseHeader.shell.fds trace name switches on the header's actor type, every case jumps to one merge with the picture model in one register, and its default sets that register to null, Facebook's own header with no picture; the patch hands the model to the extension on the merge's own label, so every case passes through it. The comment render holding the comment_profile_picture test tag builds the picture's wrapper once and adds it to the row, which already skips null and has a null path of its own; the patch hands the built picture to the extension right after the build. The extension answers null while each switch is on. Issue #633 added the sizes and the square shape, from Facebook 588: the post header's photo builder hands its size, shape and size override to the extension on the label of its one cast before the return, the comment styling resolver hands its comment and reply sizes over before each return of its constructor, and the comment's picture hands its size and shape enums over right before it's made, the size looked up by name since the comment code maps only Facebook's own sizes. The square shape on reels came after: the reel author line's picture lambda hands the shape it sets and the corner token of the border over it to the extension, the story ring's drawable draws its circle and arc through the extension, the LIVE ring builder hands over the ring it just made oval when the reel's own way in marked the call, and a group reel's member picture copies its image options with the corner the extension answers, using the calls the group picture's setup already makes."
+      "changes": "Written for Hushfacebook for issue #400: the profile pictures at the top of posts and next to comments. In Facebook 585 the one static holding the FeedStoryBaseHeader.shell.fds trace name switches on the header's actor type, every case jumps to one merge with the picture model in one register, and its default sets that register to null, Facebook's own header with no picture; the patch hands the model to the extension on the merge's own label, so every case passes through it. The comment render holding the comment_profile_picture test tag builds the picture's wrapper once and adds it to the row, which already skips null and has a null path of its own; the patch hands the built picture to the extension right after the build. The extension answers null while each switch is on. Issue #633 added the sizes and the square shape, from Facebook 588: the post header's photo builder hands its size, shape and size override to the extension on the label of its one cast before the return, the comment styling resolver hands its comment and reply sizes over before each return of its constructor, and the comment's picture hands its size and shape enums over right before it's made, the size looked up by name since the comment code maps only Facebook's own sizes. The square shape on reels came after: the reel author line's picture lambda hands the shape it sets and the corner token of the border over it to the extension, the story ring's drawable draws its circle and arc through the extension, the LIVE ring builder hands over the ring it just made oval when the reel's own way in marked the call, and a group reel's member picture copies its image options with the corner the extension answers, using the calls the group picture's setup already makes. In Facebook 588 a profile page's Friends tiles are drawn by a render holding friends_protile_first_item; every load there of the actor shape enum (the one naming NON_ACTOR beside ACTOR) goes through the extension, which answers NON_ACTOR while the square switch is on."
     },
     {
       "paths": [
@@ -1947,12 +2003,13 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/MetaAiSummaries.java",
-        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/summaries/HideMetaAiCommentSummariesPatch.kt"
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/summaries/HideMetaAiCommentSummariesPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/summaries/FeedPreviewReplies.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook from Facebook 577, 580 and 581: the comment sheet's top content socket and the socket under a post's buttons are found by the names they give themselves, each socket's name table by the Meta AI summary plugins it names, and its per-plugin check by the plugin numbers it shares with the table. The extension answers no for the summary plugins in each check while the switch is on. No Facebook patch source in the ledger describes Meta AI's comment summaries."
+      "changes": "Written for Hushfacebook from Facebook 577, 580 and 581: the comment sheet's top content socket and the socket under a post's buttons are found by the names they give themselves, each socket's name table by the Meta AI summary plugins it names, and its per-plugin check by the plugin numbers it shares with the table. The extension answers no for the summary plugins in each check while the switch is on. No Facebook patch source in the ledger describes Meta AI's comment summaries. In Facebook 588 the comment a feed post previews in the summary's place is drawn by the component that names itself FeedBubbledContextualCommentComponent as it's built; its render reads the comment's relevant_contextual_replies nodes and asks whether the list is empty, and the extension is handed that answer right after it's read, so a yes takes Facebook's own branch for a comment with no reply to show. 588's Android 9 build reads that list in a helper only the component calls, so when the component holds no such check, the methods it calls are read one call deep."
     },
     {
       "paths": [

@@ -223,6 +223,9 @@ public final class ExpressivePlayerView extends View {
     private Bitmap prevCoverBitmap;
     private Bitmap currentCoverBitmap;
     private float coverFadeAlpha = 1f;
+    private final CoverLiquidTransitionRenderer coverLiquidRenderer = new CoverLiquidTransitionRenderer();
+    private int coverTransitionDir = CoverLiquidTransitionRenderer.DIR_NEXT;
+    private float coverTransitionSeed = 0.7f;
 
     private Bitmap prevBlurredBitmap;
     private Bitmap currentBlurredBitmap;
@@ -240,6 +243,28 @@ public final class ExpressivePlayerView extends View {
     private float playShapeMorph = 0f; // 0 = Paused (pill), 1 = Playing (squircle)
     private float playShapeVel = 0f;
     private float coverScale = 0.95f;
+    private boolean insetsFromPreview;
+    private float previewOriginLeftInset;
+    private float previewOriginTopInset;
+    private float previewOriginRightInset;
+    private float previewOriginBottomInset;
+    private float rawInsetsLeft;
+    private float rawInsetsTop;
+    private float rawInsetsRight;
+    private float rawInsetsBottom;
+    private boolean hasRawInsets;
+    private final int[] tempLocWin = new int[2];
+    private final int[] tempLocRoot = new int[2];
+
+    private static volatile int lastRealRelX = 0;
+    private static volatile int lastRealRelY = 0;
+    private static volatile int lastRealWidth = 0;
+    private static volatile int lastRealHeight = 0;
+    private static volatile boolean hasRecordedRealOrigin = false;
+    private static volatile float lastRealLeftInset = 0f;
+    private static volatile float lastRealTopInset = 0f;
+    private static volatile float lastRealRightInset = 0f;
+    private static volatile float lastRealBottomInset = 0f;
     private float coverScaleVel = 0f;
     private float coverCornerMorph = 0f; // 0 = Paused (34dp), 1 = Playing (24dp)
     private float coverCornerVel = 0f;
@@ -590,6 +615,48 @@ public final class ExpressivePlayerView extends View {
         this.isPreviewInstance = preview;
     }
 
+    public void setPreviewFavorite(boolean favorite) {
+        this.isFavorite = favorite;
+        this.favoriteFrac = favorite ? 1f : 0f;
+        this.favoriteVel = 0f;
+    }
+
+    public static boolean hasLastRealLayout() {
+        return hasRecordedRealOrigin && lastRealWidth > 0 && lastRealHeight > 0;
+    }
+
+    public static int getLastRealRelX() {
+        return lastRealRelX;
+    }
+
+    public static int getLastRealRelY() {
+        return lastRealRelY;
+    }
+
+    public static int getLastRealWidth() {
+        return lastRealWidth;
+    }
+
+    public static int getLastRealHeight() {
+        return lastRealHeight;
+    }
+
+    public static float getLastRealLeftInset() {
+        return lastRealLeftInset;
+    }
+
+    public static float getLastRealTopInset() {
+        return lastRealTopInset;
+    }
+
+    public static float getLastRealRightInset() {
+        return lastRealRightInset;
+    }
+
+    public static float getLastRealBottomInset() {
+        return lastRealBottomInset;
+    }
+
     public void setWindowInsetsPx(float statusBarPx, float navBarPx) {
         setWindowInsetsPx(0f, statusBarPx, 0f, navBarPx);
     }
@@ -795,13 +862,23 @@ public final class ExpressivePlayerView extends View {
             boolean miniCanSkipNext,
             boolean miniExplicit
     ) {
+        this.springsInitialized = false;
         ExpressivePlayerBridge.applyLatestToPreview(this);
+        this.favoriteFrac = this.isFavorite ? 1f : 0f;
+        this.favoriteVel = 0f;
+        this.shuffleFrac = this.isShuffleOn ? 1f : 0f;
+        this.shuffleVel = 0f;
+        this.repeatFrac = !"OFF".equals(this.repeatMode) ? 1f : 0f;
+        this.repeatVel = 0f;
+        this.broadcastFrac = this.isBroadcastConnected ? 1f : 0f;
+        this.broadcastVel = 0f;
 
         this.title = miniTitle != null ? miniTitle : "";
         this.artist = miniArtist != null ? miniArtist : "";
         this.isNextEnabled = miniCanSkipNext;
         this.isExplicit = miniExplicit;
         this.isLyricsVisible = false;
+        this.localLyricsOpen = false;
         this.lyricsReveal = 0f;
         this.lyricsRevealVel = 0f;
 
@@ -953,6 +1030,11 @@ public final class ExpressivePlayerView extends View {
         this.statusBarInsetPx = src.statusBarInsetPx;
         this.rightInsetPx = src.rightInsetPx;
         this.navBarInsetPx = src.navBarInsetPx;
+        this.previewOriginLeftInset = src.leftInsetPx;
+        this.previewOriginTopInset = src.statusBarInsetPx;
+        this.previewOriginRightInset = src.rightInsetPx;
+        this.previewOriginBottomInset = src.navBarInsetPx;
+        this.insetsFromPreview = true;
         this.desktopPanelOpen = src.desktopPanelOpen;
         this.desktopPanelReveal = src.desktopPanelReveal;
         this.desktopPanelTab = src.desktopPanelTab;
@@ -973,13 +1055,56 @@ public final class ExpressivePlayerView extends View {
                     WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
             android.graphics.Insets nav = insets.getInsetsIgnoringVisibility(
                     WindowInsets.Type.navigationBars());
-            leftInsetPx = Math.max(bars.left, nav.left);
-            rightInsetPx = Math.max(bars.right, nav.right);
-            statusBarInsetPx = Math.max(20f * density, bars.top);
-            navBarInsetPx = Math.max(14f * density, nav.bottom);
+            rawInsetsLeft = Math.max(bars.left, nav.left);
+            rawInsetsRight = Math.max(bars.right, nav.right);
+            rawInsetsTop = bars.top;
+            rawInsetsBottom = nav.bottom;
+            hasRawInsets = true;
+            if (insetsFromPreview) {
+                View rootView = getRootView();
+                int rootW = rootView != null ? rootView.getWidth() : 0;
+                int rootH = rootView != null ? rootView.getHeight() : 0;
+                int w = getWidth();
+                int h = getHeight();
+                if (rootW > 0 && rootH > 0 && w > 0 && h > 0) {
+                    getLocationInWindow(tempLocWin);
+                    rootView.getLocationInWindow(tempLocRoot);
+                    int relX = tempLocWin[0] - tempLocRoot[0];
+                    int relY = tempLocWin[1] - tempLocRoot[1];
+                    if (relY >= -2 && relY + h <= rootH + 2 && relY <= rootH * 0.25f) {
+                        reconcilePreviewInsets(relX, relY, w, h, rootW, rootH);
+                    }
+                }
+            } else {
+                leftInsetPx = rawInsetsLeft;
+                rightInsetPx = rawInsetsRight;
+                statusBarInsetPx = Math.max(20f * density, rawInsetsTop);
+                navBarInsetPx = Math.max(14f * density, rawInsetsBottom);
+            }
             invalidate();
         }
         return super.onApplyWindowInsets(insets);
+    }
+
+    private void reconcilePreviewInsets(int relX, int relY, int w, int h, int rootW, int rootH) {
+        if (!insetsFromPreview || isPreviewInstance || rootW <= 0 || rootH <= 0 || w <= 0 || h <= 0) {
+            return;
+        }
+        float alreadyLeft = Math.max(0f, relX);
+        float alreadyTop = Math.max(0f, relY);
+        float alreadyRight = Math.max(0f, rootW - (relX + w));
+        float alreadyBottom = Math.max(0f, rootH - (relY + h));
+        float rawL = hasRawInsets ? rawInsetsLeft : 0f;
+        float rawR = hasRawInsets ? rawInsetsRight : 0f;
+        float rawT = hasRawInsets ? rawInsetsTop : 0f;
+        float rawB = hasRawInsets ? rawInsetsBottom : 0f;
+
+        leftInsetPx = Math.max(rawL, Math.max(0f, previewOriginLeftInset - alreadyLeft));
+        rightInsetPx = Math.max(rawR, Math.max(0f, previewOriginRightInset - alreadyRight));
+        float minTop = alreadyTop > 1f ? 0f : 20f * density;
+        float minBottom = alreadyBottom > 1f ? 0f : 14f * density;
+        statusBarInsetPx = Math.max(Math.max(minTop, rawT), Math.max(0f, previewOriginTopInset - alreadyTop));
+        navBarInsetPx = Math.max(Math.max(minBottom, rawB), Math.max(0f, previewOriginBottomInset - alreadyBottom));
     }
 
     public void updateState(
@@ -1350,6 +1475,13 @@ public final class ExpressivePlayerView extends View {
 
         if (coverChanged) {
             loadCoverAndBlurAsync(newCoverId);
+        } else if (songChanged && !isPreviewInstance && springsInitialized
+                && currentCoverBitmap != null && !currentCoverBitmap.isRecycled()) {
+            prevCoverBitmap = currentCoverBitmap;
+            coverFadeAlpha = 0f;
+            coverTransitionDir = CoverLiquidTransitionRenderer.peekRecentSkipDirection(
+                    CoverLiquidTransitionRenderer.DIR_NEXT);
+            coverTransitionSeed = (coverTransitionSeed + 1.618f) % 6.28318f;
         }
 
         startAnimationLoop();
@@ -1828,9 +1960,11 @@ public final class ExpressivePlayerView extends View {
             boolean isUpgradeFromSeed
     ) {
         if (isUpgradeFromSeed && cover != null) {
-            // Sharp crisp swap from 160px seed to 640px high-res without fading out
+            // Sharp crisp swap from 160px seed to 640px high-res without resetting an active wave
             currentCoverBitmap = cover;
-            coverFadeAlpha = 1f;
+            if (prevCoverBitmap == null || coverFadeAlpha >= 1f) {
+                coverFadeAlpha = 1f;
+            }
             if (blurred != null) {
                 currentBlurredBitmap = blurred;
                 blurFadeAlpha = 1f;
@@ -1846,7 +1980,14 @@ public final class ExpressivePlayerView extends View {
         if (currentCoverBitmap != cover) {
             prevCoverBitmap = currentCoverBitmap;
             currentCoverBitmap = cover;
-            coverFadeAlpha = (prevCoverBitmap != null && !isPreviewInstance) ? 0f : 1f;
+            if (prevCoverBitmap != null && !isPreviewInstance) {
+                coverFadeAlpha = 0f;
+                coverTransitionDir = CoverLiquidTransitionRenderer.peekRecentSkipDirection(
+                        CoverLiquidTransitionRenderer.DIR_NEXT);
+                coverTransitionSeed = (coverTransitionSeed + 1.618f) % 6.28318f;
+            } else {
+                coverFadeAlpha = 1f;
+            }
         }
         if (currentBlurredBitmap != blurred && blurred != null) {
             prevBlurredBitmap = currentBlurredBitmap;
@@ -2733,7 +2874,8 @@ public final class ExpressivePlayerView extends View {
 
         // 11. Cover, blur & palette crossfades
         if (coverFadeAlpha < 1f) {
-            coverFadeAlpha = Math.min(1f, coverFadeAlpha + dt / 0.24f);
+            float coverDur = (prevCoverBitmap != null) ? 1.12f : 0.24f;
+            coverFadeAlpha = Math.min(1f, coverFadeAlpha + dt / coverDur);
             if (coverFadeAlpha >= 1f) {
                 prevCoverBitmap = null;
             }
@@ -2831,6 +2973,7 @@ public final class ExpressivePlayerView extends View {
         removeCallbacks(frameTick);
         isAnimating = false;
         if (!isPreviewInstance) {
+            ExpressivePlayerBridge.clearActivePlayerIfMatch(this);
             MaterialYouColorEngine.applySystemBarAppearance(
                     findHostWindow(), MaterialYouColorEngine.isLightMode(getContext()));
         }
@@ -3281,6 +3424,36 @@ public final class ExpressivePlayerView extends View {
             return;
         }
 
+        if (!isPreviewInstance) {
+            View rootView = getRootView();
+            int rootW = rootView != null ? rootView.getWidth() : 0;
+            int rootH = rootView != null ? rootView.getHeight() : 0;
+            if (rootW > 0 && rootH > 0) {
+                getLocationInWindow(tempLocWin);
+                rootView.getLocationInWindow(tempLocRoot);
+                int relX = tempLocWin[0] - tempLocRoot[0];
+                int relY = tempLocWin[1] - tempLocRoot[1];
+                boolean isRestingExpanded = relY >= -2
+                        && relY + h <= rootH + 2
+                        && relY <= rootH * 0.25f;
+                if (isRestingExpanded) {
+                    reconcilePreviewInsets(relX, relY, w, h, rootW, rootH);
+                    boolean sizeChanged = (w != lastRealWidth || h != lastRealHeight);
+                    if (sizeChanged || !hasRecordedRealOrigin || relY < lastRealRelY) {
+                        lastRealRelX = Math.max(0, relX);
+                        lastRealRelY = Math.max(0, relY);
+                        lastRealWidth = w;
+                        lastRealHeight = h;
+                        lastRealLeftInset = leftInsetPx;
+                        lastRealTopInset = statusBarInsetPx;
+                        lastRealRightInset = rightInsetPx;
+                        lastRealBottomInset = navBarInsetPx;
+                        hasRecordedRealOrigin = true;
+                    }
+                }
+            }
+        }
+
         computeLayout(w, h);
 
         // 1. Strongly Blurred Cover Background + Harmonized Tonal Wash
@@ -3382,10 +3555,33 @@ public final class ExpressivePlayerView extends View {
             float startCardScale,
             ExpressiveMiniPlayerView miniPlayer
     ) {
+        drawInteractiveExpansion(
+                canvas, w, h, 0f, 0f, w, h, expandProgress, startCardRect, startArtRect,
+                startArtRadius, startCardScale, miniPlayer
+        );
+    }
+
+    public void drawInteractiveExpansion(
+            Canvas canvas,
+            int w,
+            int h,
+            float targetOffX,
+            float targetOffY,
+            int targetW,
+            int targetH,
+            float expandProgress,
+            RectF startCardRect,
+            RectF startArtRect,
+            float startArtRadius,
+            float startCardScale,
+            ExpressiveMiniPlayerView miniPlayer
+    ) {
         if (w <= 0 || h <= 0) {
             return;
         }
-        computeLayout(w, h);
+        int layoutW = targetW > 0 ? targetW : w;
+        int layoutH = targetH > 0 ? targetH : h;
+        computeLayout(layoutW, layoutH);
 
         float p = Math.max(0f, Math.min(1f, expandProgress));
         float overshoot = Math.max(0f, Math.min(0.08f, expandProgress - 1f));
@@ -3437,11 +3633,6 @@ public final class ExpressivePlayerView extends View {
         }
 
         tempRect.set(sheetLeft, sheetTop, sheetRight, sheetBottom);
-        if (p < 0.96f) {
-            drawSoftRectShadow(canvas, tempRect, topRadius, activePalette.shadowBase);
-        }
-
-        // 3. Clipped ascending sheet surface
         cornerRadii[0] = topRadius;
         cornerRadii[1] = topRadius;
         cornerRadii[2] = topRadius;
@@ -3452,6 +3643,17 @@ public final class ExpressivePlayerView extends View {
         cornerRadii[7] = botRadius;
         clipPath.reset();
         clipPath.addRoundRect(tempRect, cornerRadii, Path.Direction.CW);
+
+        // Drop shadow is painted strictly outside the sheet shape so it never darkens the
+        // translucent frosted mini-player surface from behind.
+        if (p < 0.96f) {
+            canvas.save();
+            canvas.clipOutPath(clipPath);
+            drawSoftRectShadow(canvas, tempRect, topRadius, activePalette.shadowBase);
+            canvas.restore();
+        }
+
+        // 3. Clipped ascending sheet surface
 
         canvas.save();
         canvas.clipPath(clipPath);
@@ -3487,6 +3689,11 @@ public final class ExpressivePlayerView extends View {
         }
 
         // 3d. Full-Screen Player Chrome (staggered Material 3 Expressive cascade with tight layer bounds)
+        boolean hasTargetOffset = Math.abs(targetOffX) > 0.5f || Math.abs(targetOffY) > 0.5f;
+        if (hasTargetOffset) {
+            canvas.save();
+            canvas.translate(targetOffX, targetOffY);
+        }
         if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE) {
             float headerAlpha = smoothstep(0.30f, 0.82f, p);
             if (headerAlpha > 0.01f) {
@@ -3593,6 +3800,9 @@ public final class ExpressivePlayerView extends View {
                 canvas.restore();
             }
         }
+        if (hasTargetOffset) {
+            canvas.restore();
+        }
 
         // 3e. Monotonic Curved-Arc Shared-Element Hero Album Cover Morph
         float artX_T = easeOutCubic(Math.min(1f, p / 0.86f));
@@ -3604,10 +3814,10 @@ public final class ExpressivePlayerView extends View {
         float startW = startArtRect.width();
         float startH = startArtRect.height();
 
-        float endCx = coverRect.centerX();
-        float endCy = coverRect.centerY() - overshoot * 14f * density;
-        float endW = coverRect.width() * coverScale * (1f + overshoot * 0.26f);
-        float endH = coverRect.height() * coverScale * (1f + overshoot * 0.26f);
+        float endCx = targetOffX + coverRect.centerX();
+        float endCy = targetOffY + coverRect.centerY();
+        float endW = coverRect.width() * coverScale;
+        float endH = coverRect.height() * coverScale;
 
         float curCx = startCx + (endCx - startCx) * artX_T;
         float curCy = startCy + (endCy - startCy) * artY_T;
@@ -3895,13 +4105,28 @@ public final class ExpressivePlayerView extends View {
         fillPaint.setColor(activePalette.capsuleSegmentBg);
         canvas.drawRect(activeCoverRect, fillPaint);
 
-        if (prevCoverBitmap != null && !prevCoverBitmap.isRecycled()) {
-            bitmapPaint.setAlpha(255);
-            canvas.drawBitmap(prevCoverBitmap, null, activeCoverRect, bitmapPaint);
-        }
-        if (currentCoverBitmap != null && !currentCoverBitmap.isRecycled()) {
-            bitmapPaint.setAlpha(Math.round(255f * Math.max(0f, Math.min(1f, coverFadeAlpha))));
-            canvas.drawBitmap(currentCoverBitmap, null, activeCoverRect, bitmapPaint);
+        if (prevCoverBitmap != null && !prevCoverBitmap.isRecycled()
+                && currentCoverBitmap != null && !currentCoverBitmap.isRecycled()
+                && coverFadeAlpha < 0.999f) {
+            coverLiquidRenderer.draw(
+                    canvas,
+                    activeCoverRect,
+                    prevCoverBitmap,
+                    currentCoverBitmap,
+                    coverFadeAlpha,
+                    coverTransitionDir,
+                    coverTransitionSeed,
+                    1.0f,
+                    1.0f);
+        } else {
+            if (prevCoverBitmap != null && !prevCoverBitmap.isRecycled()) {
+                bitmapPaint.setAlpha(255);
+                canvas.drawBitmap(prevCoverBitmap, null, activeCoverRect, bitmapPaint);
+            }
+            if (currentCoverBitmap != null && !currentCoverBitmap.isRecycled()) {
+                bitmapPaint.setAlpha(Math.round(255f * Math.max(0f, Math.min(1f, coverFadeAlpha))));
+                canvas.drawBitmap(currentCoverBitmap, null, activeCoverRect, bitmapPaint);
+            }
         }
 
         canvas.restore();
@@ -5967,9 +6192,11 @@ public final class ExpressivePlayerView extends View {
                     float triggerPx = 68f * density;
                     if (finalDragX <= -triggerPx && isNextEnabled) {
                         performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                        CoverLiquidTransitionRenderer.recordSkipDirection(CoverLiquidTransitionRenderer.DIR_NEXT);
                         ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_NEXT);
                     } else if (finalDragX >= triggerPx) {
                         performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                        CoverLiquidTransitionRenderer.recordSkipDirection(CoverLiquidTransitionRenderer.DIR_PREVIOUS);
                         ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_PREVIOUS);
                     }
                     coverDragVel = -finalDragX * 5.5f;
@@ -6148,6 +6375,7 @@ public final class ExpressivePlayerView extends View {
                 );
                 if (hr.action == DesktopQueuePanelRenderer.ACTION_PLAY_TRACK) {
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    CoverLiquidTransitionRenderer.recordSkipDirection(CoverLiquidTransitionRenderer.DIR_NEXT);
                     desktopQueueRenderer.flashTappedQueueIndex(hr.queueIndex);
                     ExpressivePlayerBridge.playQueuePosition(hr.queueIndex);
                     MAIN_HANDLER.postDelayed(() -> refreshDesktopQueueAndSpec(true), 220L);
@@ -6250,6 +6478,7 @@ public final class ExpressivePlayerView extends View {
                 break;
             case HIT_PREV:
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                CoverLiquidTransitionRenderer.recordSkipDirection(CoverLiquidTransitionRenderer.DIR_PREVIOUS);
                 ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_PREVIOUS);
                 break;
             case HIT_PLAY:
@@ -6259,6 +6488,7 @@ public final class ExpressivePlayerView extends View {
             case HIT_NEXT:
                 if (isNextEnabled) {
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    CoverLiquidTransitionRenderer.recordSkipDirection(CoverLiquidTransitionRenderer.DIR_NEXT);
                     ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_NEXT);
                 }
                 break;

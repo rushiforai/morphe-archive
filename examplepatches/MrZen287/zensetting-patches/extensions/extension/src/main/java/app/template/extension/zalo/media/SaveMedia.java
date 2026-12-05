@@ -4,7 +4,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /** Hooks that unhide Zalo's native "Save" for profile avatar/cover and Story. Every hook fails safe. */
@@ -47,17 +47,17 @@ public final class SaveMedia {
             Object item = field(menuData, "b");
             Object feedItem = item == null ? null : field(item, "q1");
             if (feedItem == null) {
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "allowAlbumVideo: kept hidden, no feed item (b/q1 null)");
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "allowAlbumVideo: kept hidden, no feed item (b/q1 null)");
                 return blocked;
             }
             Object media = albumVideoMedia(feedItem);
             Object url = media == null ? null : field(media, "c");
             if (url instanceof String && !((String) url).trim().isEmpty()) return false;
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "allowAlbumVideo: kept hidden, no progressive mp4 (media "
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "allowAlbumVideo: kept hidden, no progressive mp4 (media "
                 + (media == null ? "null" : "without uri") + ")");
             return blocked;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "allowAlbumVideo", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "allowAlbumVideo", failure);
             return blocked;
         }
     }
@@ -81,7 +81,7 @@ public final class SaveMedia {
     /** Story menu: offer native Download (id 36) for a story the viewer can already see. */
     public static boolean canSaveStory(Object story) {
         if (story == null) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "canSaveStory: story is null -> no Download");
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "canSaveStory: story is null -> no Download");
             return false;
         }
         try {
@@ -95,7 +95,7 @@ public final class SaveMedia {
                 + " -> " + (allowed ? "Download" : "no Download"), story);
             return allowed;
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "canSaveStory", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "canSaveStory", failure);
             return false;
         }
     }
@@ -113,7 +113,7 @@ public final class SaveMedia {
                 : "plain story (Download hook reachable)";
             logStoryOnce("storyMenu: " + branch, story);
         } catch (Throwable failure) {
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "logStoryMenu", failure);
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "logStoryMenu", failure);
         }
     }
 
@@ -122,7 +122,7 @@ public final class SaveMedia {
         String key = System.identityHashCode(story) + "|" + message;
         if (key.equals(lastStoryLog)) return;
         lastStoryLog = key;
-        NezumiLog.w(Patch.SAVE_MEDIA, TAG, message);
+        ZenLog.w(Patch.SAVE_MEDIA, TAG, message);
     }
 
     private static String describeUrl(String url) {
@@ -142,7 +142,7 @@ public final class SaveMedia {
             Object value = field(target, name);
             return value instanceof String ? (String) value : null;
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "string field " + name + " unavailable", failure);
+            ZenLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "string field " + name + " unavailable", failure);
             return null;
         }
     }
@@ -155,7 +155,7 @@ public final class SaveMedia {
                 return field.get(target);
             } catch (NoSuchFieldException notHere) {
                 // Expected while walking up the hierarchy; logcat only.
-                NezumiLog.d(Patch.SAVE_MEDIA, TAG, name + " not declared on " + c.getName() + ", trying superclass");
+                ZenLog.d(Patch.SAVE_MEDIA, TAG, name + " not declared on " + c.getName() + ", trying superclass");
             }
         }
         throw new NoSuchFieldException(name);

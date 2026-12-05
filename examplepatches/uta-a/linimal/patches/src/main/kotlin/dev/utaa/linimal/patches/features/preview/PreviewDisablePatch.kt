@@ -14,16 +14,15 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.recordUnappliedFeatureStatus
 import dev.utaa.linimal.patches.status.recordUnsafeFeatureStatus
+import dev.utaa.linimal.patches.util.hasDebugMetadata
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
 
 private const val TARGET_COUNT = 1
-private const val DEBUG_METADATA = "Ldt8/f;"
 private const val AVAILABILITY_CLASS = "com.linecorp.line.chattab.ChatScrollPreviewAvailability"
 private const val RESOLVE_PLAN = "resolvePlan"
 private const val HOOK = "Ldev/utaa/linimal/extension/features/PreviewDisableHooks;->shouldDisablePreview()Z"
@@ -123,14 +122,11 @@ internal fun injectPreviewDisable(method: MutableMethod, register: Int) {
 
 /** DebugMetadata が `ChatScrollPreviewAvailability.resolvePlan` を指しているかどうか。 */
 internal fun isResolvePlanMetadata(annotations: Iterable<Annotation>): Boolean =
-    annotations.any { annotation ->
-        annotation.type == DEBUG_METADATA &&
-            annotation.stringElement("c") == AVAILABILITY_CLASS &&
-            annotation.stringElement("m") == RESOLVE_PLAN
-    }
-
-private fun Annotation.stringElement(name: String): String? =
-    (elements.firstOrNull { it.name == name }?.value as? StringEncodedValue)?.value
+    hasDebugMetadata(
+        annotations = annotations,
+        classNameEquals = AVAILABILITY_CLASS,
+        methodName = RESOLVE_PLAN,
+    )
 
 /** continuation が呼ぶ `resolvePlan(Continuation)Enum`。候補が 1 つでなければ null。 */
 internal fun resolvePlanCall(instructions: List<Instruction>): MethodReference? =

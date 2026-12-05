@@ -75,9 +75,9 @@ val notificationMarkAsReadPatch = bytecodePatch(
         handler.addInstructionsWithLabels(0, """
             invoke-static {p1, p2}, $NOTIFICATION_MARK_AS_READ->handle(Landroid/content/Context;Landroid/content/Intent;)Z
             move-result v0
-            if-eqz v0, :nezumi_original_receiver
+            if-eqz v0, :zen_original_receiver
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_original_receiver", originalStart))
+        """.trimIndent(), ExternalLabel("zen_original_receiver", originalStart))
         registerHooks(PatchId.MARK_AS_READ_FROM_NOTIFICATIONS, post, handler)
     }
 }

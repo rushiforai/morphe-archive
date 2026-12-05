@@ -17,7 +17,7 @@
         }
     ],
     [
-        "@semantic-release/release-notes-generator", {
+        "./tools/public-release-notes.mjs", {
         "preset": "conventionalcommits",
         "linkCompare": false,
         "linkReferences": false,

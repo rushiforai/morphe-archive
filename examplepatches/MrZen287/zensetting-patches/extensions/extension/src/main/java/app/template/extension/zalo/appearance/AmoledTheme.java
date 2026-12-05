@@ -7,9 +7,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 
 /**
  * Remaps server-driven Zinstant background colors (Me tab and other Zinstant
@@ -17,7 +17,7 @@ import app.template.extension.zalo.settings.NezumiPrefs;
  * so the resource-level AMOLED patch does not reach them.
  *
  * Also dims the bright blue call screen background in dark mode, or blacks it out
- * entirely when the "True-black call screen" Nezumi option is on.
+ * entirely when the "True-black call screen" Zen option is on.
  */
 @SuppressWarnings("unused")
 public final class AmoledTheme {
@@ -48,12 +48,12 @@ public final class AmoledTheme {
      * Inserts a full-screen, non-interactive scrim right above {@code background}
      * (or at the bottom when it is null / not a child). Later children such as
      * video and call controls are appended above it. The scrim is 60% black by
-     * default and fully opaque when {@link NezumiPrefs#TRUE_BLACK_CALL_SCREEN} is on.
+     * default and fully opaque when {@link ZenPrefs#TRUE_BLACK_CALL_SCREEN} is on.
      */
     public static void dimCallBackground(ViewGroup root, View background) {
         try {
             Context context = root.getContext();
-            if (!isZaloDarkTheme(context) || !NezumiPrefs.bool(context, NezumiPrefs.TRUE_BLACK_CALL_SCREEN, false)) return;
+            if (!isZaloDarkTheme(context) || !ZenPrefs.bool(context, ZenPrefs.TRUE_BLACK_CALL_SCREEN, false)) return;
 
             View scrim = new View(context);
             scrim.setBackgroundColor(CALL_SCRIM_TRUE_BLACK);
@@ -66,7 +66,7 @@ public final class AmoledTheme {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } catch (Exception failure) {
             // Never break the call screen.
-            NezumiLog.swallowedOnce(Patch.AMOLED_DARK_THEME, "AmoledTheme", "call screen scrim failed", failure);
+            ZenLog.swallowedOnce(Patch.AMOLED_DARK_THEME, "AmoledTheme", "call screen scrim failed", failure);
         }
     }
 

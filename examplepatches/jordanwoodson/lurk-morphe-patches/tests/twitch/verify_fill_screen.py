@@ -156,12 +156,20 @@ STUBS = {
             public int getSafeInsetBottom() { return bottom; }
         }
     """,
+    "android/os/Build.java": """
+        package android.os;
+        public class Build { public static class VERSION { public static int SDK_INT = 36; } }
+    """,
     "android/view/WindowInsets.java": """
         package android.view;
         public class WindowInsets {
             public DisplayCutout cutout;
             public WindowInsets(DisplayCutout cutout) { this.cutout = cutout; }
-            public DisplayCutout getDisplayCutout() { return cutout; }
+            public DisplayCutout getDisplayCutout() {
+                // Android 9's: an older system has no such method.
+                if (android.os.Build.VERSION.SDK_INT < 28) throw new NoSuchMethodError("WindowInsets.getDisplayCutout()");
+                return cutout;
+            }
         }
     """,
     "android/view/WindowManager.java": """
@@ -434,6 +442,19 @@ public class FillScreenProbe {
         rn.activity.resources.configuration.orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         check(TwitchFillScreen.surfaceResizeMode(rnSurface, Mode.FIT, rn.player.width, rn.player.height, 16f / 9f) == Mode.FIT,
             "React Native: switch off keeps FIT");
+
+        // Android 8, which Twitch still runs on: no cutouts and no cutout mode. The sizing hooks run without either.
+        android.os.Build.VERSION.SDK_INT = 26;
+        Settings.values.put("fill_screen", true);
+        Theatre old = new Theatre();
+        old.activity.window.attributes.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+        old.dispatchInsets();
+        old.settle();
+        check(old.activity.window.sets == 0 && old.activity.window.attributes.layoutInDisplayCutoutMode
+            == WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT, "Android 8: the window's attributes were set");
+        old.activity.resources.configuration.orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        old.settle();
+        android.os.Build.VERSION.SDK_INT = 36;
 
         System.out.println("PASS: " + checks + " Fill screen assertions");
     }

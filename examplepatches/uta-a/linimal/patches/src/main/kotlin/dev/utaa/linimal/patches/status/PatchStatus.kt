@@ -4,6 +4,7 @@ package dev.utaa.linimal.patches.status
 enum class FeatureId(val value: String) {
     STATUS("linimal.status"),
     COMPONENT_REGISTRATION("linimal.component-registration"),
+    RESOURCE_CATALOG("linimal.resource-catalog"),
     EXTENSION("linimal.extension"),
     BOOTSTRAP("linimal.bootstrap"),
     SETTINGS("linimal.settings"),
@@ -63,6 +64,7 @@ enum class FeatureId(val value: String) {
 enum class PatchId(val value: String, val featureId: FeatureId) {
     PATCH_STATUS_RESOURCE("linimal.patch.status-resource", FeatureId.STATUS),
     COMPONENT_REGISTRATION("linimal.patch.component-registration", FeatureId.COMPONENT_REGISTRATION),
+    RESOURCE_CATALOG("linimal.patch.resource-catalog", FeatureId.RESOURCE_CATALOG),
     EXTENSION_MERGE("linimal.patch.extension-merge", FeatureId.EXTENSION),
     BOOTSTRAP("linimal.patch.bootstrap", FeatureId.BOOTSTRAP),
     SETTINGS_RESOURCE("linimal.patch.settings-resource", FeatureId.SETTINGS),

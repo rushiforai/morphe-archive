@@ -786,6 +786,12 @@
     <string name="gboard_patches_custom_hold_popups_lock_keys_summary">
         <translation locale="en">Hide the edit icon and disable hold-to-edit on the keyboard to prevent accidental changes</translation>
         </string>
+    <string name="gboard_patches_custom_hold_popups_enter_swipe_up_title">
+        <translation locale="en">Swipe up on Enter for ?</translation>
+        </string>
+    <string name="gboard_patches_custom_hold_popups_enter_swipe_up_summary">
+        <translation locale="en">Flick upward from the Enter key to type a question mark instead of a new line</translation>
+        </string>
     <string name="gboard_patches_custom_hold_popups_empty_title">
         <translation locale="en">No custom hold bindings yet</translation>
         </string>

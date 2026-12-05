@@ -35,6 +35,7 @@ public final class GboardRambler {
     public static final int[] CHOICES = {0, 3, 5, 10, 20};
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
     private static Runnable pending;
 
     /** Gboard's voice time-out and whether this session is Rambler, as last seen by the voice listener. */
@@ -74,14 +75,40 @@ public final class GboardRambler {
         waitingLogged = false;
         waitingLoud = false;
         Sound.resetRequested = true;
+        LokiAudio.start();
     }
 
     // ---------------------------------------------------------------------------------------------------------------
     // Microphone: the patch sends every AudioRecord.read in Gboard through these (same arguments, same result).
     // ---------------------------------------------------------------------------------------------------------------
+    // ---------------------------------------------------------------------------------------------------------------
+    // Microphone accounting: proof of what actually arrives, so a phone test reads as numbers instead of a guess.
+    // ---------------------------------------------------------------------------------------------------------------
+
+    private static volatile long micReads;
+    private static volatile long micBytes;
+    private static volatile long micLoggedAt;
+    private static volatile boolean micRambler;
+
+    private static void mic(int got) {
+        if (got <= 0) return;
+        micReads++;
+        micBytes += got;
+        micRambler = sessionRambler;
+        long now = SystemClock.uptimeMillis();
+        if (micLoggedAt == 0L) micLoggedAt = now;
+        if (now - micLoggedAt < 5000L) return;
+        LokiLog.debug("gboard rambler mic: " + micReads + " reads, " + (micBytes / 1024L) + " KB in "
+                + ((now - micLoggedAt) / 1000L) + " s, rambler=" + micRambler);
+        micReads = 0;
+        micBytes = 0;
+        micLoggedAt = now;
+    }
+
 
     public static int read(AudioRecord record, byte[] data, int offset, int size) {
         int got = record.read(data, offset, size);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.bytes(record, data, offset, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -90,6 +117,7 @@ public final class GboardRambler {
 
     public static int read(AudioRecord record, byte[] data, int offset, int size, int mode) {
         int got = record.read(data, offset, size, mode);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.bytes(record, data, offset, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -98,6 +126,7 @@ public final class GboardRambler {
 
     public static int read(AudioRecord record, short[] data, int offset, int size) {
         int got = record.read(data, offset, size);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.shorts(record, data, offset, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -106,6 +135,7 @@ public final class GboardRambler {
 
     public static int read(AudioRecord record, short[] data, int offset, int size, int mode) {
         int got = record.read(data, offset, size, mode);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.shorts(record, data, offset, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -114,6 +144,7 @@ public final class GboardRambler {
 
     public static int read(AudioRecord record, float[] data, int offset, int size, int mode) {
         int got = record.read(data, offset, size, mode);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.floats(record, data, offset, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -123,6 +154,7 @@ public final class GboardRambler {
     /** A direct buffer read always lands at the start of the buffer, whatever its position. */
     public static int read(AudioRecord record, ByteBuffer data, int size) {
         int got = record.read(data, size);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.buffer(record, data, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -131,6 +163,7 @@ public final class GboardRambler {
 
     public static int read(AudioRecord record, ByteBuffer data, int size, int mode) {
         int got = record.read(data, size, mode);
+        mic(got);
         if (got > 0 && sessionRambler) {
             try { Sound.buffer(record, data, got); } catch (Throwable error) { Sound.fail(error); }
         }
@@ -159,16 +192,16 @@ public final class GboardRambler {
      */
     static final class Sound {
         /** How far above the room's quiet end a frame must be (dB) in a quiet room. */
-        static final float ABOVE_NOISE_DB = 10f;
+        static final float ABOVE_NOISE_DB = 8f;
         /** How far above the room's loud end a frame must be (dB); this is what works when a loud room squeezes the range. */
         static final float NEAR_NOISE_DB = 4f;
         /** Rooms quieter than this (dB) are where the quiet-end rule works. */
         static final float QUIET_ROOM_DB = -45f;
         /** A syllable onset: this many dB up within 60 ms. */
-        static final float ONSET_DB = 6f;
+        static final float ONSET_DB = 4f;
         /** Frames below this (dB of full scale) are digital silence, never talking. */
         static final float SILENT_DB = -75f;
-        private static final int FLOOR_FRAMES = 150; // 3 s of 20 ms frames
+        private static final int FLOOR_FRAMES = 750; // 15 s of 20 ms frames
         private static final int TALK_FRAMES = 15;   // 300 ms
         private static final int TALK_NEEDED = 3;
         private static final int ONSET_FRAMES = 25;  // 500 ms
@@ -389,10 +422,17 @@ public final class GboardRambler {
     public static void recognizing(Object timer, boolean rambler) {
         remember(timer, rambler);
         if (!rambler) return;
-        // Only logged. In a loud room this event used to start a countdown that nothing could follow up, which cut
-        // the user off mid-sentence and truncated the transcript. The countdown now starts from the microphone's
-        // own confirmation only.
+        // The engine's own speech detection counts as talking: it restarts the countdown, never starts it. That is
+        // what a microphone that compresses speech into a few dB needs - on the Fold the level never rises far
+        // enough above the room for the sound rule alone, while the recogniser still reports each sentence.
         LokiLog.debug("gboard rambler speech started (recogniser" + (Sound.quietRoom() ? "" : ", loud room") + ")");
+        spoken = true;
+        heard(timer, true);
+    }
+
+    /** The recogniser finished: the session that was dictating is gone. Logged so a rotation can be read afterwards. */
+    public static void ended(String why) {
+        LokiLog.debug("gboard rambler session ended (" + why + ")");
     }
 
     /** The recogniser paused (the server engine's end of speech). Logged so a phone test shows when it comes. */
@@ -401,7 +441,7 @@ public final class GboardRambler {
     }
 
     /** How far above the room's own noise a level must be to count as talking. */
-    static final int ABOVE_NOISE = 18;
+    static final int ABOVE_NOISE = 8;
     /** Levels below this are gaps between Rambler's audio chunks, not the room: they never set the noise floor. */
     static final int GAP = 5;
     /** Rambler's level never goes above this. */
@@ -504,9 +544,11 @@ public final class GboardRambler {
                 synchronized (GboardRambler.class) {
                     if (pending != self[0]) return;
                     pending = null;
-                    // Rambler already finished (levels stopped): nothing to stop, so do not fire a second stop.
-                    if (lastLevelAt > 0 && SystemClock.uptimeMillis() - lastLevelAt > LISTENING_GAP_MS
-                            && !soundFlowing()) {
+                    // Only Gboard's own time-out decides whether a session is still listening. The microphone
+                    // going quiet is not proof: a Bluetooth headset hands its audio over in bursts and stops
+                    // reporting levels for seconds at a time, which used to look like the session had ended and
+                    // left Rambler running for ever.
+                    if (!running(timer)) {
                         LokiLog.debug("gboard rambler countdown ended after the session; nothing to stop");
                         return;
                     }
@@ -516,6 +558,7 @@ public final class GboardRambler {
                 LokiLog.debug("gboard rambler stopped after " + seconds + " s of silence (time-out "
                         + (running(timer) ? "armed" : "idle") + ")");
                 // Gboard runs its time-out on a background thread; do the same.
+                LokiAudio.end();
                 new Thread((Runnable) timer, "loki-rambler-stop").start();
             };
             pending = self[0];

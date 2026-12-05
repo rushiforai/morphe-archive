@@ -1,0 +1,11 @@
+{
+  "build-bundle.py": "f17714f8588c46437812b9797b956303b902b464dc92d249700f853701a11461",
+  "morphe/GenerateCatalog.kt": "b949b162f5be49253de1c09365d186a34f89f15ff45297f7f0630413638ee3c6",
+  "morphe/TuttoEnhancements.kt": "af7f3a5efdfa0ad020fab2f0b00f7376fbaabbc738b1fc232177a16ba4be07d3",
+  "src/org/ungoogled/ui/HomeWorkShortcuts.java": "3487076dfb5b0e02bfadfe3be8ba536e5435ec40b6cb927fd257431eb5a42340",
+  "src/org/ungoogled/ui/LabelIndex.java": "d51a0db2d226cb7ae484c45ab9c8e3445508b6c65c67e952b999ae6934c0c24f",
+  "src/org/ungoogled/ui/LabelSuggestions.java": "1b93ac81da300b607fb8ee2fb858efb470a5c166fd6ebc21936a74f2af8d45af",
+  "stubs/org/ungoogled/ui/HistoryStore.java": "34f3eced012b4ed697b6600e66cc0efe77bf5203daa34800c802b0fbe566ed71",
+  "stubs/org/ungoogled/ui/SavedPlaces.java": "ce24bfbc535d816a0cae042ae343ac4da48eeacfa44906fa565675ef8a7e75f1",
+  "stubs/org/ungoogled/ui/SavedStore.java": "d63c3bb3f422d52833e2cb3e5ad586075fd35887d620830502e212906ddf2037"
+}

@@ -27,6 +27,11 @@ val removeAdsAndBloatPatch = bytecodePatch(
     extendWith("extensions/mxplayer.mpe")
 
     execute {
+        // Adding this card to an already-patched APK must still work, so skip only when this
+        // card itself has run before - the marker is written at the end of the body below.
+        if (mxAlreadyPatched) return@execute
+        // A rerun stops in mxIntegrityCorePatch, which this patch depends on; see the marker note there.
+
         // =========================================================================
         // 1. Monetize-v2 Ad Engine & Placement Managers (3.3.1 / 3.4.0 / 3.4.1)
         // =========================================================================
@@ -49,17 +54,24 @@ val removeAdsAndBloatPatch = bytecodePatch(
             // Resolve the target dynamically from `b()Z` and force both to `false`.
             val sharedStateClass = SharedStateManagerInitFingerprint.classDef
             val isAdEnabledBridge = sharedStateClass.requireMethod("b", "Z", emptyList())
-            val isAdEnabledTargetName = isAdEnabledBridge.instructions
+            val isAdEnabledTargets = isAdEnabledBridge.instructions
                 .filterIsInstance<ReferenceInstruction>()
                 .mapNotNull { it.reference as? MethodReference }
-                .singleOrNull { it.definingClass == sharedStateClass.type && it.parameterTypes.isEmpty() && it.returnType == "Z" }
-                ?.name
-                ?: throw PatchException("Failed to resolve a unique SharedStateManager->b()Z target on ${sharedStateClass.type}")
-            sharedStateClass.returnBoolean(isAdEnabledBridge, false)
-            sharedStateClass.returnBoolean(
-                sharedStateClass.requireMethod(isAdEnabledTargetName, "Z", emptyList()),
-                false,
-            )
+                .filter { it.definingClass == sharedStateClass.type && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+                .distinct()
+            if (isAdEnabledTargets.size > 1) {
+                throw PatchException("Failed to resolve a unique SharedStateManager->b()Z target on ${sharedStateClass.type}")
+            }
+            // Idempotent: a previous run already replaced `b()Z` with `return false`, so its delegation
+            // call is gone and there is nothing left to resolve. Only the zero-match case may be skipped -
+            // a genuine ambiguity still throws above.
+            if (isAdEnabledTargets.size == 1) {
+                sharedStateClass.returnBoolean(isAdEnabledBridge, false)
+                sharedStateClass.returnBoolean(
+                    sharedStateClass.requireMethod(isAdEnabledTargets.single().name, "Z", emptyList()),
+                    false,
+                )
+            }
 
             // SharedStateManager's non-`m` `()V` method (`P` in 3.3.1, `O` in 3.4.0/3.4.1) is the
             // mediation SDK bootstrap method name shared with `AdManagerV2`.

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cosmiconfig } from 'cosmiconfig';
 import { analyzeCommits } from '@semantic-release/commit-analyzer';
+import { generateNotes } from '../tools/public-release-notes.mjs';
 
 const cwd = fileURLToPath(new URL('..', import.meta.url));
 const { config } = await cosmiconfig('release').load(fileURLToPath(new URL('../.releaserc', import.meta.url)));
@@ -38,4 +39,21 @@ for (const [message, expected] of [
 test('one bundle release uses the highest required bump across apps and commits', async () => {
   assert.equal(await releaseType(['fix(peptalk): correct validation', 'feat(emby): add a new option']), 'minor');
   assert.equal(await releaseType(['feat(peptalk): add an option', 'fix(emby)!: remove an incompatible setting']), 'major');
+});
+
+test('public release notes keep only the public part of pending updates', async () => {
+  const notesConfig = config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === './tools/public-release-notes.mjs')[1];
+  const mixed = { hash: 'a2e7d279e173b779706e52009b6442a62a62e6a4', message: 'fix(ticktick): support 8.3.2.0 and verify another app' };
+  const excluded = { hash: '6482a20989bcd2636af9b7a3b221820f350bb78e', message: 'fix(example): support another app' };
+  const unrelated = { hash: '0000000000000000000000000000000000000001', message: 'fix(emby): improve playback' };
+  const notes = await generateNotes(notesConfig, {
+    cwd,
+    commits: [mixed, excluded, unrelated],
+    lastRelease: { gitTag: 'v1.7.1' },
+    nextRelease: { gitTag: 'v1.7.2', version: '1.7.2' },
+    options: { repositoryUrl: 'https://github.com/XBadFellaX/BadFella-Patches.git' },
+  });
+  assert.match(notes, /support 8\.3\.2\.0/);
+  assert.match(notes, /improve playback/);
+  assert.doesNotMatch(notes, /another app/);
 });

@@ -1651,7 +1651,7 @@
     },
     {
       "name": "Expand captions",
-      "description": "Shows the whole caption on posts in your feed, or as many lines as you pick, before \"more\", and on a switch of its own the whole caption on reels. Stories stay as they are. Starts off. Turn them on in HushGram settings > Feed and Reels.",
+      "description": "Shows the whole caption on posts in your feed and on reels, or as many lines as you pick, before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. Turn them on in HushGram settings > Feed and Reels.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
@@ -3719,7 +3719,7 @@
     },
     {
       "name": "Hide the line under names",
-      "description": "Takes the song, the place and the other labels off the line under the name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can leave a post's place there on its own. `Hide AI labels under names` takes only the AI labels off, on posts and reels. Starts off. Turn it on in HushGram settings > Feed and Reels.",
+      "description": "Takes the song, the place, suggestions and the other labels off the line under the name on posts in your feed and on reels, and `What to hide under names` picks which of them go. Sponsored and Paid partnership stay, and a label you leave shows by itself. `Hide AI labels under names` takes only the AI labels off, on posts and reels. Starts off. Turn it on in HushGram settings > Feed and Reels.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
@@ -7302,7 +7302,7 @@
     },
     {
       "name": "Stop background wake-ups",
-      "description": "Stops six things that keep Instagram busy while it's in the background. One alarm goes off every minute or two only to note that Instagram is still running, another wakes it five minutes later to upload usage events, and a job about every half hour downloads your feed ahead of time. About ten minutes after you leave, another job scans the photos on your phone for suggestions, and each time you leave, one more downloads your feed before you come back. And when your phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. Messages and notifications still arrive. Starts off. Turn it on in HushGram settings > Battery.",
+      "description": "Stops seven things that keep Instagram busy while it's in the background. One alarm goes off every minute or two only to note that Instagram is still running, another wakes it five minutes later to upload usage events, and a job about every half hour downloads your feed ahead of time. About ten minutes after you leave, another job scans the photos on your phone for suggestions, and each time you leave, one more downloads your feed before you come back. When your phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. And two helpers of its own keep it running after you leave. Messages and notifications still arrive. Starts off. Turn it on in HushGram settings > Battery.",
       "category": "Fixes",
       "use": true,
       "dependencies": [

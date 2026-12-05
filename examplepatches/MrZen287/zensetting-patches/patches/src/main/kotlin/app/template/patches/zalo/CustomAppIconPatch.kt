@@ -31,7 +31,7 @@ private const val LAUNCHER_TARGET = "com.zing.zalo.ui.ZaloLauncherActivity"
 private const val STOCK_LAUNCHER_ALIAS = "com.zing.zalo.ui.SplashActivity"
 private const val SHORTCUTS_META_DATA = "android.app.shortcuts"
 private const val CATEGORY_LAUNCHER = "android.intent.category.LAUNCHER"
-private const val SPLASH_BACKGROUND_COLOR = "nezumi_splash_background"
+private const val SPLASH_BACKGROUND_COLOR = "zen_splash_background"
 
 /** Preset key (resource names, preference value) to alias class suffix. Original uses Zalo's own mipmaps. */
 private val bundledPresets = listOf("nature" to "Nature", "glitch" to "Glitch", "pixel" to "Pixel")
@@ -220,7 +220,7 @@ val customAppIconPatch = bytecodePatch(
         """.trimIndent())
 
         registerHooks(PatchId.CUSTOM_APP_ICON, shortcut, badge, build)
-        attachNezumiSettings("attachAppIcon")
+        attachZenSettings("attachAppIcon")
     }
 }
 
@@ -310,7 +310,7 @@ private fun addIconResources(custom: CustomImages?) {
     fun requireNew(file: File) = check(!file.exists()) { "Custom app icon: ${file.name} already exists; applied twice?" }
 
     for ((key, _) in bundledPresets) {
-        val base = "nezumi_icon_$key"
+        val base = "zen_icon_$key"
         for (layer in bundledLayers) {
             layers.resolve("${base}_$layer.png").also(::requireNew).writeBytes(bundled(key, layer))
         }
@@ -321,7 +321,7 @@ private fun addIconResources(custom: CustomImages?) {
     }
 
     if (custom != null) {
-        val base = "nezumi_icon_custom"
+        val base = "zen_icon_custom"
         fun copy(source: File, directory: File, name: String) {
             directory.resolve("$name.${imageExtension(source)}").also(::requireNew).writeBytes(source.readBytes())
         }
@@ -399,8 +399,8 @@ private fun rewriteManifest(hasCustom: Boolean) {
 
         val presets = buildList {
             add(Triple("Original", "@mipmap/ic_launcher", "@mipmap/ic_launcher_round"))
-            for ((key, alias) in bundledPresets) add(Triple(alias, "@mipmap/nezumi_icon_$key", "@mipmap/nezumi_icon_$key"))
-            if (hasCustom) add(Triple("Custom", "@mipmap/nezumi_icon_custom", "@mipmap/nezumi_icon_custom"))
+            for ((key, alias) in bundledPresets) add(Triple(alias, "@mipmap/zen_icon_$key", "@mipmap/zen_icon_$key"))
+            if (hasCustom) add(Triple("Custom", "@mipmap/zen_icon_custom", "@mipmap/zen_icon_custom"))
         }
         val enabledAlias = if (hasCustom) "Custom" else "Original"
         var anchor: org.w3c.dom.Node = stock

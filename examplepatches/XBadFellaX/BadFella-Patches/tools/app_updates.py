@@ -36,7 +36,6 @@ next_mirror_search = 0.0
 FEEDS = {
     'com.internet.tvbrowser': 'browser-app-com/browser-android-tv-2',
     'com.linkedin.android': 'linkedin/linkedin-linkedin',
-    'com.openai.chatgpt': 'openai/chatgpt',
     'com.mb.android': 'emby-media/emby-for-android',
     'com.ticktick.task': 'ticktick-limited/ticktick-to-do-list-with-reminder-day-planner',
     'com.wellocution.androidapp': 'boldvoice/boldvoice-accent-training',

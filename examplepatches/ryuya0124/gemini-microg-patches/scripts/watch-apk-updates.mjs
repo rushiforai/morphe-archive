@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const statePath = join(root, 'local', 'apk-updates', 'watch.json');
+const apps = [
+    { name: 'Google', slug: 'google-app', packageName: 'com.google.android.googlequicksearchbox',
+        versionPattern: /^\d+\.\d+\.\d+\.[a-z0-9]+\.arm64$/ },
+    { name: 'Gemini', slug: 'google-gemini', packageName: 'com.google.android.apps.bard',
+        versionPattern: /^\d+\.\d+\.\d+$/ }
+];
+
+function compare(a, b) {
+    const left = a.versionName.split('.').slice(0, 3).map(Number);
+    const right = b.versionName.split('.').slice(0, 3).map(Number);
+    return left[0] - right[0] || left[1] - right[1] || left[2] - right[2] || a.versionCode - b.versionCode;
+}
+
+function identity(item) {
+    return `${item.versionName}:${item.versionCode}:${item.format}`;
+}
+
+function supportedVersions(app) {
+    const dir = join(root, 'docs', 'versions', app.packageName);
+    return readdirSync(dir)
+        .filter(file => file.endsWith('.json'))
+        .map(file => JSON.parse(readFileSync(join(dir, file), 'utf8')))
+        .filter(profile => profile.packageName === app.packageName && app.versionPattern.test(profile.versionName))
+        .map(profile => ({ versionName: profile.versionName, versionCode: Number(profile.versionCode) }))
+        .sort((a, b) => compare(b, a));
+}
+
+function parseVersions(html, app, origin) {
+    const items = [];
+    const cards = html.matchAll(/<li\b([^>]*\bdata-dt-version-code="[^"]+"[^>]*)>([\s\S]*?)<\/li>/g);
+    for (const [, attributes, body] of cards) {
+        const packageName = /\bdata-dt-package-name="([^"]+)"/.exec(attributes)?.[1];
+        const versionName = /\bdata-dt-version="([^"]+)"/.exec(attributes)?.[1];
+        const rawCode = /\bdata-dt-version-code="(\d+)"/.exec(attributes)?.[1];
+        if (packageName !== app.packageName || !versionName || !rawCode) continue;
+        if (!app.versionPattern.test(versionName) || /\b(?:beta|alpha|preview)\b/i.test(attributes)) continue;
+        const versionCode = Number(rawCode);
+        if (!Number.isSafeInteger(versionCode) || versionCode < 1) continue;
+        const format = /\bdata-tag="(APK|XAPK)"/.exec(body)?.[1] ?? null;
+        const minimumAndroid = />Android ([\d.]+)\+<\/span>/.exec(body)?.[1] ?? null;
+        const url = new URL(`/${app.slug}/${app.packageName}/download/${versionName}`, origin).href;
+        items.push({ versionName, versionCode, format, minimumAndroid, url });
+    }
+    if (!items.length) throw new Error('対象バージョンの一覧を読み取れません');
+    return [...new Map(items.map(item => [identity(item), item])).values()].sort((a, b) => compare(b, a));
+}
+
+function readState() {
+    try {
+        const state = JSON.parse(readFileSync(statePath, 'utf8'));
+        if (state.schema !== 1 || typeof state.apps !== 'object' || state.apps === null) {
+            throw new Error('更新記録の形式を確認してください');
+        }
+        return state;
+    } catch (error) {
+        if (error.code === 'ENOENT') return { schema: 1, apps: {} };
+        throw error;
+    }
+}
+
+async function inspect(app, previous) {
+    const supported = supportedVersions(app);
+    if (!supported.length) throw new Error('対応バージョンの記録がありません');
+    const origin = 'https://apkpure.net';
+    const url = `${origin}/${app.slug}/${app.packageName}/versions`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`APKPure HTTP ${response.status}`);
+    if (new URL(response.url).origin !== origin) throw new Error('一覧の取得先が変更されました');
+    const available = parseVersions(await response.text(), app, origin);
+    const seen = new Set(previous?.seen ?? []);
+    const changes = available.filter(item =>
+        compare(item, supported[0]) >= 0 &&
+        !supported.some(profile => profile.versionName === item.versionName && profile.versionCode === item.versionCode) &&
+        !seen.has(identity(item))
+    );
+    return {
+        changes,
+        state: {
+            latestListed: available[0],
+            latestSupported: supported[0],
+            seen: [...new Set([...seen, ...changes.map(identity)])]
+        }
+    };
+}
+
+function notify(message) {
+    if (process.platform !== 'darwin') throw new Error('--notify は macOS 用です');
+    execFileSync('/usr/bin/osascript', [
+        '-e', 'on run argv',
+        '-e', 'display notification (item 1 of argv) with title "Google・Gemini APK 更新"',
+        '-e', 'end run', message
+    ]);
+}
+
+async function main() {
+    if (process.argv.slice(2).some(arg => arg !== '--notify')) throw new Error('Usage: watch-apk-updates.mjs [--notify]');
+    const state = readState();
+    const results = await Promise.allSettled(apps.map(app => inspect(app, state.apps[app.packageName])));
+    const changes = [];
+    const failures = [];
+    results.forEach((result, index) => {
+        const app = apps[index];
+        if (result.status === 'rejected') {
+            failures.push(`${app.name} ${result.reason.message}`);
+            return;
+        }
+        state.apps[app.packageName] = result.value.state;
+        for (const item of result.value.changes) changes.push({ app: app.name, packageName: app.packageName, ...item });
+    });
+    if (changes.length && process.argv.includes('--notify')) {
+        notify(changes.map(item => `${item.app} ${item.versionName}`).join('\n'));
+    }
+    if (Object.keys(state.apps).length) {
+        mkdirSync(dirname(statePath), { recursive: true });
+        const staging = `${statePath}.${process.pid}.tmp`;
+        writeFileSync(staging, JSON.stringify({
+            ...state, checkedAt: new Date().toISOString(),
+            lastChanges: changes.length ? changes : state.lastChanges ?? []
+        }, null, 2) + '\n');
+        renameSync(staging, statePath);
+    }
+    for (const item of changes) console.log(`NEW ${JSON.stringify(item)}`);
+    for (const failure of failures) console.error(`ERROR ${failure}`);
+    if (!changes.length && !failures.length) console.log('NO_CHANGE');
+    if (failures.length) process.exitCode = 1;
+}
+
+main().catch(error => {
+    console.error(`ERROR ${error.message}`);
+    process.exitCode = 1;
+});

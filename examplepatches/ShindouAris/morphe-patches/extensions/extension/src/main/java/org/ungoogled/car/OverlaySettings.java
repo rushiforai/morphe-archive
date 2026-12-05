@@ -11,6 +11,50 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     private static final String PREFERENCES = "ungoogled_car_overlay";
     private static final String ENABLED = "enabled", POSITION = "position", SCALE = "scale", STYLE = "style";
     private static final String XADAS = "xadas";
+    private static final String ALERT_RAIL = "alert_rail";
+    private static final String ALERT_SCALE = "alert_scale";
+    private static final String DYNAMIC_SPEEDOMETER = "dynamic_speedometer";
+    private static final String IGNORE_SPEEDOMETER_SAFE_ZONE = "ignore_speedometer_safe_zone";
+
+    public static final String[] ALERT_STYLE_LABELS = {"Rail (V2)", "List (V1)"};
+    public static final int[] ALERT_SCALES = {40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180};
+    static final int DEFAULT_ALERT_SCALE = 80;
+
+    public static boolean alertRail(Context context) {
+        return preferences(context).getBoolean(ALERT_RAIL, true);
+    }
+
+    public static void setAlertRail(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean(ALERT_RAIL, enabled).apply();
+    }
+
+    public static int alertScale(Context context) {
+        return clampAlertScale(preferences(context).getInt(ALERT_SCALE, DEFAULT_ALERT_SCALE));
+    }
+
+    public static void setAlertScale(Context context, int value) {
+        preferences(context).edit().putInt(ALERT_SCALE, clampAlertScale(value)).apply();
+    }
+
+    static int clampAlertScale(int value) {
+        return Math.max(ALERT_SCALES[0], Math.min(ALERT_SCALES[ALERT_SCALES.length - 1], value));
+    }
+
+    public static boolean dynamicSpeedometer(Context context) {
+        return preferences(context).getBoolean(DYNAMIC_SPEEDOMETER, true);
+    }
+
+    public static void setDynamicSpeedometer(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean(DYNAMIC_SPEEDOMETER, enabled).apply();
+    }
+
+    public static boolean ignoreSpeedometerSafeZone(Context context) {
+        return preferences(context).getBoolean(IGNORE_SPEEDOMETER_SAFE_ZONE, false);
+    }
+
+    public static void setIgnoreSpeedometerSafeZone(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean(IGNORE_SPEEDOMETER_SAFE_ZONE, enabled).apply();
+    }
 
     /** Whether the distance to the vehicle ahead from xADAS Pro shows too. */
     public static boolean xadas(Context context) {
@@ -21,13 +65,16 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         preferences(context).edit().putBoolean(XADAS, on).apply();
     }
 
-    /** Left, beside Maps' column of buttons and under its search bar or turn card. */
+    /** Aligned left, with room for Maps' controls on wide displays. */
     public static final int LEFT = 0;
     /** Top right corner of Maps' part of the screen. */
     public static final int TOP_RIGHT = 1;
-    public static final String[] POSITION_LABELS = {"Left, beside Maps' buttons", "Top right"};
-    /** Percent, as Waze Mod's own Android Auto speedometer allows. */
-    public static final int[] SCALES = {60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180};
+    public static final String[] POSITION_LABELS = {"Left edge", "Top right"};
+    /** Available overlay sizes, as percentages of the default size. */
+    public static final int[] SCALES = {
+            60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180,
+            190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300,
+    };
 
     /** Waze Mod's speedometer presets: the speed as a small badge, as a dial, or not shown. */
     public static final int STYLE_BADGE = 2, STYLE_DIAL = 3, STYLE_SIGNS = 4;
@@ -80,6 +127,10 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
     volatile int scale;
     volatile int style;
     volatile boolean xadas;
+    volatile boolean alertRail;
+    volatile int alertScale;
+    volatile boolean dynamicSpeedometer;
+    volatile boolean ignoreSpeedometerSafeZone;
 
     /** Follows the settings; [onChange] runs when they change. */
     OverlaySettings(Context context, Runnable onChange) {
@@ -99,6 +150,10 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
         scale = scale(context);
         style = style(context);
         xadas = xadas(context);
+        alertRail = alertRail(context);
+        alertScale = alertScale(context);
+        dynamicSpeedometer = dynamicSpeedometer(context);
+        ignoreSpeedometerSafeZone = ignoreSpeedometerSafeZone(context);
     }
 
     @Override

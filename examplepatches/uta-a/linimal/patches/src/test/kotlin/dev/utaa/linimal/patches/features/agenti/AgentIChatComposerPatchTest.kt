@@ -85,6 +85,34 @@ class AgentIChatComposerPatchTest {
     }
 
     @Test
+    fun `gate accepts null supply copied from a zero register reused after the controller call`() {
+        val instructions = buildList {
+            add(ImmutableInstruction11n(Opcode.CONST_4, 7, 0))
+            addAll(supplyInstructions())
+            // 26.19.2 の R8 では const/4 v15, 0 の代わりに 0 固定レジスタ v7 を move-object で写し、
+            // 後続（分岐で戻らない位置）で v7 を再利用します。
+            add(ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 7))
+        }.toMutableList()
+        instructions[8] = ImmutableInstruction12x(Opcode.MOVE_OBJECT, 15, 7)
+
+        val shape = gateShape(instructions)
+        assertEquals(3, shape?.insertionIndex)
+        assertEquals(6, shape?.chipBarRegister)
+    }
+
+    @Test
+    fun `gate rejects null supply copied from a register overwritten before the null branch`() {
+        val instructions = buildList {
+            add(ImmutableInstruction11n(Opcode.CONST_4, 7, 0))
+            add(ImmutableInstruction11n(Opcode.CONST_4, 7, 1))
+            addAll(supplyInstructions())
+        }.toMutableList()
+        instructions[9] = ImmutableInstruction12x(Opcode.MOVE_OBJECT, 15, 7)
+
+        assertNull(gateShape(instructions))
+    }
+
+    @Test
     fun `gate is rejected when the result register cannot be used by the non range hook`() {
         val instructions = supplyInstructions().toMutableList()
         instructions[1] = ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 16)
@@ -96,7 +124,7 @@ class AgentIChatComposerPatchTest {
     private fun gateShape(instructions: List<Instruction>) =
         aiTalkSuggestionChipBarGateShape(instructions, "E", setOf(ACCESSOR_OWNER))
 
-    /** 26.16.0 の `MessageInputViewControllerImpl` の controller 構築と同じ並び。 */
+    /** 26.19.2 の `MessageInputViewControllerImpl` の controller 構築と同じ並び。 */
     private fun supplyInstructions(
         holderViewRegister: Int = 6,
         supplyRegister: Int = 15,
@@ -143,13 +171,13 @@ class AgentIChatComposerPatchTest {
                 "Lcom/linecorp/line/chat/ui/impl/message/input/aitalksuggestion/a;",
                 "<init>",
                 listOf(
-                    "Landroidx/fragment/app/b0;",
+                    "Landroidx/fragment/app/b1;",
                     "Landroid/view/ViewStub;",
                     CHIP_BAR_HOLDER,
-                    "Lkn1/b;",
-                    "Lmd1/b;",
+                    "Lpp1/m;",
+                    "Lgf1/b;",
                     "Ljava/lang/String;",
-                    "Li81/c;",
+                    "Lda1/c;",
                 ),
                 "V",
             ),
@@ -159,6 +187,6 @@ class AgentIChatComposerPatchTest {
     private companion object {
         const val ACCESSOR_OWNER = "Ljb1/i;"
         const val COMPOSE_VIEW = "Landroidx/compose/ui/platform/ComposeView;"
-        const val CHIP_BAR_HOLDER = "Lzm1/a;"
+        const val CHIP_BAR_HOLDER = "Lcp1/b;"
     }
 }

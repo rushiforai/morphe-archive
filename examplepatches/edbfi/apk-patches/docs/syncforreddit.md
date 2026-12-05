@@ -15,7 +15,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | --- | --- | --- |
 | Disable ads | Removes ads and the ad consent form, and keeps the ad SDKs from starting. | On |
 | Disable Sync for Lemmy bottom sheet | Removes the Sync for Lemmy promotion that shows at every start. | On |
-| Enable Sync Ultra | Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device. | On |
+| Enable Sync Ultra | Enables the Sync Ultra features that work without Sync's servers, loads website previews on the device, and hides the cloud features that need them. | On |
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
 | Fix galleries | Fixes Reddit galleries failing to open. | On |
 | Fix Imgur | Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing. | On |
@@ -55,27 +55,46 @@ draft.
 
 ## Sync Ultra
 
-**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings.
+**Get Sync Ultra** no longer shows in the drawer, the account picker or Sync Ultra's settings. Sync Ultra's settings
+say that tags and paints are saved on this device, and no longer show Settings cloud backup or the terms of the
+subscription and cloud backup. An account that bought Ultra keeps **Manage** and still syncs its tags and paints
+through Sync's servers. Settings Search leaves out the cloud backup, Restore comment and purchase rows, and the
+rows a screen hides.
+
+## Website previews
+
+**Settings → Sync Ultra → Website previews** shows the image a linked page names for previews (`og:image`, or
+`twitter:image`) under links in comments and in **Link options** when you long-press a link. It is on by default,
+per account, and in Settings Search. The phone reads the page's head and the image from the site itself, through
+Sync's DNS (DNS over HTTPS when that is on), and never asks Sync's server. It never loads an address kept for
+private networks or the phone itself, nor a name such as `.local` or `.lan`. A page without an image isn't asked again
+for 5 minutes. YouTube links show the video's thumbnail from YouTube.
+
+## Translation
+
+**Translate comment with Google** in comment options and **Translate text with Google** in a text post's options add
+an English translation below the original, ending in "Translated by Google". **Translate all** in **Comment actions**
+translates the loaded discussion; **Action visibility → Translate** shows or hides it. When Sync can't detect the
+language, it says why and opens **Translate from** to choose it. Translate all ends with "Translation complete" when
+it translated something; otherwise it says what keeps Google Play services from detecting languages, or "No new
+translations".
+
+## Extract text
+
+**Image options → Extract text** reads the image's text on the phone, to select or **Copy text**. When it can't, it
+says why and closes, also when the image fails to load.
 
 ## Known issues
 
 - **"Other discussions" can miss a post of the same link, or show a post of a different one.** It searches Reddit for the link.
+- **Website previews make your phone load every linked page they show.** With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image` or `twitter:image`). Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off **Website previews** in Sync Ultra's settings.
+- **Website previews stay blank behind a proxy.** A proxy could reach addresses on your own network, which previews must never load.
 - **Paints and tags stay on the device.** Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time.
-- **Settings cloud backup is gone.** It kept backups on Sync's servers. The app's local backup still works.
+- **Settings cloud backup is gone.** It kept backups on Sync's servers. It is gone for accounts that bought Ultra too. The app's local backup still works.
 - **Restore comment is gone.** It read removed comments from Pushshift, which no longer serves apps.
 - **Paint user needs a connection.** Sync loads the user's Reddit profile before it saves the color, and shows "Error adding paint" when the profile doesn't load.
-
-<details>
-<summary>Morphe</summary>
-
-### Known issues
-
-- **Website previews make your phone load every linked page they show.** With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image`). Each linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off **Website previews** in Sync Ultra's settings.
-- **Website previews stay blank behind a proxy.** A proxy could reach addresses on your own network, which previews must never load.
-- **Translations have no "Translated by Google" badge.** It was an image on Sync's server.
-- **Translate and Select text from images need Google Play services.** They run Google's ML Kit on the device.
-
-</details>
+- **Translate can't detect the language, and Extract text doesn't work, without Google Play services.** They run ML Kit modules that Play services supplies. Translate then says so and opens **Translate from** to choose the language; Extract text says so and closes.
+- **Translate spins the first time for each language.** Sync downloads that language's translation model, about 30 MB, over Wi-Fi only. Closing the sheet doesn't stop it: the translation appears once the model has downloaded.
 
 <details>
 <summary>Reseam</summary>
@@ -83,32 +102,5 @@ draft.
 ### Imgur post covers
 
 A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
-
-### Website previews
-
-**Settings → Link handling → Website previews** controls Open Graph images in comments and in **Link options**
-when you long-press a link. It is on by default, uses Sync’s existing per-account setting and appears in Settings
-Search. Signed-out profiles can use it. Sync’s usual website URL exclusions apply. Loading contacts the linked
-site and its image host. Tap a failed image in **Link options** to retry. YouTube links show the video's thumbnail
-from YouTube.
-
-### Extract text
-
-Open **Image options → Extract text** to use Sync’s on-device recognizer as a guest. Its result sheet provides
-selection and **Copy text**. Device testing covered unavailable Play services and image load failures.
-Successful recognition and copying still need verification on a device with the Latin recognition module.
-
-### Translation
-
-Use **Translate comment with Google** in comment options or **Translate text with Google** in a text post’s
-options. **Translate all** in discussion actions translates eligible items in the loaded discussion. Use
-**Action visibility → Translate** to show or hide that bulk action. Translations appear in English below the
-original text. If Sync cannot identify the language of a single item, choose its source language or go back.
-
-### Known issues
-
-- **Extract text can report that Google Play services is unavailable.** Sync relies on Play services to supply the ML Kit Latin recognition module. If the module is downloading, wait for it to finish and retry.
-- **Translate can report that language detection or a translation model is unavailable.** Automatic detection uses the ML Kit language identification module from Google Play services. On first use, Sync downloads the source language’s translation model over Wi-Fi. Once the download finishes, reopen **Translate** to retry.
-- **Website previews can show a missing image.** Sync checks up to two distinct public `og:image` URLs in page order within one request budget. It skips previews when a proxy is configured and discards a loaded image if previews are off or a proxy is configured when loading finishes.
 
 </details>

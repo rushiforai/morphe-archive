@@ -12,10 +12,10 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
-/** Private video save path using Nezumi's AAC encoder and MP4 muxer. */
+/** Private video save path using Zen's AAC encoder and MP4 muxer. */
 final class VideoRecordingSaver {
     private static final String TAG = "VideoRecordingSaver";
 
@@ -209,13 +209,13 @@ final class VideoRecordingSaver {
             try {
                 if (codecStarted) codec.stop();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the audio encoder failed", failure);
+                ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the audio encoder failed", failure);
             }
             codec.release();
             try {
                 if (muxerStarted) muxer.stop();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the muxer failed", failure);
+                ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the muxer failed", failure);
             }
             muxer.release();
         }

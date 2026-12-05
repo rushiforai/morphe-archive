@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.core.GboardResourceIds;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointIcons;
 import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarConfig.CatalogEntry;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
@@ -49,7 +50,6 @@ import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowPanelIcon;
  * persistent Second Toolbar Row.
  */
 final class GboardSecondToolbarEditorDialog {
-    private static final String GBOARD_PACKAGE = "com.google.android.inputmethod.latin";
     private static final String CUSTOM_TOP_ROW_PANEL_TOKEN = "custom_top_row_panel";
 
     interface SaveCallback {
@@ -145,12 +145,9 @@ final class GboardSecondToolbarEditorDialog {
             if (!entry.iconResName.isEmpty()
                     && !"0_resource_name_obfuscated".equals(entry.iconResName)) {
                 try {
-                    int resolvedId = gboardResources.getIdentifier(
-                            entry.iconResName, "drawable", context.getPackageName());
-                    if (resolvedId == 0) {
-                        resolvedId = gboardResources.getIdentifier(
-                                entry.iconResName, "drawable", GBOARD_PACKAGE);
-                    }
+                    int resolvedId = GboardResourceIds.byName(
+                            gboardResources, context.getPackageName(), "drawable",
+                            entry.iconResName);
                     if (resolvedId != 0) {
                         Drawable loaded = gboardResources.getDrawable(resolvedId, null);
                         if (loaded != null) {

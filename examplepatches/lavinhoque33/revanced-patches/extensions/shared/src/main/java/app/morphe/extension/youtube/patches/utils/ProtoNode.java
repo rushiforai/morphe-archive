@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-24.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -349,6 +350,18 @@ public final class ProtoNode {
             message = field.children;
         }
         return message;
+    }
+
+    /**
+     * @return If a field of the message was modified, including the fields inside its sub-messages.
+     */
+    public static boolean isModified(List<ProtoNode> message) {
+        for (ProtoNode node : message) {
+            if (node.modified) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static byte[] write(List<ProtoNode> message) throws IOException {

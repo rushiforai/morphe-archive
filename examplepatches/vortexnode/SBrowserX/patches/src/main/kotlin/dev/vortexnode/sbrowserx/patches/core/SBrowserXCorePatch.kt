@@ -2,7 +2,10 @@ package dev.vortexnode.sbrowserx.patches.core
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -305,6 +308,34 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
         // 6. Useful Features: Built-in Translator settings screen
         document("res/xml/useful_feature_preferences.xml").use { xml ->
             val screen = xml.documentElement ?: error("Missing PreferenceScreen in useful_feature_preferences.xml")
+
+            // Insert Video Assistant Pro settings right under "Background play" in the Video section
+            var bgPlayNode: org.w3c.dom.Node? = null
+            val childNodes = screen.childNodes
+            for (i in 0 until childNodes.length) {
+                val n = childNodes.item(i)
+                if (n is Element && n.getAttributeNS(ANDROID_NS, "key") == "pref_background_play") {
+                    bgPlayNode = n
+                    break
+                }
+            }
+            val vaHoldPref = createSwitchPref(
+                xml, "sbrowserx_va_long_press_speed", "Hold video for 2x speed",
+                "Press and hold in fullscreen player to speed up playback; release to restore", true,
+            )
+            val vaStepPref = xml.createElement("com.sec.android.app.sbrowser.common.settings.PreferenceCustom").apply {
+                setAttributeNS(ANDROID_NS, "android:key", "sbrowserx_va_double_tap_step")
+                setAttributeNS(ANDROID_NS, "android:title", "Double-tap seek step")
+                setAttributeNS(ANDROID_NS, "android:summary", "10 sec")
+            }
+            if (bgPlayNode != null) {
+                val nextSibling = bgPlayNode.nextSibling
+                screen.insertBefore(vaHoldPref, nextSibling)
+                screen.insertBefore(vaStepPref, nextSibling)
+            } else {
+                screen.appendChild(vaHoldPref)
+                screen.appendChild(vaStepPref)
+            }
 
             screen.appendChild(createCategory(xml, "sbrowserx_useful_category", "SBrowserX"))
             screen.appendChild(
@@ -714,6 +745,281 @@ val sbrowserXCorePatch = bytecodePatch(
                 return-void
                 :sbrowserx_stock_assist
                 nop
+            """.trimIndent(),
+        )
+
+        // Video Assistant Pro - Phase 1 v2
+        // 1a. MediaHandler.setVAVisibility()V -> replace mClient.isMuted() with isClientEffectivelyMuted()
+        val setVaVisMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/MediaHandler;",
+            methodName = "setVAVisibility",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        )
+        val setVaInsns = setVaVisMethod.implementation!!.instructions.toList()
+        val mutedIdx = setVaInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                    ?.reference?.toString()?.contains("->isMuted()Z") == true
+        }
+        if (mutedIdx >= 0) {
+            val reg = (setVaInsns[mutedIdx] as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c).registerC
+            setVaVisMethod.replaceInstruction(
+                mutedIdx,
+                "invoke-static {v$reg}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->isClientEffectivelyMuted(Ljava/lang/Object;)Z",
+            )
+        }
+
+        // 1b. MAManager.showInternal()V (.locals 1) -> allow Video Assistant on muted videos (>=180px)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/assistant/MAManager;",
+            methodName = "showInternal",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->handleShowInternalWithMuted(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_show
+                return-void
+                :sbx_va_stock_show
+                nop
+            """.trimIndent(),
+        )
+
+        // 2. MPFullscreenGestureListener.dispatchTouchEvent(MotionEvent)Z (.locals 3) -> long-press 2x speed
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenGestureListener;",
+            methodName = "dispatchTouchEvent",
+            parameterTypes = listOf("Landroid/view/MotionEvent;"),
+            returnType = "Z",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onFullscreenTouchEvent(Ljava/lang/Object;Landroid/view/MotionEvent;)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_touch
+                const/4 v0, 0x1
+                return v0
+                :sbx_va_stock_touch
+                nop
+            """.trimIndent(),
+        )
+
+        // 3. MPFullScreenPlaybackRateView.setInitialSpeed()V & showPlaybackSpeedView()V -> 2.5x / 3.0x / 4.0x
+        val speedInitMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullScreenPlaybackRateView;",
+            methodName = "setInitialSpeed",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        )
+        speedInitMethod.addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->beforeSetInitialSpeed(Ljava/lang/Object;)V",
+        )
+        speedInitMethod.addInstructions(
+            speedInitMethod.implementation!!.instructions.count() - 1,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->enhancePlaybackRateView(Ljava/lang/Object;)V",
+        )
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullScreenPlaybackRateView;",
+            methodName = "showPlaybackSpeedView",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->enhancePlaybackRateView(Ljava/lang/Object;)V",
+        )
+
+        // 3b. MPFullScreenPlaybackRateView$1.onCheckedChanged(RadioGroup, I)V -> handle 2.5/3.0/4.0 without OOB on sPlaybackRates[8]
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullScreenPlaybackRateView\$1;",
+            methodName = "onCheckedChanged",
+            parameterTypes = listOf("Landroid/widget/RadioGroup;", "I"),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1, p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onSpeedRadioChecked(Ljava/lang/Object;Landroid/widget/RadioGroup;I)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_speed_chk
+                return-void
+                :sbx_va_stock_speed_chk
+                nop
+            """.trimIndent(),
+        )
+
+        // 4. MPFullscreenGestureListener$1.onDoubleTap(MotionEvent)Z -> configurable seek step (5/10/15/30s)
+        val dtapMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenGestureListener\$1;",
+            methodName = "onDoubleTap",
+            parameterTypes = listOf("Landroid/view/MotionEvent;"),
+            returnType = "Z",
+        )
+        val dtapInsns = dtapMethod.implementation!!.instructions.toList()
+        val mulIdx = dtapInsns.indexOfFirst {
+            it.opcode == Opcode.MUL_INT_LIT16 &&
+                (it as? com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral == 10000
+        }
+        if (mulIdx >= 0) {
+            dtapMethod.removeInstruction(mulIdx)
+            dtapMethod.addInstructions(
+                mulIdx,
+                """
+                    invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->getDoubleTapSeekMs()I
+                    move-result v3
+                    mul-int/2addr v3, p1
+                """.trimIndent(),
+            )
+        }
+
+        // 4b. MPFullscreenMediaControlsView.stepSeek(I)V -> apply same seek step (5/10/15/30s) to << / >> buttons too
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenMediaControlsView;",
+            methodName = "stepSeek",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->adjustSeekStepMs(I)I
+                move-result p1
+            """.trimIndent(),
+        )
+
+        // 5. MPFullscreenDTapSeekAnimView.showDoubleTapAnimation(I)V -> update seek step label dynamically
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenDTapSeekAnimView;",
+            methodName = "showDoubleTapAnimation",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->updateDoubleTapSeekLabel(Ljava/lang/Object;)V",
+        )
+
+        // 6. MPFullscreenMoreMenu.show() & lambda$new$0(MenuItem) -> Double-tap seek step right inside player 3-dots menu
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenMoreMenu;",
+            methodName = "show",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->injectFullscreenMoreMenuItems(Ljava/lang/Object;)V",
+        )
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenMoreMenu;",
+            methodName = "lambda\$new\$0",
+            parameterTypes = listOf("Landroid/view/MenuItem;"),
+            returnType = "Z",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->handleFullscreenMoreMenuClick(Ljava/lang/Object;Landroid/view/MenuItem;)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_menu
+                const/4 v0, 0x1
+                return v0
+                :sbx_va_stock_menu
+                nop
+            """.trimIndent(),
+        )
+
+        // Video Assistant Pro - Phase 2 v2 (all hooks strictly at index 0 -> zero R8 register clobbering)
+        // 7a. MPFullscreenFeatureTopView.show(Animation)V (index 0) -> apply contrast top scrim gradient
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenFeatureTopView;",
+            methodName = "show",
+            parameterTypes = listOf("Landroid/view/animation/Animation;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->applyTopScrimGradient(Ljava/lang/Object;)V",
+        )
+
+        // 7b. MPFullscreenFeatureTopView.updateFeatureTopViewBg(Z)V (index 0) -> keep contrast scrim when visible
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenFeatureTopView;",
+            methodName = "updateFeatureTopViewBg",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onUpdateTopViewBg(Ljava/lang/Object;Z)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_topbg
+                return-void
+                :sbx_va_stock_topbg
+                nop
+            """.trimIndent(),
+        )
+
+        // 7c. MPFullscreenFeatureView.updateChildView()V (index 0) -> sync landscape-only quick action bar (Capture, Loop, Sleep, Download)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenFeatureView;",
+            methodName = "updateChildView",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->syncBottomFeatureBar(Ljava/lang/Object;)V",
+        )
+
+        // 7d. MPFullscreenFeatureView.updateBottomLayoutMargins(I)V (index 0) -> re-sync visibility & position on orientation/width change
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/view/MPFullscreenFeatureView;",
+            methodName = "updateBottomLayoutMargins",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->syncBottomFeatureBar(Ljava/lang/Object;)V",
+        )
+
+        // 8. MPFullscreenMainController.notifyVideoPlaybackCompleted()V -> Loop video support
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;",
+            methodName = "notifyVideoPlaybackCompleted",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->handleVideoCompletedForLoop(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_va_stock_complete
+                return-void
+                :sbx_va_stock_complete
+                nop
+            """.trimIndent(),
+        )
+
+        // 8b. MPFullscreenMainController.notifyVideoPlaybackStateChanged(Z)V (index 0) -> Loop video for Chromium/Terrace web videos
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;",
+            methodName = "notifyVideoPlaybackStateChanged",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onVideoPlaybackStateChangedForLoop(Ljava/lang/Object;Z)V",
+        )
+
+        // Eliminate per-frame Binder IPC + SecurityException/FallbackException.printStackTrace() spam on UI thread
+        // from DeviceSettings.isHideCutoutCameraTurnedOn(Context)Z on cloned/re-signed packages (always returned false anyway).
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/device/DeviceSettings;",
+            methodName = "isHideCutoutCameraTurnedOn",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return v0
             """.trimIndent(),
         )
 

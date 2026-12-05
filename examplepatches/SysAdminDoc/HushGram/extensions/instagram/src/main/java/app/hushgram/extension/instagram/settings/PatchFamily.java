@@ -103,7 +103,8 @@ public enum PatchFamily {
     ROUNDED_POST_CORNERS(FamilyNames.ROUNDED_POST_CORNERS, "roundedPostCorners", null, Settings.ROUNDED_POST_CORNERS,
             Settings.ROUNDED_REEL_CORNERS, Settings.ROUNDED_STORY_CORNERS, Settings.PEEK_CAROUSEL_PAGES),
     CAROUSEL_ARROWS(FamilyNames.CAROUSEL_ARROWS, "carouselArrows", null, Settings.CAROUSEL_ARROWS,
-            Settings.CAROUSEL_ARROWS_SWAPPED, Settings.CAROUSEL_DOTS_PILL, Settings.CAROUSEL_HIDE_NUMBER),
+            Settings.CAROUSEL_ARROWS_SWAPPED, Settings.CAROUSEL_DOTS_PILL, Settings.CAROUSEL_HIDE_NUMBER,
+            Settings.CAROUSEL_ENDLESS),
     AMBIENT_LIGHT(FamilyNames.AMBIENT_LIGHT, "ambientLight", null, Settings.AMBIENT_LIGHT, Settings.AMBIENT_LIGHT_STORIES),
     STORY_SEEN(FamilyNames.STORY_SEEN, "storySeen", null, Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.MARK_STORIES_SEEN, Settings.MARK_STORY_SEEN_ON_LIKE_OR_REPLY, Settings.GRAY_OUT_WATCHED_STORIES),
@@ -225,7 +226,7 @@ public enum PatchFamily {
             Settings.HIDE_SAVED_NEW_COLLECTION, Settings.HIDE_SAVED_REELS_TAB, Settings.HIDE_EXPLORE_SAVED),
     STOP_HEARTBEAT(FamilyNames.STOP_HEARTBEAT, "stopHeartbeat", null, Settings.STOP_HEARTBEAT,
             Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH, Settings.STOP_GALLERY_SCAN,
-            Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS),
+            Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
     REFRESH_RATE(FamilyNames.REFRESH_RATE, "refreshRate", null, Settings.HIGHEST_REFRESH_RATE, Settings.MATCH_VIDEO_FRAME_RATE),
     EMOJI_STYLE(FamilyNames.EMOJI_STYLE, "emojiStyle", null, Settings.NOTO_EMOJI),
     ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", null, Settings.ACCENT_COLOR, Settings.ACCENT_BADGES,
@@ -298,7 +299,7 @@ public enum PatchFamily {
     FEED_FOLLOW(FamilyNames.FEED_FOLLOW, "feedFollow", null, Settings.HIDE_FEED_FOLLOW, Settings.HIDE_FEED_SUBSCRIBE),
     EDITS_LABEL(FamilyNames.EDITS_LABEL, "editsLabel", null, Settings.HIDE_EDITS_LABEL),
     FEED_HEADER_LINE(FamilyNames.FEED_HEADER_LINE, "feedHeaderLine", null, Settings.HIDE_FEED_HEADER_LINE,
-            Settings.KEEP_FEED_HEADER_PLACE, Settings.HIDE_REEL_HEADER_LINE, Settings.HIDE_AI_HEADER_LABELS),
+            Settings.HIDE_REEL_HEADER_LINE, Settings.HIDE_AI_HEADER_LABELS),
     HOME_REELS_BELOW_NAME(FamilyNames.HOME_REELS_BELOW_NAME, "homeReelsBelowName", null, Settings.HOME_REELS_BELOW_NAME),
     FEED_SAVE(FamilyNames.FEED_SAVE, "feedSave", null, Settings.SAVE_IN_POST_MENU, Settings.HIDE_FEED_SAVE_BUTTON,
             Settings.HIDE_FEED_LIKE_BUTTON, Settings.HIDE_FEED_COUNTS, Settings.HIDE_LIKED_BY),
@@ -307,7 +308,8 @@ public enum PatchFamily {
     ACTIVITY_BUBBLES(FamilyNames.ACTIVITY_BUBBLES, "activityBubbles", null, Settings.HIDE_ACTIVITY_BUBBLES),
     HIDE_CAPTIONS(FamilyNames.HIDE_CAPTIONS, "hideCaptions", null, Settings.HIDE_CAPTIONS, Settings.HIDE_REEL_CAPTIONS,
             Settings.REEL_CAPTION_IN_COMMENTS),
-    EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS),
+    EXPAND_CAPTIONS(FamilyNames.EXPAND_CAPTIONS, "expandCaptions", null, Settings.EXPAND_CAPTIONS, Settings.EXPAND_REEL_CAPTIONS,
+            Settings.HIDE_FEED_HASHTAGS, Settings.HIDE_REEL_HASHTAGS),
     FEED_AUDIO_ICON(FamilyNames.FEED_AUDIO_ICON, "feedAudioIcon", null, Settings.HIDE_FEED_AUDIO_ICON,
             Settings.HIDE_FEED_TAG_ICON),
     FEED_AUTO_SCROLL(FamilyNames.FEED_AUTO_SCROLL, "feedAutoScroll", null, Settings.FEED_AUTO_SCROLL),
@@ -358,7 +360,8 @@ public enum PatchFamily {
     LOW_VIEW_REELS(FamilyNames.LOW_VIEW_REELS, "lowViewReels", null, Settings.HIDE_LOW_VIEW_REELS),
     SEEN_REELS(FamilyNames.SEEN_REELS, "seenReels", null, Settings.HIDE_SEEN_REELS),
     SAVED_STORY_RINGS(FamilyNames.SAVED_STORY_RINGS, "savedStoryRings", null, Settings.SAVED_STORY_RINGS),
-    KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null, Settings.KEEP_REEL_SPEED),
+    KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null, Settings.KEEP_REEL_SPEED,
+            Settings.SLIDE_HOLD_SPEED),
     REEL_ABOVE_COMMENTS(FamilyNames.REEL_ABOVE_COMMENTS, "reelAboveComments", null, Settings.REEL_ABOVE_COMMENTS,
             Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL, Settings.REEL_ABOVE_SHEETS),
     REEL_LINKS(FamilyNames.REEL_LINKS, "reelLinks", null, Settings.OPEN_REEL_LINKS_FIRST, Settings.HIDE_LINK_SHARER),
@@ -837,6 +840,22 @@ public enum PatchFamily {
         return SAVED_ON_PROFILE.inBuild() && SettingsStatus.exploreSaved();
     }
 
+    /** Whether a test says this build changes a reel's hold speed with a slide, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean reelHoldSlideForTests;
+
+    /**
+     * Whether this build changes a reel's hold speed with a slide (#990). Keep the reel speed goes in
+     * without it when the reel hold's handler has moved, so its switch isn't offered then.
+     */
+    public static boolean reelHoldSlideInBuild() {
+        Boolean forced = reelHoldSlideForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(KEEP_REEL_SPEED);
+        return KEEP_REEL_SPEED.inBuild() && SettingsStatus.reelHoldSlide();
+    }
+
     /** Whether a test says this build plays a held video story at 2x, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean storyHoldSpeedForTests;
@@ -1006,6 +1025,9 @@ public enum PatchFamily {
                 }
                 if (family == PROFILE_BANNERS && !profileLinksInBuild()) {
                     lines.add("  Hide links: not in this build (the profile header's links row didn't match)");
+                }
+                if (family == KEEP_REEL_SPEED && !reelHoldSlideInBuild()) {
+                    lines.add("  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)");
                 }
                 if (family == STORY_SPEED && !storyHoldSpeedInBuild()) {
                     lines.add("  Hold for 2x on video stories: not in this build (the story viewer's hold didn't match)");
@@ -1180,6 +1202,12 @@ public enum PatchFamily {
                 return Arrays.asList(Settings.FONT, Settings.TEXT_SIZE);
             case EMOJI_STYLE:
                 return Collections.singletonList(Settings.EMOJI_FONT);
+            case EXPAND_CAPTIONS:
+                // #771: the line counts picked, so a report shows why a caption cut where it did.
+                return Arrays.asList(Settings.CAPTION_LINES, Settings.REEL_CAPTION_LINES);
+            case FEED_HEADER_LINE:
+                // #771: what each line under names loses, so a report shows why a label stayed.
+                return Arrays.asList(Settings.FEED_HEADER_LINE_HIDDEN, Settings.REEL_HEADER_LINE_HIDDEN);
             case MESSAGE_BOX:
                 return Collections.singletonList(Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
             case MENU_ITEMS:

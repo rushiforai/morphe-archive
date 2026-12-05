@@ -22,11 +22,15 @@ import io.github.jordanwoodson.patches.kick.settings.kickSettingsPatch
 import io.github.jordanwoodson.patches.kick.shared.Constants.COMPATIBILITY_KICK
 import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructions
+import io.github.jordanwoodson.patches.shared.argumentRegister
 import io.github.jordanwoodson.patches.shared.bridge
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegister
+import io.github.jordanwoodson.patches.shared.requireLowRegisters
 import io.github.jordanwoodson.patches.shared.settings.Section
+import io.github.jordanwoodson.patches.shared.settings.requireLocals
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
+import io.github.jordanwoodson.patches.shared.thisRegister
 
 private const val KEY = "mute_live_ads"
 private const val KICK_ADS = "Lio/github/jordanwoodson/extension/shared/kick/KickAds;"
@@ -96,11 +100,23 @@ private fun BytecodePatchContext.hookPlayerListener() {
  * mutes through the player's own setMuted.
  */
 private fun BytecodePatchContext.hookPlayer() {
-    MediaTailorAdEventFingerprint.kickMatch("player view MediaTailor ad event").method.apply {
-        if (!AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("Kick: the MediaTailor ad event callback isn't static")
+    // The monitor belongs to the player and tells every view registered with it. The break goes on the one view the
+    // player is on, as for onMetadata: the monitor's player field, then its current view (null while it has none, which
+    // KickAds ignores). v0 is the method's first local, which nothing has written yet.
+    MediaTailorAdEventFingerprint.kickMatch("player MediaTailor ad event").method.apply {
+        val player = classDefBy(DATAZOOM_MONITOR).fields.singleOrNull { it.type == VIDEO_PLAYER }
+            ?: throw PatchException("Kick: the Datazoom monitor doesn't keep exactly one player")
+        requireLocals(1)
+        val monitor = thisRegister()
+        val event = argumentRegister(0, AD_EVENT)
+        requireLowRegisters("Kick's MediaTailor ad event", monitor, event)
         Locators.record("kick.mute_live_ads.media_tailor_event", this)
-        addInstructions(0, invokeStatic("$KICK_ADS->onMediaTailorEvent(Landroid/view/View;Ljava/lang/Object;)V",
-            parameterRegister(0), parameterRegister(1)))
+        addInstructions(0, """
+            iget-object v0, v$monitor, $DATAZOOM_MONITOR->${player.name}:$VIDEO_PLAYER
+            invoke-virtual { v0 }, $VIDEO_PLAYER->getCurrentVideoView()$PLAYER_VIEW
+            move-result-object v0
+            ${invokeStatic("$KICK_ADS->onMediaTailorEvent(Landroid/view/View;Ljava/lang/Object;)V", 0, event)}
+        """)
     }
     PlayerSetMutedFingerprint.kickMatch("player setMuted").method.apply {
         addInstructions(0, """

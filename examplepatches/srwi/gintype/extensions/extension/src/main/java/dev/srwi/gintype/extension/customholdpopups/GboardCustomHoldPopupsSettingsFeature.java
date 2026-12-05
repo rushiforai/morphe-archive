@@ -42,6 +42,8 @@ public final class GboardCustomHoldPopupsSettingsFeature
     private final String enabledSummary;
     private final String lockKeysTitle;
     private final String lockKeysSummary;
+    private final String enterSwipeUpTitle;
+    private final String enterSwipeUpSummary;
     private final String addBindingTitle;
     private final String addBindingSummary;
     private final String addBindingKeyHint;
@@ -65,6 +67,10 @@ public final class GboardCustomHoldPopupsSettingsFeature
         enabledSummary = text(context, R.string.gboard_patches_custom_hold_popups_enabled_summary);
         lockKeysTitle = text(context, R.string.gboard_patches_custom_hold_popups_lock_keys_title);
         lockKeysSummary = text(context, R.string.gboard_patches_custom_hold_popups_lock_keys_summary);
+        enterSwipeUpTitle =
+                text(context, R.string.gboard_patches_custom_hold_popups_enter_swipe_up_title);
+        enterSwipeUpSummary =
+                text(context, R.string.gboard_patches_custom_hold_popups_enter_swipe_up_summary);
         addBindingTitle = text(context, R.string.gboard_patches_custom_hold_popups_add_binding_title);
         addBindingSummary = text(context, R.string.gboard_patches_custom_hold_popups_add_binding_summary);
         addBindingKeyHint = text(context, R.string.gboard_patches_custom_hold_popups_add_binding_key_hint);
@@ -123,12 +129,13 @@ public final class GboardCustomHoldPopupsSettingsFeature
             GboardCustomHoldPopupsSettings.ensureDefaults(preferences);
             boolean masterEnabled = GboardCustomHoldPopupsSettings.readEnabled(preferences);
             boolean lockKeys = GboardCustomHoldPopupsSettings.readLockKeys(preferences);
+            boolean enterSwipeUp = GboardCustomHoldPopupsSettings.readEnterSwipeUp(preferences);
             List<GboardCustomHoldPopupsSettings.CustomEntry> entries =
                     GboardCustomHoldPopupsSettings.listAllCustomEntries(preferences);
 
             // 1. General section (Master switch + Lock keys)
             List<GboardPatchesSettingsContract.Row> generalRows =
-                    new ArrayList<GboardPatchesSettingsContract.Row>(2);
+                    new ArrayList<GboardPatchesSettingsContract.Row>(3);
             generalRows.add(new GboardPatchesSettingsContract.SwitchRow(
                     enabledTitle,
                     enabledSummary,
@@ -143,6 +150,14 @@ public final class GboardCustomHoldPopupsSettingsFeature
                     lockKeys,
                     checked -> saveBoolAndRefresh(host,
                             GboardCustomHoldPopupsSettings.writeLockKeys(preferences, checked))));
+            // Independent of the master switch: swipe up from Enter is not a hold popup.
+            generalRows.add(new GboardPatchesSettingsContract.SwitchRow(
+                    enterSwipeUpTitle,
+                    enterSwipeUpSummary,
+                    true,
+                    enterSwipeUp,
+                    checked -> saveBoolAndRefresh(host,
+                            GboardCustomHoldPopupsSettings.writeEnterSwipeUp(preferences, checked))));
 
             // 2. Custom Hold Bindings list section
             List<GboardPatchesSettingsContract.Section> sections =

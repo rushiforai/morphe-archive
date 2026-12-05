@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /**
  * Names the patches behind a crash. {@code [patched-by: ...]} lists the patches that modified a
  * Zalo method on the stack (from the registry the Bug log patch bakes at build time);
- * {@code [nezumi: ...]} lists the patches whose extension code is on the stack. Android-free so it
+ * {@code [zen: ...]} lists the patches whose extension code is on the stack. Android-free so it
  * can be unit tested.
  */
 final class Attribution {
@@ -89,7 +89,7 @@ final class Attribution {
     }
 
     /** Patches whose extension code is on the stack, innermost first. */
-    static List<String> nezumiOwners(List<Frame> frames) {
+    static List<String> zenOwners(List<Frame> frames) {
         Set<String> ids = new LinkedHashSet<>();
         for (Frame frame : frames) {
             Patch owner = Patch.ownerOf(frame.className, frame.methodName);
@@ -98,13 +98,13 @@ final class Attribution {
         return new ArrayList<>(ids);
     }
 
-    /** " [patched-by: a,b] [nezumi: c]", or "" when nothing on the stack is patched or extension code. */
+    /** " [patched-by: a,b] [zen: c]", or "" when nothing on the stack is patched or extension code. */
     String labels(List<Frame> frames) {
         StringBuilder out = new StringBuilder();
         List<String> patched = patchedBy(frames);
         if (!patched.isEmpty()) out.append(" [patched-by: ").append(String.join(",", patched)).append(']');
-        List<String> owners = nezumiOwners(frames);
-        if (!owners.isEmpty()) out.append(" [nezumi: ").append(String.join(",", owners)).append(']');
+        List<String> owners = zenOwners(frames);
+        if (!owners.isEmpty()) out.append(" [zen: ").append(String.join(",", owners)).append(']');
         return out.toString();
     }
 

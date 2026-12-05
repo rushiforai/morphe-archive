@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-25
  *
@@ -578,11 +579,12 @@ val settingsPatch = resourcePatch(
             ResourceUtils.sortPreferenceCategory(it.value)
         }
 
-        if (VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE_MUSIC.included == true) {
+        val withVisualIcons = VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE_MUSIC.included == true
+        if (withVisualIcons) {
             applyVisualPreferenceIcons()
         }
 
-        ResourceUtils.writeSearchPreferenceFile()
+        ResourceUtils.writeSearchPreferenceFile(withVisualIcons)
     }
 }
 

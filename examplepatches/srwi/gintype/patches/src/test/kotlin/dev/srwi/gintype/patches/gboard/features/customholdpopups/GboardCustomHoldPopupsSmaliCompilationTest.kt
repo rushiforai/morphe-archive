@@ -94,4 +94,28 @@ class GboardCustomHoldPopupsSmaliCompilationTest {
         )
         assertEquals(5, instructions.size)
     }
+
+    @Test
+    fun `verify filterKeyboardTouchEvent hook compiles for SoftKeyboardView dispatchTouchEvent`() {
+        val invoke = RuntimeCallEmitter.invoke(
+            RuntimeCallId.CUSTOM_HOLD_POPUPS_RUNTIME_FILTER_KEYBOARD_TOUCH_EVENT,
+            "p0, p1",
+        )
+        val smali = """
+            $invoke
+            move-result-object p1
+            if-nez p1, :custom_hold_popups_enter_swipe_dispatch
+            const/4 v0, 0x1
+            return v0
+            :custom_hold_popups_enter_swipe_dispatch
+            nop
+        """.trimIndent()
+        val instructions = InlineSmaliCompiler.compile(
+            instructions = smali,
+            parameters = "Landroid/view/MotionEvent;",
+            registers = 6,
+            forStaticMethod = false,
+        )
+        assertEquals(6, instructions.size)
+    }
 }

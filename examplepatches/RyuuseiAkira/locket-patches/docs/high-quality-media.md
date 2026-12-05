@@ -4,7 +4,7 @@
 
 - **App:** Locket Widget (`com.locket.Locket`)
 - **Confirmed versions:** `1.247.3`, `1.247.1`
-- **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + `LocketPatchesRuntime`
+- **Runtime:** Hermes HBC v96 (`assets/index.android.bundle`) + Dalvik Media3 hook (`classes*.dex`) + `LocketPatchesRuntime` / `LocketVideoHelper`
 
 ## Mechanism
 
@@ -12,6 +12,7 @@
 - **Lossless snapshot intermediate (`takeSnapshot`):** Raises the intermediate `saveToTemporaryFileAsync("jpg", 85)` quality to `100` in place to prevent double lossy re-compression before cropping.
 - **Full-res History timeline (`androidUseThumbnailsInTimeline`):** Returns `false` when active so History loads full-resolution Moment images instead of downscaled thumbnails.
 - **Camera video recording (`getAndroidCameraVideoRecordingConfig`):** Returns `{ default: { maximumDuration, size, fileType: "mp4" }, gold: { ... } }` using `videoResolutionPx` (default `1080`, `720–2160 px`) and `maxRecordingSeconds` (default `15`, `3–60 s`).
+- **Adaptive Media3 video bitrate (`VideoTransformer.cropVideo` + Media3 `DefaultEncoderFactory`):** Short clips (`<= 15 s` and `<= 5.8 MB`) keep Media3's uncapped 1080p quality; longer (`> 15 s`) or oversized clips dynamically scale target video bitrate (`clamp((5_500_000 * 8 * 1000) / durationMs, 500_000, 8_000_000)`) so `30 s–60 s` clips fit cleanly under Locket's upload ceiling.
 
 ## Notes
 

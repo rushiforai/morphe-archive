@@ -1,3 +1,21 @@
+## [0.13.3](https://github.com/stivencop-lab/PatchLab/compare/v0.13.2...v0.13.3) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **youtube:** fix empty Elements video quality sheet options ([c8bc5e0](https://github.com/stivencop-lab/PatchLab/commit/c8bc5e0a62a15df86a2cf95c1b657ee30703f353))
+
+## [0.13.2](https://github.com/stivencop-lab/PatchLab/compare/v0.13.1...v0.13.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **youtube:** resolve video seek 403 stall via VisionOS 1.06 and Cronet fallback ([#24](https://github.com/stivencop-lab/PatchLab/issues/24)) ([dc26816](https://github.com/stivencop-lab/PatchLab/commit/dc268164f6f93fcc0f52f094743a1b38acf493af))
+
+## [0.13.1](https://github.com/stivencop-lab/PatchLab/compare/v0.13.0...v0.13.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **youtube:** resolve ART VerifyError and IllegalAccessError on startup and spoof upgrade ([#23](https://github.com/stivencop-lab/PatchLab/issues/23)) ([554563d](https://github.com/stivencop-lab/PatchLab/commit/554563df541c660e279462ad7d9011a53118c5d5))
+
 ## [0.13.0](https://github.com/stivencop-lab/PatchLab/compare/v0.12.0...v0.13.0) (2026-12-04)
 
 ### ✨ New Features

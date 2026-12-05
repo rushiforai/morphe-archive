@@ -12,6 +12,7 @@
 *  Settings.isEnabled
 
 block_ads|hide_premium_only|hide_related_videos  RumbleInterface.videos
+hide_related_videos  RumbleInterface.relatedCardHidden
 block_cookie_notice  RumblePrivacy.startingAirship
 block_cookie_notice  RumblePrivacy.airshipFeatures
 disable_analytics  RumblePrivacy.watchProgressOnly
@@ -45,6 +46,7 @@ fill_screen  RumblePlayer.resizeMode
 player_gestures  RumbleGestures.dispatch
 remote_keys  RumbleRemote.dispatch
 remote_keys  RumbleRemote.onPlayerType
+remote_keys  RumbleRemote.onSheet
 keep_screen_on_paused  RumblePlayer.keepScreenOn
 refresh_stream  RumblePlayer.onVideoLoaded
 refresh_stream  RumblePlayer.refreshable
@@ -56,3 +58,7 @@ video_stats  RumbleStats.onAudioFormat
 video_stats  RumbleStats.onVideoEnabled
 video_stats  RumbleStats.onBandwidth
 video_stats  RumbleStats.onFrame
+
+tabletop_mode  RumbleFold.attach
+tabletop_mode  RumbleFold.orientation
+tabletop_mode  RumbleFold.layout

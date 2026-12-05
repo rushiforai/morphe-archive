@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.PatchStatus
@@ -23,14 +24,15 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.recordUnsafeFeatureStatus
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
+import dev.utaa.linimal.patches.util.resolveComposeCoreRuntimeTypes
 
 private const val WALLET_HEADER_OWNER =
     "Lcom/linecorp/line/wallet/impl/v3/view/WalletV3GrandDesignHeaderView;"
 private const val WALLET_AGENT_STATE =
     "Lcom/linecorp/line/wallet/impl/v3/view/WalletV3GrandDesignHeaderView\$a;"
 private const val WALLET_AGENT_ACTION_SIGNATURE = "onAgentIButtonClick()V"
-private const val WALLET_AGENT_ICON = 0x7f08221d
-private const val WALLET_AGENT_ACCESSIBILITY_LABEL = 0x7f15035a
+private const val WALLET_AGENT_ICON_NAME = "wallet_agent_i_navigate_icon"
+private const val WALLET_AGENT_ACCESSIBILITY_LABEL_NAME = "access_minitab_agenti"
 private const val WALLET_HEADER_HOOK =
     "Ldev/utaa/linimal/extension/features/agenti/AgentIWalletHeaderHooks;->adjustButtonState(Ljava/lang/Object;)Ljava/lang/Object;"
 
@@ -38,7 +40,7 @@ private const val WALLET_HEADER_HOOK =
  * Wallet header の Agent i button state setup。campaign / search state setup を含めません。
  * click action の Kotlin function reference metadata も同じ method 内で確認します。
  */
-private val walletAgentStateSupplierFingerprint = Fingerprint(
+private fun walletAgentStateSupplierFingerprint(iconId: Int, accessibilityLabelId: Int) = Fingerprint(
     definingClass = WALLET_HEADER_OWNER,
     name = "o",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -46,8 +48,8 @@ private val walletAgentStateSupplierFingerprint = Fingerprint(
     parameters = emptyList(),
     filters = listOf(
         string(WALLET_AGENT_ACTION_SIGNATURE),
-        literal(WALLET_AGENT_ICON),
-        literal(WALLET_AGENT_ACCESSIBILITY_LABEL),
+        literal(iconId),
+        literal(accessibilityLabelId),
         methodCall(
             definingClass = WALLET_HEADER_OWNER,
             name = "setAgentIButtonState",
@@ -77,14 +79,26 @@ val agentIWalletHeaderPatch = bytecodePatch(
     dependsOn(agentIHomeHeaderPatch)
 
     execute {
-        val supplierMatches = walletAgentStateSupplierFingerprint.matchAllOrNull().orEmpty()
+        val compose = resolveComposeCoreRuntimeTypes()
+        if (compose == null) {
+            recordWalletHeaderUnapplied(0, "AgentIWalletRuntimeTypesNotResolved")
+            return@execute
+        }
+        val iconId = LinimalResourceIds.drawable(WALLET_AGENT_ICON_NAME)
+        val accessibilityLabelId = LinimalResourceIds.string(WALLET_AGENT_ACCESSIBILITY_LABEL_NAME)
+        if (iconId == null || accessibilityLabelId == null) {
+            recordWalletHeaderUnapplied(0, "AgentIWalletResourceNotFound")
+            return@execute
+        }
+
+        val supplierMatches = walletAgentStateSupplierFingerprint(iconId, accessibilityLabelId).matchAllOrNull().orEmpty()
         if (supplierMatches.size != 1) {
             recordWalletHeaderUnapplied(supplierMatches.size, "AgentIWalletStateSupplierNotUnique")
             return@execute
         }
 
         val supplier = supplierMatches.single()
-        val stateSupply = walletAgentStateSupply(supplier.method)
+        val stateSupply = walletAgentStateSupply(supplier.method, compose.function0)
         if (stateSupply == null || !isSafeInjectionIndex(supplier.method.implementation, stateSupply.setterIndex)) {
             recordUnsafeFeatureStatus(
                 listOf(PatchId.AGENT_I_WALLET_HEADER),
@@ -121,7 +135,7 @@ private data class WalletAgentStateSupply(
  * Validates the final host call and proves that its argument is the unique Agent i state object constructed here.
  * The original method body remains intact; only the exact final argument register is replaced.
  */
-private fun walletAgentStateSupply(method: Method): WalletAgentStateSupply? {
+private fun walletAgentStateSupply(method: Method, function0Type: String): WalletAgentStateSupply? {
     val implementation = method.implementation ?: return null
     val instructions = implementation.instructions.toList()
     val setters = instructions.mapIndexedNotNull { index, instruction ->
@@ -148,7 +162,7 @@ private fun walletAgentStateSupply(method: Method): WalletAgentStateSupply? {
             instruction.opcode == Opcode.INVOKE_DIRECT &&
                 reference?.definingClass == WALLET_AGENT_STATE &&
                 reference.name == "<init>" &&
-                reference.parameterTypes == listOf("I", "I", "Lnt8/a;", "Ljava/util/Set;") &&
+                reference.parameterTypes == listOf("I", "I", function0Type, "Ljava/util/Set;") &&
                 reference.returnType == "V" &&
                 constructor.registerCount == 5 &&
                 constructor.registerC == stateSupply.stateRegister

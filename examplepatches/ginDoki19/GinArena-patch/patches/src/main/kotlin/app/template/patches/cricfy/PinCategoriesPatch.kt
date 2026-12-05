@@ -7,10 +7,11 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.cricfy.repairedMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_CRICFY_TV
+import app.template.patches.shared.patching.alreadyPatched
+import app.template.patches.shared.patching.receiverRegisterOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -53,43 +54,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
  * touches only the payloads it has to.
  */
 private const val PINS = "app/template/extension/playfy/Pins"
-
-/**
- * Refuse to apply this patch to an APK that already carries it.
- *
- * Every hook below calls into `Pins`, a descriptor that cannot appear in one of these apps before
- * the patch has run. So one match is proof the work is already done - and because the patch writes
- * at a fixed offset in a fixed method, a second run would insert the same call again rather than
- * noticing. That double injection does not break the app (`init` is guarded, `useProfile` is
- * idempotent), but handing out a silently doubled APK is worse than refusing.
- *
- * Applying *different* patches to an already-patched APK is unaffected and stays supported.
- */
-private fun checkNotAlreadyPatched(method: com.android.tools.smali.dexlib2.iface.Method) {
-    val already = method.implementation?.instructions?.any { insn ->
-        (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
-            ?.reference
-            ?.let { it is com.android.tools.smali.dexlib2.iface.reference.MethodReference && it.definingClass == "L$PINS;" }
-            ?: false
-    } ?: false
-    check(!already) {
-        "This APK already has the category pinning patch applied. Patching it again would insert " +
-            "the same hooks a second time. Patch the stock APK instead, or apply a different patch."
-    }
-}
-
-/**
- * The register holding the view a `setText`-style call is made on.
- *
- * `invoke-virtual {vX, vY}, Utf8SafeTextView->setSafeText(CharSequence)` is a five-register
- * instruction: vX is the receiver. Only the receiver is wanted, and only when the instruction
- * really is a five-register form; anything else is refused rather than guessed at.
- */
-private fun receiverRegisterOf(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction): Int? {
-    val five = instruction as? FiveRegisterInstruction ?: return null
-    if (five.registerCount < 1) return null
-    return five.registerC
-}
 
 private fun ReferenceInstruction.methodRef() = reference as? MethodReference
 
@@ -174,7 +138,7 @@ val pinCategoriesPatch = bytecodePatch(
         "down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one " +
         "place at a time. The order you choose is the order you get, and it survives a restart. " +
         "Nothing moves until you pin something.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRICFY_TV)
     extendWith("extensions/playfy.mpe")
@@ -186,17 +150,11 @@ val pinCategoriesPatch = bytecodePatch(
                 packageMetadata.versionCode == "55"
         ) { "Unsupported CRICFy TV build for the category pinning patch." }
 
-        // ---- 0. refuse a second application -----------------------------------------------
-        // This patch inserts at a fixed offset, so it cannot tell an unpatched method from one it
-        // has already patched: running it twice would inject CRICFY twice into the same method and
-        // put two copies of the extension in the APK. Nothing breaks at runtime - `init` is
-        // guarded and `useProfile` is idempotent - but a silently doubled APK is not something to
-        // hand out. The hook call is the evidence: it only exists if this patch (or a bundle
-        // carrying it) has already run. Refuse loudly instead.
-        //
-        // Applying DIFFERENT patches to an already-patched APK is fine and stays supported; only
-        // re-applying THIS one is refused.
-        checkNotAlreadyPatched(CricFyAppCreateFingerprint.repairedMethod)
+        // ---- 0. no-op on a second application ---------------------------------------------
+          // Re-running a bundle over its own output, and adding one patch to an already-patched
+          // APK, are both normal workflows: neither should abort over work that is already done.
+          // The hook call is the evidence that this patch has run here before.
+        if (alreadyPatched(CricFyAppCreateFingerprint.repairedMethod, PINS)) return@execute
 
         // Verify AsyncListDiffer / LayoutManager / LayoutParams fields used by enableCricfyDifferAnchor()
         val adapterBaseClass = CricFyAdapterBaseFingerprint.originalClassDef

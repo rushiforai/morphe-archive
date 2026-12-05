@@ -14,6 +14,14 @@ public final class GboardPatchesSettingsContract {
 
         String getEntrySummary();
 
+        default String getEntryBadge() {
+            return null;
+        }
+
+        default boolean hasRootEntryToggle() {
+            return false;
+        }
+
         default void openRootEntry(FeatureHost host) {
             openFeature(host, this);
         }
@@ -574,6 +582,7 @@ public final class GboardPatchesSettingsContract {
         private int leadingIcon = GboardPatchesIcons.NONE;
         private String leadingTone;
         private ToggleRow entryToggle;
+        private String badgeText;
 
         public RowDecoration leadingIcon(int icon, String tone) {
             this.leadingIcon = icon;
@@ -583,6 +592,11 @@ public final class GboardPatchesSettingsContract {
 
         public RowDecoration entryToggle(ToggleRow toggle) {
             this.entryToggle = toggle;
+            return this;
+        }
+
+        public RowDecoration badge(String badgeText) {
+            this.badgeText = badgeText;
             return this;
         }
 
@@ -596,6 +610,10 @@ public final class GboardPatchesSettingsContract {
 
         public ToggleRow getEntryToggle() {
             return entryToggle;
+        }
+
+        public String getBadgeText() {
+            return badgeText;
         }
     }
 

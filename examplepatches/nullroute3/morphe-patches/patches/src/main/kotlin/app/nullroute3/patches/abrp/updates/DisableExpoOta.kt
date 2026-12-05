@@ -20,11 +20,8 @@ val disableExpoOtaPatch = patch(
 
     finalize {
         resourceXml("AndroidManifest.xml").use { manifest ->
-            for (metaData in manifest.root.elements("meta-data")) {
-                if (metaData.attribute("android:name") == "expo.modules.updates.ENABLED") {
-                    metaData.setAttribute("android:value", "false")
-                }
-            }
+            manifest.elementByAttribute("android:name", "expo.modules.updates.ENABLED")
+                .setAttribute("android:value", "false")
         }
     }
 }

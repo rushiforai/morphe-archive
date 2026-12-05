@@ -468,7 +468,28 @@ internal object MomentSaveShareRewriter {
         exclude: Set<Int>,
         count: Int,
         exceptionHandlers: List<Triple<Int, Int, Int>> = emptyList(),
+    ): List<Int> = findDeadLowRegistersAtAll(
+        code = code,
+        atPcs = listOf(atPc),
+        frameSize = frameSize,
+        exclude = exclude,
+        count = count,
+        exceptionHandlers = exceptionHandlers,
+    )
+
+    /**
+     * Finds [count] registers in `0 until (frameSize - CALL2_OUTGOING_SLOTS)` that are dead at
+     * every PC in [atPcs] (safe for multi-exit trampolines and exception-handler filters).
+     */
+    internal fun findDeadLowRegistersAtAll(
+        code: ByteArray,
+        atPcs: List<Int>,
+        frameSize: Int,
+        exclude: Set<Int>,
+        count: Int,
+        exceptionHandlers: List<Triple<Int, Int, Int>> = emptyList(),
     ): List<Int> {
+        require(atPcs.isNotEmpty()) { "atPcs must not be empty." }
         val maxReg = frameSize - CALL2_OUTGOING_SLOTS - 1
         require(maxReg >= count - 1) {
             "Function frameSize=$frameSize leaves insufficient Call2-safe registers (maxReg=$maxReg)."
@@ -548,14 +569,16 @@ internal object MomentSaveShareRewriter {
             }
         }
 
-        val idx = pcToIdx[atPc] ?: error("atPc=+$atPc is not an instruction boundary.")
+        val indices = atPcs.map { pc ->
+            pcToIdx[pc] ?: error("atPc=+$pc is not an instruction boundary.")
+        }
         val dead = ArrayList<Int>(count)
         for (r in 0..maxReg) {
-            if (r !in exclude && !liveIn[idx][r]) {
+            if (r !in exclude && indices.none { liveIn[it][r] }) {
                 dead.add(r)
                 if (dead.size == count) return dead
             }
         }
-        error("Only found ${dead.size}/$count Call2-safe dead registers at +$atPc (frameSize=$frameSize, maxReg=$maxReg).")
+        error("Only found ${dead.size}/$count Call2-safe dead registers at $atPcs (frameSize=$frameSize, maxReg=$maxReg).")
     }
 }

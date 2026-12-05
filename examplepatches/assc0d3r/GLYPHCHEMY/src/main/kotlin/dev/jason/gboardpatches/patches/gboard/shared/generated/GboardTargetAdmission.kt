@@ -55,6 +55,8 @@ internal object GboardTargetAdmission {
         "swipe_down_to_dismiss_keyboard" to setOf("swipe_down_to_dismiss_keyboard.dispatch"),
         "swipeable_custom_top_row" to setOf("swipeable_custom_top_row.panel"),
         "use_bluetooth_microphone" to setOf("use_bluetooth_microphone.flag"),
+        "vietnamese_tone_style" to setOf("vietnamese_tone_style.input_connection"),
+        "learn_typed_words" to setOf("learn_typed_words.bytecode"),
         "web_clipboard" to setOf("web_clipboard.bytecode"),
         "zhuyin_bottom_row_key_sizes" to setOf("zhuyin_bottom_row_key_sizes.soft_key"),
         "zhuyin_quick_traditional_simplified_toggle" to setOf("zhuyin_quick_traditional_simplified_toggle.gesture", "zhuyin_quick_traditional_simplified_toggle.popup", "zhuyin_quick_traditional_simplified_toggle.soft_key", "zhuyin_quick_traditional_simplified_toggle.soft_key_after"),

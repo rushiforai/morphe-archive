@@ -43,9 +43,9 @@ The Galaxy Store build is signed with Samsung's platform key, which grants it ab
 ## Morphe patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.1](https://github.com/ShortEnigma0/expertraw-morphe-patches/releases/tag/v1.1.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.2.0](https://github.com/ShortEnigma0/expertraw-morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
-<summary>📦 Expert RAW&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 Expert RAW&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -56,6 +56,7 @@ The Galaxy Store build is signed with Samsung's platform key, which grants it ab
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Disable post-processing](#disable-post-processing) | Adds Settings > Pictures > "Disable post-processing". When on, each shot is a single frame instead of a multi-frame burst (no multi-frame merge or HDR stacking for RAW and JPEG), saved right away without the "Refining image" notification. Lab modes are unchanged. |  |
+| [Enable Astro portrait](#enable-astro-portrait) | Turns on the Astro portrait lab mode on devices that ship without it, such as the Galaxy S23. Experimental. |  |
 | [Samsung signature compatibility](#samsung-signature-compatibility) | Lets a re-signed Expert RAW run on a stock Galaxy: calls that need Samsung's platform signature are made safe, private storage under /data/sec is moved to app storage and Samsung's private media provider is emulated with MediaStore. Voice shutter and volume-key shutter stop working. |  |
 
 </details>

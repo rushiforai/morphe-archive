@@ -7,7 +7,7 @@ import android.content.Context;
 import java.util.Collections;
 import java.util.List;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
@@ -78,7 +78,7 @@ public final class RichTextClipboard {
         try {
             if (text == null || params == null || !RichTextSend.isEnabled()) {
                 clear();
-                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "message copy: skipped ("
+                ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "message copy: skipped ("
                     + (text == null ? "no text" : params == null ? "not formatted" : "toggle off") + ")"
                     + " textLen=" + (text == null ? "null" : String.valueOf(text.length())) + " params=" + (params != null));
                 return;
@@ -86,13 +86,13 @@ public final class RichTextClipboard {
             List<RichTextRun> runs = RichTextParser.parse(params, text);
             Stash created = set(text, runs, "message", System.currentTimeMillis());
             if (created != null) watchForMessageClip(created);
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "message copy: "
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "message copy: "
                 + (created == null ? "skipped (no usable styles)" : "stashed, waiting for Zalo's clip")
                 + " textLen=" + text.length() + " runs=" + RichTextLog.kindCounts(runs)
                 + " params=true paramsLen=" + params.length() + " entries=" + RichTextLog.paramsEntries(params));
         } catch (Throwable failure) {
             clear();
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "reading the copied message styles failed", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "reading the copied message styles failed", failure);
         }
     }
 
@@ -111,7 +111,7 @@ public final class RichTextClipboard {
             }
             logPinned(created, clip.timestamp);
         } else {
-            NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "composer copy: clip not readable after"
+            ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "composer copy: clip not readable after"
                 + " setPrimaryClip (" + (clip == null ? "no clip" : clip.timestamp <= 0 ? "no timestamp" : "text differs")
                 + "), pinning at the first paste check");
         }
@@ -216,7 +216,7 @@ public final class RichTextClipboard {
                     unwatch();
                     onFirstClipAfterMessageCopy(context, target);
                 } catch (RuntimeException failure) {
-                    NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "checking the clip after a message copy failed",
+                    ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "checking the clip after a message copy failed",
                         failure);
                 }
             }
@@ -247,7 +247,7 @@ public final class RichTextClipboard {
         synchronized (RichTextClipboard.class) {
             if (stash == target) stash = null;
         }
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "message copy: first clip after the copy is not it ("
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "message copy: first clip after the copy is not it ("
             + rejection + ") clipLen=" + (clipText == null ? "null" : String.valueOf(clipText.length()))
             + " stashLen=" + target.text.length() + ", stash dropped");
     }
@@ -265,13 +265,13 @@ public final class RichTextClipboard {
         try {
             clipboard.removePrimaryClipChangedListener(listener);
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "removing the clip listener failed", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "removing the clip listener failed", failure);
         }
     }
 
     /** Lengths and a delay only: never the text or the raw timestamp. */
     private static void logPinned(Stash target, long clipTimestamp) {
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + target.source + " copy: stash pinned to its clip"
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + target.source + " copy: stash pinned to its clip"
             + " stashLen=" + target.text.length() + " clipAfterMs=" + (clipTimestamp - target.createdAt));
     }
 
@@ -281,7 +281,7 @@ public final class RichTextClipboard {
     /** Logs why an insertion of the stash's length did not get the stashed styles. Lengths only. */
     private static void pasteSkipped(String reason, String inserted, Stash stashed) {
         if ("text differs".equals(reason) && !DIFFERS.next()) return;
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: skipped (" + reason + ")"
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: skipped (" + reason + ")"
             + " insertedLen=" + (inserted == null ? "null" : String.valueOf(inserted.length()))
             + (stashed == null ? "" : " stashLen=" + stashed.text.length() + " stashRuns=" + stashed.runs.size())
             + ("text differs".equals(reason) ? " seen=" + DIFFERS.count() : ""));
@@ -301,7 +301,7 @@ public final class RichTextClipboard {
             ClipDescription description = clip.getDescription();
             return new ClipInfo(text == null ? null : text.toString(), description == null ? 0 : description.getTimestamp());
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "reading the clipboard failed", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "reading the clipboard failed", failure);
             return null;
         }
     }

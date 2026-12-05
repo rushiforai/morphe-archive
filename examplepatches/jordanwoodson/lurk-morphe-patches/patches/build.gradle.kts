@@ -48,7 +48,7 @@ val compileHermes = tasks.register("compileHermes") {
             val relative = source.relativeTo(file("src/main/runtime"))
             val family = when (relative.invariantSeparatorsPath.substringBefore('/')) {
                 "kick" -> "99"
-                "twitch" -> "98"
+                "twitch" -> "99"
                 else -> error("Unknown Hermes runtime family: $relative")
             }
             val output = compiledHermes.get().file(relative.invariantSeparatorsPath.removeSuffix(".js") + ".hbc").asFile

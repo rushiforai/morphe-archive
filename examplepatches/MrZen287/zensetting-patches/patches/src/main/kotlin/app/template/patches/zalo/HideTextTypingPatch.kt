@@ -46,14 +46,14 @@ private fun suppressTextTyping(method: MutableMethod, statusParameter: String) {
     val first = method.implementation!!.instructions.first()
     check(method.implementation!!.registerCount >= 8)
     method.addInstructionsWithLabels(0, """
-        if-nez $statusParameter, :nezumi_send_typing
+        if-nez $statusParameter, :zen_send_typing
         invoke-static {}, Lcom/zing/zalo/MainApplication;->getAppContext()Landroid/content/Context;
         move-result-object v0
         invoke-static {v0}, $CHAT_OPTIONS->isTypingHidden(Landroid/content/Context;)Z
         move-result v0
-        if-eqz v0, :nezumi_send_typing
+        if-eqz v0, :zen_send_typing
         return-void
-    """.trimIndent(), ExternalLabel("nezumi_send_typing", first))
+    """.trimIndent(), ExternalLabel("zen_send_typing", first))
 }
 
 @Suppress("unused")
@@ -80,6 +80,6 @@ val hideTextTypingPatch = bytecodePatch(
         suppressTextTyping(DirectTextTypingFingerprint.method, "p1")
         suppressTextTyping(GroupTextTypingFingerprint.method, "p2")
         registerHooks(PatchId.HIDE_TEXT_TYPING, DirectTextTypingFingerprint.method, GroupTextTypingFingerprint.method)
-        attachNezumiSettings("attachTyping")
+        attachZenSettings("attachTyping")
     }
 }

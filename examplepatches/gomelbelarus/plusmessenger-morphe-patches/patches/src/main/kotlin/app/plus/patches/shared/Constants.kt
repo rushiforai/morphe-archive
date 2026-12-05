@@ -1,0 +1,40 @@
+// Plus Messenger Morphe patches — автор: Айфона нет
+// 4PDA: https://4pda.to/forum/index.php?showuser=1696789 · Telegram: https://t.me/DroidModded
+
+package app.plus.patches.shared
+
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+
+object Constants {
+    /**
+     * Plus Messenger. Патчи писались по smali версии из присланного архива
+     * (в инструкции AntiDelete она указана как v10.5). Все цели ищутся
+     * фингерпринтами, а не по обфусцированным именам, поэтому version = null.
+     */
+    val COMPATIBILITY_PLUS = Compatibility(
+        name = "Plus Messenger",
+        packageName = "org.telegram.plus",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2AA3E6,
+        targets = listOf(
+            // Проверено на plus-armStandalone 13.4.3.0 (22791).
+            AppTarget(version = "13.4.3.0"),
+            // Остальные версии — экспериментально (фингерпринты не завязаны на обфускацию).
+            AppTarget(version = null, isExperimental = true)
+        )
+    )
+
+    /** Класс-помощник анти-удаления (ШАГ 1 инструкции). */
+    const val ANTI_DELETE_HELPER = "Lorg/telegram/messenger/AntiDeleteHelper;"
+
+    /** Класс-помощник для снятия FLAG_SECURE. */
+    const val SECURE_HELPER = "Lapp/plus/extension/SecureHelper;"
+
+    /** Класс-помощник внедрения личных настроек Plus (PlusSettings) в shared_prefs. */
+    const val PLUS_SETTINGS_INSTALLER = "Lapp/plus/extension/PlusSettingsInstaller;"
+
+    /** Пакет вспомогательных классов, которые не нужно патчить самих по себе. */
+    const val HELPERS_PACKAGE = "Lapp/plus/extension/"
+}

@@ -50,6 +50,11 @@ val hidePlaybackControlsPatch = bytecodePatch(
         }
         val ctor = StartupPlayerConstructor.repairedMethod
         val insns = ctor.instructions.toList()
+        // This patch is the only thing that calls setControllerAutoShow here, so finding that call
+        // means the work is already done. No-op rather than abort: re-patching an output to add
+        // another patch is the normal workflow, and the bundle re-enables every default patch.
+        if (insns.any { (it as? ReferenceInstruction)?.reference.let { r ->
+                r is MethodReference && r.definingClass == "Landroidx/media3/ui/PlayerView;" && r.name == "setControllerAutoShow" } }) return@execute
         check(ctor.implementation?.registerCount == 10 && insns.size > 6) { "Unexpected constructor." }
         val superCall = insns[5] as? FiveRegisterInstruction ?: error("Unexpected superclass call.")
         val superRef = (insns[5] as? ReferenceInstruction)?.reference as? MethodReference

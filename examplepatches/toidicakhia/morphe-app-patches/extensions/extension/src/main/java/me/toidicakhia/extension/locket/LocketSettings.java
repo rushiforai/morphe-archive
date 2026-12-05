@@ -13,9 +13,11 @@ public final class LocketSettings {
     public static final String KEY_FAST_CAMERA = "locket_extra_fast_camera";
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
     public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
+    public static final String KEY_MICROPHONE = "locket_extra_microphone";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
     public static final String KEY_DISABLE_HISTORY_ADS = "locket_extra_disable_history_ads";
+    public static final String KEY_UNSEND_MESSAGE = "locket_extra_unsend_message";
     public static final String KEY_PAUSED = "locket_extra_paused";
 
     public static final int MIN_PHOTO_QUALITY = 50;
@@ -30,6 +32,7 @@ public final class LocketSettings {
     private static volatile boolean photoQualityPatchApplied;
     private static volatile boolean telemetryPatchApplied;
     private static volatile boolean historyAdsPatchApplied;
+    private static volatile boolean unsendMessagePatchApplied;
 
     private LocketSettings() {
     }
@@ -112,6 +115,16 @@ public final class LocketSettings {
     /** Whether the History-ad hooks exist in this APK. */
     public static boolean isHistoryAdsPatchApplied() {
         return historyAdsPatchApplied;
+    }
+
+    /** Called only by the Enable unsend message patch. */
+    public static void markUnsendMessagePatchApplied() {
+        unsendMessagePatchApplied = true;
+    }
+
+    /** Whether the unsend-message hook exists in this APK. */
+    public static boolean isUnsendMessagePatchApplied() {
+        return unsendMessagePatchApplied;
     }
 
     public static boolean isPaused(Context context) {
@@ -219,6 +232,16 @@ public final class LocketSettings {
         return !isPaused() && isRecordVideoEnabled();
     }
 
+    /** Whether the next video recording should include audio. */
+    public static boolean isMicrophoneEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_MICROPHONE, true);
+    }
+
+    public static void setMicrophoneEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_MICROPHONE, enabled);
+    }
+
     /** JPEG quality percentage chosen in Locket Extra. */
     public static int getPhotoQualityPercent() {
         SharedPreferences preferences = preferences();
@@ -289,6 +312,24 @@ public final class LocketSettings {
 
     public static void setHistoryAdsDisabled(Context context, boolean disabled) {
         setBoolean(context, KEY_DISABLE_HISTORY_ADS, disabled);
+    }
+
+    /** Whether Locket may show Undo Send for chat messages. Enabled by default. */
+    public static boolean isUnsendMessageEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNSEND_MESSAGE, true);
+    }
+
+    public static void setUnsendMessageEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNSEND_MESSAGE, enabled);
+    }
+
+    /**
+     * True when the unsend hook should keep Undo Send visible. Unsending is a
+     * stock feature that defaults to on, so pausing Extra must not hide it.
+     */
+    public static boolean isUnsendMessageActive() {
+        return isPaused() || isUnsendMessageEnabled();
     }
 
     public static void setPaused(Context context, boolean paused) {

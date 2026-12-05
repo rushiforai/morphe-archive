@@ -121,9 +121,12 @@ class ResourceTable:
         self,
         names: dict[int, tuple[str, str]],
         files: dict[int, str],
+        strings: dict[int, str] | None = None,
     ) -> None:
         self.names = names
         self.files = files
+        # Simple string values, which is where a build keeps a preference key it looks up by id.
+        self.strings = strings or {}
 
 
 def read_resource_table(apk: Path) -> ResourceTable:
@@ -149,6 +152,7 @@ def read_resource_table(apk: Path) -> ResourceTable:
 
     resources: dict[int, tuple[str, str]] = {}
     files: dict[int, str] = {}
+    strings: dict[int, str] = {}
     for chunk_type, package_start, package_header_size, package_size in _chunks(
         data, 12, min(table_size, len(data))
     ):
@@ -218,10 +222,11 @@ def read_resource_table(apk: Path) -> ResourceTable:
                             "<HBBI", data, value_at
                         )
                         if data_type == TYPE_STRING and global_pool:
-                            path = _string_at(global_pool, value_data)
-                            if path.startswith("res/"):
-                                files[resource_id] = path
-    return ResourceTable(resources, files)
+                            value = _string_at(global_pool, value_data)
+                            strings[resource_id] = value
+                            if value.startswith("res/"):
+                                files[resource_id] = value
+    return ResourceTable(resources, files, strings)
 
 
 def read_table(path: Path) -> list[tuple[int, int]]:

@@ -18,6 +18,7 @@ import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAc
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.atmention.gboardAtMentionSuggestionsPatch
 import dev.jason.gboardpatches.patches.gboard.features.swiftkey.gboardSwiftKeyModePatch
+import dev.jason.gboardpatches.patches.gboard.features.biggertoolbar.gboardBiggerToolbarPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
@@ -60,6 +61,9 @@ import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingW
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishUppercaseToggleFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.learntypedwords.gboardLearnTypedWordsBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFeatureMarkerPatch
@@ -90,10 +94,13 @@ import dev.jason.gboardpatches.patches.gboard.features.packagerename.applyGboard
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboardAppDisplayName
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.googlecomponents.gboardRemoveGoogleComponentsPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.expressivekeyboard.gboardExpressiveKeyboardFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.expressivekeyboard.gboardExpressiveKeyboardSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
@@ -132,8 +139,14 @@ import dev.srwi.gintype.patches.gboard.registry.gintypeTypingEffectsPatch
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadPreferencePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboardhistory.gboardClipboardHistoryPatch
 import dev.jason.gboardpatches.patches.gboard.features.crashreporter.gboardCrashReporterPatch
+import dev.jason.gboardpatches.patches.gboard.features.suggestedsettings.gboardSuggestedSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.features.bottomrow.gboardSpaceBarRowHeightPatch
 import dev.jason.gboardpatches.patches.gboard.features.appicon.gboardCustomAppIconResourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardImeServiceCapturePatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarButtonsBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarHotkeysBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarHotkeysFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.toolbar.gboardToolbarIdAdmissionPatch
 import dev.jason.gboardpatches.patches.gboard.features.playstoreupdates.gboardDisablePlayStoreUpdatesResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
@@ -516,8 +529,7 @@ val gboardZhuyinQuickTraditionalSimplifiedTogglePatch = gboardPublicResourcePatc
 @Suppress("unused")
 val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     featureId = "custom_symbols",
-    // Not offered on 18.8.1; the code stays in the tree for a later port.
-    name = null,
+    name = "Custom Symbols",
     description = "新增獨立的特殊符號分頁，長按逗號->愛心\nAdd a dedicated custom symbols tab and replace the long-press comma entry with a heart shortcut.",
     // Verified on Gboard 18.6.3 arm64: the provider/receiver wrapper is
     // Lpey; (KeyboardProviderReceiverWrapper, per its own log strings), the keyboard
@@ -530,6 +542,21 @@ val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardAboutPageResourcePatch,
         gboardCustomSymbolsFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardRoundedKeyboardPatch = gboardPublicResourcePatch(
+    featureId = "rounded_keyboard_panel",
+    name = "Rounded Keyboard Panel",
+    description = "調整鍵盤面板圓角，支援每個角獨立設定半徑\nAdjust keyboard panel corner radii, with per-corner radius control.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardRoundedKeyboardFeatureMarkerPatch,
+        gboardRoundedKeyboardBytecodePatch,
     )
 }
 
@@ -949,6 +976,22 @@ val gboardSmoothSuggestionAnimationsPatch = gboardDirectResourcePatch(
     )
 }
 
+@Suppress("unused")
+val gboardExpressiveKeyboardPatch = gboardDirectResourcePatch(
+    name = "Expressive Keyboard (Beta)",
+    description = "[Beta] Add Expressive Keyboard styles, Material 3 Expressive shapes, AGSL Liquid Glass, sounds, OpenGL shaders, and QuickJS mods to Gboard.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardExpressiveKeyboardFeatureMarkerPatch,
+        gboardFrostedGlassLifecyclePatch,
+        gboardExpressiveKeyboardSoftKeyPatch,
+    )
+}
+
 // The iOS layouts are resource-only patches: they replace keyboard definition XML and the layouts it
 // includes. The keyboard-definition cache keeps the parsed definitions across updates, so both
 // depend on the cache refresh to show up on an update of an already patched install.
@@ -1127,11 +1170,44 @@ val gboardSpaceBarRowHeightPublicPatch = gboardDirectResourcePatch(
     dependsOn(gboardSpaceBarRowHeightPatch)
 }
 
+@Suppress("unused")
+val gboardVietnameseToneStylePatch = gboardPublicResourcePatch(
+    featureId = "vietnamese_tone_style",
+    name = "Vietnamese Tone Style",
+    description = "Choose where Vietnamese tone marks go in oa, oe and uy: old style hoa or new style hoa.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardVietnameseToneFeatureMarkerPatch,
+        gboardVietnameseToneBytecodePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardLearnTypedWordsPatch = gboardPublicResourcePatch(
+    featureId = "learn_typed_words",
+    name = "Learn typed words",
+    description = "Gboard remembers the words you type (Arabic and English), stores them only on " +
+        "the phone, and suggests them from the first letters once you have typed a word twice.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardLearnTypedWordsBytecodePatch,
+    )
+}
+
 object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardZhuyinSlideInputPatch,
         gboardEnglishQwertySlideUppercaseTogglePatch,
         gboardHideLongPressAccentsPatch,
+        gboardVietnameseToneStylePatch,
+        gboardLearnTypedWordsPatch,
         gboardLongPressQuickActionsPatch,
         gboardFloatingWebSearchPatch,
         gboardSwipeDismissPatch,
@@ -1149,6 +1225,7 @@ object GboardPublishedPatchCatalog {
         gboardQuickInsertPatch,
         gboardZhuyinQuickTraditionalSimplifiedTogglePatch,
         gboardCustomSymbolsPatch,
+        gboardRoundedKeyboardPatch,
         gboardCustomTopRowSwipePatch,
         gboardSecondToolbarRowPatch,
         gboardBackupRestorePatch,
@@ -1167,6 +1244,7 @@ object GboardPublishedPatchCatalog {
         gboardKeyPressVisualEffectsPatch,
         gboardCustomKeySoundsPatch,
         gboardSmoothSuggestionAnimationsPatch,
+        gboardExpressiveKeyboardPatch,
         gboardIosQwertyLayoutPublicPatch,
         gboardIosFlickLayoutPublicPatch,
         gboardImmersiveKeyboardPublicPatch,
@@ -1181,6 +1259,11 @@ object GboardPublishedPatchCatalog {
         gintypeCustomHoldPopupsPatch,
         gintypeTypingEffectsPatch,
         gboardCustomAppIconResourcePatch,
+        gboardToolbarButtonsBytecodePatch,
+        gboardToolbarHotkeysBytecodePatch,
+        gboardImeServiceCapturePatch,
+        gboardToolbarIdAdmissionPatch,
+        gboardToolbarHotkeysFeatureMarkerPatch,
         gboardDisablePlayStoreUpdatesResourcePatch,
         gboardTextShortcutsFeatureMarkerPatch,
         gboardSmoothSuggestionsFeatureMarkerPatch,
@@ -1193,6 +1276,8 @@ object GboardPublishedPatchCatalog {
         ramblerSilenceStop,
         gboardSpaceBarRowHeightPublicPatch,
         gboardCrashReporterPatch,
+        gboardBiggerToolbarPatch,
+        gboardSuggestedSettingsPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     fun publishedInventory(version: String): String {

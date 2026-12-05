@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.features.lineai.lineAiEntryPatch
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
@@ -25,26 +26,28 @@ import dev.utaa.linimal.patches.util.exceptionHandlerAddresses
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 import dev.utaa.linimal.patches.util.registerSurvivesBetween
 
-private const val CONTENT_MODEL = "Lkd2/c;"
+private const val CONTENT_MODEL = "Leh2/c;"
 private const val RECOMMENDATION_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeRecommendationHooks;->shouldSuppress()Z"
 
 /** 注入する `iput-object` の receiver。命令 0 の `move-object/from16` が `this` をここへ置きます。 */
 private const val THIS_REGISTER = 0
 
+private const val RECOMMENDATION_PLACEMENT_ID_NAME = "home_tab_contents_recommendation_placement"
+
 /** recommendation placement ViewHolder の layout resource と superclass を組み合わせた class anchor。 */
-private val recommendationViewHolderClassFingerprint = Fingerprint(
+private fun recommendationViewHolderClassFingerprint(placementId: Int) = Fingerprint(
     name = "<init>",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     returnType = "V",
     parameters = listOf(
         "Landroid/widget/LinearLayout;",
         "Lcom/bumptech/glide/o;",
-        "Landroidx/lifecycle/u0;",
-        "Lti8/f;",
+        "Landroidx/lifecycle/p0;",
+        "Lhc8/f;",
     ),
     filters = listOf(
-        literal(0x7f0b11ad), // home_tab_contents_recommendation_placement
+        literal(placementId),
         methodCall(
             definingClass = "Landroid/view/View;",
             name = "findViewById",
@@ -54,17 +57,17 @@ private val recommendationViewHolderClassFingerprint = Fingerprint(
         ),
         fieldAccess(definingClass = "this", type = "Landroid/widget/LinearLayout;", opcode = Opcode.IPUT_OBJECT),
     ),
-    custom = { _, classDef -> classDef.superclass == "Lsg2/x;" },
+    custom = { _, classDef -> classDef.superclass == "Lsk2/y;" },
 )
 
 /**
  * equality short-circuit → tracker cleanup → removeAllViews → model list iteration の binder。
  * field 名は使わず、cache field reference は matched instruction から動的に取得します。
  */
-private val recommendationBindFingerprint = Fingerprint(
-    classFingerprint = recommendationViewHolderClassFingerprint,
+private fun recommendationBindFingerprint(placementId: Int) = Fingerprint(
+    classFingerprint = recommendationViewHolderClassFingerprint(placementId),
     returnType = "V",
-    parameters = listOf("Lsg2/l;"),
+    parameters = listOf("Lsk2/m;"),
     filters = listOf(
         fieldAccess(definingClass = "this", type = CONTENT_MODEL, opcode = Opcode.IGET_OBJECT),
         methodCall(
@@ -75,7 +78,7 @@ private val recommendationBindFingerprint = Fingerprint(
             opcode = Opcode.INVOKE_STATIC,
         ),
         methodCall(
-            definingClass = "Lsg2/u;",
+            definingClass = "Lsk2/v;",
             parameters = emptyList(),
             returnType = "V",
             opcode = Opcode.INVOKE_VIRTUAL,
@@ -106,7 +109,18 @@ val homeContentsRecommendationPatch = bytecodePatch(
     dependsOn(lineAiEntryPatch)
 
     execute {
-        val matches = runCatching { recommendationBindFingerprint.matchAllOrNull() }.getOrNull().orEmpty()
+        val placementId = LinimalResourceIds.id(RECOMMENDATION_PLACEMENT_ID_NAME)
+        if (placementId == null) {
+            recordFeatureStatus(
+                listOf(PatchId.HOME_CONTENTS_RECOMMENDATION),
+                expectedTargetCount = 1,
+                actualTargetCount = 0,
+                reason = "HomeRecommendationResourceNotFound",
+            )
+            return@execute
+        }
+
+        val matches = runCatching { recommendationBindFingerprint(placementId).matchAllOrNull() }.getOrNull().orEmpty()
         if (matches.size != 1) {
             recordFeatureStatus(
                 listOf(PatchId.HOME_CONTENTS_RECOMMENDATION),

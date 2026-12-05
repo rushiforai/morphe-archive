@@ -276,8 +276,8 @@ val viewOnlineStatusPrivatelyPatch = bytecodePatch(
         refresh.addInstructionsWithLabels(tabIndex, """
             invoke-static {}, $ONLINE_STATUS->isChatOnlineRefresh()Z
             move-result v0
-            if-nez v0, :nezumi_chat_network
-        """.trimIndent(), ExternalLabel("nezumi_chat_network", refreshInstructions[networkIndex]))
+            if-nez v0, :zen_chat_network
+        """.trimIndent(), ExternalLabel("zen_chat_network", refreshInstructions[networkIndex]))
         val throttleIndex = refreshInstructions.indices.single { index ->
             refreshInstructions[index].opcode == Opcode.CONST_WIDE_32 &&
                 (refreshInstructions[index] as? WideLiteralInstruction)?.wideLiteral == 60000L
@@ -348,11 +348,11 @@ val viewOnlineStatusPrivatelyPatch = bytecodePatch(
             "invoke-static {v${hideCall.registerC}}, $ONLINE_STATUS->retainChatOnlineSubtitle(Landroid/widget/TextView;)Z")
         subtitleSetter.addInstructionsWithLabels(clearIndex + 1, """
             move-result v$clearValue
-            if-nez v$clearValue, :nezumi_subtitle_retained
+            if-nez v$clearValue, :zen_subtitle_retained
             const/16 v$clearValue, 0x8
-        """.trimIndent(), ExternalLabel("nezumi_subtitle_retained", setterInstructions[clearIndex + 4]))
+        """.trimIndent(), ExternalLabel("zen_subtitle_retained", setterInstructions[clearIndex + 4]))
         registerHooks(PatchId.VIEW_ONLINE_STATUS_PRIVATELY, *incomingMethods.map { it.first }.distinct().toTypedArray(),
             response, friendResponse, lastSeen, refresh, chatArguments, subtitleMethod, subtitleSetter)
-        attachNezumiSettings("attachOnlineStatus")
+        attachZenSettings("attachOnlineStatus")
     }
 }

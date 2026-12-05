@@ -95,11 +95,11 @@ val hideBusinessBoxPatch = bytecodePatch(
             move-result-object v0
             invoke-static {v0}, $MESSAGES_TAB->isBusinessBoxHidden(Landroid/content/Context;)Z
             move-result v0
-            if-nez v0, :nezumi_hide_business_box
+            if-nez v0, :zen_hide_business_box
             invoke-virtual {p6}, $cacheCall
-        """.trimIndent(), ExternalLabel("nezumi_hide_business_box", instructions[returnIndex]))
+        """.trimIndent(), ExternalLabel("zen_hide_business_box", instructions[returnIndex]))
 
         registerHooks(PatchId.HIDE_BUSINESS_BOX_IN_MESSAGES, method)
-        attachNezumiSettings("attachBusinessBox")
+        attachZenSettings("attachBusinessBox")
     }
 }

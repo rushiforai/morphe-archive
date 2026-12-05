@@ -3,6 +3,7 @@ package app.template.patches.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
@@ -21,7 +22,7 @@ object Constants {
     /** SHA-256 of the official signing certificate used by CricZ TV 7.3 (10). */
     private const val CRICZ_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
 
-    /** SHA-256 of the official signing certificate used by PlayZ TV 2.3.1 (8). */
+    /** SHA-256 of the official signing certificate used by PlayZ TV (unchanged across 2.3.1 and 2.5). */
     private const val PLAYZ_TV_SIGNER_SHA256 = "05ecca660d7656ce2c65a878c9e49a169558c2a44976f26c369393eccf9dc44b"
 
     /** SHA-256 of the official signing certificate used by MX Player (com.mxtech.videoplayer.ad). */
@@ -66,7 +67,8 @@ object Constants {
                 minSdk = 24,
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
             )
-        )
+        ),
+        formFactor = FormFactor.TV
     )
 
     val COMPATIBILITY_CRICZ_TV = Compatibility(
@@ -82,7 +84,8 @@ object Constants {
                 minSdk = 23,
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
             )
-        )
+        ),
+        formFactor = FormFactor.TV
     )
 
     /** Signing certificate of the tested CrexiFy TV 4.5 (12) universal APK. */
@@ -99,7 +102,8 @@ object Constants {
                 minSdk = 23,
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 12"
             )
-        )
+        ),
+        formFactor = FormFactor.TV
     )
 
     val COMPATIBILITY_PLAYZ_TV = Compatibility(
@@ -110,12 +114,13 @@ object Constants {
         signatures = setOf(PLAYZ_TV_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "2.3.1",
-                versionCode = 8,
+                version = "2.5",
+                versionCode = 9,
                 minSdk = 23,
-                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 8"
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 9"
             )
-        )
+        ),
+        formFactor = FormFactor.TV
     )
 
     val COMPATIBILITY_MX_PLAYER_AD = Compatibility(
@@ -153,7 +158,8 @@ object Constants {
                 minSdk = 23,
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 18"
             )
-        )
+        ),
+        formFactor = FormFactor.TV
     )
 
     val COMPATIBILITY_PLAYFY_TV = Compatibility(
@@ -169,7 +175,8 @@ object Constants {
                 minSdk = 21,
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 5.0+), build 8"
             )
-        )
+        ),
+        formFactor = FormFactor.TV
     )
 
     val COMPATIBILITY_APK_DECOMPILER = Compatibility(
@@ -231,12 +238,6 @@ object Constants {
         appIconColor = 0x67B346,
         signatures = setOf(ADGUARD_SIGNER_SHA256),
         targets = listOf(
-            AppTarget(
-                version = "4.16.0",
-                versionCode = 42420015,
-                minSdk = 28,
-                description = "Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+"
-            ),
             AppTarget(
                 version = "4.16.1",
                 versionCode = 42421001,

@@ -32,7 +32,8 @@ class ReleaseTitleTests(unittest.TestCase):
              ]) as git:
             self.assertEqual(release.release_apps('.', 'v1.11.0'), [release.APP_NAMES['peptalk']])
             self.assertEqual(read.call_args_list[0].args, ('.', 'v1.10.0'))
-            self.assertEqual(git.call_args_list[1].args, ('.', 'diff', '--name-only', 'v1.10.0', 'v1.11.0'))
+            self.assertEqual(git.call_args_list[1].args,
+                             ('.', 'diff', '--name-only', '--diff-filter=ACMRT', 'v1.10.0', 'v1.11.0'))
 
     def test_new_apps_are_expanded_deduplicated_and_all_packages_included(self):
         new = {'Reading': {'compatiblePackages': [{'name': 'Pep Talk'}, {'name': 'TickTick'}]}}

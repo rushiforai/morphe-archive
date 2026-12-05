@@ -16,7 +16,7 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 @Suppress("unused")
 val defaultBackCameraPatch = patch(
     name = "Default back camera",
-    description = "Starts the main camera on the back lens instead of the front selfie camera. [Patch-time only]",
+    description = "Starts the main camera on the back lens instead of the front selfie camera. [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -29,17 +29,8 @@ val defaultBackCameraPatch = patch(
 
         queueBundleMutations(
             "Default back camera",
-            HermesMutation.ReplaceCallStringConst(
-                functionName = "Home",
-                calleeName = "useState",
-                fromValue = "front",
-                toValue = "back",
-                requiredStrings = listOf(
-                    "useCameraDevice",
-                    "cameraPosition",
-                    "front",
-                    "back",
-                ),
+            HermesMutation.GuardInitialCameraFacing(
+                configKey = "cameraPosition",
             ),
         )
     }

@@ -146,9 +146,10 @@ once-call Lapp/hushgram/extension/instagram/direct/Instants;->hide()Z in static 
 # get its contents ready. Left out, that read keeps Instagram's answer and the row comes out half split.
 # 457 (386314341) reads it in the onCreate, the launch (0SvD.A01), a static (UserSession) test of its
 # own (08dr.A00) and the Instants fetcher (QuickSnapFetcher.A06); 456's constructor read is gone.
+# The launch's read keeps Instagram's answer (#998): a yes there opens the full-screen note pager,
+# where a note's song stops on the first swipe. It has no rule, so the once-call rules keep the hook out of it.
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (Landroid/os/Bundle;)V holding const:0x81158300007669
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in static (Lcom/instagram/common/session/UserSession;)Z holding const:0x81158300007669
-once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in (Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;Lkotlin/jvm/functions/Function0;J)V holding const:0x81158300007669
 once-call Lapp/hushgram/extension/instagram/direct/SplitNotesRow;->split(I)Z in instance (LX/*;)V holding const:0x81158300007669
 # Its stories-off test (0x8115d3000e755d on 455, 0x8115f0000e7443 on 454) is read where the row's stacks
 # get registered and on the way into your messages (#717).
@@ -659,6 +660,10 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCou
 once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; holding ufi_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
 once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->description(Ljava/lang/Object;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
+# Each place adding the view count hands it to built(Object) between building and adding it, so the
+# play and pause icon beside a reel (#990) can take it under itself. The comment count is added three
+# times, all in the column's render, the one (object) method loading the column's id.
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->built(Ljava/lang/Object;)V in instance (L*;)L*; sites 3 holding const:0x7f0b3b57
 # The count-only switches (#719) ask the same hooks, and two more: hideRepostCount() first thing in the
 # repost count's builder, the one of the Save builders' shape loading the count's text name (the save
 # count's loads its own), and shareCount(Object) once in the column's render, right before it adds the
@@ -1727,6 +1732,19 @@ once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->hide(Ljava/uti
 once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->track(Ljava/lang/Object;)V in instance (Landroid/os/Bundle;)V holding ExploreFragment.setupGrid loadMoreInterface
 once-call Lapp/hushgram/extension/instagram/explore/ExploreGrid;->loadMoreRow(Ljava/lang/Object;I)I in instance (L*;L*;)V holding INDEX_NO_ITEMS INDEX_LOAD_MORE
 #
+# With the grid kept, Hide wide videos in Explore (#985) also takes single wide videos out of a grid
+# section's items, at the same hide call. It judges each post through InstagramMedia's bridges, which
+# the patch fills with Media's getters for original_width, original_height, product_type,
+# longform_title and video_duration, found by each field's hash. Left unfilled, wide sections still
+# leave whole but every single post stays. ExploreModel's bridges to the section's content and items
+# read fields and call nothing, so no rule here sees them; HideExploreGridHookTest fills each of them
+# on every declared build.
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->originalWidth(Ljava/lang/Object;)Ljava/lang/Integer; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->originalHeight(Ljava/lang/Object;)Ljava/lang/Integer; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->productType(Ljava/lang/Object;)Ljava/lang/String; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->longformTitle(Ljava/lang/Object;)Ljava/lang/String; outside Lapp/hushgram/extension/
+first-call Lapp/hushgram/extension/instagram/download/InstagramMedia;->videoDuration(Ljava/lang/Object;)Ljava/lang/Double; outside Lapp/hushgram/extension/
+#
 # Its second switch, Hide suggested accounts in search, asks the extension in the builder of what
 # shows when you tap the search bar, the method loading "null_state_suggested_users",
 # "search_follow_chaining_unit" and "show_more_recents" (0TNm.A00 on 455's 386113969). It builds the
@@ -2082,6 +2100,14 @@ once-call Lapp/hushgram/extension/instagram/download/ReelSoundButton;->lithoAbov
 once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/download/ReelTextButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+# The play and pause icon beside a reel (#990) goes in front of the first icon block at each place the
+# same way, so the same counts hold for its on(), litho() and lithoAboveMore(). The render also hands
+# each list it makes a column of to arrange() right after reading it, so the view count can move under
+# the icon. It reads four such lists on 457.
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->on()Z in instance (L*;)L*; sites 2 holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->litho(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object; in instance (L*;)L*; holding const:0x7f0b3b57
+once-call Lapp/hushgram/extension/instagram/download/ReelPlayPauseButton;->arrange(Ljava/util/List;)V in instance (L*;)L*; sites 4 holding const:0x7f0b3b57
 #
 # Download any story: the story menu's builders hand their labels to labels() where they return,
 # and its handlers of a tapped label ask save() first. Several builders and handlers call each, so
@@ -2764,6 +2790,10 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->lockUpEnded(Ljava/
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resetSpeed(F)F in static (*)V pooled holding cancel_lock_up swipe_down switch_tab scroll_away
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->item(Ljava/lang/Object;)V in static (*)V holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
 once-call Lapp/hushgram/extension/instagram/reels/ReelSpeed;->resuming(Ljava/lang/Object;)V in static (*)V holding ClipsVideoPlayerController.maybeResumePlayer\splayVideoInZeroMode:\s
+except 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->slid(F)F in (*)Ljava/lang/Object; holding long_press locked ended
+except 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->began()V in (*)Ljava/lang/Object; holding long_press locked ended
+on 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->slid(F)F in static (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; holding const:0x461c4000 const:0x40800000
+on 386314286 once-call Lapp/hushgram/extension/instagram/reels/ReelHoldSlide;->began()V in static (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;LX/*;)Ljava/lang/Object; class-holding long_press_edge
 #
 # Open reel links on that reel (#606) asks the extension with the viewer's source and config right before the
 # config's check that skips the Reels viewer's kept-reels controller, in the one method building it,
@@ -4716,6 +4746,11 @@ once-call Lapp/hushgram/extension/instagram/stories/StorySeekBar;->paused(Ljava/
 # button on stories hooks too (Gi1 on 457.0.0.55.73 arm64). Left out, a new video's bar and time come
 # back at the next tick, a quarter of a second late; twice or elsewhere, it isn't the call the patch wrote.
 once-call Lapp/hushgram/extension/instagram/stories/StorySeekBar;->playing(Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;L*;ZZ)V pooled holding STORY_SOUND_ON audio\sstate\sdid\snot\smatch
+# It also tells StoryStuckHold first thing in the viewer's static pause, with the viewer and the
+# reason (#1012): a pinch's pause starts a look that plays a stuck story on once the fingers lift,
+# and any other pause ends one. Left out, a story a pinch left paused stays paused; twice or
+# elsewhere, it isn't the call the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/StoryStuckHold;->paused(Ljava/lang/Object;Ljava/lang/String;)V in static (Linstagram/features/stories/fragment/ReelViewerFragment;Ljava/lang/String;)V pooled holding pause_story
 # Hide the reply box on stories tells StoryReplyBox the story viewer came back, once, right after
 # ReelViewerFragment's onResume hands on to its superclass's (#486). Left out, the box never
 # hides; twice or elsewhere, it isn't the call the patch wrote.
@@ -4900,6 +4935,11 @@ once-call Lapp/hushgram/extension/instagram/download/HoldDownload;->feedMade(Lja
 # RoundedCorners.made last thing before it returns, once, next to Hold to download's own call there. Left out, no post
 # frame is rounded; twice or elsewhere, it isn't the call the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/RoundedCorners;->made(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/feed/media/Media;L*;Lcom/instagram/ui/widget/framelayout/MediaFrameLayout;L*;L*;IJZZZZ)V holding LX/*;->*:Landroid/view/GestureDetector;
+# Endless carousel (#1009): ReboundViewPager's onInterceptTouchEvent and onTouchEvent each hand the pager and the
+# event to CarouselEndless first thing, once, and nothing else calls either. Left out, a swipe past a carousel's
+# end never wraps; twice or elsewhere, it isn't the call the patch wrote.
+single-call Lapp/hushgram/extension/instagram/feed/CarouselEndless;->intercepted(Landroid/view/View;Landroid/view/MotionEvent;)V in onInterceptTouchEvent
+single-call Lapp/hushgram/extension/instagram/feed/CarouselEndless;->touched(Landroid/view/View;Landroid/view/MotionEvent;)V in onTouchEvent
 # Peek at the next carousel page (#361): the carousel pager's buffer setter, the instance (Boolean, int, boolean)
 # method sizing the pager's page slot arrays through Math.max and laying them out through the pager's static
 # (pager, boolean, boolean) call, hands the pager and the buffer to CarouselPeek.buffer first thing, once. Left out,
@@ -5467,6 +5507,13 @@ once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->captionAsComment
 # SpannableStringBuilder, holding the itas-android schema name and " [...]". Left out, a feed
 # caption keeps Instagram's count; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->maxLines(Ljava/lang/Object;I)I in static (Landroid/content/Context;LX/*;Lcom/instagram/search/common/analytics/SearchContext;LX/*;Ljava/lang/String;Ljava/lang/String;Z)Landroid/text/SpannableStringBuilder; pooled holding itas-android \s[...]
+# Hide hashtags in captions hands CaptionHashtags.caption the props' surface and the caption right
+# after the one place every caption is put after the author's name reads it from the props, before
+# its length test (#771). That place is the builder's private instance method taking a Context, the
+# name as a SpannableStringBuilder, the props, a SearchContext and a String, holding itas-android
+# (02oM.A01 on 386314341; the open caption's builder calls it too). Left out, hashtags stay with the
+# switches on; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/CaptionHashtags;->caption(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String; in instance (Landroid/content/Context;Landroid/text/SpannableStringBuilder;LX/*;Lcom/instagram/search/common/analytics/SearchContext;Ljava/lang/String;)Landroid/text/SpannableStringBuilder; pooled holding itas-android
 # Each of the reel caption's two renders, the same two Hide captions asks in, also asks
 # CaptionLength.reelLines for its line count where the open caption's count and the closed one's
 # meet (#821). Left out, a reel caption stays at Instagram's count with the switch on; twice or

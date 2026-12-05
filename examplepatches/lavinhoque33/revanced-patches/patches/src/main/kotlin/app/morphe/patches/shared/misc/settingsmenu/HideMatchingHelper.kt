@@ -2,6 +2,9 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/2029
  *
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
@@ -70,7 +73,7 @@ internal fun BytecodePatchContext.injectSettingsMenuFilterHook(extensionClass: S
  * for XML-inflated titles, and private CharSequence fields are widened first because a
  * subclass method on PreferenceGroup cannot access them otherwise.
  */
-internal fun BytecodePatchContext.injectHideMatchingHelper() {
+internal fun BytecodePatchContext.injectHideMatchingHelper(protectedSection: Pair<String, String>? = null) {
     val listField = PreferenceGroupGetPreferenceFingerprint.let {
         it.instructionMatches.last().fieldReference
     }
@@ -114,6 +117,18 @@ internal fun BytecodePatchContext.injectHideMatchingHelper() {
         """.trimIndent()
     }
 
+    // The grouped Cairo entry is called "Settings"; its title alone no longer identifies it as RVX.
+    val skipProtectedSection = protectedSection?.let { (sectionKey, keyAccessor) ->
+        """
+            invoke-virtual { v2 }, $keyAccessor
+            move-result-object v3
+            const-string v4, "$sectionKey"
+            invoke-virtual { v4, v3 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v3
+            if-nez v3, :count
+        """.trimIndent()
+    }.orEmpty()
+
     PreferenceGroupGetPreferenceFingerprint.classDef.apply {
         val helper = ImmutableMethod(
             type,
@@ -149,6 +164,7 @@ internal fun BytecodePatchContext.injectHideMatchingHelper() {
                     invoke-interface { v0, v6 }, Ljava/util/List;->get(I)Ljava/lang/Object;
                     move-result-object v2
                     check-cast v2, $PREFERENCE_CLASS
+                    $skipProtectedSection
 
                     invoke-static { v2 }, $SETTINGS_MENU_FILTER_CLASS->markWalked(Ljava/lang/Object;)V
 

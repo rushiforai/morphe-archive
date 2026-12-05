@@ -19,6 +19,15 @@ private val PROFILE_470 = NativeProfile(
     ),
 )
 
+private val PROFILE_503 = NativeProfile(
+    label = "5.4.0",
+    before = mapOf(
+        "libreactnative" to "15ad572f820f1cd2d97e612c2abdef40cdc956031a0fefe19b5682e324ce5da5",
+        "libonnxruntime" to "11e142f4f4334fe6ea1979ea831f023e2c4e577e2e112cc4d0d0879d50bdf2e0",
+        "libavformat" to "d1f5840ded9ec29ff3a7b701d936591364c2412cadca98453fd0d92238fb1c38",
+    ),
+)
+
 private val EXPECTED_AFTER_HASHES = mapOf(
     "libreactnative" to "0a108cd36ab33974758ff4a1391cb278ceb8e1ed3710abb0a873271120fff52b",
     "libonnxruntime" to "4d2318b3849abb8862133d3068fc7e807ed8b2671cc6d83657fff2fcb9e1caad",
@@ -34,6 +43,7 @@ private fun selectProfile(arm64Dir: File): NativeProfile {
     val hash = nativeHash(react.readBytes())
     return when (hash) {
         PROFILE_470.before["libreactnative"] -> PROFILE_470
+        PROFILE_503.before["libreactnative"] -> PROFILE_503
         else -> error("Unreviewed BoldVoice libreactnative in arm64-v8a")
     }
 }

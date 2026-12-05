@@ -50,11 +50,19 @@ public final class TvScripts {
             } else if (message.startsWith("@pip ")) {
                 PipHelper.setPipEnabled("1".equals(message.substring(5).trim()));
             } else if (message.startsWith("@playing ")) {
-                PipHelper.setVideoPlaying("1".equals(message.substring(9).trim()));
+                boolean playing = "1".equals(message.substring(9).trim());
+                PipHelper.setVideoPlaying(playing);
+                BackgroundPlay.setVideoPlaying(playing);
+            } else if (message.startsWith("@bgplay ")) {
+                BackgroundPlay.setEnabled("1".equals(message.substring(8).trim()));
             } else if (message.equals("@enterpip")) {
                 PipHelper.enterPipNow();
+            } else if (message.startsWith("@boost ")) {
+                AudioBoostHelper.setBoost("1".equals(message.substring(7).trim()));
             } else if (message.startsWith(NetBridge.REQUEST_PREFIX)) {
                 NetBridge.handle(message);
+            } else if (message.startsWith(NetBridge.TRANSLATE_PREFIX)) {
+                NetBridge.handleTranslate(message);
             } else {
                 Log.i(TAG, message);
             }

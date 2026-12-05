@@ -93,6 +93,13 @@ final class HostPages {
         imoToggle(context, page, "app.loki.menu.gboardfeatures", "Writing Tools always through Google's server",
                 "Off: phones with Google's on-device AI (AICore) use it, all others use Google's server. On: always the server.",
                 app.loki.extension.GboardGenAi.SERVER, false);
+        imoToggle(context, page, "app.loki.menu.gboardbtmic", "Bluetooth microphone",
+                "Dictation uses a connected Bluetooth headset's microphone automatically, and the phone's own when it "
+                        + "disconnects. Car kits are skipped: their microphone is across the cabin.",
+                app.loki.extension.GboardBluetooth.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardsilent", "Silent voice typing",
+                "No start or stop tone when voice typing or Rambler begins; the listening animation is the only sign. "
+                        + "Off plays Gboard's two tones.", app.loki.extension.GboardVoiceSound.SWITCH, true);
         imoToggle(context, page, "app.loki.menu.gboardincognito", "Always incognito",
                 "Gboard learns nothing you type and keeps no history. Turns voice typing and Rambler off.", "gboard_incognito", false);
         if (context instanceof SettingsActivity) {

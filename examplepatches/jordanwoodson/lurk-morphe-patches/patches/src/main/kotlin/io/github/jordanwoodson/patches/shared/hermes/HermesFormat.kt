@@ -100,7 +100,11 @@ internal object HermesOp {
     const val NEW_ARRAY_WITH_BUFFER_LONG = 0x08
     const val NEW_ARRAY = 0x09
     const val MOV = 0x10
+    const val STRICT_EQ = 0x17
+    const val MOD = 0x25
+    const val SUB = 0x26
     const val GET_PARENT_ENVIRONMENT = 0x34
+    const val STORE_TO_ENVIRONMENT = 0x37
     const val LOAD_FROM_ENVIRONMENT = 0x3b
     const val GET_GLOBAL_OBJECT = 0x3d
     const val CREATE_FUNCTION_ENVIRONMENT = 0x40
@@ -113,6 +117,7 @@ internal object HermesOp {
     const val PUT_BY_ID_LOOSE = 0x4a
     const val PUT_BY_ID_STRICT = 0x4b
     const val PUT_OWN_BY_SLOT_IDX = 0x52
+    const val DEFINE_OWN_IN_DENSE_ARRAY = 0x5a
     const val GET_BY_INDEX = 0x5e
     const val PUT_BY_VAL_STRICT = 0x61
     const val CALL2 = 0x6e

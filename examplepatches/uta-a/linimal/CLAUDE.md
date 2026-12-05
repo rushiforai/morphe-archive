@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 概要
 
-Linimal は公式 LINE Android クライアント向けの Morphe パッチバンドル（GPL-3.0）。対象は LINE 26.16.0 (versionCode 261600106) arm64-v8a の APKM のみ。すべての機能は Morphe のパッチ選択ではなく、LINE 設定画面の一番下に追加される Linimal 設定で runtime に切り替える。設定 OFF のときは公式 LINE の挙動を維持する。唯一の例外として、下部タブの VOOM はサービス終了に伴い設定なしで常に取り除く（`MainTabHooks`、`docs/analysis/main-tabs.md`）。
+Linimal は公式 LINE Android クライアント向けの Morphe パッチバンドル（GPL-3.0）。対象は LINE 26.19.2 (versionCode 261920183) arm64-v8a の APKM のみ。すべての機能は Morphe のパッチ選択ではなく、LINE 設定画面の一番下に追加される Linimal 設定で runtime に切り替える。設定 OFF のときは公式 LINE の挙動を維持する（なお、下部タブの VOOM はサービス終了に伴い 26.19.2 で LINE 本体側からも削除されたが、`MainTabHooks` の防御的除外は残置している）。
 
 ドキュメント、コメント、コミットメッセージは日本語。
 
@@ -37,7 +37,7 @@ python3 scripts/preflight_reference.py --apksigner "$ANDROID_SDK_ROOT/build-tool
 
 - ユーザーに見える選択肢は `LinimalPatch.kt` の `Linimal` と基盤パッチのみ。機能パッチは `dependsOn` による一本の鎖でつながっており、`LinimalPatchTest` がその鎖の順序を検証する。新しいパッチは鎖に挿入し、このテストも更新する。
 - fingerprint は難読化されたクラス名を主要条件にしない。文字列、opcode パターン、安定した型で一意に特定する。
-- 各パッチは `patchStatusCollector.record(...)` で expected / actual の target 数を記録する。誤一致や一意でない場合は書き換えずに `recordUnsafeFeatureStatus` で PARTIAL / TARGET_NOT_FOUND / ERROR を記録し、LINE を元のまま残す。
+- 各パッチは `patchStatusCollector.record(...)` で expected / actual の target 数を記録する。誤一致や一意でない場合は書き換えずに `recordUnsafeFeatureStatus` で PARTIAL / TARGET_NOT_FOUND / ERROR を記録し、LINE を元のまま残す。基盤パッチである `LinimalResourceCatalogPatch`（`public.xml` 読み込み失敗・空・競合重複）と `SettingsEntryPatch`（設定入口の未解決）は fail-closed で `PatchException` を投げてビルドを中止する。
 - `PatchStatusResourcePatch` が最後に `assets/linimal/patch-status.json` として status を APK に書き出す。
 - `PatchStatus.kt` の `FeatureId`（runtime 設定単位）と `PatchId`（パッチ単位、feature に紐づく）がパッチ側の ID 定義。
 

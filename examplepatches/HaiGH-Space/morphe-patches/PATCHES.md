@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.0** (`main`) · **6 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **9 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -10,18 +10,30 @@
 
 | Patch | Details |
 |---|---|
+| **Unlimited RampUp time** | The timer for RampUp challenges will never decrease. |
 | **Unlock Duolingo Super / Max** | Unlocks Super or Max premium subscription status and keeps energy full. |
 
 ---
 
 ## Nova Launcher (com.teslacoilsw.launcher)
 
-**Supported versions:** `90100 (9.0.1)`
+**Supported versions:** `90100 (9.0.1)` `90200 (9.0.2)` `90301 (9.0.3)` `90400 (9.0.4)`
 
 | Patch | Details |
 |---|---|
 | **Hide Paywall** | Instantly finishes and hides NovaPaywallActivity. |
 | **Unlock Nova Prime** | Unlocks Nova Prime features and premium options. |
+
+---
+
+## Snap Translate (com.tap_to_translate.snap_translate)
+
+**Supported versions:** `1.127`
+
+| Patch | Details |
+|---|---|
+| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
+| **Unlock Premium** | Unlocks VIP/Premium features, Manga mode, screen translation, removes ads, hides VIP icons, and purchase dialogs. |
 
 ---
 

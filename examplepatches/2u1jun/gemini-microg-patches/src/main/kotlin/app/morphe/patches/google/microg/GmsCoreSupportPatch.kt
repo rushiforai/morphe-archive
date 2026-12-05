@@ -286,6 +286,11 @@ val gmsSignatureBypassPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith("com.google.android.googlequicksearchbox")
+    extendWith(java.util.function.Supplier {
+        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/location-fallback.bin")) {
+            "Missing LocationFallback runtime extension"
+        }
+    })
 
     execute {
         VersionHookRegistry.requireProfile(packageMetadata)
@@ -362,5 +367,102 @@ val gmsSignatureBypassPatch = bytecodePatch(
             "SUCCESS",
             "Patched $patchedPlayUtilCount GooglePlayServicesUtil methods and $patchedSigVerifierCount GoogleSignatureVerifier methods"
         )
+
+        // 3. GMS LocationServices (FusedLocationProviderClient) fallback for microG RE
+        val locationSpec = VersionHookRegistry.requireProfile(packageMetadata).hooks[HookId.GMS_LOCATION_FALLBACK]
+        if (locationSpec != null && locationSpec.enabled) {
+            val locClass = getAllClassesWithString(locationSpec.anchorStrings.single()).single()
+            check(locClass.type == locationSpec.className) {
+                "Unexpected LocationServices client class: ${locClass.type}"
+            }
+            val googleApiClass = locationSpec.value("googleApiClass")
+            val contextField = locationSpec.value("contextField")
+            val taskImplClass = locationSpec.value("taskImplClass")
+            val taskSetResultMethod = locationSpec.value("taskSetResultMethod")
+
+            check(locClass.superclass == googleApiClass) {
+                "Unexpected superclass for ${locClass.type}: ${locClass.superclass}, expected $googleApiClass"
+            }
+            val googleApiDef = checkNotNull(classDefByOrNull(googleApiClass)) {
+                "Missing GoogleApi superclass: $googleApiClass"
+            }
+            check(googleApiDef.fields.any { it.name == contextField && it.type == "Landroid/content/Context;" }) {
+                "Missing Context field $googleApiClass->$contextField:Landroid/content/Context;"
+            }
+            val taskImplDef = checkNotNull(classDefByOrNull(taskImplClass)) {
+                "Missing TaskImpl class: $taskImplClass"
+            }
+            check(taskImplDef.methods.any { it.name == "<init>" && it.parameterTypes.isEmpty() && it.returnType == "V" }) {
+                "Missing default constructor $taskImplClass-><init>()V"
+            }
+            check(taskImplDef.methods.any {
+                it.name == taskSetResultMethod &&
+                    it.parameterTypes.toList() == listOf("Ljava/lang/Object;") &&
+                    it.returnType == "V"
+            }) {
+                "Missing setResult method $taskImplClass->$taskSetResultMethod(Ljava/lang/Object;)V"
+            }
+
+            var patchedLocationCount = 0
+            val mutableLocClass = mutableClassDefBy(locClass)
+            for (method in mutableLocClass.methods) {
+                val impl = method.implementation ?: continue
+                val sig = "${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+                if (sig !in locationSpec.methodSignatures) continue
+
+                val params = method.parameterTypes.toList()
+                check(params.none { it == "J" || it == "D" }) {
+                    "Unexpected wide parameter in ${mutableLocClass.type}->$sig"
+                }
+                val paramRegs = 1 + params.size
+                val localRegs = impl.registerCount - paramRegs
+                val isLocationRead = params.isEmpty() ||
+                    params == listOf("Lcom/google/android/gms/location/LastLocationRequest;") ||
+                    params == listOf("Lcom/google/android/gms/location/CurrentLocationRequest;")
+
+                if (isLocationRead) {
+                    check(localRegs in 2..15) {
+                        "Unexpected local register count ($localRegs) in ${mutableLocClass.type}->$sig"
+                    }
+                    method.addInstructions(
+                        0,
+                        """
+                            iget-object v1, p0, $googleApiClass->$contextField:Landroid/content/Context;
+                            invoke-static {v1}, Lapp/geminipatch/extension/LocationFallback;->getLastKnownLocation(Landroid/content/Context;)Landroid/location/Location;
+                            move-result-object v1
+                            new-instance v0, $taskImplClass
+                            invoke-direct {v0}, $taskImplClass-><init>()V
+                            invoke-virtual {v0, v1}, $taskImplClass->$taskSetResultMethod(Ljava/lang/Object;)V
+                            return-object v0
+                        """
+                    )
+                } else {
+                    check(localRegs >= 2) {
+                        "Location update stub requires v0..v1 in ${mutableLocClass.type}->$sig"
+                    }
+                    method.addInstructions(
+                        0,
+                        """
+                            new-instance v0, $taskImplClass
+                            invoke-direct {v0}, $taskImplClass-><init>()V
+                            const/4 v1, 0x0
+                            invoke-virtual {v0, v1}, $taskImplClass->$taskSetResultMethod(Ljava/lang/Object;)V
+                            return-object v0
+                        """
+                    )
+                }
+                patchedLocationCount++
+                println("[GmsSignatureBypassPatch] Patched LocationServices method ${mutableLocClass.type}->$sig")
+            }
+            check(patchedLocationCount == locationSpec.expectedMatches) {
+                "Expected ${locationSpec.expectedMatches} LocationServices methods in ${mutableLocClass.type}; patched $patchedLocationCount"
+            }
+            VersionHookRegistry.logHook(
+                HookId.GMS_LOCATION_FALLBACK,
+                "Bytecode",
+                "SUCCESS",
+                "Patched $patchedLocationCount FusedLocationProviderClient methods in ${mutableLocClass.type} with LocationFallback"
+            )
+        }
     }
 }

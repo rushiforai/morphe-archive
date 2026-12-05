@@ -29,15 +29,15 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.4](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
+> **[v1.8.6](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;52 patches total
 <details open>
 <summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;16 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 17.13.6 | 17.14.6 | 17.14.7 |
-| :---: | :---: | :---: |
+| 17.13.6 | 17.14.6 | 17.14.7 | 17.14.21 |
+| :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -61,21 +61,23 @@
 </details>
 
 <details open>
-<summary>📦 Yanosik&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<summary>📦 Yanosik&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 26.9.0 | 26.10.0 |
-| :---: | :---: |
+| 26.9.0 | 26.10.0 | 26.11.0 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Block Yanosik telemetry](#block-yanosik-telemetry) | Blocks analytics, crash reporting, usage statistics, the notiOne SDK and Wi-Fi/cell tower data collection. Location reporting for POI alerts and traffic keeps working. |  |
 | [Bypass Android Auto certificate checks](#bypass-android-auto-certificate-checks) | Bypasses the Car App Library host certificate validation so Yanosik works on Android Auto. |  |
 | [Home screen dark mode](#home-screen-dark-mode) | Makes the home screen, user profile settings and achievements follow the system light or dark theme. |  |
-| [Remove Yanosik ads](#remove-yanosik-ads) | Removes banner ads, splash/start adverts, voice adverts, sponsored map and route POIs and selects the ad-free map style. |  |
+| [Remove Yanosik ads](#remove-yanosik-ads) | Removes banner ads, splash/start adverts, voice adverts, sponsored map and route POIs and "Enable PRO" upsells, and selects the ad-free map style. |  |
 | [Remove Yanosik radio](#remove-yanosik-radio) | Removes the built-in Radio Yanosik from the main screen and the map button. |  |
+| [Remove map settings button](#remove-map-settings-button) | Removes the settings cog button from the map. |  |
+| [Tiny map shelf](#tiny-map-shelf) | Leaves only a floating search box at the bottom of the map. |  |
 | [Unlock Yanosik PRO](#unlock-yanosik-pro) | Reports an active premium entitlement and unlocks the PRO-only settings (view after launch, floating icon). |  |
 
 </details>
@@ -86,8 +88,8 @@
 
 **🎯 Supported versions:**
 
-| 26.08.00 (G) |
-| :---: |
+| 26.08.00 (G) | 26.09.00 (G) |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -139,8 +141,8 @@
 
 **🎯 Supported versions:**
 
-| 5.188.3 |
-| :---: |
+| 5.188.3 | 5.189.0 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -190,8 +192,8 @@
 
 **🎯 Supported versions:**
 
-| 4.50.0 | 4.51.2 |
-| :---: | :---: |
+| 4.50.0 | 4.51.2 | 4.52.1 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -231,7 +233,7 @@
 The patch bundle is written to `patches/build/libs/patches-*.mpp`. Apply it with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or the Morphe CLI:
 
 ```sh
-java -jar cli.jar patch --patches patches-*.mpp Yanosik_26.10.0.apkm
+java -jar cli.jar patch --patches patches-*.mpp Yanosik_26.11.0.apkm
 ```
 
 > [!IMPORTANT]

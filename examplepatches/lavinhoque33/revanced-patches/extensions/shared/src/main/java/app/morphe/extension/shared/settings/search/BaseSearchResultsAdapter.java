@@ -10,6 +10,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
@@ -44,6 +45,7 @@
 package app.morphe.extension.shared.settings.search;
 
 import app.morphe.extension.shared.settings.preference.NewIndicatorSpan;
+import app.morphe.extension.shared.settings.preference.RvxSectionPreferenceCategory;
 
 import static app.morphe.extension.shared.utils.ResourceUtils.getIdIdentifier;
 
@@ -583,7 +585,8 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
     protected Preference findPreferenceByTitle(PreferenceGroup group, String title) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             Preference pref = group.getPreference(i);
-            CharSequence prefTitle = NewIndicatorSpan.removeFrom(pref.getTitle());
+            CharSequence prefTitle = pref instanceof RvxSectionPreferenceCategory
+                    ? null : NewIndicatorSpan.removeFrom(pref.getTitle());
             if (prefTitle != null && (prefTitle.toString().trim().equalsIgnoreCase(title)
                     || normalizeString(prefTitle.toString()).equals(normalizeString(title)))) {
                 return pref;
@@ -749,7 +752,7 @@ public abstract class BaseSearchResultsAdapter extends ArrayAdapter<BaseSearchRe
      * Handles preference click actions by invoking the preference's performClick method via reflection.
      */
     @SuppressWarnings("all")
-    private void handlePreferenceClick(Preference preference) {
+    void handlePreferenceClick(Preference preference) {
         try {
             if (preference instanceof CustomDialogListPreference listPref) {
                 BaseSearchResultItem.PreferenceSearchItem searchItem =

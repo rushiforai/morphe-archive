@@ -320,7 +320,7 @@
     },
     {
       "name": "Block background-return feed refresh",
-      "description": "Keeps your place in the feed when you come back to Facebook within ten minutes, or any time with No time limit on, so you don't lose what you were reading. Pages and other people's profiles stay where you left them too. A second switch, Back leaves Home where it is, stops Back on a scrolled Home from jumping to the top and reloading. Both start off. Turn them on in Hushfacebook settings > News feed.",
+      "description": "Keeps your place in the feed when you come back to Facebook within ten minutes, or any time with No time limit on, so you don't lose what you were reading. Pages and other people's profiles stay where you left them too. A second switch, Back leaves Home where it is, stops Back on a scrolled Home from jumping to the top and reloading, and Back on Home leaves Facebook sends Facebook to the background instead. All start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -1396,7 +1396,7 @@
     },
     {
       "name": "Hide Meta AI comment summaries",
-      "description": "Removes Meta AI's summary of the comments from the top of the comment sheet and from under posts, so you read what people actually wrote. Starts off. Turn it on in Hushfacebook settings > Comments and writing.",
+      "description": "Removes Meta AI's summary of the comments from the top of the comment sheet and from under posts, so you read what people actually wrote. The comment shown under a post comes without the reply Facebook picks for it, as it does beside a summary. Starts off. Turn it on in Hushfacebook settings > Comments and writing.",
       "category": "Comments",
       "use": true,
       "dependencies": [

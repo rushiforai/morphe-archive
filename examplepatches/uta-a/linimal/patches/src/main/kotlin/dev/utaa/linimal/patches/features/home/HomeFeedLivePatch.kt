@@ -19,15 +19,13 @@ import dev.utaa.linimal.patches.status.PatchStatus
 import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.util.BOOLEAN
+import dev.utaa.linimal.patches.util.ComposeCoreRuntimeTypes
 import dev.utaa.linimal.patches.util.INT
 import dev.utaa.linimal.patches.util.VOID
 import dev.utaa.linimal.patches.util.composeSkipReachesGroupEnd
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
+import dev.utaa.linimal.patches.util.resolveComposeCoreRuntimeTypes
 
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
-private const val END_RESTART_GROUP_RESULT = "Lj3/p3;"
-private const val FEED_MODULE_STATE = "Lsg2/h;"
 private const val HOME_FEED_LIVE_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeFeedLiveHooks;->shouldSuppress()Z"
 
@@ -41,13 +39,17 @@ internal const val HOME_FEED_LIVE_MARKER = "GcsHomeFeedLiveSingle(item="
  * カードの描画関数の候補。内容型を第 1 引数に、module の状態と composer を受け取り、
  * `shouldExecute`（`A(IZ)Z`）を呼ぶ restartable composable です。
  */
-private fun liveRendererFingerprint(itemType: String) = Fingerprint(
+private fun liveRendererFingerprint(
+    itemType: String,
+    feedModuleState: String,
+    compose: ComposeCoreRuntimeTypes,
+) = Fingerprint(
     returnType = VOID,
-    custom = { method, _ -> isHomeFeedLiveRendererSignature(method, itemType) },
+    custom = { method, _ -> isHomeFeedLiveRendererSignature(method, itemType, feedModuleState, compose.composer) },
     filters = listOf(
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "A",
+            definingClass = compose.composerImpl,
+            name = compose.shouldExecuteMethod,
             parameters = listOf(INT, BOOLEAN),
             returnType = BOOLEAN,
             opcode = Opcode.INVOKE_VIRTUAL,
@@ -55,14 +57,19 @@ private fun liveRendererFingerprint(itemType: String) = Fingerprint(
     ),
 )
 
-/** `(item, sg2.h, ..., Composer, $$changed)` の並び。間の引数（既定値付きの状態など）の数は問いません。 */
-internal fun isHomeFeedLiveRendererSignature(method: Method, itemType: String): Boolean {
+/** `(item, feedModuleState, ..., Composer, $$changed)` の並び。間の引数（既定値付きの状態など）の数は問いません。 */
+internal fun isHomeFeedLiveRendererSignature(
+    method: Method,
+    itemType: String,
+    feedModuleState: String,
+    composerType: String,
+): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
     return AccessFlags.STATIC.isSet(method.accessFlags) &&
         parameters.size >= 4 &&
         parameters[0] == itemType &&
-        parameters[1] == FEED_MODULE_STATE &&
-        parameters[parameters.size - 2] == COMPOSER &&
+        parameters[1] == feedModuleState &&
+        parameters[parameters.size - 2] == composerType &&
         parameters.last() == INT
 }
 
@@ -73,17 +80,28 @@ internal data class HomeFeedLiveGate(
 
 /**
  * `shouldExecute` → `move-result` → `if-eqz :skip` の並びと、`:skip` から同じ composer の
- * `skipToGroupEnd`（`l()`）→ `endRestartGroup`（`Z()`）へ一本道で進むことを検証します。
- *
- * <p>この composable は既定値付きの引数を持つため、本体側にも `l()` があり、skip 側の呼び出しは
- * `invoke-virtual/range` です。そのため `l()` の候補ごとに skip 経路を確かめ、ちょうど 1 件だけ成り立つものを使います。</p>
+ * `skipToGroupEnd` → `endRestartGroup` へ一本道で進むことを検証します。
  */
-internal fun homeFeedLiveGateShape(instructions: List<Instruction>, hasTryBlocks: Boolean): HomeFeedLiveGate? {
+internal fun homeFeedLiveGateShape(
+    instructions: List<Instruction>,
+    hasTryBlocks: Boolean,
+    compose: ComposeCoreRuntimeTypes,
+): HomeFeedLiveGate? {
     if (hasTryBlocks) {
         return null
     }
-    val shouldExecuteIndex = composerCalls(instructions, "A", BOOLEAN).singleOrNull() ?: return null
-    val endIndex = composerCalls(instructions, "Z", END_RESTART_GROUP_RESULT).singleOrNull() ?: return null
+    val shouldExecuteIndex = composerCalls(
+        instructions,
+        compose.composerImpl,
+        compose.shouldExecuteMethod,
+        BOOLEAN,
+    ).singleOrNull() ?: return null
+    val endIndex = composerCalls(
+        instructions,
+        compose.composerImpl,
+        compose.endRestartGroupMethod,
+        compose.endRestartGroupResult,
+    ).singleOrNull() ?: return null
     val resultMove = instructions.getOrNull(shouldExecuteIndex + 1) as? OneRegisterInstruction ?: return null
     val branchIndex = shouldExecuteIndex + 2
     val branch = instructions.getOrNull(branchIndex) as? OneRegisterInstruction ?: return null
@@ -96,7 +114,7 @@ internal fun homeFeedLiveGateShape(instructions: List<Instruction>, hasTryBlocks
     ) {
         return null
     }
-    val skips = composerCalls(instructions, "l", VOID).filter { skipIndex ->
+    val skips = composerCalls(instructions, compose.composerImpl, compose.skipToGroupEndMethod, VOID).filter { skipIndex ->
         skipIndex < endIndex &&
             composeSkipReachesGroupEnd(instructions, shouldExecuteIndex, branchIndex, skipIndex, endIndex)
     }
@@ -107,12 +125,17 @@ internal fun homeFeedLiveGateShape(instructions: List<Instruction>, hasTryBlocks
 }
 
 /** composer の呼び出し。skip 側は `invoke-virtual/range` で呼ばれるため、両方の形を数えます。 */
-private fun composerCalls(instructions: List<Instruction>, name: String, returnType: String): List<Int> =
+private fun composerCalls(
+    instructions: List<Instruction>,
+    composerImpl: String,
+    name: String,
+    returnType: String,
+): List<Int> =
     instructions.indices.filter { index ->
         val instruction = instructions[index]
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         (instruction.opcode == Opcode.INVOKE_VIRTUAL || instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-            reference?.definingClass == COMPOSER_IMPL &&
+            reference?.definingClass == composerImpl &&
             reference.name == name &&
             reference.returnType == returnType
     }
@@ -140,6 +163,13 @@ val homeFeedLivePatch = bytecodePatch(
     dependsOn(homeFeedPostCardsPatch)
 
     execute {
+        val compose = resolveComposeCoreRuntimeTypes()
+        val feedModuleState = compose?.let { resolveHomeFeedModuleState(it) }
+        if (compose == null || feedModuleState == null) {
+            patchStatusCollector.record(homeFeedLiveUnappliedRecord(0, "HomeFeedLiveRuntimeTypesNotResolved"))
+            return@execute
+        }
+
         val wrappers = Fingerprint(strings = listOf(HOME_FEED_LIVE_MARKER)).matchAllOrNull().orEmpty()
             .map { it.originalClassDef }
             .distinctBy { it.type }
@@ -152,7 +182,7 @@ val homeFeedLivePatch = bytecodePatch(
             return@execute
         }
 
-        val renderers = liveRendererFingerprint(itemType).matchAllOrNull().orEmpty()
+        val renderers = liveRendererFingerprint(itemType, feedModuleState, compose).matchAllOrNull().orEmpty()
         val renderer = renderers.singleOrNull()
         if (renderer == null) {
             patchStatusCollector.record(homeFeedLiveUnappliedRecord(renderers.size, "HomeFeedLiveRendererNotUnique"))
@@ -160,7 +190,7 @@ val homeFeedLivePatch = bytecodePatch(
         }
         val implementation = renderer.method.implementation
         val gate = implementation?.let {
-            homeFeedLiveGateShape(it.instructions.toList(), it.tryBlocks.isNotEmpty())
+            homeFeedLiveGateShape(it.instructions.toList(), it.tryBlocks.isNotEmpty(), compose)
         }
         if (gate == null || !isSafeInjectionIndex(implementation, gate.branchIndex)) {
             patchStatusCollector.record(

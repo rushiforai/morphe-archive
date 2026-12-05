@@ -1,1 +1,32 @@
-<manifest/>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The extension posts notifications in the patched apps, which declare this permission, such as Pepper. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- The GmsCore support patch of each app adds the permission and its own job to the patched app. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <service
+            android:name="app.hagiahaya.extension.pepper.GmsCoreConnectionJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name="app.hagiahaya.extension.slack.GmsCoreConnectionJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name="app.hagiahaya.extension.wykop.GmsCoreConnectionJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name="app.hagiahaya.extension.jakdojade.GmsCoreConnectionJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name="app.hagiahaya.extension.happycolor.GmsCoreConnectionJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+
+</manifest>

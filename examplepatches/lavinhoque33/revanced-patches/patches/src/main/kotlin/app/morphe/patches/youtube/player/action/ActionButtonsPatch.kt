@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-13
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.action
@@ -144,7 +145,9 @@ internal val restoreOldVideoActionBarPatch = bytecodePatch(
         if (is_20_30_or_greater) {
             // Elements without compactify_video_action_bar.eml retain their original bytes.
             hookElement("$PLAYER_PATH/VideoActionBarLayoutPatch;->setVideoActionBarLayout([B)[B")
-            hookElement("$PLAYER_PATH/VideoActionBarLayoutPatch;->removeSubtitleChannelCommand([B)[B")
+            // The channel name below the watch title opens the description like the rest of the subtitle,
+            // and the title shows on multiple lines if "Show full video title" is enabled.
+            hookElement("$PLAYER_PATH/VideoActionBarLayoutPatch;->setVideoMetadata([B)[B")
             runCatching { hookTwoRowsSection() }.onFailure {
                 printWarn("Classic Two-Rows is unavailable: could not hook watch-next sections (${it.message})")
             }
@@ -290,6 +293,11 @@ internal val restoreOldVideoActionBarPatch = bytecodePatch(
                     )
                 }
             }
+        } else {
+            printWarn(
+                "\"Video action bar layout\" and \"Show full video title\" are not supported in this version. " +
+                        "Use YouTube 20.30 or later."
+            )
         }
     }
 }

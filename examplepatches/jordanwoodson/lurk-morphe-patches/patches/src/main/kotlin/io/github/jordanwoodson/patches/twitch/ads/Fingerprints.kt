@@ -9,6 +9,11 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 internal const val ADS = "Lio/github/jordanwoodson/extension/shared/twitch/TwitchAds;"
 internal const val AD_EDGE_API = "Ltv/twitch/android/shared/ad/edge/api/AdEdgeApi;"
 internal const val IVS_MEDIA_PLAYER = "Lcom/amazonaws/ivs/player/MediaPlayer;"
+/** The one class behind every IVS player, and what its load methods take. IVS keeps its own names. */
+internal const val IVS_CORE_PLAYER = "Lcom/amazonaws/ivs/player/CorePlayerImpl;"
+internal const val IVS_LOAD_OPTIONS = "Lcom/amazonaws/ivs/player/MediaPlayer\$LoadOptions;"
+internal const val IVS_SOURCE = "Lcom/amazonaws/ivs/player/Source;"
+internal const val IVS_SESSION_CONFIG = "Lcom/amazonaws/ivs/player/SessionConfig;"
 internal const val RN_PLAYER_VIEW = "Lcom/twitchrn/player/TwitchIVSPlayerView;"
 internal const val RN_PLAYBACK_DISPLAY = "Lcom/twitchrn/player/PlaybackDisplay;"
 internal const val RN_PLAYBACK_COMMANDS = "Lcom/twitchrn/player/PlaybackCommands;"

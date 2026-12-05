@@ -6,6 +6,7 @@ package io.github.ryuuseiakira.locket.patches.shared.hermes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
 
 /**
  * Emits a cached synchronous runtime toggle check against `LocketPatchesRuntime`'s published
@@ -24,16 +25,20 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTG
  */
 internal object RNFBConfigGuardRewriter {
 
-    fun emitCachedConfigCheck(
+    /**
+     * Resolves and caches the `RNFBConfigModule` constants object into [r1] (using [r0] and [r2]
+     * as scratch registers). Jumps to [onLoaded] with `r1 = constants`, or to [onMissing] when the
+     * native module cannot be resolved.
+     */
+    fun emitLoadConfigObject(
         asm: HbcAssembler,
         doc: HbcDocument,
         stringIds: Map<String, Int>,
         r0: Int,
         r1: Int,
         r2: Int,
-        configKeyId: Int,
-        onTrue: HbcAssembler.Label,
-        onFalse: HbcAssembler.Label,
+        onLoaded: HbcAssembler.Label,
+        onMissing: HbcAssembler.Label,
     ) {
         val turboProxyId = stringIds["__turboModuleProxy"]
         val legacyProxyId = stringIds["nativeModuleProxy"]
@@ -44,27 +49,26 @@ internal object RNFBConfigGuardRewriter {
             "Bundle lacks both '__turboModuleProxy' and 'nativeModuleProxy' strings."
         }
 
-        val lblReadKey = asm.createLabel("readKey")
         val lblTryLegacy = asm.createLabel("tryLegacy")
         val lblHaveModule = asm.createLabel("haveModule")
         val lblTryDirect = asm.createLabel("tryDirect")
 
-        // Fast path: r1 = global["RNFBConfigModule"]; if (r1) goto readKey
+        // Fast path: r1 = global["RNFBConfigModule"]; if (r1) goto onLoaded
         asm.getGlobalObject(r0)
         asm.loadConstString(r2, moduleStrId)
         asm.getByVal(r1, r0, r2)
-        asm.jmpTrue(r1, lblReadKey)
+        asm.jmpTrue(r1, onLoaded)
 
         // Cold path 1: Bridgeless / TurboModule: global.__turboModuleProxy("RNFBConfigModule")
         if (turboProxyId != null) {
             asm.getProp(dst = r1, obj = r0, keyScratchReg = r2, stringId = turboProxyId)
-            asm.jmpFalse(r1, if (legacyProxyId != null) lblTryLegacy else onFalse)
+            asm.jmpFalse(r1, if (legacyProxyId != null) lblTryLegacy else onMissing)
             asm.loadConstString(r2, moduleStrId)
             asm.call2(dst = r1, callee = r1, thisArg = r0, arg0 = r2)
             if (legacyProxyId != null) {
                 asm.jmpTrue(r1, lblHaveModule)
             } else {
-                asm.jmpFalse(r1, onFalse)
+                asm.jmpFalse(r1, onMissing)
             }
         }
 
@@ -72,10 +76,10 @@ internal object RNFBConfigGuardRewriter {
         if (legacyProxyId != null) {
             asm.bind(lblTryLegacy)
             asm.getProp(dst = r1, obj = r0, keyScratchReg = r2, stringId = legacyProxyId)
-            asm.jmpFalse(r1, onFalse)
+            asm.jmpFalse(r1, onMissing)
             asm.loadConstString(r2, moduleStrId)
             asm.getByVal(r1, r1, r2)
-            asm.jmpFalse(r1, onFalse)
+            asm.jmpFalse(r1, onMissing)
         }
 
         // Cold path 3a: mod.getConstants() -> cache on global["RNFBConfigModule"]
@@ -93,7 +97,7 @@ internal object RNFBConfigGuardRewriter {
             asm.loadConstString(r2, moduleStrId)
             asm.putByVal(obj = r1, keyReg = r2, valReg = r0)
             asm.mov(r1, r0)
-            asm.jmp(lblReadKey)
+            asm.jmp(onLoaded)
         }
 
         // Cold path 3b: direct module fallback when getConstants() is absent
@@ -103,6 +107,55 @@ internal object RNFBConfigGuardRewriter {
         asm.getGlobalObject(r0)
         asm.loadConstString(r2, moduleStrId)
         asm.putByVal(obj = r0, keyReg = r2, valReg = r1)
+        asm.jmp(onLoaded)
+    }
+
+    /**
+     * Reads `rConst[valueKeyId]` into [rDst] (using [rTmp] as scratch). If the key is absent
+     * (`=== undefined`), invokes [emitFallback] to populate [rDst] with the patch-time default.
+     */
+    fun emitReadConfigValue(
+        asm: HbcAssembler,
+        rConst: Int,
+        rDst: Int,
+        rTmp: Int,
+        valueKeyId: Int,
+        emitFallback: (Int) -> Unit,
+    ) {
+        require(rConst != rTmp && rDst != rTmp) {
+            "emitReadConfigValue requires rTmp ($rTmp) distinct from rConst ($rConst) and rDst ($rDst)."
+        }
+        val lblDone = asm.createLabel("cfgValDone")
+        asm.loadConstString(rTmp, valueKeyId)
+        asm.getByVal(rDst, rConst, rTmp)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rTmp)
+        asm.jStrictNotEqual(rDst, rTmp, lblDone)
+        emitFallback(rDst)
+        asm.bind(lblDone)
+    }
+
+    fun emitCachedConfigCheck(
+        asm: HbcAssembler,
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        r0: Int,
+        r1: Int,
+        r2: Int,
+        configKeyId: Int,
+        onTrue: HbcAssembler.Label,
+        onFalse: HbcAssembler.Label,
+    ) {
+        val lblReadKey = asm.createLabel("readKey")
+        emitLoadConfigObject(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = r0,
+            r1 = r1,
+            r2 = r2,
+            onLoaded = lblReadKey,
+            onMissing = onFalse,
+        )
 
         // readKey: if (r1[configKey]) goto onTrue else goto onFalse
         asm.bind(lblReadKey)
@@ -136,6 +189,7 @@ internal object RNFBConfigGuardRewriter {
         mutation: HermesMutation.GuardIntWithRNFBConfig,
     ): RelocationResult {
         val orig = findUniqueTarget(doc, stringIds, mutation.functionName, mutation.requiredStrings)
+        val valueKeyId = mutation.valueKey?.let(stringIds::getValue)
         return guardFunctionBody(
             doc = doc,
             stringIds = stringIds,
@@ -143,7 +197,13 @@ internal object RNFBConfigGuardRewriter {
             configKey = mutation.configKey,
             siteLabel = mutation.label,
         ) { asm ->
-            asm.loadConstInt(0, mutation.intValue)
+            if (valueKeyId != null) {
+                emitReadConfigValue(asm, rConst = 1, rDst = 0, rTmp = 2, valueKeyId = valueKeyId) { dst ->
+                    asm.loadConstInt(dst, mutation.intValue)
+                }
+            } else {
+                asm.loadConstInt(0, mutation.intValue)
+            }
             asm.ret(0)
         }
     }
@@ -154,6 +214,7 @@ internal object RNFBConfigGuardRewriter {
         mutation: HermesMutation.GuardDoubleWithRNFBConfig,
     ): RelocationResult {
         val orig = findUniqueTarget(doc, stringIds, mutation.functionName, mutation.requiredStrings)
+        val valueKeyId = mutation.valueKey?.let(stringIds::getValue)
         return guardFunctionBody(
             doc = doc,
             stringIds = stringIds,
@@ -161,7 +222,13 @@ internal object RNFBConfigGuardRewriter {
             configKey = mutation.configKey,
             siteLabel = mutation.label,
         ) { asm ->
-            asm.loadConstDouble(0, mutation.doubleValue)
+            if (valueKeyId != null) {
+                emitReadConfigValue(asm, rConst = 1, rDst = 0, rTmp = 2, valueKeyId = valueKeyId) { dst ->
+                    asm.loadConstDouble(dst, mutation.doubleValue)
+                }
+            } else {
+                asm.loadConstDouble(0, mutation.doubleValue)
+            }
             asm.ret(0)
         }
     }

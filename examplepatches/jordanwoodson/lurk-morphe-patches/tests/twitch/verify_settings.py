@@ -33,7 +33,7 @@ def verify(root, hermes=False):
         assert "access$loadJSBundleFromFile" in method and "access$loadJSBundleFromAssets" in method
         assert "TwitchBundle;->init(" in "\n".join(startup)
         manifest = json.loads((root / "assets/lurk-hermes.json").read_text())
-        assert manifest["version"] == 98
+        assert manifest["version"] == 99
         assert {e["key"] for e in manifest["edits"]} <= set(keys), "Hermes edit lacks runtime control"
     print("PASS Twitch startup, settings registry" + (" and Hermes loader" if hermes else ""))
 

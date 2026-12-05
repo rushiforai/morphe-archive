@@ -14,9 +14,9 @@ object Constants {
         // Original signing cert (apksigner "certificate SHA-256 digest"). bin/apk-add pins it.
         signatures = setOf("b12320227268c9c37e190b493120a7f6ce83c0e9a761f9213df677b58d095b73"),
         targets = listOf(
-            // APKMirror's 40.35.7 (versionCode 60007005); bin/manager-link kick 40.35.7 passes as of 2026-11-28.
+            // APKMirror's 40.35.8 (versionCode 60007008); bin/manager-link kick 40.35.8 passes as of 2026-12-03.
             // Update to the version you develop against.
-            AppTarget(version = "40.35.7"),
+            AppTarget(version = "40.35.8"),
         ),
     )
 

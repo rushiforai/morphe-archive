@@ -1,7 +1,57 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.7.2",
   "patches": [
+    {
+      "name": "Availability service",
+      "description": "Automatic alerts when an appointment becomes available: lets the Doctolib alerts companion app (https://github.com/smtgpm/doctolib-alerts) check the practitioners you pick for free slots through Doctolib, in the background, and notify you. Install that app to use it. The checks use your Doctolib session: unknown whether this can affect your account, use at your own risk.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.doctolib.www",
+          "name": "Doctolib",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#107ACA",
+          "signatures": [
+            "199ac4b1f681746506fe907826fb4294c71f7daef5372dd03ba67ce01c4cd083"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 323696
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKM bundle from apkmirror.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allowedCertificates",
+          "title": "Companion app certificates",
+          "description": "Which apps may use the service, by signing certificate. Keep the default for the Doctolib alerts app from https://github.com/smtgpm/doctolib-alerts/releases. Only if you build that app yourself: the SHA-256 digests (hex, comma separated) of your certificates.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "1632e84510592bb7d404ad26305d7c1529477b7d2a2e91b6538785720dc4dcfe",
+          "values": {
+            "Doctolib alerts, from its GitHub releases": "1632e84510592bb7d404ad26305d7c1529477b7d2a2e91b6538785720dc4dcfe"
+          }
+        }
+      ]
+    },
     {
       "name": "Browse the tricks of the round",
       "description": "Adds arrows under the Last trick panel to look back at every trick played in the round.",
@@ -72,6 +122,44 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable AI features",
+      "description": "Hides the AI assistant chat, its suggestions and its consent screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.doctolib.www",
+          "name": "Doctolib",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#107ACA",
+          "signatures": [
+            "199ac4b1f681746506fe907826fb4294c71f7daef5372dd03ba67ce01c4cd083"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 323696
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKM bundle from apkmirror.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
             }
           ]
         }
@@ -155,6 +243,82 @@
       "options": []
     },
     {
+      "name": "Disable analytics and tracking",
+      "description": "Turns off Adjust, Datadog, Sentry, Screeb and Doctolib's own analytics, and hides the advertising ID.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.doctolib.www",
+          "name": "Doctolib",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#107ACA",
+          "signatures": [
+            "199ac4b1f681746506fe907826fb4294c71f7daef5372dd03ba67ce01c4cd083"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 323696
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKM bundle from apkmirror.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable over-the-air updates",
+      "description": "Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.doctolib.www",
+          "name": "Doctolib",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#107ACA",
+          "signatures": [
+            "199ac4b1f681746506fe907826fb4294c71f7daef5372dd03ba67ce01c4cd083"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 323696
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKM bundle from apkmirror.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep the game connection in the background",
       "description": "Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table.",
       "default": true,
@@ -193,6 +357,44 @@
       "options": []
     },
     {
+      "name": "Log network requests",
+      "description": "For development: writes the app's requests and responses, which contain your personal and health data, to the system log (tag DoctolibNetwork).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.doctolib.www",
+          "name": "Doctolib",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#107ACA",
+          "signatures": [
+            "199ac4b1f681746506fe907826fb4294c71f7daef5372dd03ba67ce01c4cd083"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 323696
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKM bundle from apkmirror.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "MicroG-RE support",
       "description": "Allows Google sign-in through MicroG-RE (needed after patching).",
       "default": true,
@@ -224,6 +426,44 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Refuse cookies and consent",
+      "description": "Refuses all cookies and data sharing purposes automatically, without showing the consent notice.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "fr.doctolib.www",
+          "name": "Doctolib",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#107ACA",
+          "signatures": [
+            "199ac4b1f681746506fe907826fb4294c71f7daef5372dd03ba67ce01c4cd083"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.19.0",
+              "versionCodes": {
+                "ARM64_V8A": 323696
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKM bundle from apkmirror.com."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version."
             }
           ]
         }

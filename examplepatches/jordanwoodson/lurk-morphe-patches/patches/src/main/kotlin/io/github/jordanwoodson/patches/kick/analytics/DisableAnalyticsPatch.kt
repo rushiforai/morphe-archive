@@ -89,8 +89,9 @@ val disableAnalyticsPatch = bytecodePatch(
             fingerprint.kickMatch(description).method.addInstructionsIfEnabled(KEY, "return-void")
         }
         // Kick's player: Mux Data gets no options, so its monitor never starts Mux; the player view keeps no Datazoom
-        // monitor, so Datazoom isn't initialized and no MediaTailor session (ad tracking, PAL signals) is made. Without
-        // a session Kick plays the source it already has, as it does when a session fails.
+        // options, so the player's monitor has no view to start for (from 40.35.8 the player owns the monitor and
+        // views register their options with it): Datazoom isn't initialized and no MediaTailor session (ad tracking,
+        // PAL signals) is made. Without a session Kick plays the source it already has, as it does when one fails.
         listOf(
             MuxOptionsFingerprint to "mux_options" to "Mux player options",
             DatazoomOptionsFingerprint to "datazoom_options" to "Datazoom player options",

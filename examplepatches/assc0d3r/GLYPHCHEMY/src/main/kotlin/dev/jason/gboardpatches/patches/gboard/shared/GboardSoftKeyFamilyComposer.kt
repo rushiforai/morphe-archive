@@ -116,6 +116,13 @@ internal enum class GboardSoftKeyFamilyFeature(
             RuntimeCallId.TOOLBAR_ROUND_CHIPS_RUNTIME_AFTER_SOFT_KEY_BIND,
         ),
     ),
+    EXPRESSIVE_KEYBOARD(
+        beforeOrder = null,
+        afterOrder = 550,
+        afterRuntimeCalls = listOf(
+            RuntimeCallId.EXPRESSIVE_KEYBOARD_RUNTIME_AFTER_SOFT_KEY_BOUND,
+        ),
+    ),
     ;
 
     val runtimeCalls: List<RuntimeCallId>
@@ -388,11 +395,13 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
         emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0")
     GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
     GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
+    GboardSoftKeyFamilyFeature.EXPRESSIVE_KEYBOARD,
     -> error("$this has no before-stock contribution")
 }
 
 internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
-    GboardSoftKeyFamilyFeature.SPACEBAR_LOGO ->
+    GboardSoftKeyFamilyFeature.SPACEBAR_LOGO,
+    GboardSoftKeyFamilyFeature.EXPRESSIVE_KEYBOARD ->
         emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0, p1")
     GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE,
     GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW,

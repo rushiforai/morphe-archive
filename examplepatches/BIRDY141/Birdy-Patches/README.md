@@ -9,7 +9,7 @@ Unofficial patches for **YouTube on Android TV** (`com.google.android.youtube.tv
 Built upon **Faro Patches** (`FaroTV`) with additional features, UI overhaul, and customizations.  
 *Birdy Patches is an independent community project and is not affiliated with Google, YouTube, or the Morphe project.*
 
-Tested and confirmed working on **YouTube TV 8.02.300 (armeabi-v7a)** and **7.32.300**.
+Tested and confirmed working on **YouTube TV 8.03.302**, **8.02.300 (armeabi-v7a)**, and **7.32.300**.
 
 ## 📦 How to Use in Morphe Manager
 
@@ -27,55 +27,58 @@ This repository does **not** distribute YouTube APKs, neither original nor modif
 
 ## ⚙️ BirdyTV Settings
 
-All in-app features are configured from the **BirdyTV** section inside YouTube TV's native Settings menu:
-
-- **UI Tweaks**
-  - **Hide topic tabs** — Hide or show individual topic tabs in the sidebar (Gaming, Music, News, Sports, Podcasts, Movies & TV, Live).
-  - **Hide Shorts** — Remove Shorts shelves from Home and subscriptions.
-  - **Hide YouTube Playables** — Hide Playables shelves from feeds.
-  - **Hide channel watermarks** — Remove branding watermarks overlaid on videos.
-  - **Return YouTube Dislike** — Restore dislike counts in the video details panel.
-  - **Hide Premium promotions** — Hide YouTube Premium upsell banners and pop-ups.
-  - **Hide video ads** — Block video advertisements and sponsored items on Home.
-  - **Hide in-video overlays** — Hide end-screen cards, info cards, and interactive overlays.
-  - **Enable Watch Next** — Control Watch Next recommendations on the Android TV home screen.
-
-- **Video**
-  - **Default video quality** — Force a preferred resolution for regular videos (Auto up to 4K 2160p).
-  - **Default Shorts quality** — Force a preferred resolution for Shorts.
-  - **Default playback speed** — Force a default playback speed on every video (0.25x – 4x).
-  - **Custom speed menu** — Unlock 0.25x–4x options inside the player's Video speed menu (per-video).
-  - **Picture-in-Picture (PiP)** — Enter Picture-in-Picture when pressing Home during playback.
-  - **Original title** — Show original video titles instead of auto-translated ones.
-  - **Original audio track** — Prefer the original audio track instead of auto-dubbed tracks.
-  - **Caption language** — Automatically select your preferred subtitle/caption language.
-  - **Auto-translate captions** — Automatically translate captions when your preferred language is unavailable.
-
-- **Player**
-  - **Hide Join button** — Hide the channel membership Join button.
-  - **Hide Subscribe button** — Hide the Subscribe button in the player.
-  - **Hide Like / Dislike / Comments / Save / Share / Clip / Report / Thanks / Ask / More** — Individual toggles to hide each action button in the player.
+All in-app features are configured from the **BirdyTV** section inside YouTube TV's native Settings menu (with clean section headers and automatic greying-out of disabled sub-options):
 
 - **SponsorBlock**
   - **Enable SponsorBlock** — Master toggle for SponsorBlock segment handling.
-  - **Prompt on all categories** — Show an on-screen `[OK]` skip prompt instead of auto-skipping.
   - **Per-category mode (Skip / Prompt / Off)** — Configure Sponsor, Self-Promotion, Interaction Reminder, Intro, Outro, Preview/Recap, Non-Music Section, and Filler Tangent individually.
-  - **Show segments on seekbar** — Highlight SponsorBlock segments on the player progress bar.
-  - **Show skip notice** — Display a brief toast when a segment is skipped.
+  - **In-player skip prompt & notice** — Mounted directly inside the video player so `[OK]` skip prompts and notices appear cleanly over the video.
+  - **Seekbar Colors** — Highlight SponsorBlock segments directly on the player timeline with per-category color toggles.
+
+- **Ads & Promos**
+  - **Hide video ads** — Block video advertisements, Home feed ads, and Shorts ads.
+  - **Hide Premium promotions** — Hide YouTube Premium upsell banners and pop-ups.
+
+- **Player Controls**
+  - **Extra Player Buttons** — Add **Picture-in-Picture (PiP)**, **Volume Boost (+100%)**, and **Sleep Timer** (`15 / 30 / 60 / 90 min` with live countdown) buttons right to the player bar.
+  - **Player Overlays** — Hide end-screen cards, channel watermarks, and related videos.
+  - **Hide Control Buttons** — Individual toggles to hide Channel, Description, Subscribe, Join, Like, Comments, Ask, Save, Thanks, Report, and Stats buttons.
+
+- **Video**
+  - **Playback & Quality**
+    - **Default video quality** — Force a preferred resolution (Auto up to 4K 2160p).
+    - **Video codec preference** — Choose Auto, Prefer VP9 (block AV1 lag), or Prefer H.264/AVC for older TVs.
+    - **Disable HDR (Force SDR)** — Force SDR playback to avoid dark or washed-out HDR on some TVs.
+    - **Default playback speed & Custom speed menu** — Force a default speed (`0.25x – 4x`) and unlock custom speeds inside the player.
+    - **Seek step interval** — Customize how many seconds Left/Right skips (`Default`, `5s`, `10s`, `15s`, `30s`).
+    - **Play in the background** — Keep audio playing after pressing Home or switching apps (works even on low-RAM Android TVs and Android 9/Amlogic).
+  - **Audio, Titles & Captions**
+    - **Original audio track** — Prefer the original audio instead of AI auto-dubbed tracks.
+    - **Original title** — Show original video titles instead of auto-translated ones.
+    - **Default caption language** — Automatically select your preferred subtitle language (including matching the video's own language).
+    - **More auto-translate languages** — Expands YouTube TV's native Captions → Auto-translate menu to **65 languages** with built-in translation fallback when YouTube rate-limits.
+
+- **Shorts**
+  - **Hide Shorts** — Remove Shorts from the sidebar and Home/Subscriptions feeds (off by default).
+  - **Shorts Playback, Audio & Captions** — Independent quality, speed, original audio/title, and caption preferences for Shorts.
+
+- **UI Tweaks**
+  - **Hide topic tabs** — Hide or show individual topic tabs in the sidebar (Gaming, Music, News, Sports, Podcasts, Movies & TV).
+
+- **Return YouTube Dislike**
+  - **Restore dislike counts** — Bring back dislike counts in the video details panel.
 
 - **DeArrow**
-  - **Replace clickbait titles** — Replace sensationalized titles with community-submitted DeArrow titles.
-  - **Replace thumbnails** — Replace clickbait thumbnails with clean video frames.
-  - **Show original on focus** — Temporarily reveal the original title/thumbnail when a video is focused.
+  - **Replace titles & thumbnails** — Replace clickbait titles and thumbnails with community-submitted DeArrow entries (off by default), with optional title cleanup and indicator icons.
 
 - **About**
-  - **Language** — Switch the BirdyTV interface language (`Default (System)`, English, Español, العربية).
-  - **Version & Credits** — Displays the current BirdyTV extension version and acknowledgments.
+  - **Language** — Switch the BirdyTV interface language (`Default (System)`, English, Español, Français, العربية).
+  - **Version & Credits** — Displays the current BirdyTV version, YouTube TV version, and acknowledgments.
 
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.0.13](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.0.13)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v2.5.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 YouTube for Android TV&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -84,8 +87,8 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
 
 **🎯 Supported versions:**
 
-| 7.32.300 | 8.02.300 |
-| :---: | :---: |
+| 7.32.300 | 8.02.300 | 8.03.302 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

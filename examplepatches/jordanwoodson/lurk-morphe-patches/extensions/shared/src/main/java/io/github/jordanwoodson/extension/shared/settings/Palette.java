@@ -62,10 +62,13 @@ final class Palette {
         return new Palette(dark);
     }
 
-    /** A switch's thumb: accent when on. */
+    /**
+     * A switch's thumb: accent when on. Off, it is the color that tells the switch from the card it is on, so on
+     * a white card it is dark: a white thumb on a pale track could hardly be seen there.
+     */
     ColorStateList thumb() {
         return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}},
-                new int[]{dark ? 0xFF4A5672 : 0xFFC3CAD6, accent, dark ? 0xFFC9D1E0 : 0xFFFFFFFF});
+                new int[]{dark ? 0xFF4A5672 : 0xFFC3CAD6, accent, dark ? 0xFFC9D1E0 : 0xFF5E6A82});
     }
 
     /** A switch's track: translucent accent when on. */

@@ -162,6 +162,6 @@ val callRecordingPatch = bytecodePatch(
         exits.asReversed().forEach { (index, _) ->
             toolbar.addInstructions(index, "invoke-static/range {p0 .. p0}, Lapp/template/extension/zalo/call/RecordingLibrary;->attach(Ljava/lang/Object;)V")
         }
-        attachNezumiSettings("attachCallRecording")
+        attachZenSettings("attachCallRecording")
     }
 }

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$Apk,
     [Parameter(Mandatory)][string]$Bundle,
     [Parameter(Mandatory)][string]$DesktopJar,
@@ -44,7 +44,7 @@ foreach ($variant in @('normal', 'spoof')) {
         throw "Resultado incompleto: $prefix.json"
     }
     $rebuilt = & "$BuildTools/aapt2.exe" dump badging "$prefix-unsigned.apk" 2>&1
-    if ($LASTEXITCODE -ne 0 -or ($rebuilt -join "`n") -notmatch "package: name='app.tvpatches.android.youtube.tv'") {
+    if ($LASTEXITCODE -ne 0 -or ($rebuilt -join "`n") -notmatch "package: name='app.birdytv.android.youtube.tv'") {
         throw "El paquete reconstruido no es el esperado: $variant"
     }
     $rows += [pscustomobject]@{ version = $version; variant = $variant; success = $true

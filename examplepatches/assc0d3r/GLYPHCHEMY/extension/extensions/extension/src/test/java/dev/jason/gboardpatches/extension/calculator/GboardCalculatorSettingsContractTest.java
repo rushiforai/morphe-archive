@@ -43,9 +43,9 @@ public final class GboardCalculatorSettingsContractTest {
 
     @Test
     public void portableRuntimeDoesNotReadTheSettingsBackend() throws Exception {
-        String runtime = read("../calculator/src/main/java/dev/jason/gboardpatches/extension/"
+        String runtime = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "calculator/GboardCalculatorRuntime.java");
-        String lifecycle = read("../calculator/src/main/java/dev/jason/gboardpatches/extension/"
+        String lifecycle = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "calculator/GboardCalculatorLifecycleRuntime.java");
 
         Assert.assertFalse(runtime.contains("GboardCalculatorSettings"));
@@ -60,7 +60,7 @@ public final class GboardCalculatorSettingsContractTest {
 
     @Test
     public void calculatorToggleDefaultsToDisabledInSettingsAndLifecycle() throws Exception {
-        String lifecycle = read("../calculator/src/main/java/dev/jason/gboardpatches/extension/"
+        String lifecycle = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "calculator/GboardCalculatorLifecycleRuntime.java");
 
         Assert.assertFalse(GboardCalculatorSettings.DEFAULT_ENABLED);
@@ -69,11 +69,11 @@ public final class GboardCalculatorSettingsContractTest {
 
     @Test
     public void editorOrchestrationAndSuggestionRenderingAreSeparateModules() throws Exception {
-        String runtime = read("../calculator/src/main/java/dev/jason/gboardpatches/extension/"
+        String runtime = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "calculator/GboardCalculatorRuntime.java");
-        String view = read("../calculator/src/main/java/dev/jason/gboardpatches/extension/"
+        String view = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "calculator/GboardCalculatorSuggestionView.java");
-        String snapshot = read("../calculator/src/main/java/dev/jason/gboardpatches/extension/"
+        String snapshot = read("src/main/java/dev/jason/gboardpatches/extension/"
                 + "calculator/GboardCalculatorDisplaySnapshot.java");
 
         Assert.assertFalse(runtime.contains("new HorizontalScrollView"));

@@ -28,7 +28,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
-import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -96,7 +95,6 @@ import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 final class ExpressivePlayQueueController {
 
     private static final int TAG_PLAYING_DOTS = 0x7A4D5471;
-    private static final int TAG_ROW_ANIMATED = 0x7A4D5472;
     private static final int TAG_BTN_BG_COLOR = 0x7A4D5473;
     private static final int TAG_BTN_FG_COLOR = 0x7A4D5474;
     private static final int TAG_BTN_ANIM = 0x7A4D5475;
@@ -186,9 +184,9 @@ final class ExpressivePlayQueueController {
     private boolean destroyed;
     private boolean dismissing;
     private boolean entranceAnimated;
-    private long sheetOpenedUptimeMs;
     private boolean isPlayingNow;
     private boolean isDraggingItem;
+    private WeakReference<View> draggedRowRef = new WeakReference<>(null);
     private RecyclerView.ItemAnimator savedItemAnimator;
     private boolean itemAnimatorSuspended;
 
@@ -293,6 +291,7 @@ final class ExpressivePlayQueueController {
         if (itemView == null || !MaterialYouConfig.isExpressivePlayQueueEnabled()) {
             return;
         }
+        resetRowTransforms(itemView);
         ExpressivePlayQueueController ctrl = findControllerForView(itemView);
         if (ctrl != null && !ctrl.destroyed) {
             ctrl.styleHeaderRow(itemView);
@@ -310,6 +309,9 @@ final class ExpressivePlayQueueController {
             return;
         }
         ExpressivePlayQueueController ctrl = findControllerForView(itemView);
+        if (ctrl == null || !ctrl.isDraggedRow(itemView)) {
+            resetRowTransforms(itemView);
+        }
         if (ctrl != null && !ctrl.destroyed) {
             ctrl.styleQueueItemRow(itemView, false);
         } else {
@@ -408,6 +410,7 @@ final class ExpressivePlayQueueController {
         if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && vh != null && vh.itemView != null) {
             if (ctrl != null && !ctrl.destroyed) {
                 ctrl.isDraggingItem = true;
+                ctrl.draggedRowRef = new WeakReference<>(vh.itemView);
                 ctrl.suspendItemAnimatorForDrag();
             }
             View row = vh.itemView;
@@ -443,8 +446,35 @@ final class ExpressivePlayQueueController {
         }
         if (ctrl != null && !ctrl.destroyed) {
             ctrl.isDraggingItem = false;
+            ctrl.draggedRowRef = new WeakReference<>(null);
             ctrl.restoreItemAnimatorAfterDrag();
             ctrl.postHeaderUpdate();
+        }
+    }
+
+    private boolean isDraggedRow(View row) {
+        return row != null && draggedRowRef.get() == row;
+    }
+
+    private static void resetRowTransforms(View row) {
+        if (row == null) {
+            return;
+        }
+        row.animate().cancel();
+        if (row.getTranslationX() != 0f) {
+            row.setTranslationX(0f);
+        }
+        if (row.getTranslationY() != 0f) {
+            row.setTranslationY(0f);
+        }
+        if (row.getTranslationZ() != 0f) {
+            row.setTranslationZ(0f);
+        }
+        if (row.getScaleX() != 1f) {
+            row.setScaleX(1f);
+        }
+        if (row.getScaleY() != 1f) {
+            row.setScaleY(1f);
         }
     }
 
@@ -495,7 +525,6 @@ final class ExpressivePlayQueueController {
         this.rootView = rootView;
         this.context = rootView.getContext();
         this.density = context.getResources().getDisplayMetrics().density;
-        this.sheetOpenedUptimeMs = SystemClock.uptimeMillis();
         this.isPlayingNow = ExpressivePlayerBridge.isPlayingNow();
 
         idArtwork = ExpressiveMediaStyleKit.getId(context, "artwork");
@@ -1010,7 +1039,6 @@ final class ExpressivePlayQueueController {
                 }
                 if (ExpressiveMediaStyleKit.findView(child, idMoveButton) != null) {
                     styleQueueItemRow(child, false);
-                    maybeAnimateInitialRowEntrance(child);
                 } else if (ExpressiveMediaStyleKit.findView(child, idTitle) != null) {
                     styleHeaderRow(child);
                 }
@@ -1020,6 +1048,9 @@ final class ExpressivePlayQueueController {
             public void onChildViewDetachedFromWindow(View child) {
                 if (child != null) {
                     pauseDotsOnRow(child);
+                    if (!isDraggedRow(child)) {
+                        resetRowTransforms(child);
+                    }
                 }
             }
         });
@@ -1032,29 +1063,6 @@ final class ExpressivePlayQueueController {
                 styleHeaderRow(child);
             }
         }
-    }
-
-    private void maybeAnimateInitialRowEntrance(View child) {
-        if (destroyed || playQueueRv == null) {
-            return;
-        }
-        if (SystemClock.uptimeMillis() - sheetOpenedUptimeMs > 420L) {
-            return;
-        }
-        if (Boolean.TRUE.equals(child.getTag(TAG_ROW_ANIMATED))) {
-            return;
-        }
-        child.setTag(TAG_ROW_ANIMATED, Boolean.TRUE);
-        int idx = Math.max(0, Math.min(7, playQueueRv.indexOfChild(child)));
-        child.setAlpha(0f);
-        child.setTranslationY(dpf(20f));
-        child.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .setStartDelay(45L + idx * 32L)
-                .setDuration(300L)
-                .setInterpolator(SPRING_SPATIAL)
-                .start();
     }
 
     private void attachSuggestionsView(View suggRoot) {
@@ -1095,6 +1103,9 @@ final class ExpressivePlayQueueController {
 
                 @Override
                 public void onChildViewDetachedFromWindow(View child) {
+                    if (child != null) {
+                        resetRowTransforms(child);
+                    }
                 }
             });
 
@@ -1137,6 +1148,9 @@ final class ExpressivePlayQueueController {
 
                 @Override
                 public void onChildViewDetachedFromWindow(View child) {
+                    if (child != null) {
+                        resetRowTransforms(child);
+                    }
                 }
             });
         }
@@ -3012,6 +3026,7 @@ final class ExpressivePlayQueueController {
 
     private void onDestroy() {
         destroyed = true;
+        draggedRowRef = new WeakReference<>(null);
         restoreItemAnimatorAfterDrag();
         if (activeControllerRef.get() == this) {
             activeControllerRef = new WeakReference<>(null);

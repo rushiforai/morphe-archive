@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
 import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.methodFingerprint
@@ -88,6 +89,27 @@ private val targetsByVersion = mapOf(
         overlayStateType = "Luqd;",
         overlayStateSubscriptionType = "Lhqd;",
         overlayStateDetailsType = "Lgef;",
+    ),
+    YANOSIK_26_11_0 to ProTargets(
+        mapperClass = "Lq5g;",
+        premiumClass = "Ld6g;",
+        entitlementStateType = "Ld4g;",
+        seedConstructor = MethodTarget(
+            "Lq5g;",
+            "<init>",
+            listOf("Landroid/content/Context;", "L", "L", "L"),
+            "V",
+        ),
+        seedStateClass = "Lpo9;",
+        seedStateField = "y",
+        premiumStateMethod = "premiumStateV2611",
+        proState = MethodTarget("Lu9g;", "<init>", listOf("Z", "Z", "L"), "V"),
+        proStateType = "Lu9g;",
+        proStateDetailsType = "Ln9g;",
+        overlayState = MethodTarget("Lc6g;", "<init>", listOf("L", "Z", "Z", "L"), "V"),
+        overlayStateType = "Lc6g;",
+        overlayStateSubscriptionType = "Lj6g;",
+        overlayStateDetailsType = "Ln9g;",
     ),
 )
 

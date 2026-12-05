@@ -46,6 +46,12 @@ val optimizeColdStartAndBatteryPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_ONEDM)
 
     execute {
+        // The marker this bundle stamps in [manifestAndBloatPatch] is the only reliable evidence of
+        // an earlier run: every anchor below has already been rewritten by then, and matching a
+        // Fingerprint would itself repackage dex. Return instead of aborting - re-running a bundle
+        // over its own output is a normal workflow.
+        if (idmAlreadyPatched) return@execute
+
         // 1. BrowserApp.initApp & BrowserApp.lambda$initApp$1:
         //    (a) Guard WebView.setWebContentsDebuggingEnabled(z) with `if (z)` so the default
         //        `false` path never loads the 120+ MB Android WebView engine on cold start in
@@ -157,6 +163,11 @@ val optimizeColdStartAndBatteryPatch = bytecodePatch(
 
         val startupMatch = MainStartupTaskDoInBackgroundFingerprint.matchAll(1..1).first()
         val startupClass = startupMatch.classDef
+
+        // Idempotent: this patch adds the deferred-intent field below, so its presence means the
+        // work is done. Re-running the bundle over its own output is a normal workflow, and the
+        // rewritten launcher instruction can no longer match the stock shape.
+        if (startupClass.fields.any { it.name == DEFERRED_INTENT_FIELD_NAME }) return@execute
         val mainActivityField = startupMatch.originalClassDef.fields
             .singleOrNull { it.type == MAIN_ACTIVITY }
             ?.toSmali()

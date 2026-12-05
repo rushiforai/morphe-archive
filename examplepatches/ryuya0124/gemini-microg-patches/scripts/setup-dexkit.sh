@@ -2,14 +2,14 @@
 set -euo pipefail
 source "$(dirname "$0")/lib/common.sh"
 source "$ROOT/scripts/lib/files.sh"
+source "$ROOT/scripts/lib/dexkit.sh"
 for command in git cmake ninja; do command -v "$command" >/dev/null || fail "Install $command first"; done
-commit="c9cd12a14b75409bebd2f73e4dfc5ff575df3eb8" # DexKit 2.3.0
-source_dir="$ROOT/tools/dexkit-src"
+source_dir="$DEXKIT_SOURCE_DIR"
 if [[ ! -d "$source_dir" ]]; then
   git clone --no-checkout https://github.com/LuckyPray/DexKit.git "$source_dir"
-  git -C "$source_dir" checkout --detach "$commit"
+  git -C "$source_dir" checkout --detach "$DEXKIT_REVISION"
 fi
-[[ "$(git -C "$source_dir" rev-parse HEAD)" == "$commit" ]] || fail 'Unexpected DexKit revision; do not mix native/JVM versions.'
+[[ "$(git -C "$source_dir" rev-parse HEAD)" == "$DEXKIT_REVISION" ]] || fail 'Unexpected DexKit revision; do not mix native/JVM versions.'
 [[ -z "$(git -C "$source_dir" status --porcelain --untracked-files=no)" ]] || fail 'DexKit source has local changes.'
 if [[ "$(uname -s)" == Darwin ]]; then
   JAVA_HOME="$(/usr/libexec/java_home -v 17)"

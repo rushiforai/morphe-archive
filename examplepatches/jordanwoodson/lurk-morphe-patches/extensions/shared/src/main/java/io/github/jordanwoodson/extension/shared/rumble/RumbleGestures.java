@@ -14,6 +14,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
@@ -23,14 +24,15 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
  * Player gestures for Rumble: in landscape, a vertical swipe on the left of the video changes the window's
- * brightness, on the right the media volume. The brightness goes back to the system's with the first touch
- * after the app left landscape or the video left the screen. Rumble's own taps and double-taps (play, pause, skip) are left
- * alone: a touch only becomes a swipe once it moves vertically past the touch slop, and then the rest of the app
+ * brightness, on the right the media volume. The brightness goes back to the system's when the app leaves
+ * landscape or the video leaves the screen, however that happens (a rotation, Back from a remote, a touch).
+ * Rumble's own taps and double-taps (play, pause, skip) are left alone: a touch only becomes a swipe once it moves vertically past the touch slop, and then the rest of the app
  * gets a cancel.
  */
 @SuppressWarnings("unused")
@@ -53,6 +55,9 @@ public final class RumbleGestures {
     private static float start;
     private static boolean brightness;
     private static boolean brightnessSet;
+    /** While a swipe's brightness is on the window: asks at every layout whether the video is still there. */
+    private static ViewTreeObserver.OnGlobalLayoutListener watcher;
+    private static WeakReference<View> watched = new WeakReference<>(null);
     private static WeakReference<TextView> indicator = new WeakReference<>(null);
     private static final Runnable HIDE = RumbleGestures::hideIndicator;
 
@@ -187,7 +192,8 @@ public final class RumbleGestures {
             attributes.screenBrightness = value;
             window.setAttributes(attributes);
             brightnessSet = true;
-            text = "Brightness " + Math.round(value * 100) + "%";
+            watch(activity);
+            text = Strings.format("Brightness %d%%", Math.round(value * 100));
         } else {
             AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
             if (audio == null) return;
@@ -196,7 +202,7 @@ public final class RumbleGestures {
             if (value != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
             }
-            text = "Volume " + Math.round(value * 100f / Math.max(1, max)) + "%";
+            text = Strings.format("Volume %d%%", Math.round(value * 100f / Math.max(1, max)));
         }
         showIndicator(activity, text);
     }
@@ -215,10 +221,43 @@ public final class RumbleGestures {
             if (frame != null && frame.getWidth() >= decor.getWidth() / 2) return;
         }
         brightnessSet = false;
+        unwatch();
         Window window = activity.getWindow();
         WindowManager.LayoutParams attributes = window.getAttributes();
         attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         window.setAttributes(attributes);
+        Logger.d("gestures: brightness back to the system's");
+    }
+
+    /**
+     * A rotation, or Back from a remote or a keyboard, takes the video away without a touch. Both lay the window
+     * out again, so while the override is set every layout asks {@link #resetBrightness} whether it still belongs.
+     */
+    private static void watch(Activity activity) {
+        if (watcher != null) return;
+        View decor = activity.getWindow().getDecorView();
+        WeakReference<Activity> owner = new WeakReference<>(activity);
+        watcher = () -> {
+            Activity current = owner.get();
+            if (current == null) return;
+            try {
+                resetBrightness(current);
+            } catch (Throwable t) {
+                Logger.d("gestures: " + t);
+            }
+        };
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(watcher);
+        watched = new WeakReference<>(decor);
+    }
+
+    private static void unwatch() {
+        ViewTreeObserver.OnGlobalLayoutListener listener = watcher;
+        watcher = null;
+        View decor = watched.get();
+        watched = new WeakReference<>(null);
+        if (listener == null || decor == null) return;
+        ViewTreeObserver observer = decor.getViewTreeObserver();
+        if (observer.isAlive()) observer.removeOnGlobalLayoutListener(listener);
     }
 
     private static View largestFrame(View view, View best) {

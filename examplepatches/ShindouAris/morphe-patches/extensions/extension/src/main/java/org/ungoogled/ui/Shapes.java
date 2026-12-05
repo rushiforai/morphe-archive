@@ -86,6 +86,7 @@ public final class Shapes {
     public static boolean highRefreshPatched() { return false; }
     public static boolean timelinePatched() { return false; }
     public static boolean speedingChimePatched() { return false; }
+    public static boolean phoneSpeedLimitPatched() { return false; }
     public static boolean playingMediaPatched() { return false; }
     public static boolean anyMediaPatched() { return false; }
     public static boolean lightMapPatched() { return false; }
@@ -914,6 +915,7 @@ public final class Shapes {
      */
     public static Context wrap(Context base) {
         try {
+            if (phoneSpeedLimitPatched()) org.ungoogled.car.PhoneSpeedLimit.install(base);
             RECT = enabled(base);
             BLACK = blackEnabled(base) && !themePickedInMaps(base);
             refreshLightMap(base);

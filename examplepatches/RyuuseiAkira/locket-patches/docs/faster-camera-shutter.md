@@ -8,9 +8,13 @@
 
 ## Mechanism
 
-1. **Bypassing the Android 14+ capture gate:**
-   - Locket's default config specifies `capture_method: "takeSnapshot"`, but `AndroidCameraConfigJsonCodec` defaults `take_photo_api_levels` to `{ min: 34 }` and routes Android 14+ (API 34+) captures through slow full `takePhoto` whenever `isApiLevelInRange(...)` returns `true`.
-   - `Faster camera shutter` wraps `isApiLevelInRange` with `GuardWithRNFBConfig`, returning `false` when active so the preview `takeSnapshot` path runs cleanly.
-   - Turning off the toggle or enabling **Pause all patches** in **Locket Patches** falls straight through to the original `isApiLevelInRange` bytecode.
-2. **Trade-off (opt-in, `default: false`):**
+Guarded behind `RNFBConfigModule["take_photo_api_levels"]`:
+
+1. **Bypassing the Android 14+ API-level gate (`isApiLevelInRange`):**
+   - Locket's default config specifies `take_photo_api_levels: { min: 34 }` and routes Android 14+ (API 34+) captures through slow full `takePhoto` whenever `isApiLevelInRange(...)` returns `true`.
+   - Wraps `isApiLevelInRange` with `GuardWithRNFBConfig`, returning `false` when active so the preview `takeSnapshot` path runs cleanly.
+2. **Bypassing remote `captureMethod: "takePhoto"` overrides (`captureButtonOnPress`):**
+   - Also intercepts the `captureMethod === "takePhoto"` comparison inside `captureButtonOnPress` (`?anon_0_`), forcing the comparison result to `false` when active so fetched Firebase Remote Config overrides cannot silently re-enable slow `takePhoto` while leaving front-camera flash handling untouched.
+3. **Toggleable (`Restart`, `default: true`):**
+   - Turning off the switch or enabling **Pause all patches** in **Locket Patches** falls straight through to stock `isApiLevelInRange` and `captureMethod` logic.
    - Preview-frame snapshots prioritize instant shutter latency and trade multi-frame HDR, focus lock, and low-light processing quality.

@@ -1,0 +1,17 @@
+# Gboard preference keys the Suggested Settings runtime seeds, by the resource id that carries
+# them in the supported build. `SuggestedSettings.java` pins these ids because a preference is
+# looked up by key string, so the id is the only handle the runtime has; a build that renumbers
+# a string resource would make it write a key Gboard never reads, with no error anywhere.
+#
+# tools/check-suggested-settings-keys.py is the guard: it fails when an id here no longer
+# resolves to this key in the target APK, and also when the ids here and the ones spelled in the
+# Java source disagree, so neither side can drift alone.
+#
+# Format: <resource id> <expected string value>
+0x7f140942 pref_enable_flick_symbols
+0x7f14096b enable_secondary_digits
+0x7f1408fc block_offensive_words
+0x7f140a88 show_suggestions
+0x7f140a87 show_suggestion_strip
+0x7f140948 pref_key_enable_grammar_checker
+0x7f140972 enable_smart_reply

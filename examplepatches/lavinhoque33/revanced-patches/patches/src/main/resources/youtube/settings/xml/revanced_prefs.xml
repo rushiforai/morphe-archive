@@ -737,6 +737,7 @@
         <SwitchPreference android:title="@string/revanced_hide_latest_posts_title" android:key="revanced_hide_latest_posts" android:summaryOn="@string/revanced_hide_latest_posts_summary_on" android:summaryOff="@string/revanced_hide_latest_posts_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_latest_videos_button_title" android:key="revanced_hide_latest_videos_button" android:summaryOn="@string/revanced_hide_latest_videos_button_summary_on" android:summaryOff="@string/revanced_hide_latest_videos_button_summary_off" />
         <SwitchPreference android:title="@string/morphe_hide_live_streams_title" android:key="morphe_hide_live_streams" android:summary="@string/morphe_hide_live_streams_summary" />
+        <SwitchPreference android:title="@string/morphe_hide_members_only_videos_title" android:key="morphe_hide_members_only_videos" android:summary="@string/morphe_hide_members_only_videos_summary" />
         <SwitchPreference android:title="@string/revanced_hide_mix_playlists_title" android:key="revanced_hide_mix_playlists" android:summaryOn="@string/revanced_hide_mix_playlists_summary_on" android:summaryOff="@string/revanced_hide_mix_playlists_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_movie_shelf_title" android:key="revanced_hide_movie_shelf" android:summaryOn="@string/revanced_hide_movie_shelf_summary_on" android:summaryOff="@string/revanced_hide_movie_shelf_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_notify_me_button_title" android:key="revanced_hide_notify_me_button" android:summaryOn="@string/revanced_hide_notify_me_button_summary_on" android:summaryOff="@string/revanced_hide_notify_me_button_summary_off" />
@@ -896,7 +897,8 @@
         <!-- SETTINGS: HIDE_ACTION_BUTTONS
         <PreferenceScreen android:title="@string/revanced_preference_category_action_buttons" android:key="revanced_preference_screen_action_buttons" android:summary="@string/revanced_preference_screen_action_buttons_summary">SETTINGS: HIDE_ACTION_BUTTONS -->
             <!-- SETTINGS: VIDEO_ACTION_BAR_LAYOUT
-            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_video_action_bar_layout_title" android:key="morphe_video_action_bar_layout" android:entries="@array/morphe_video_action_bar_layout_entries" android:entryValues="@array/morphe_video_action_bar_layout_entry_values" />SETTINGS: VIDEO_ACTION_BAR_LAYOUT -->
+            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_video_action_bar_layout_title" android:key="morphe_video_action_bar_layout" android:entries="@array/morphe_video_action_bar_layout_entries" android:entryValues="@array/morphe_video_action_bar_layout_entry_values" />
+            <SwitchPreference android:title="@string/morphe_show_full_video_title_title" android:key="morphe_show_full_video_title" android:summary="@string/morphe_show_full_video_title_summary" />SETTINGS: VIDEO_ACTION_BAR_LAYOUT -->
 
             <!-- SETTINGS: HIDE_ACTION_BUTTONS
             <SwitchPreference android:title="@string/revanced_hide_action_bar_title" android:key="revanced_hide_action_bar" android:summaryOn="@string/revanced_hide_action_bar_summary_on" android:summaryOff="@string/revanced_hide_action_bar_summary_off" />

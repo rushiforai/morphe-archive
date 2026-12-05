@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -206,7 +207,7 @@ public final class RumbleChat {
         Context context = Settings.appContext();
         if (context != null) {
             new Handler(Looper.getMainLooper()).post(() ->
-                    Toast.makeText(context, "Guest chat is on: sending is disabled", Toast.LENGTH_SHORT).show());
+                    Toast.makeText(context, Strings.t("Guest chat is on: sending is disabled"), Toast.LENGTH_SHORT).show());
         }
         return true;
     }

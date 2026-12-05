@@ -131,9 +131,28 @@ public final class ExpressivePlayerBridge {
         }
     }
 
+    public static void clearActivePlayerIfMatch(ExpressivePlayerView view) {
+        if (view != null && activePlayerRef.get() == view) {
+            activePlayerRef = new WeakReference<>(null);
+        }
+    }
+
     public static void applyLatestToPreview(ExpressivePlayerView preview) {
-        if (preview != null && latestContentState != null) {
+        if (preview == null) {
+            return;
+        }
+        if (latestContentState != null) {
             applyPlayerState(preview, latestContentState, latestProgressState);
+        } else {
+            preview.setPreviewFavorite(isCurrentTrackFavorite());
+        }
+    }
+
+    public static boolean isCurrentTrackFavorite() {
+        try {
+            return nativeIsCurrentTrackFavorite();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -196,7 +215,7 @@ public final class ExpressivePlayerBridge {
             boolean isLyricsLoading = (flags & 256) != 0;
             boolean isLyricsSynced = (flags & 512) != 0;
 
-            if (ExpressiveScaffoldBridge.shouldOverridePlayerWithMiniState(coverId, title)) {
+            if (ExpressiveScaffoldBridge.shouldOverridePlayerWithMiniState(coverId, title, playState)) {
                 String miniCover = ExpressiveScaffoldBridge.getLatestMiniPlayerCoverId();
                 if (miniCover != null && !miniCover.isEmpty()) {
                     coverId = miniCover;
@@ -222,6 +241,7 @@ public final class ExpressivePlayerBridge {
                 }
                 isNextEnabled = ExpressiveScaffoldBridge.getLatestMiniPlayerCanSkipNext();
                 isExplicit = ExpressiveScaffoldBridge.getLatestMiniPlayerExplicit();
+                isFavorite = isCurrentTrackFavorite();
             } else if (coverId == null || coverId.isEmpty()) {
                 coverId = ExpressiveScaffoldBridge.getLatestMiniPlayerCoverId();
             }
@@ -334,6 +354,9 @@ public final class ExpressivePlayerBridge {
     // ---- Events dispatched by ExpressivePlayerView ----
 
     public static void dispatchSimpleEvent(int actionId) {
+        if (actionId == ACTION_PLAY_PAUSE || actionId == ACTION_NEXT || actionId == ACTION_PREVIOUS) {
+            ExpressiveScaffoldBridge.clearPendingMiniPlayerToFullSync();
+        }
         Object onEvent = latestOnEvent;
         if (onEvent == null) {
             return;
@@ -849,5 +872,9 @@ public final class ExpressivePlayerBridge {
 
     private static String nativeGetAudioStreamSpec() {
         return null;
+    }
+
+    private static boolean nativeIsCurrentTrackFavorite() {
+        return false;
     }
 }

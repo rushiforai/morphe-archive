@@ -343,11 +343,39 @@ public final class ExpressiveScaffoldBridge {
         pendingMiniPlayerToFullSyncUntilUptimeMs = SystemClock.uptimeMillis() + 1400L;
     }
 
+    public static void clearPendingMiniPlayerToFullSync() {
+        pendingMiniPlayerToFullSync = false;
+        pendingMiniPlayerToFullSyncUntilUptimeMs = 0L;
+    }
+
+    public static String getNormalizedMiniPlayerPlayState() {
+        String miniPlay = latestMiniPlayState;
+        if (miniPlay == null || miniPlay.isEmpty()) {
+            return null;
+        }
+        String upper = miniPlay.toUpperCase(java.util.Locale.ROOT);
+        if (upper.contains("PLAY")) {
+            return "PLAYING";
+        }
+        if (upper.contains("BUFFER")) {
+            return "BUFFERING";
+        }
+        return "PAUSED";
+    }
+
     /**
      * Returns {@code true} when {@code PlayerViewModel}'s initial or stale {@code StateFlow} value
      * on Frame 0 of {@code ModalBottomSheet} has not yet caught up with the live Mini-Player track.
      */
     public static boolean shouldOverridePlayerWithMiniState(String playerCoverId, String playerTitle) {
+        return shouldOverridePlayerWithMiniState(playerCoverId, playerTitle, null);
+    }
+
+    public static boolean shouldOverridePlayerWithMiniState(
+            String playerCoverId,
+            String playerTitle,
+            String playerPlayState
+    ) {
         if (latestMiniCoverId == null || latestMiniCoverId.isEmpty()) {
             return false;
         }
@@ -361,6 +389,10 @@ public final class ExpressiveScaffoldBridge {
                 return false;
             }
             if (!latestMiniCoverId.equals(playerCoverId)) {
+                return true;
+            }
+            String expectedPlay = getNormalizedMiniPlayerPlayState();
+            if (playerPlayState != null && expectedPlay != null && !expectedPlay.equals(playerPlayState)) {
                 return true;
             }
             pendingMiniPlayerToFullSync = false;

@@ -85,93 +85,102 @@ internal val nativeAndManifestPatch = resourcePatch {
         if (arm32Path in libEntries) {
             val file = get(arm32Path, true)
             val data = file.readBytes()
-            data.requireStockNativeHash(arm32Path, "56d94056d545204008b81e7cd5ed0ff0924e36b69161252694b7e0bd3fced759")
+            // Idempotent: this patch rewrites the windows below, so on a second run the file is no
+            // longer stock and the hash can never match. Recognise our own edit instead and skip the
+            // whole ARM32 body - re-applying the same byte edits would also fail as "not found".
+            val arm32AlreadyPatched = data.windowPresent(hexBytes("8a0000ea00f020e300f020e3")) &&
+                !data.windowPresent(hexBytes("00482de90db0a0e1880000eb"))
+            if (!arm32AlreadyPatched) {
+                data.requireStockNativeHash(arm32Path, "56d94056d545204008b81e7cd5ed0ff0924e36b69161252694b7e0bd3fced759")
+            }
 
             // (a) ApkDetect thread entry (0x1ca38..0x1ca44): tail-call `b #0x1cc68` (`ApkDetect::run`)
             //     so returning from `ApkDetect::run` returns directly to `threadWrapper`
             //     (`JavaVM->DetachCurrentThread()`) instead of falling into `ApkDetect::~ApkDetect`.
-            data.patchUniqueWindow(
-                description = "armeabi-v7a ApkDetect thread entry tail-call",
-                expected = hexBytes("00482de90db0a0e1880000eb"),
-                edits = listOf(
-                    0 to hexBytes("8a0000ea00f020e300f020e3"),
-                ),
-            )
-
-            // (b) ApkDetect::run (0x1d184..0x1d194): skip APK signature check #1 (`0x1d188..0x1d2d4`)
-            //     and jump directly to `0x1d2d8` where `0x236a0` initializes the RSA/whitebox keys
-            //     required by `AG.g` / `AS.e` and destroys temporary unpacking buffers (`0x29c54`, `0x23420`).
-            data.patchUniqueWindow(
-                description = "armeabi-v7a ApkDetect skip cert check to RSA key init",
-                expected = hexBytes("583800eb18409de538508de220008de5"),
-                edits = listOf(
-                    4 to hexBytes("0000a0e314008de5500000ea"),
-                ),
-            )
-
-            // (c) ApkDetect::run post-key-init exit (0x1d2f0..0x1d320): right after `bl #0x23420`,
-            //     set `g_apkDetectInitialDone = 1` (`0x54f30` via PC-relative `movw`/`movt` + `dmb ish`)
-            //     to unblock `waitForApkDetectInitialDone()`, unwind stack (`+0x188`, `vpop {d8,d9}`, `+4`),
-            //     and `pop {r4..fp, pc}` so the worker thread detaches and exits cleanly in ~1 ms.
-            data.patchUniqueWindow(
-                description = "armeabi-v7a ApkDetect post-key-init clean exit",
-                expected = hexBytes(
-                    "4a1800eb5bf07ff520009de5020050e3140f9fe500008fe0" +
-                        "6000001a0010a0e3001080e55bf07ff5df0c00eb020050e3",
-                ),
-                edits = listOf(
-                    4 to hexBytes(
-                        "2c0c07e3030040e300008fe00110a0e35bf07ff5001080e5" +
-                            "5bf07ff562df8de2048bbdec04d08de2f08fbde8",
+            if (!arm32AlreadyPatched) {
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a ApkDetect thread entry tail-call",
+                    expected = hexBytes("00482de90db0a0e1880000eb"),
+                    edits = listOf(
+                        0 to hexBytes("8a0000ea00f020e300f020e3"),
                     ),
-                ),
-            )
+                )
 
-            // (d) Guard getter (0x21860..0x21870) called by `bh_nn_3..6` (`libmxvp.so` MediaScanner)
-            //     and `BH_n1`: `mov r0, #1; bx lr`.
-            data.patchUniqueWindow(
-                description = "armeabi-v7a g_apkDetectStarted guard getter",
-                expected = hexBytes("08009fe500008fe00000d0e51eff2fe1"),
-                edits = listOf(
-                    0 to hexBytes("0100a0e31eff2fe1"),
-                ),
-            )
-
-            // (e) Bypass `isApkZipCheckDone()` (0x21a98..0x21ab8 -> `mov r0, #1; bx lr`) so `AG.g`
-            //     and `AG.d` never signal `g_apkDetectPtr`'s condition variable after thread exit.
-            data.patchUniqueWindow(
-                description = "armeabi-v7a isApkZipCheckDone check",
-                expected = hexBytes("18009fe500008fe0000090e55bf07ff5010040e2100f6fe1a002a0e11eff2fe1"),
-                edits = listOf(
-                    0 to hexBytes("0100a0e31eff2fe100f020e300f020e300f020e300f020e300f020e300f020e3"),
-                ),
-            )
-
-            // (f) Synthesize clean post-ApkDetect check values (`[100..255]`) in `buildBhSecurityPayload`
-            //     (0x21884..0x218e0 -> `b #0x21978`) so signed `X-BH` tokens pass server validation.
-            data.patchUniqueWindow(
-                description = "armeabi-v7a buildBhSecurityPayload clean token bytes",
-                expected = hexBytes(
-                    "d0019fe5d0119fe500008fe0cc219fe501108fe0000090e502208fe020008de5" +
-                        "bc019fe55bf07ff5001091e51c108de500008fe0ac119fe55bf07ff5002092e5" +
-                        "18208de501108fe09c219fe55bf07ff5000090e510008de502208fe0",
-                ),
-                edits = listOf(
-                    0 to hexBytes(
-                        "8900a0e314008de59500a0e320008de5a300a0e31c008de5ac00a0e318008de5" +
-                            "b500a0e310008de5c200a0e30c008de5cd00a0e308008de5d500a0e304008de5" +
-                            "dd00a0e300008de5e570a0e3ec80a0e3f290a0e3f860a0e3250000ea",
+                // (b) ApkDetect::run (0x1d184..0x1d194): skip APK signature check #1 (`0x1d188..0x1d2d4`)
+                //     and jump directly to `0x1d2d8` where `0x236a0` initializes the RSA/whitebox keys
+                //     required by `AG.g` / `AS.e` and destroys temporary unpacking buffers (`0x29c54`, `0x23420`).
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a ApkDetect skip cert check to RSA key init",
+                    expected = hexBytes("583800eb18409de538508de220008de5"),
+                    edits = listOf(
+                        4 to hexBytes("0000a0e314008de5500000ea"),
                     ),
-                ),
-            )
+                )
 
-            // (g) Defense-in-depth: disarm crash-bomb `0x20658` (`bx lr`).
-            data.patchUniqueWindow(
-                description = "armeabi-v7a crash-bomb disarm",
-                expected = hexBytes("104c2de908b08de20040a0e105af00eb000054e30600000a"),
-                edits = listOf(0 to hexBytes("1eff2fe1")),
-            )
+                // (c) ApkDetect::run post-key-init exit (0x1d2f0..0x1d320): right after `bl #0x23420`,
+                //     set `g_apkDetectInitialDone = 1` (`0x54f30` via PC-relative `movw`/`movt` + `dmb ish`)
+                //     to unblock `waitForApkDetectInitialDone()`, unwind stack (`+0x188`, `vpop {d8,d9}`, `+4`),
+                //     and `pop {r4..fp, pc}` so the worker thread detaches and exits cleanly in ~1 ms.
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a ApkDetect post-key-init clean exit",
+                    expected = hexBytes(
+                        "4a1800eb5bf07ff520009de5020050e3140f9fe500008fe0" +
+                            "6000001a0010a0e3001080e55bf07ff5df0c00eb020050e3",
+                    ),
+                    edits = listOf(
+                        4 to hexBytes(
+                            "2c0c07e3030040e300008fe00110a0e35bf07ff5001080e5" +
+                                "5bf07ff562df8de2048bbdec04d08de2f08fbde8",
+                        ),
+                    ),
+                )
 
+                // (d) Guard getter (0x21860..0x21870) called by `bh_nn_3..6` (`libmxvp.so` MediaScanner)
+                //     and `BH_n1`: `mov r0, #1; bx lr`.
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a g_apkDetectStarted guard getter",
+                    expected = hexBytes("08009fe500008fe00000d0e51eff2fe1"),
+                    edits = listOf(
+                        0 to hexBytes("0100a0e31eff2fe1"),
+                    ),
+                )
+
+                // (e) Bypass `isApkZipCheckDone()` (0x21a98..0x21ab8 -> `mov r0, #1; bx lr`) so `AG.g`
+                //     and `AG.d` never signal `g_apkDetectPtr`'s condition variable after thread exit.
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a isApkZipCheckDone check",
+                    expected = hexBytes("18009fe500008fe0000090e55bf07ff5010040e2100f6fe1a002a0e11eff2fe1"),
+                    edits = listOf(
+                        0 to hexBytes("0100a0e31eff2fe100f020e300f020e300f020e300f020e300f020e300f020e3"),
+                    ),
+                )
+
+                // (f) Synthesize clean post-ApkDetect check values (`[100..255]`) in `buildBhSecurityPayload`
+                //     (0x21884..0x218e0 -> `b #0x21978`) so signed `X-BH` tokens pass server validation.
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a buildBhSecurityPayload clean token bytes",
+                    expected = hexBytes(
+                        "d0019fe5d0119fe500008fe0cc219fe501108fe0000090e502208fe020008de5" +
+                            "bc019fe55bf07ff5001091e51c108de500008fe0ac119fe55bf07ff5002092e5" +
+                            "18208de501108fe09c219fe55bf07ff5000090e510008de502208fe0",
+                    ),
+                    edits = listOf(
+                        0 to hexBytes(
+                            "8900a0e314008de59500a0e320008de5a300a0e31c008de5ac00a0e318008de5" +
+                                "b500a0e310008de5c200a0e30c008de5cd00a0e308008de5d500a0e304008de5" +
+                                "dd00a0e300008de5e570a0e3ec80a0e3f290a0e3f860a0e3250000ea",
+                        ),
+                    ),
+                )
+
+                // (g) Defense-in-depth: disarm crash-bomb `0x20658` (`bx lr`).
+                data.patchUniqueWindow(
+                    description = "armeabi-v7a crash-bomb disarm",
+                    expected = hexBytes("104c2de908b08de20040a0e105af00eb000054e30600000a"),
+                    edits = listOf(0 to hexBytes("1eff2fe1")),
+                )
+
+            }
             file.writeBytes(data)
             patchedAbis++
         }
@@ -180,92 +189,100 @@ internal val nativeAndManifestPatch = resourcePatch {
         if (arm64Path in libEntries) {
             val file = get(arm64Path, true)
             val data = file.readBytes()
-            data.requireStockNativeHash(arm64Path, "596aec343b9d624a8cbca57faa4f06ed3e13754b52f696d162176cab6fbe7c07")
+            // Same reasoning as ARM32 above: our own edit replaces this window, so its presence
+            // together with the absence of the stock bytes means this build is already patched.
+            val arm64AlreadyPatched = data.windowPresent(hexBytes("9d0000141f2003d51f2003d5")) &&
+                !data.windowPresent(hexBytes("fd7bbfa9fd0300919b000094"))
+            if (!arm64AlreadyPatched) {
+                data.requireStockNativeHash(arm64Path, "596aec343b9d624a8cbca57faa4f06ed3e13754b52f696d162176cab6fbe7c07")
+            }
 
             // (a) ApkDetect thread entry (0x312dc..0x312e8): tail-call `b #0x31550` (`ApkDetect::run`)
             //     so returning from `ApkDetect::run` returns directly to `threadWrapper` (`0x2f794`
             //     `JavaVM->DetachCurrentThread()`) instead of falling into `ApkDetect::~ApkDetect`.
-            data.patchUniqueWindow(
-                description = "arm64-v8a ApkDetect thread entry tail-call",
-                expected = hexBytes("fd7bbfa9fd0300919b000094"),
-                edits = listOf(
-                    0 to hexBytes("9d0000141f2003d51f2003d5"),
-                ),
-            )
-
-            // (b) ApkDetect::run (0x31a18..0x31a28): skip APK signature check #1 (`0x31a1c..0x31cc4`)
-            //     and jump directly to `0x31cc8` where `0x377e8` allocates & populates `.bss [0x713a8]`
-            //     and `[0x713b0]` (the RSA/whitebox keys dereferenced by `AG.g` / `AS.e`) and cleans up
-            //     temporary unpacking buffers (`0x3d7a8`, `0x374a8`).
-            data.patchUniqueWindow(
-                description = "arm64-v8a ApkDetect skip cert check to RSA key init",
-                expected = hexBytes("f903002aa0c301d1e1031caa86310094"),
-                edits = listOf(
-                    4 to hexBytes("16008052aa000014"),
-                ),
-            )
-
-            // (c) ApkDetect::run post-key-init exit (0x31ce4..0x31d14): right after `bl #0x374a8`,
-            //     store `g_apkDetectInitialDone = 1` (`stlr w8, [0x713a0]`) so `waitForApkDetectInitialDone()`
-            //     (`0x35a48`) unblocks cleanly with zero spin, unwind the `0x230` + `0x60` stack frame,
-            //     and `ret` to `threadWrapper` (`DetachCurrentThread()`) in ~1 ms.
-            data.patchUniqueWindow(
-                description = "arm64-v8a ApkDetect post-key-init clean exit",
-                expected = hexBytes(
-                    "f11500943f0b00711f2003d5a8a11f10410c00541ffd9f88" +
-                        "1a0b00941f080071e10d0054e00317aa77fdff97e00317aa",
-                ),
-                edits = listOf(
-                    4 to hexBytes(
-                        "28008052a9b51f1028fd9f88ffc30891f44f45a9f65744a9" +
-                            "f85f43a9fa6742a9fc6f41a9fd7bc6a8c0035fd6",
+            if (!arm64AlreadyPatched) {
+                data.patchUniqueWindow(
+                    description = "arm64-v8a ApkDetect thread entry tail-call",
+                    expected = hexBytes("fd7bbfa9fd0300919b000094"),
+                    edits = listOf(
+                        0 to hexBytes("9d0000141f2003d51f2003d5"),
                     ),
-                ),
-            )
+                )
 
-            // (d) Guard getter (0x35a5c..0x35a68) called by `bh_nn_3..6` (`libmxvp.so` MediaScanner)
-            //     and `BH_n1`: `mov w0, #1; ret`.
-            data.patchUniqueWindow(
-                description = "arm64-v8a g_apkDetectStarted guard getter",
-                expected = hexBytes("e801009000e14339c0035fd6"),
-                edits = listOf(
-                    0 to hexBytes("20008052c0035fd6"),
-                ),
-            )
-
-            // (e) Bypass `isApkZipCheckDone()` (0x35bb4..0x35bcc -> `mov w0, #1; ret`) so `AG.g`
-            //     and `AG.d` never signal `g_apkDetectPtr`'s condition variable after thread exit.
-            data.patchUniqueWindow(
-                description = "arm64-v8a isApkZipCheckDone check",
-                expected = hexBytes("1f2003d568ab1d1008fddf881f050071e0179f1ac0035fd6"),
-                edits = listOf(
-                    0 to hexBytes("20008052c0035fd61f2003d51f2003d51f2003d51f2003d5"),
-                ),
-            )
-
-            // (f) Synthesize clean post-ApkDetect check values (`[100..255]`) in `buildBhSecurityPayload`
-            //     (0x35ae4..0x35b18: 13 `ldar` -> 13 `mov wReg, #cleanVal`) for valid `X-BH` tokens.
-            data.patchUniqueWindow(
-                description = "arm64-v8a buildBhSecurityPayload clean token bytes",
-                expected = hexBytes(
-                    "08fddf8829fddf884afddf886bfddf888cfddf88adfddf88cefddf88effddf88" +
-                        "10fedf8831fedf8800fcdf8821fcdf8842fcdf88",
-                ),
-                edits = listOf(
-                    0 to hexBytes(
-                        "a8128052691480528a158052ab1680524c1880522d118052ae198052af1a8052" +
-                            "b01b8052b11c8052801d8052411e8052021f8052",
+                // (b) ApkDetect::run (0x31a18..0x31a28): skip APK signature check #1 (`0x31a1c..0x31cc4`)
+                //     and jump directly to `0x31cc8` where `0x377e8` allocates & populates `.bss [0x713a8]`
+                //     and `[0x713b0]` (the RSA/whitebox keys dereferenced by `AG.g` / `AS.e`) and cleans up
+                //     temporary unpacking buffers (`0x3d7a8`, `0x374a8`).
+                data.patchUniqueWindow(
+                    description = "arm64-v8a ApkDetect skip cert check to RSA key init",
+                    expected = hexBytes("f903002aa0c301d1e1031caa86310094"),
+                    edits = listOf(
+                        4 to hexBytes("16008052aa000014"),
                     ),
-                ),
-            )
+                )
 
-            // (g) Defense-in-depth: disarm crash-bomb `0x3491c` (`ret`).
-            data.patchUniqueWindow(
-                description = "arm64-v8a crash-bomb disarm",
-                expected = hexBytes("fd7bbea9f30b00f9fd030091f30300aa89a70094f30000b4"),
-                edits = listOf(0 to hexBytes("c0035fd6")),
-            )
+                // (c) ApkDetect::run post-key-init exit (0x31ce4..0x31d14): right after `bl #0x374a8`,
+                //     store `g_apkDetectInitialDone = 1` (`stlr w8, [0x713a0]`) so `waitForApkDetectInitialDone()`
+                //     (`0x35a48`) unblocks cleanly with zero spin, unwind the `0x230` + `0x60` stack frame,
+                //     and `ret` to `threadWrapper` (`DetachCurrentThread()`) in ~1 ms.
+                data.patchUniqueWindow(
+                    description = "arm64-v8a ApkDetect post-key-init clean exit",
+                    expected = hexBytes(
+                        "f11500943f0b00711f2003d5a8a11f10410c00541ffd9f88" +
+                            "1a0b00941f080071e10d0054e00317aa77fdff97e00317aa",
+                    ),
+                    edits = listOf(
+                        4 to hexBytes(
+                            "28008052a9b51f1028fd9f88ffc30891f44f45a9f65744a9" +
+                                "f85f43a9fa6742a9fc6f41a9fd7bc6a8c0035fd6",
+                        ),
+                    ),
+                )
 
+                // (d) Guard getter (0x35a5c..0x35a68) called by `bh_nn_3..6` (`libmxvp.so` MediaScanner)
+                //     and `BH_n1`: `mov w0, #1; ret`.
+                data.patchUniqueWindow(
+                    description = "arm64-v8a g_apkDetectStarted guard getter",
+                    expected = hexBytes("e801009000e14339c0035fd6"),
+                    edits = listOf(
+                        0 to hexBytes("20008052c0035fd6"),
+                    ),
+                )
+
+                // (e) Bypass `isApkZipCheckDone()` (0x35bb4..0x35bcc -> `mov w0, #1; ret`) so `AG.g`
+                //     and `AG.d` never signal `g_apkDetectPtr`'s condition variable after thread exit.
+                data.patchUniqueWindow(
+                    description = "arm64-v8a isApkZipCheckDone check",
+                    expected = hexBytes("1f2003d568ab1d1008fddf881f050071e0179f1ac0035fd6"),
+                    edits = listOf(
+                        0 to hexBytes("20008052c0035fd61f2003d51f2003d51f2003d51f2003d5"),
+                    ),
+                )
+
+                // (f) Synthesize clean post-ApkDetect check values (`[100..255]`) in `buildBhSecurityPayload`
+                //     (0x35ae4..0x35b18: 13 `ldar` -> 13 `mov wReg, #cleanVal`) for valid `X-BH` tokens.
+                data.patchUniqueWindow(
+                    description = "arm64-v8a buildBhSecurityPayload clean token bytes",
+                    expected = hexBytes(
+                        "08fddf8829fddf884afddf886bfddf888cfddf88adfddf88cefddf88effddf88" +
+                            "10fedf8831fedf8800fcdf8821fcdf8842fcdf88",
+                    ),
+                    edits = listOf(
+                        0 to hexBytes(
+                            "a8128052691480528a158052ab1680524c1880522d118052ae198052af1a8052" +
+                                "b01b8052b11c8052801d8052411e8052021f8052",
+                        ),
+                    ),
+                )
+
+                // (g) Defense-in-depth: disarm crash-bomb `0x3491c` (`ret`).
+                data.patchUniqueWindow(
+                    description = "arm64-v8a crash-bomb disarm",
+                    expected = hexBytes("fd7bbea9f30b00f9fd030091f30300aa89a70094f30000b4"),
+                    edits = listOf(0 to hexBytes("c0035fd6")),
+                )
+
+            }
             file.writeBytes(data)
             patchedAbis++
         }
@@ -278,6 +295,14 @@ internal val nativeAndManifestPatch = resourcePatch {
         document("AndroidManifest.xml").use { doc ->
             val root = doc.documentElement
             val pkg = root.getAttribute("package").ifEmpty { "com.mxtech.videoplayer.ad" }
+
+            // Read the run marker first, then stamp it: a rerun must recognise its own output before
+            // any card gets a chance to look for fingerprints the first run already removed.
+            mxAlreadyPatched = doc.hasMxMarker()
+            doc.getElementsByTagName("application").item(0)?.let { app ->
+                (app as? Element)?.upsertMetaData(doc, mapOf(MX_PATCH_MARKER_META to "true"))
+            }
+
 
             root.removeAndroidAttribute("sharedUserId")
             root.removeAndroidAttribute("sharedUserMaxSdkVersion")
@@ -381,6 +406,19 @@ private fun hexBytes(hex: String): ByteArray {
     }
 }
 
+/** True when [pattern] occurs anywhere in this array. Used to recognise our own edits. */
+private fun ByteArray.windowPresent(pattern: ByteArray): Boolean {
+    if (pattern.isEmpty() || pattern.size > size) return false
+    val limit = size - pattern.size
+    outer@ for (i in 0..limit) {
+        for (j in pattern.indices) {
+            if (this[i + j] != pattern[j]) continue@outer
+        }
+        return true
+    }
+    return false
+}
+
 private fun ByteArray.patchUniqueWindow(
     description: String,
     expected: ByteArray,
@@ -431,6 +469,38 @@ private fun Document.removeNodesByAndroidName(tagName: String, names: Set<String
     for (el in matching) el.parentNode?.removeChild(el)
 }
 
+/**
+ * `android:name` of the `<meta-data>` stamped into `AndroidManifest.xml` once this bundle has run.
+ *
+ * MX Player's cards replace the methods their own fingerprints match on, so after a first run there is
+ * nothing left to find and a rerun would abort on work that is already done. The manifest is the one
+ * artefact no card touches, so it carries the marker.
+ *
+ * The marker is written and read entirely from `nativeAndManifestPatch`. A bytecode patch cannot do
+ * either: `document()` is a member of `ResourcePatchContext` only, and relying on it from bytecode
+ * fails to compile against the patcher version CI builds with.
+ */
+internal const val MX_PATCH_MARKER_META = "ginarena.patched.mxplayer"
+
+/**
+ * Set by [nativeAndManifestPatch], which every card depends on (directly or via
+ * `mxIntegrityCorePatch`) and which always executes first.
+ *
+ * A plain top-level flag is enough because one patching run is one JVM: the resource patch reads the
+ * manifest once, and every card in the same run then sees the answer.
+ */
+internal var mxAlreadyPatched = false
+
+/** True when this manifest already carries [MX_PATCH_MARKER_META] from an earlier run. */
+private fun Document.hasMxMarker(): Boolean {
+    val children = (getElementsByTagName("application").item(0) as? Element)?.childNodes ?: return false
+    for (i in 0 until children.length) {
+        val child = children.item(i) as? Element ?: continue
+        if (child.tagName == "meta-data" && child.androidName() == MX_PATCH_MARKER_META) return true
+    }
+    return false
+}
+
 private fun Element.upsertMetaData(doc: Document, entries: Map<String, String>) {
     val seen = HashSet<String>()
     val children = childNodes
@@ -478,6 +548,11 @@ internal val mxIntegrityCorePatch = bytecodePatch {
     dependsOn(nativeAndManifestPatch)
 
     execute {
+        // Every card routes through this core, and every card replaces the methods its own
+        // fingerprints match on. Stop here if this core already ran, rather than failing on work that
+        // is already done - the marker is what makes that distinguishable.
+        if (mxAlreadyPatched) return@execute
+
         val bhClass = BhClinitFingerprint.classDef
         bhClass.returnBoolean(
             bhClass.requireMethod("c", "Z", listOf("Landroid/content/Context;")),
@@ -514,16 +589,23 @@ internal val mxIntegrityCorePatch = bytecodePatch {
             }
         }.trimIndent()
 
-        val existingClinit = suspectClass.methods.firstOrNull { it.name == "<clinit>" && it.parameterTypes.isEmpty() }
-        if (existingClinit != null) {
-            suspectClass.wrapWithPrivateOrig(existingClinit, localRegisters = 1) { origName ->
-                """
-                    invoke-static {}, ${suspectClass.type}->$origName()V
-                    $setTrueSmali
-                    return-void
-                """
-            }
-        } else {
+          val existingClinit = suspectClass.methods.firstOrNull { it.name == "<clinit>" && it.parameterTypes.isEmpty() }
+          // Idempotent: stock has no `<clinit>` on this class, so one can only be ours from an earlier
+          // run. `<clinit>` also cannot be wrapped - `<clinit>$mxorig` is not a legal smali identifier -
+          // so recognise our own body and leave the class alone.
+          val clinitAlreadyPatched = existingClinit != null && boolFields.all { field ->
+              existingClinit.implementation?.instructions?.any { insn ->
+                  insn.opcode == Opcode.SPUT_BOOLEAN &&
+                      ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.name == field.name
+              } == true
+          }
+          if (existingClinit != null && !clinitAlreadyPatched) {
+              throw PatchException(
+                  "Unexpected existing <clinit> on ${suspectClass.type}: wrapping it would produce the " +
+                      "invalid smali name <clinit>\$mxorig",
+              )
+          }
+          if (existingClinit == null) {
             val clinit = ImmutableMethod(
                 suspectClass.type,
                 "<clinit>",
@@ -538,7 +620,12 @@ internal val mxIntegrityCorePatch = bytecodePatch {
             suspectClass.methods.add(clinit)
         }
 
-        val crashClass = FirebaseExceptionRecordFingerprint.classDef
-        crashClass.returnVoid(FirebaseExceptionRecordFingerprint.method)
+        // Idempotent: run 1 replaces this method body (`return-void`), which destroys the fingerprint's
+        // string match, so on a rerun the fingerprint is expected to be gone - nothing left to do.
+        if (FirebaseExceptionRecordFingerprint.matchOrNull() != null) {
+            val crashClass = FirebaseExceptionRecordFingerprint.classDef
+            crashClass.returnVoid(FirebaseExceptionRecordFingerprint.method)
+        }
+
     }
 }

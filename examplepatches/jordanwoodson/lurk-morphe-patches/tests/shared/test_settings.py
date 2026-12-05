@@ -42,7 +42,14 @@ doubles (no Android SDK, APK or device) and cover:
 - Lurk icon's App icon choice: registered in each app, the chosen launcher alias enabled before the other is
   disabled (on the screen, after a reset, at a start that finds both or neither enabled), nothing disabled when
   enabling fails, the settings shortcut published again, nothing touched on a mount install (no aliases, logged
-  once) or without Lurk icon.
+  once) or without Lurk icon;
+- translations (Strings, with the texts each app's settings patch writes for its registry, taken from the APK
+  when one is given and compared with patches/src/main/resources/lurk/strings/): a Spanish app in any country
+  shows every title, summary, section and choice in Spanish, any other language shows English, the Language
+  choice overrides the app's language at once and survives Pause Lurk, the Spanish order keeps sections and
+  children in place and sorts by the title shown, the exported file and the bug report stay as they are, and
+  a file with wrong placeholders or unreadable JSON shows English. tests/shared/test_strings.py checks that
+  every text has a translation.
 """
 import json
 import re
@@ -55,6 +62,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from host_java import PACKAGE, run  # noqa: E402
 from json_double import JSON_DOUBLE  # noqa: E402
+import test_strings  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REGISTRIES = HERE / 'registry'
@@ -75,14 +83,17 @@ ANDROID = {
     'android/os/Build.java': '''package android.os; public class Build {
         public static final String MANUFACTURER="Google",MODEL="Pixel Test";
         public static class VERSION {public static int SDK_INT=36; public static final String RELEASE="16";}
-        public static class VERSION_CODES {public static final int N_MR1=25,O=26,P=28,Q=29,R=30,S=31,TIRAMISU=33;} }''',
+        public static class VERSION_CODES {public static final int N=24,N_MR1=25,O=26,P=28,Q=29,R=30,S=31,TIRAMISU=33;} }''',
     'android/content/Context.java': '''package android.content; public class Context {
         public static final int MODE_PRIVATE=0; public static final String ACCESSIBILITY_SERVICE="accessibility",AUDIO_SERVICE="audio";
         public static java.util.function.Function<String,SharedPreferences> preferences;
         public static java.util.function.Function<Class<?>,Object> services=c->null;
         public Object getSystemService(String s){return null;} public <T>T getSystemService(Class<T> c){return c.cast(services.apply(c));}
         public Object getContentResolver(){return null;}
-        public android.content.res.Resources getResources(){return new android.content.res.Resources();}
+        public static java.util.Locale appLocale=java.util.Locale.US; public java.util.Locale locale;
+        public android.content.res.Resources getResources(){android.content.res.Resources r=new android.content.res.Resources();
+          r.configuration.locale=locale!=null?locale:appLocale;return r;}
+        public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
         public SharedPreferences getSharedPreferences(String name,int mode){return preferences.apply(name);}
         public Context getApplicationContext(){return this;}
         public String getPackageName(){return "app.test";}
@@ -90,6 +101,24 @@ ANDROID = {
         public android.content.pm.ApplicationInfo getApplicationInfo(){return new android.content.pm.ApplicationInfo();}
         public static int started; public static boolean refuses;
         public void startActivity(Intent intent){if(refuses)throw new ActivityNotFoundException();started++;} }''',
+    # The language a screen is shown in, and the APK's assets as a directory (none: every open fails as on Android).
+    'android/os/LocaleList.java': '''package android.os; public class LocaleList {
+        private final java.util.Locale[] list; public LocaleList(java.util.Locale... list){this.list=list;}
+        public boolean isEmpty(){return list.length==0;} public java.util.Locale get(int i){return list[i];} }''',
+    'android/content/res/Configuration.java': '''package android.content.res; public class Configuration {
+        public static final int ORIENTATION_LANDSCAPE=2; public int orientation; public java.util.Locale locale;
+        public android.os.LocaleList getLocales(){return locale==null?new android.os.LocaleList():new android.os.LocaleList(locale);} }''',
+    'android/content/res/Resources.java': '''package android.content.res; public class Resources {
+        public final Configuration configuration=new Configuration();
+        public Configuration getConfiguration(){return configuration;}
+        public static Resources getSystem(){return new Resources();} public int getInteger(int id){return 255;}
+        public int getIdentifier(String n,String t,String p){return 0;} public String getResourcePackageName(int i){return "app";}
+        public android.util.DisplayMetrics getDisplayMetrics(){return new android.util.DisplayMetrics();} }''',
+    'android/content/res/AssetManager.java': '''package android.content.res; public class AssetManager {
+        public static java.nio.file.Path root; public static final java.util.List<String> opened=new java.util.ArrayList<>();
+        public java.io.InputStream open(String name)throws java.io.IOException{
+          opened.add(name);if(root==null)throw new java.io.FileNotFoundException(name);
+          return java.nio.file.Files.newInputStream(root.resolve(name));} }''',
     'android/content/ActivityNotFoundException.java': '''package android.content;
         public class ActivityNotFoundException extends RuntimeException {}''',
     'android/content/SharedPreferences.java': '''package android.content; public interface SharedPreferences {
@@ -190,6 +219,7 @@ ANDROID = {
     # Production classes replace the doubles other host tests use.
     SETTINGS + 'Settings.java': None,
     PACKAGE + 'Logger.java': None,
+    PACKAGE + 'Strings.java': None,
     # Package access for the probe, which lives in the default package.
     SETTINGS + 'Access.java': '''package io.github.jordanwoodson.extension.shared.settings;
         import java.lang.reflect.Field;
@@ -247,6 +277,17 @@ ANDROID = {
           public static void iconInline(){AppIcon.background=Runnable::run;}
           public static boolean iconStart(){return AppIcon.apply(Settings.appContext());}
           public static void iconChanged(String key){AppIcon.changed(key);}
+          public static String[][] texts(Object r){
+            java.util.List<String[]> out=new java.util.ArrayList<>();
+            for(Registry.Entry e:((Registry)r).entries){
+              java.util.List<String> texts=new java.util.ArrayList<>(java.util.Arrays.asList(e.title,e.summary,e.section));
+              texts.addAll(java.util.Arrays.asList(e.choiceLabels));out.add(texts.toArray(new String[0]));}
+            return out.toArray(new String[0][]);}
+          public static String[][] shown(Object r){
+            java.util.List<String[]> out=new java.util.ArrayList<>();
+            for(Registry.Entry e:((Registry)r).shown())out.add(new String[]{e.key,e.title,e.section,e.parent});
+            return out.toArray(new String[0][]);}
+          public static String language(){return Settings.language();}
           public static String keptWhenPaused(){
             StringBuilder out=new StringBuilder();
             for(Registry.Entry e:Settings.registry().entries)if(e.keepWhenPaused)out.append(e.key).append(',');
@@ -259,6 +300,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import io.github.jordanwoodson.extension.shared.ChatFilter;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Access;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 import java.nio.charset.StandardCharsets;
@@ -331,6 +373,8 @@ public class SettingsProbe {
       case "shortcut":shortcut();break;
       case "open":open();break;
       case "appicon":Access.context(new Context());appIcon(read(a[1]));break;
+      case "strings":Access.context(new Context());strings(read(a[1]),a[2]);break;
+      case "stringspaused":Access.context(new Context());stringsPaused(read(a[1]),a[2]);break;
       case "sleeptimer":Access.context(new Context());sleepTimer();break;
       case "reset":Access.context(new Context());legacyReset();break;
       case "locked":locked();break;
@@ -674,6 +718,194 @@ public class SettingsProbe {
     for(String bad:new String[]{"","[]","{}","{\"lurk\":2,\"settings\":{}}","{\"lurk\":1}","not json"}){
       try{Access.plan(bad);check(false,"not a settings file, but read: "+bad);}catch(org.json.JSONException expected){checks++;}
     }
+  }
+
+  /** A screen of the app shown in this language comes to the front. */
+  static void screen(String tag){
+    android.app.Activity activity=new android.app.Activity();
+    activity.locale=Locale.forLanguageTag(tag);
+    Access.resumed(activity);
+  }
+  static boolean logged(String part){
+    for(String line:android.util.Log.lines)if(line.contains(part))return true;
+    return false;
+  }
+  static String keys(String[][] entries){
+    StringBuilder out=new StringBuilder();
+    for(String[] e:entries)out.append(e[0]).append(',');
+    return out.toString();
+  }
+
+  /**
+   * Lurk's texts follow the language the app is shown in and the Language choice; a language without a file, a text
+   * without a translation and a file that can't be used all show English; what is data stays English.
+   */
+  @SuppressWarnings("unchecked")
+  static void strings(String json,String assets)throws Exception{
+    android.content.res.AssetManager.root=Paths.get(assets);
+    Object r=install(json);
+    org.json.JSONObject spanish=new org.json.JSONObject(read(assets+"/lurk/strings-es.json"));
+    String[][] texts=Access.texts(r);
+    String english=keys(Access.shown(r));
+    String export=Access.export("app.test"),report=Access.report(false,"31.7.0","Android 16 (API 36), Google Pixel Test");
+    String settingsReport=Access.reportSettings(false);
+
+    // An app shown in English: nothing is read, nothing changes.
+    check(!Strings.translated()&&Strings.locale().getLanguage().equals("en"),"an English app isn't in English");
+    for(String[] entry:texts)for(String text:entry)check(Strings.t(text).equals(text),"English changed: "+text);
+    check(Strings.format("%s settings","Lurk").equals("Lurk settings"),"English format");
+    check(Strings.t(null)==null&&Strings.t("").isEmpty(),"null or empty text");
+    check(android.content.res.AssetManager.opened.isEmpty(),"English read "+android.content.res.AssetManager.opened);
+
+    // Before any screen, the app's own language decides.
+    Context.appLocale=Locale.forLanguageTag("es-VE");Strings.refresh();
+    check(Strings.translated()&&Strings.locale().toLanguageTag().equals("es-VE"),"a Spanish app before its first screen");
+    Context.appLocale=Locale.forLanguageTag("fr-FR");Strings.refresh();
+    check(!Strings.translated(),"a French app before its first screen");
+    Context.appLocale=Locale.US;Strings.refresh();
+
+    // Spanish, whatever the country: every title and summary has its translation, and that is what shows.
+    for(String tag:new String[]{"es-VE","es-US","es-ES","es-419","es"}){
+      screen(tag);
+      check(Strings.translated()&&Strings.locale().toLanguageTag().equals(tag),tag+" isn't in Spanish");
+      for(String[] entry:texts){
+        check(spanish.has(entry[0]),"no Spanish title for: "+entry[0]);
+        check(entry[1].isEmpty()||spanish.has(entry[1]),"no Spanish summary for: "+entry[1]);
+        check(spanish.has(entry[2]),"no Spanish section for: "+entry[2]);
+        for(String text:entry)check(Strings.t(text).equals(spanish.optString(text,text)),tag+" shows "+Strings.t(text)+" for "+text);
+      }
+      check(Strings.format("%s settings","Lurk").equals(String.format(spanish.getString("%s settings"),"Lurk")),tag+" format");
+      check(Strings.t("lurk test, not a text of Lurk").equals("lurk test, not a text of Lurk"),"an unknown text isn't shown as it is");
+    }
+    // The file is read once per language tag, not once per text.
+    check(android.content.res.AssetManager.opened.size()<=15,"read too often: "+android.content.res.AssetManager.opened.size());
+
+    // Languages Lurk has no file for are English, and say nothing in the log.
+    for(String tag:new String[]{"fr-FR","pt-BR","en-GB","de","ja-JP","und"}){
+      screen(tag);
+      check(!Strings.translated()&&Strings.locale().getLanguage().equals("en"),tag+" isn't in English");
+      for(String[] entry:texts)check(Strings.t(entry[0]).equals(entry[0]),tag+" changed "+entry[0]);
+    }
+    check(!logged("strings:"),"a language without a file is logged: "+android.util.Log.lines);
+
+    // The order: English as the registry has it; Spanish by the title shown, sections and children in place.
+    check(keys(Access.shown(r)).equals(english),"the English order changed");
+    screen("es-VE");
+    String[][] shown=Access.shown(r);
+    List<String> all=new ArrayList<>(Arrays.asList(keys(shown).split(","))),before=new ArrayList<>(Arrays.asList(english.split(",")));
+    check(!all.equals(before),"Spanish keeps the English order");
+    Collections.sort(all);Collections.sort(before);
+    check(all.equals(before),"the Spanish order loses or repeats a setting");
+    java.text.Collator collator=java.text.Collator.getInstance(Locale.forLanguageTag("es-VE"));
+    List<String> sections=new ArrayList<>(),englishSections=new ArrayList<>();
+    for(String[] entry:texts)if(!englishSections.contains(entry[2]))englishSections.add(entry[2]);
+    String[] last=null;
+    for(int i=0;i<shown.length;i++){
+      String[] e=shown[i];
+      if(sections.isEmpty()||!sections.get(sections.size()-1).equals(e[2])){check(!sections.contains(e[2]),"section "+e[2]+" is split");sections.add(e[2]);last=null;}
+      if(e[3]!=null){
+        // Only the parent and its other children come before a child, back to the parent.
+        int j=i-1;while(j>=0&&e[3].equals(shown[j][3]))j--;
+        check(j>=0&&shown[j][0].equals(e[3]),e[0]+" isn't under "+e[3]);
+        continue;
+      }
+      if(last!=null)check(collator.compare(Strings.t(last[1]),Strings.t(e[1]))<=0,Strings.t(last[1])+" is before "+Strings.t(e[1]));
+      last=e;
+    }
+    check(sections.equals(englishSections),"sections moved: "+sections);
+
+    // What is data stays as it is: the exported file, the bug report.
+    check(Access.export("app.test").equals(export),"the exported file changes with the language");
+    check(Access.report(false,"31.7.0","Android 16 (API 36), Google Pixel Test").equals(report),"the bug report changes with the language");
+    check(Access.reportSettings(false).equals(settingsReport),"the report's settings change with the language");
+
+    // The import plan is for a person: translated titles and values.
+    String firstSwitch=null,title=null;
+    String[][] entries=Access.entries(r);
+    for(int i=0;i<entries.length;i++)if(firstSwitch==null&&entries[i][1].equals("switch")){firstSwitch=entries[i][0];title=texts[i][0];}
+    boolean was=Access.stored(firstSwitch);
+    Access.putBoolean(firstSwitch,!was);
+    Object[] plan=(Object[])Access.plan(export);
+    String line=((List<String>)plan[2]).get(0);
+    check(line.equals(spanish.getString(title)+": "+spanish.getString(was?"off":"on")+" → "+spanish.getString(was?"on":"off")),"import line: "+line);
+    Access.putBoolean(firstSwitch,was);
+
+    // The Language choice: there in every app, System default, and applied at once without a restart.
+    check(Settings.isRegistered(Strings.KEY)&&Access.language().equals(Strings.SYSTEM),"no Language choice at System default");
+    boolean restart=true;List<String> choices=new ArrayList<>();
+    for(String[] e:Access.entries(r))if(e[0].equals(Strings.KEY)){restart=Boolean.parseBoolean(e[4]);check(e[1].equals("choice"),"Language isn't a choice");}
+    check(!restart,"Language asks for a restart");
+    org.json.JSONArray list=new org.json.JSONObject(json).getJSONArray("settings");
+    for(int i=0;i<list.length();i++){
+      org.json.JSONObject o=list.getJSONObject(i);
+      if(!o.getString("key").equals(Strings.KEY))continue;
+      check(o.getString("section").equals("Advanced"),"Language isn't under Advanced");
+      org.json.JSONArray c=o.getJSONArray("choices");
+      for(int j=0;j<c.length();j++)choices.add(c.getJSONArray(j).getString(0)+"="+c.getJSONArray(j).getString(1));
+    }
+    check(choices.equals(Arrays.asList("System default=system","English=en","Español=es")),"Language choices: "+choices);
+    check(Strings.t("English").equals("English")&&Strings.t("Español").equals("Español"),"a language's own name is translated");
+    Access.putString(Strings.KEY,"en");
+    check(!Strings.translated()&&Strings.t(title).equals(title),"English chosen in a Spanish app");
+    check(keys(Access.shown(r)).equals(english),"English chosen: the order isn't the English one");
+    screen("en-US");
+    Access.putString(Strings.KEY,"es");
+    check(Strings.translated()&&Strings.t(title).equals(spanish.getString(title)),"Español chosen in an English app");
+    screen("fr-FR");
+    check(Strings.translated()&&Strings.locale().getLanguage().equals("es"),"a screen changed the chosen language");
+    check(new org.json.JSONObject(Access.export("app.test")).getJSONObject("settings").getString(Strings.KEY).equals("es"),"the choice isn't exported");
+    Access.putString(Strings.KEY,Strings.SYSTEM);
+    check(!Strings.translated(),"System default in a French app");
+    screen("es-US");
+    check(Strings.translated(),"System default in a Spanish app");
+    // Import and Reset to defaults change it too.
+    Access.putAll(Collections.singletonMap(Strings.KEY,"en"));
+    check(!Strings.translated(),"an imported Language didn't apply");
+    Access.reset();
+    check(Access.language().equals(Strings.SYSTEM)&&Strings.translated(),"Reset to defaults kept the Language");
+
+    // Files that can't be used: wrong placeholders show the English text, unreadable JSON shows English, both say so
+    // once in the log; a file for the country is used before the language's.
+    java.nio.file.Path odd=Files.createTempDirectory("lurk-strings");
+    Files.createDirectories(odd.resolve("lurk"));
+    Files.write(odd.resolve("lurk/strings-xx.json"),"{\"%s settings\":\"%d roto\",\"Back\":\"Atrás xx\",\"Save\":\"\"}".getBytes(StandardCharsets.UTF_8));
+    Files.write(odd.resolve("lurk/strings-yy.json"),"not json".getBytes(StandardCharsets.UTF_8));
+    Files.write(odd.resolve("lurk/strings-es-MX.json"),"{\"Back\":\"Regresar\"}".getBytes(StandardCharsets.UTF_8));
+    android.content.res.AssetManager.root=odd;
+    screen("xx");
+    check(Strings.t("Back").equals("Atrás xx")&&Strings.t("Save").equals("Save"),"a partly translated file");
+    check(Strings.format("%s settings","Lurk").equals("Lurk settings"),"wrong placeholders: "+Strings.format("%s settings","Lurk"));
+    check(logged("strings: bad placeholders"),"wrong placeholders aren't logged");
+    screen("yy");
+    check(!Strings.translated()&&Strings.t("Back").equals("Back"),"an unreadable file");
+    check(logged("strings: unreadable texts for yy"),"an unreadable file isn't logged");
+    android.content.res.AssetManager.opened.clear();
+    screen("zz-ZZ");
+    check(Strings.t("Back").equals("Back"),"a language without a file");
+    check(android.content.res.AssetManager.opened.equals(Arrays.asList("lurk/strings-zz-ZZ.json","lurk/strings-zz.json")),"files tried: "+android.content.res.AssetManager.opened);
+    check(Strings.t("Save").equals("Save")&&android.content.res.AssetManager.opened.size()==2,"a missing file is tried again for every text");
+    screen("es-MX");
+    check(Strings.t("Back").equals("Regresar"),"the country's file isn't used first");
+    // A tag that names no file never reaches the assets.
+    android.content.res.AssetManager.opened.clear();
+    Access.putString(Strings.KEY,"../../x");
+    check(Strings.t("Back")!=null&&!android.content.res.AssetManager.opened.toString().contains(".."),"a stored value named a path: "+android.content.res.AssetManager.opened);
+    Access.putString(Strings.KEY,Strings.SYSTEM);
+
+    // Search compares without case or accents.
+    check(Strings.fold("Sesión ÑANDÚ Über").equals("sesion nandu uber")&&Strings.fold(null).isEmpty()&&Strings.fold("Chat 7TV").equals("chat 7tv"),"fold");
+  }
+
+  /** Pause Lurk turns patches off, not the language: a chosen language still shows while paused. */
+  static void stringsPaused(String json,String assets)throws Exception{
+    android.content.res.AssetManager.root=Paths.get(assets);
+    install(json);
+    prefs().values.put(Strings.KEY,"es");
+    state().values.put("paused",true);
+    check(Access.pausedNow(),"paused state not read");
+    check(Access.getString(Strings.KEY).isEmpty()||Access.getString(Strings.KEY).equals("0"),"the test expects a paused choice to read as nothing: "+Access.getString(Strings.KEY));
+    check(Access.language().equals("es")&&Strings.translated(),"Pause Lurk changed the language");
+    check(!Strings.t("Pause %s").equals("Pause %s"),"the pause row isn't translated while paused");
   }
 
   /** The bug report URL: the form, the app, versions, device and every switch, never what was typed into a list. */
@@ -1115,11 +1347,12 @@ def main(argv):
             target.write_text(text + '\n', encoding='utf-8')
             print(f'wrote {target.relative_to(HERE.parents[1])} ({len(root["settings"])} settings)')
         return
-    sources = {}
+    sources, apks = {}, {}
     if argv:
         for apk in argv:
             text = registry_from_apk(apk)
             sources[json.loads(text)['app'].lower()] = text
+            apks[json.loads(text)['app'].lower()] = apk
     else:
         for path in sorted(REGISTRIES.glob('*.json')):
             sources[path.stem] = path.read_text(encoding='utf-8').strip()
@@ -1135,11 +1368,26 @@ def main(argv):
             scenarios += [f'registry|{fixture}|{Path(scratch) / (app + ".dump")}', f'defaults|{fixture}',
                           f'stored|{fixture}', f'nocontext|{fixture}', f'empty|{fixture}', f'pause|{fixture}',
                           f'restart|{fixture}', f'backup|{fixture}', f'report|{fixture}', f'appicon|{fixture}']
+            # The texts as the settings patch writes them into the app, from the APK when there is one.
+            assets = Path(scratch) / f'{app}-assets'
+            (assets / 'lurk').mkdir(parents=True)
+            for tag, language in test_strings.languages().items():
+                written = json.dumps(test_strings.app_table(language, root), ensure_ascii=False)
+                if app in apks:
+                    with zipfile.ZipFile(apks[app]) as archive:
+                        name = f'assets/lurk/strings-{tag}.json'
+                        assert name in archive.namelist(), f'{app}: the APK has no {name}'
+                        packed = archive.read(name).decode('utf-8')
+                    assert json.loads(packed) == json.loads(written), \
+                        f'{app}: {name} in the APK differs from {tag}.json for this registry'
+                    written = packed
+                (assets / 'lurk' / f'strings-{tag}.json').write_text(written, encoding='utf-8')
+            scenarios += [f'strings|{fixture}|{assets}', f'stringspaused|{fixture}|{assets}']
         scenarios += ['empty', 'chatfilter', 'logger', 'crash', 'shortcut', 'open', 'sleeptimer', 'reset', 'locked',
                       'autopause|auto', 'autopause|manual', 'autopause|settings']
         run('SettingsProbe', ['settings/Settings.java', 'settings/Registry.java', 'settings/ResumedActivityTracker.java',
                               'settings/Backup.java', 'settings/Report.java', 'settings/AppIcon.java', 'Logger.java',
-                              'ChatFilter.java', 'SleepTimer.java'],
+                              'Strings.java', 'ChatFilter.java', 'SleepTimer.java'],
             PROBE, scenarios, extra=JSON_DOUBLE | ANDROID)
         for app, root in roots.items():
             compare_dump(app, root, Path(scratch) / f'{app}.dump')

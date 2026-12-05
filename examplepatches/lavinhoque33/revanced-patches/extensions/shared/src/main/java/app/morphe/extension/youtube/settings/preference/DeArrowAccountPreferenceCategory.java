@@ -2,6 +2,9 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/4840
  *
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
@@ -11,7 +14,6 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.content.Context;
 import android.preference.Preference;
-import android.preference.PreferenceCategory;
 import android.text.Html;
 import android.util.AttributeSet;
 
@@ -24,6 +26,7 @@ import java.util.List;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.shared.settings.preference.ResettableEditTextPreference;
+import app.morphe.extension.shared.settings.preference.RvxChapterPreferenceCategory;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.patches.dearrow.DeArrowAccountRequest;
 import app.morphe.extension.youtube.patches.dearrow.DeArrowAccountRequest.AccountInfo;
@@ -37,7 +40,7 @@ import app.morphe.extension.youtube.settings.Settings;
  * when the settings first load.
  */
 @SuppressWarnings({"unused", "deprecation"})
-public class DeArrowAccountPreferenceCategory extends PreferenceCategory {
+public class DeArrowAccountPreferenceCategory extends RvxChapterPreferenceCategory {
 
     private static final String SB_BROWSER_USER_URL = "https://sb.ltn.fi/userid/";
 

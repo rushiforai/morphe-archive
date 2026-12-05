@@ -18,8 +18,8 @@ Lurk adds privacy, chat and playback controls to Twitch, Kick and Rumble on Andr
 
    | App | Tested variant |
    | --- | --- |
-   | [Twitch 32.2.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-2-0-release/) | Android 12L+, arm64-v8a / x86_64 / x86 |
-   | [Kick 40.35.7](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-7-release/) | Android 12+, all four architectures |
+   | [Twitch 32.3.0](https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-32-3-0-release/) | Android 12L+, arm64-v8a / x86_64 / x86 |
+   | [Kick 40.35.8](https://www.apkmirror.com/apk/kick-live-streaming/kick-live-streaming/kick-live-streaming-40-35-8-release/) | Android 12+, all four architectures |
    | [Rumble 3.24.0](https://www.apkmirror.com/apk/rumble-inc/rumble/rumble-stream-watch-videos-3-24-0-release/) | Android 8+, universal, 120–640 dpi |
 
 3. Open the downloaded file in Manager, select your patches and install the patched app.
@@ -32,6 +32,7 @@ Use the same key when patching an update to keep your app data.
 Long-press the app icon and tap **Lurk settings** to configure the patches you installed.
 You can also open **Lurk** from Twitch settings, Rumble’s **Settings › App info**, or Kick’s account menu with **Lurk in account menu** installed.
 On a root mount install, use the in-app menu. Launcher shortcuts and icon switching require a regular install.
+Lurk settings are in English and Spanish and follow the app's language. **Advanced › Language** picks one. [Add a language](CONTRIBUTING.md#translations).
 
 <details>
 <summary>Screenshots</summary>
@@ -48,7 +49,7 @@ On a root mount install, use the in-app menu. Launcher shortcuts and icon switch
 
 <!-- PATCHES_START -->
 <details>
-<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.7 · 40 patches</summary>
+<summary><img src="assets/kick-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Kick</b> 40.35.8 · 43 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -67,6 +68,7 @@ On a root mount install, use the in-app menu. Launcher shortcuts and icon switch
 | Disable low latency | Turns off low-latency playback to reduce buffering on weak connections. |
 | Don't save searches | Stops Kick from saving new searches on this device. Disables over-the-air JavaScript updates. |
 | Fill screen | Zooms video to fill the screen in landscape, cropping the edges. |
+| Fix chat replay | Makes chat replay follow a recorded stream as it plays. Disables over-the-air JavaScript updates. |
 | Guest chat | Opens read-only guest chat while you stay signed in. Disables over-the-air JavaScript updates. |
 | Hide Clips | Hides Clips tabs and the popular clips row on channels. Disables over-the-air JavaScript updates. |
 | Hide Home sections | Hides the featured carousel, recommended streams or categories on Home. Disables over-the-air JavaScript updates. |
@@ -90,13 +92,15 @@ On a root mount install, use the in-app menu. Launcher shortcuts and icon switch
 | Sleep timer | Pauses playback after a set time, counted from when playback starts or resumes. |
 | Startup tab | Opens Kick on Home, Browse or Following. |
 | Stop host redirects | Stops Kick from switching streams automatically when a channel hosts another. Disables over-the-air JavaScript updates. |
+| System navigation bar | Makes the strip behind Android's navigation buttons transparent or black translucent. |
+| Tabletop mode | Keeps the player above the fold and chat below it on a half-open foldable. |
 | Third-party badges | Shows 7TV badges beside chatters' names. 7TV receives the channel owner's ID. |
 | Third-party emotes | Adds 7TV emotes to chat, the picker and autocomplete. 7TV receives the channel owner's ID. Disables over-the-air JavaScript updates. |
 
 </details>
 
 <details>
-<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.24.0 · 44 patches</summary>
+<summary><img src="patches/src/main/resources/rumble/icon/mipmap-xxxhdpi/ic_launcher_round.webp" width="28" height="28" align="center" alt=""> <b>Rumble</b> 3.24.0 · 45 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -143,12 +147,13 @@ On a root mount install, use the in-app menu. Launcher shortcuts and icon switch
 | Skip interval | Sets how many seconds the rewind and forward buttons skip. |
 | Sleep timer | Pauses playback after a set time, counted from when playback starts or resumes. |
 | Startup tab | Opens Rumble on Home or My Feed. |
+| Tabletop mode | Keeps the player above the fold and chat below it on a half-open foldable. |
 | Video info while paused | Shows the title, channel and progress when you pause with a TV remote. |
 
 </details>
 
 <details>
-<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.2.0 · 63 patches</summary>
+<summary><img src="assets/twitch-icon-round.webp" width="28" height="28" align="center" alt=""> <b>Twitch</b> 32.3.0 · 66 patches</summary>
 
 | Patch | What it does |
 | --- | --- |
@@ -189,11 +194,13 @@ On a root mount install, use the in-app menu. Launcher shortcuts and icon switch
 | Hide chat highlights | Hides selected chat extras, including Hype Trains, leaderboards, gift banners and watch streaks. |
 | Hide content label | Hides the audience label at the top of the player. |
 | Hide cookie notice | Hides the cookie prompt without accepting it. |
+| Hide follow and notification buttons | Can hide the Follow, Following and notification buttons under the player. |
 | Hide mature content warning | Dismisses the mature content prompt on streams, videos and clips. |
 | Hide player buttons | Hides selected player controls for clips, casting, sharing and chat mode. |
 | Hide subscription upsells | Hides Subscribe, Gift a Sub, upgrade and Turbo offers. |
 | Highlight first-time chatters | Highlights each person's first message in a channel's native live chat. |
 | Hold backspace | Hold backspace in the emote picker to keep deleting characters. |
+| Hold for 2x speed | Plays a video or clip at twice the speed while a finger is held on it. |
 | Keep Drops banner | Keeps the Drops banner above chat while you watch an eligible channel. |
 | Latency badge | Shows the live delay on the player. Tap the badge to jump back to live. |
 | Lurk icon | Adds the Lurk launcher icon. Choose Lurk or the original icon in settings. |
@@ -210,6 +217,7 @@ On a root mount install, use the in-app menu. Launcher shortcuts and icon switch
 | Sleep timer | Pauses playback after a set time, counted from when playback starts or resumes. |
 | Startup tab | Opens Twitch on Home, Browse, Following or Activity. |
 | Tablet layout | Uses the tablet layout on phones, with side-by-side chat and a navigation rail in landscape. |
+| Tabletop mode | Keeps the player above the fold and chat below it on a half-open foldable. |
 | Third-party badges | Shows FrankerFaceZ, Chatterino and 7TV badges. Optional pronoun lookups send chatters' names to pronouns.alejo.io. |
 | Third-party emotes | Adds 7TV, BetterTTV and FrankerFaceZ emotes to chat and the picker. Enabled providers receive the channel ID. |
 | Use native player | Opens live channels in Twitch's native player. |

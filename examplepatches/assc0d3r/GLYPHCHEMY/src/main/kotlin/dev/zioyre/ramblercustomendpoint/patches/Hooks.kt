@@ -29,7 +29,7 @@ internal object Hooks {
     private const val OBJECT = "Ljava/lang/Object;"
 
     private fun MutableMethod.paramWords(): Int =
-        parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
+        parameterTypes.fold(0) { acc, it -> acc + if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
             if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
 
     private fun MutableMethod.localRegisters(): Int {

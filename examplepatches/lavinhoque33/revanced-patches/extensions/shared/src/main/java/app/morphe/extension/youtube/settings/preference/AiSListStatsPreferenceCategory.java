@@ -2,6 +2,9 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/1972
  *
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
@@ -13,7 +16,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.Preference;
-import android.preference.PreferenceCategory;
 import android.preference.PreferenceManager;
 import android.util.AttributeSet;
 import android.util.Pair;
@@ -28,6 +30,7 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.shared.patches.components.BufferPhraseFilter.Source;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.BulletPointPreference;
+import app.morphe.extension.shared.settings.preference.RvxChapterPreferenceCategory;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.patches.components.AiSListFilter;
 import app.morphe.extension.youtube.settings.Settings;
@@ -40,7 +43,7 @@ import app.morphe.extension.youtube.settings.Settings;
  *   • warnlist channels loaded
  */
 @SuppressWarnings({"deprecation", "unused"})
-public class AiSListStatsPreferenceCategory extends PreferenceCategory {
+public class AiSListStatsPreferenceCategory extends RvxChapterPreferenceCategory {
 
     private static final Set<String> REFRESH_KEYS = Set.of(
             Settings.AISLIST_HIDE_COUNT_HOME.key,

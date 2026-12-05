@@ -53,6 +53,18 @@ internal class HermesBytecodeBuilder {
         byte(register)
     }
 
+    fun getEnvironment(register: Int) {
+        opcode(0x29)
+        byte(register)
+        byte(0)
+    }
+
+    fun newArray(register: Int, length: Int) {
+        opcode(0x07)
+        byte(register)
+        short(length)
+    }
+
     fun loadFromEnvironment(register: Int, environment: Int, slot: Int) {
         opcode(0x2E)
         byte(register)
@@ -101,6 +113,13 @@ internal class HermesBytecodeBuilder {
         byte(obj)
         byte(cacheIndex)
         short(stringId)
+    }
+
+    fun getByVal(dst: Int, obj: Int, index: Int) {
+        opcode(0x49)
+        byte(dst)
+        byte(obj)
+        byte(index)
     }
 
     fun putById(obj: Int, value: Int, cacheIndex: Int, stringId: Int) {
@@ -213,6 +232,13 @@ internal class HermesBytecodeBuilder {
 
     fun strictEq(dst: Int, left: Int, right: Int) {
         opcode(0x0F)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
+    fun neq(dst: Int, left: Int, right: Int) {
+        opcode(0x10)
         byte(dst)
         byte(left)
         byte(right)

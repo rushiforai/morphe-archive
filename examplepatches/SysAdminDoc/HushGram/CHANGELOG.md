@@ -49,6 +49,10 @@ Every HushGram release, newest first.
 * `Swipe through saved reels` is new under Reels. A reel opened from Saved or a collection swipes only through the reels saved there and stops at the last one. Starts off. `Hide captions` moved to Comments to make room. Asked for in #983.
 * `Open Saved with a tab long press` is new under Tab bar. A long press on the tab you pick opens Saved, glass tab bar or not. Starts off. Another long press choice on that tab goes first. Asked for in discussion #988.
 * A chat's long press menu ends with `Shortcut`, and `Open the shortcut chat with a tab long press` under Tab bar opens that chat in the app. Only its id is kept, per account, and exports leave it out. Asked for in discussion #988.
+* `What to hide under names` is new under `Hide the line under names` on Feed and Reels. Pick the song, place, suggestions or other labels. What you leave stays put. It replaces `Keep the place`. Asked for in #771.
+* `Lines before "more"` is new under `Expand captions on reels`, with the same choices as the feed's. The whole caption shows to start. Asked for in #771.
+* `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
+* `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
 
 ### Bug Fixes
 
@@ -97,10 +101,14 @@ Every HushGram release, newest first.
 * `Start reels with sound` now works for a reel opened from a chat. It used to start muted there. Reported in #986.
 * `Download any video` lets 100 saves and 60 posts wait their turn. It used to stop at 20 and 10. Reported in #792.
 * A reel's long press sheet no longer pops up by itself right after you swipe to the next reel. Holding a reel with your finger down still opens it. Reported in #992.
-* The glass tab bar's icons stay in the middle of their places again, Search in its circle too, when Instagram puts something else in the bar or lays an icon out beside a label. A wide `Side margin` no longer pushes the tabs into each other, and a row Instagram centers stays centered. The diagnostic report also shows how the tab bar is laid out now. Reported in #997.
+* The glass tab bar's icons stay centered in their places again, Search in its circle too, even when Instagram adds something to the bar. A wide `Side margin` no longer pushes the tabs together. Reported in #997.
 * The glass tab bar's icons sit inside the pill again on the newer tab bar Instagram started showing this week. They were drawn above it, cut off, and left the pill empty. Reported in #987 and #997.
+* On that newer tab bar the glass pill is as tall as the tabs again, icons centered and spread to its ends. With `Show content behind the tab bar` off, the tabs sit whole above the navigation bar. Thanks to [southstar21dev](https://github.com/southstar21dev) for the fix in [#1020](https://github.com/SysAdminDoc/HushGram/pull/1020). Reported in #997, #1019, #1022, #1023 and #1024.
 * With `Pause HushGram` on, Instagram runs as it is from the first screen. The stories tray keeps Instagram's order and the heart's dot keeps Instagram's counts. Reported in #991.
 * A swipe that starts on the Instagram logo no longer opens HushGram's settings. A long press held still on the logo still does, with `Open settings from the logo` on. Reported in #991.
+* A color typed under `Custom tint color` or the accent's `Custom color` can be taken back now. Save the field empty and it goes back to none typed, where before it said the empty field wasn't a color.
+* Diagnostics says why a feed caption kept Instagram's cut, and counts labels under names of a kind HushGram doesn't know, so a post that still shows "more" or a song under the name can be traced. Reported in #771.
+* A video story no longer gets stuck after a seek, a pause or a pinch. If it sits still, it plays on unless you paused it last. A seek that ends on the next story leaves it alone. Reported in #1012.
 
 ### Improvements
 
@@ -114,12 +122,13 @@ Every HushGram release, newest first.
 * Tab bar now says that `Tab order` and `Show the Activity tab` come with the `Hide the Reels tab` patch when your build doesn't have it. Asked for in #971.
 * `Export HushGram settings` and `Import HushGram settings` now sit on the main page of HushGram settings, near the bottom, instead of inside a category. Asked for in #984.
 * The diagnostic report now lists the glass tab bar's measured size, which helps when the bar comes out too big on a phone. Reported in #987.
-* The top of HushGram settings now says `Your account could get banned` and explains in plain words that Instagram doesn't allow changed versions of its app and can suspend or ban accounts that use them. It replaces the old sign-in notice. Tap `Got it` on it once you've read it and it's gone for good. It shows on the main settings page only, and a category's page starts with Search.
+* HushGram settings open with `Your account could get banned`, saying Instagram can suspend or ban accounts on changed versions of its app. It sits on the main page only, where the sign-in notice was. `Got it` hides it for good.
 * Switches that change what Instagram sends to Meta now have a red ! and a red line saying Meta can see them, on category pages, in the long list and in search. Their patch descriptions say so too.
 * A new `If your account gets suspended` section near the bottom of HushGram settings says what to do and how to appeal, and opens Instagram's help page. Searching banned, suspended, disabled or appeal finds it.
-* HushGram settings have a new look, designed by StarDust-rs in #970, with category tiles drawn after the settings menu in [southstar21](https://github.com/southstar21dev/southstar21-patches). Categories sit on cards in five groups, each with a colored icon, and Ads and Privacy come first under Search. A category opens on its own page under a slim header, its icon and name centered side by side, and a row of chips at the top takes you to the other categories. The logo now sits beside HushGram's name in a smaller header.
+* HushGram settings have a new look, with the logo beside the name. Categories sit on cards in five groups with colored icons, Ads and Privacy first. Each opens its own page, with chips to jump between them. Thanks to StarDust-rs for the design in #970, and to [southstar21](https://github.com/southstar21dev/southstar21-patches), whose settings menu the category tiles follow.
 * When a switch needs Instagram to restart, a green `Tap to apply changes` button now shows under the settings, so it's hard to miss.
-* The glass tab bar preview in `Liquid glass` now sits inside its card with rounded corners, lined up with the rows around it, instead of running off both edges of the screen.
+* The `Liquid glass` preview now shows the glass pill alone in its card, with Instagram's tab icons and the highlight on Home. It follows the tint and outline, and the liquid look puts Search in its own circle.
+* The `?` beside about twenty look settings, like `Tab bar height` and `Full screen Home`, now shows a small picture of the screen with the setting off and on, so you can see what it changes.
 
 ## 0.0.23 (2026-11-30)
 

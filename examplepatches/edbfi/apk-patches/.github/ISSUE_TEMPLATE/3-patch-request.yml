@@ -49,7 +49,6 @@ body:
       description: Which bundles the patch should be in.
       multiple: true
       options:
-        - ReVanced
         - Morphe
         - Reseam
     validations:

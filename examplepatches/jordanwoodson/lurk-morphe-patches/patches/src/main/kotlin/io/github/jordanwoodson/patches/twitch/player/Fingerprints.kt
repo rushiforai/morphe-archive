@@ -66,12 +66,14 @@ internal object LivePlayerOverlayFingerprint : Fingerprint(
     ),
 )
 
-// The native player's gesture listener: Twitch emits a long press with its position, then ignores it.
+// The native player's gesture listener: Twitch emits a long press with its position, then ignores it. The event is
+// made from the two coordinates, which tells it from Material's bottom sheet drag handle (performLongClick(x, y)).
 internal object PlayerLongPressFingerprint : Fingerprint(
     name = "onLongPress", returnType = "V", parameters = listOf("Landroid/view/MotionEvent;"),
     filters = listOf(
         methodCall(definingClass = "Landroid/view/MotionEvent;", name = "getX", parameters = emptyList()),
         methodCall(definingClass = "Landroid/view/MotionEvent;", name = "getY", parameters = emptyList()),
+        methodCall(name = "<init>", parameters = listOf("F", "F"), returnType = "V", location = MatchAfterWithin(2)),
     ),
     custom = { _, classDef -> classDef.superclass == "Landroid/view/GestureDetector\$SimpleOnGestureListener;" },
 )

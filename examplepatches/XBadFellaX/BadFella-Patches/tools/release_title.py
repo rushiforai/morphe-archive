@@ -60,7 +60,7 @@ def release_apps(root, tag):
             if app:
                 apps.append(DISPLAY_NAMES.get(app, app))
     # Source-only fixes can leave the generated patch catalog unchanged.
-    paths = git(root, 'diff', '--name-only', previous_tag, tag) if previous_tag else ''
+    paths = git(root, 'diff', '--name-only', '--diff-filter=ACMRT', previous_tag, tag) if previous_tag else ''
     for scope in re.findall(r'^patches/src/main/kotlin/app/badfella/patches/([^/]+)/', paths, re.M):
         if scope in APP_NAMES:
             apps.append(APP_NAMES[scope])

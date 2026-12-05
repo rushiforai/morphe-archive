@@ -13,7 +13,8 @@
 //                 sevenTvUser (its owner's Kick user ID); nothing without it.
 //   keywords     Chat keywords: send each chat line to the app and tint or hide it by the app's verdict.
 //   search       Chat search: a button at the top right opens a box; while it holds text, only the lines whose
-//                sender or text contain it stay shown, new ones included.
+//                sender or text contain it stay shown, new ones included. labels.searchChat and
+//                labels.closeSearch are its two labels in Lurk's language (English without them).
 //   generation    this page's token, which the app requires on every message the page sends it.
 // The page is served by Kick and can change at any time, so every step only touches what it finds and does
 // nothing otherwise.
@@ -317,8 +318,12 @@
     function search(app) {
         let query = '', observer = null;
         const style = document.createElement('style');
+        // At the bottom of the page: Kick draws its leaderboard strip over the top of this web view, natively, so
+        // nothing in the page can be seen or tapped there. The field opens above the button, which stays where it
+        // is: beside it, the field would cover the page's own button that jumps to the newest message.
         style.textContent = '.message-container.lurk-search-miss{display:none!important}' +
-            '#lurk-search{position:fixed;top:6px;right:6px;z-index:2147483647;display:flex;gap:4px;align-items:center}' +
+            '#lurk-search{position:fixed;bottom:6px;right:6px;z-index:2147483647;display:flex;flex-direction:column;' +
+            'gap:10px;align-items:flex-end}' +
             '#lurk-search button{width:32px;height:32px;padding:0;border:0;border-radius:16px;' +
             'background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:32px}' +
             '#lurk-search input{display:none;width:55vw;height:32px;box-sizing:border-box;padding:0 12px;' +
@@ -329,11 +334,15 @@
         box.id = 'lurk-search';
         const input = document.createElement('input');
         input.type = 'search';
-        input.placeholder = 'Search chat';
-        input.setAttribute('aria-label', 'Search chat');
+        // KickChat passes the two labels in Lurk's language (Strings); without them they are English.
+        const labels = options.labels || {};
+        const searchLabel = typeof labels.searchChat === 'string' && labels.searchChat ? labels.searchChat : 'Search chat';
+        const closeLabel = typeof labels.closeSearch === 'string' && labels.closeSearch ? labels.closeSearch : 'Close chat search';
+        input.placeholder = searchLabel;
+        input.setAttribute('aria-label', searchLabel);
         const toggle = document.createElement('button');
         toggle.type = 'button';
-        toggle.setAttribute('aria-label', 'Search chat');
+        toggle.setAttribute('aria-label', searchLabel);
         toggle.textContent = '\u{1F50D}';
         box.append(input, toggle);
         document.body.appendChild(box);
@@ -368,7 +377,7 @@
         toggle.addEventListener('click', () => {
             const open = box.classList.toggle('lurk-open');
             toggle.textContent = open ? '\u2715' : '\u{1F50D}';
-            toggle.setAttribute('aria-label', open ? 'Close chat search' : 'Search chat');
+            toggle.setAttribute('aria-label', open ? closeLabel : searchLabel);
             if (open) {
                 input.focus();
                 return;

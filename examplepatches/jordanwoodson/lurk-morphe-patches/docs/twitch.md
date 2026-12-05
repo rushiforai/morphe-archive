@@ -4,11 +4,41 @@
 
 **Avoid stitched ads** switches to an ad-free feed at up to 360p during a live ad break when Twitch offers one.
 If the break plays, **Mute live ads** can mute and cover it until the stream returns.
+With both on, Mute live ads leaves the ad-free feed alone and ends its mute when the feed starts or the stream returns.
+This is kept per channel: one player moving to its ad-free feed leaves a break on another channel's player muted.
 **Block client ads** and **Block display ads** handle ads requested by the app.
 
 **Use native player** opens live channels in Twitch’s native player. Several chat and playback options only work there.
 **Force ExoPlayer** changes the playback engine for supported videos and streams. Options tied to Amazon IVS,
 including live ad muting and video stats, apply only when IVS is playing.
+
+## Player
+
+**Hold for 2x speed** plays a video or clip at twice the speed while a finger rests on it, and goes back to the
+speed it had when the finger lifts. A live stream is left alone: it has no end to speed towards, and its player
+sets its own rate to stay close to live. The top and bottom edges of the video keep their own presses, and so
+does chat laid over the video. On videos it takes the place of **Refresh stream**'s long press on the video
+(the settings gear still refreshes). The rate is set on Amazon IVS's player, so it does nothing while
+**Force ExoPlayer** plays. Checked signed out on a past broadcast in the native player (about 9 s of video in
+4.6 s held), on a clip (11 s in 5.7 s) and on a live stream (unchanged); not checked in the React Native
+theatre, which needs an account.
+
+**Hide follow and notification buttons** leaves the Follow button and the heart that unfollows (always, or only
+on channels you already follow) and the notification bell out of the stream info under the player and out of
+chat's header. A channel's profile keeps its buttons. Follow was checked signed out; the heart and the bell
+only exist for a followed channel and are covered by `bin/test-twitch-channel-buttons`, which runs Twitch's own
+button states.
+
+## Foldables
+
+**Tabletop mode** is for a foldable that is half open with the fold lying across the screen, like a laptop.
+Twitch plays full screen there, with the video centred over the fold. With the switch on, the stream stays on
+the upright half and chat starts under the fold. Flat, closed or held like a book, Twitch is unchanged.
+
+The patch reads the fold from Android's window library on the device and has Twitch's own "is the device
+upright" check answer yes in that posture. It covers the native player, which is what a signed-out viewer and
+**Use native player** get. It was checked signed out on an emulated foldable with the Pixel 11 Pro Fold's
+screens (`bin/emu --fold`), not on a real device, and not in the React Native theatre.
 
 ## Privacy
 
@@ -30,7 +60,7 @@ If you created the account with Google, set a password on Twitch’s website fir
 
 ## Development
 
-Native patches match Android bytecode. Home and parts of chat also use a Hermes v98 React Native bundle.
-Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.2.0 emulator.
+Native patches match Android bytecode. Home and parts of chat also use a Hermes v99 React Native bundle.
+Check both players when changing a shared feature. The signed-in Home feed was not tested on the 32.3.0 emulator.
 
 [Patch sources and fingerprints](../patches/src/main/kotlin/io/github/jordanwoodson/patches/twitch) · [Tests](../tests/twitch) · [Earlier implementation notes](https://github.com/jordanwoodson/lurk-morphe-patches/blob/88637d06c9e562c9a6f6659cae3396b5f22261a6/docs/twitch.md)

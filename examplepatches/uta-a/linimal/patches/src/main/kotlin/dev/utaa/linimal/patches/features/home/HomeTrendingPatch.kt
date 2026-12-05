@@ -19,14 +19,12 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.unsafeFeatureStatus
 import dev.utaa.linimal.patches.util.BOOLEAN
+import dev.utaa.linimal.patches.util.ComposeCoreRuntimeTypes
 import dev.utaa.linimal.patches.util.VOID
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 import dev.utaa.linimal.patches.util.composeSkipReachesGroupEnd
+import dev.utaa.linimal.patches.util.resolveComposeCoreRuntimeTypes
 
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
-private const val END_RESTART_GROUP_RESULT = "Lj3/p3;"
-private const val FEED_MODULE_STATE = "Lsg2/h;"
 private const val HOME_TRENDING_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeTrendingHooks;->shouldSuppress()Z"
 
@@ -48,29 +46,33 @@ private val matomeSinglePayloadFingerprint = Fingerprint(strings = listOf(MATOME
  * 話題 module の restartable composable。難読化された class / method 名ではなく、話題枠の
  * view data を受け取る引数の並びと composer lifecycle の呼出しで絞り込みます。
  */
-private fun matomeRendererFingerprint(payloadType: String) = Fingerprint(
+private fun matomeRendererFingerprint(
+    payloadType: String,
+    feedModuleState: String,
+    compose: ComposeCoreRuntimeTypes,
+) = Fingerprint(
     returnType = VOID,
-    custom = { method, _ -> isMatomeModuleRendererSignature(method, payloadType) },
+    custom = { method, _ -> isMatomeModuleRendererSignature(method, payloadType, feedModuleState, compose.composer) },
     filters = listOf(
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "A",
+            definingClass = compose.composerImpl,
+            name = compose.shouldExecuteMethod,
             parameters = listOf("I", BOOLEAN),
             returnType = BOOLEAN,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "l",
+            definingClass = compose.composerImpl,
+            name = compose.skipToGroupEndMethod,
             parameters = emptyList(),
             returnType = VOID,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "Z",
+            definingClass = compose.composerImpl,
+            name = compose.endRestartGroupMethod,
             parameters = emptyList(),
-            returnType = END_RESTART_GROUP_RESULT,
+            returnType = compose.endRestartGroupResult,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
     ),
@@ -100,6 +102,15 @@ val homeTrendingPatch = bytecodePatch(
     dependsOn(homeContentsRecommendationPatch)
 
     execute {
+        val compose = resolveComposeCoreRuntimeTypes()
+        val feedModuleState = compose?.let { resolveHomeFeedModuleState(it) }
+        if (compose == null || feedModuleState == null) {
+            patchStatusCollector.record(
+                homeTrendingUnappliedRecord(0, "HomeMatomeRuntimeTypesNotResolved"),
+            )
+            return@execute
+        }
+
         val payloadTypes = matomeSinglePayloadFingerprint.matchAllOrNull().orEmpty()
             .map { it.originalClassDef.type }
             .toSet()
@@ -110,7 +121,9 @@ val homeTrendingPatch = bytecodePatch(
             return@execute
         }
 
-        val renderers = matomeRendererFingerprint(payloadTypes.single()).matchAllOrNull().orEmpty()
+        val renderers = matomeRendererFingerprint(payloadTypes.single(), feedModuleState, compose)
+            .matchAllOrNull()
+            .orEmpty()
         if (renderers.size != HOME_TRENDING_TARGET_COUNT) {
             patchStatusCollector.record(
                 homeTrendingUnappliedRecord(renderers.size, "HomeMatomeModuleRendererNotUnique"),
@@ -119,7 +132,7 @@ val homeTrendingPatch = bytecodePatch(
         }
 
         val method = renderers.single().method
-        val gate = homeTrendingModuleGate(method)
+        val gate = homeTrendingModuleGate(method, compose)
         if (gate == null) {
             // cardinality は揃っていても注入位置の shape が崩れている場合は、何も変更しません。
             patchStatusCollector.record(
@@ -173,13 +186,18 @@ internal fun homeTrendingUnappliedRecord(resolvedCount: Int, reason: String) = P
 )
 
 /** `(id, view data, feed module state, Composer, $$changed)` の並びと view data の型を検証します。 */
-internal fun isMatomeModuleRendererSignature(method: Method, payloadType: String): Boolean {
+internal fun isMatomeModuleRendererSignature(
+    method: Method,
+    payloadType: String,
+    feedModuleState: String,
+    composerType: String,
+): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
     return parameters.size == 5 &&
         parameters[0] == "Ljava/lang/String;" &&
         parameters[1] == payloadType &&
-        parameters[2] == FEED_MODULE_STATE &&
-        parameters[3] == COMPOSER &&
+        parameters[2] == feedModuleState &&
+        parameters[3] == composerType &&
         parameters[4] == "I"
 }
 
@@ -188,11 +206,12 @@ internal data class HomeTrendingModuleGate(
     val shouldExecuteRegister: Int,
 )
 
-private fun homeTrendingModuleGate(method: Method): HomeTrendingModuleGate? {
+private fun homeTrendingModuleGate(method: Method, compose: ComposeCoreRuntimeTypes): HomeTrendingModuleGate? {
     val implementation = method.implementation ?: return null
     return homeTrendingModuleGateShape(
         instructions = implementation.instructions.toList(),
         hasTryBlocks = implementation.tryBlocks.isNotEmpty(),
+        compose = compose,
     )
 }
 
@@ -206,18 +225,31 @@ private fun homeTrendingModuleGate(method: Method): HomeTrendingModuleGate? {
 internal fun homeTrendingModuleGateShape(
     instructions: List<Instruction>,
     hasTryBlocks: Boolean,
+    compose: ComposeCoreRuntimeTypes,
 ): HomeTrendingModuleGate? {
     if (hasTryBlocks) {
         return null
     }
-    if (composerCallIndices(instructions, "l", VOID).size != 1) {
+    val skips = composerCallIndices(instructions, compose.composerImpl, compose.skipToGroupEndMethod, VOID)
+    if (skips.size != 1) {
         return null
     }
-    if (composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).size != 1) {
+    val ends = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.endRestartGroupMethod,
+        compose.endRestartGroupResult,
+    )
+    if (ends.size != 1) {
         return null
     }
 
-    val shouldExecuteIndex = composerCallIndices(instructions, "A", BOOLEAN).singleOrNull() ?: return null
+    val shouldExecuteIndex = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.shouldExecuteMethod,
+        BOOLEAN,
+    ).singleOrNull() ?: return null
     val resultMove = instructions.getOrNull(shouldExecuteIndex + 1) as? OneRegisterInstruction ?: return null
     val branchIndex = shouldExecuteIndex + 2
     val branch = instructions.getOrNull(branchIndex) as? OneRegisterInstruction ?: return null
@@ -238,8 +270,8 @@ internal fun homeTrendingModuleGateShape(
             instructions,
             shouldExecuteIndex,
             branchIndex,
-            skipIndex = composerCallIndices(instructions, "l", VOID).single(),
-            endIndex = composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).single(),
+            skipIndex = skips.single(),
+            endIndex = ends.single(),
         )
     ) {
         return null
@@ -253,6 +285,7 @@ internal fun homeTrendingModuleGateShape(
 
 private fun composerCallIndices(
     instructions: List<Instruction>,
+    composerImpl: String,
     name: String,
     returnType: String,
 ): List<Int> = instructions.indices.filter { index ->
@@ -261,7 +294,7 @@ private fun composerCallIndices(
         false
     } else {
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        reference?.definingClass == COMPOSER_IMPL &&
+        reference?.definingClass == composerImpl &&
             reference.name == name &&
             reference.returnType == returnType
     }

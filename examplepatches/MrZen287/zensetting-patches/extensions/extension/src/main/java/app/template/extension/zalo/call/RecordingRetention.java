@@ -9,7 +9,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
+import app.template.extension.zalo.shared.ZaloEnv;
 
 public final class RecordingRetention {
     private static final String DAYS = "recording_retention_days";
@@ -25,27 +26,34 @@ public final class RecordingRetention {
     private RecordingRetention() {}
 
     public static String label(Context context) {
-        int days = NezumiPrefs.of(context).getInt(DAYS, 60);
+        int days = ZenPrefs.of(context).getInt(DAYS, 60);
         return days == 0 ? "Không tự xóa" : days + " ngày";
     }
 
-    public static void choose(Activity activity) {
+    public static void choose(Context context, Runnable onChanged) {
         if (Build.VERSION.SDK_INT < 29) return;
         int[] options = {30, 60, 90, 0};
         String[] labels = {"30 ngày", "60 ngày", "90 ngày", "Không tự xóa"};
-        new AlertDialog.Builder(activity).setTitle("Tự xóa bản ghi")
-            .setItems(labels, (dialog, index) -> {
+        int currentDays = ZenPrefs.of(context).getInt(DAYS, 60);
+        int selected = -1;
+        for (int index = 0; index < options.length; index++) {
+            if (options[index] == currentDays) selected = index;
+        }
+        new AlertDialog.Builder(context).setTitle("Tự xóa bản ghi")
+            .setSingleChoiceItems(labels, selected, (dialog, index) -> {
                 int days = options[index];
-                NezumiPrefs.of(activity).edit().putInt(DAYS, days).putLong(LAST_RUN, 0)
+                ZenPrefs.of(context).edit().putInt(DAYS, days).putLong(LAST_RUN, 0)
                     .putBoolean(CONFIRMED, false).apply();
-                check(activity);
+                dialog.dismiss();
+                onChanged.run();
+                check(ZaloEnv.activityOf(context));
             }).setNegativeButton("Đóng", null).show();
     }
 
     public static void check(Activity activity) {
         if (Build.VERSION.SDK_INT < 29 || activity == null) return;
         WORK.execute(() -> {
-            SharedPreferences prefs = NezumiPrefs.of(activity);
+            SharedPreferences prefs = ZenPrefs.of(activity);
             int days = prefs.getInt(DAYS, 60);
             long now = System.currentTimeMillis();
             if (days <= 0 || now - prefs.getLong(LAST_RUN, 0) < DAY) return;

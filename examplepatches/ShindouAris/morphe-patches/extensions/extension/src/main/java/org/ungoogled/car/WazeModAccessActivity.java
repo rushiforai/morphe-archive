@@ -19,17 +19,10 @@ public final class WazeModAccessActivity extends Activity {
      * installed.
      */
     public static Intent request(android.content.Context context) {
-        for (String pkg : WazeModClient.HOSTS) {
-            try {
-                if (!context.getPackageManager().queryIntentServices(
-                        new Intent(WazeModClient.ACTION_BIND).setPackage(pkg), 0).isEmpty()) {
-                    return new Intent(context, WazeModAccessActivity.class).putExtra(EXTRA_REQUEST,
-                            new Intent(WazeModClient.ACTION_REQUEST_ACCESS).setPackage(pkg));
-                }
-            } catch (RuntimeException ignored) {
-            }
-        }
-        return null;
+        String host = WazeModSource.host(context);
+        if (host == null) return null;
+        return new Intent(context, WazeModAccessActivity.class).putExtra(EXTRA_REQUEST,
+                WazeModSource.requestAccess(host));
     }
 
     /** Run when access was granted (the Android Auto session reconnects). */
@@ -40,7 +33,7 @@ public final class WazeModAccessActivity extends Activity {
         super.onCreate(state);
         if (state != null) return;
         Intent request = getIntent().getParcelableExtra(EXTRA_REQUEST);
-        if (request == null) {
+        if (request == null || !java.util.Objects.equals(request.getPackage(), WazeModSource.host(this))) {
             finish();
             return;
         }

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -24,10 +25,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.messages.FoldMessages;
+import app.template.extension.zalo.messages.FoldReveal;
 import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
@@ -52,9 +55,6 @@ public final class LiquidGlassNav {
     private LiquidGlassNav() { }
 
     private static final String TAG = "LiquidGlassNav";
-    private static final int SIDE_MARGIN_DP = 16;
-    private static final float DOCK_WIDTH_FRACTION = 0.75f;
-    private static final int BOTTOM_GAP_DP = 12;
     /** Below maintab_tip_container's 8dp, so tips and showcases still draw over the pill. */
     private static final int LIGHT_ELEVATION_DP = 4;
     /**
@@ -72,6 +72,8 @@ public final class LiquidGlassNav {
     private static final int FLAT_TINT_ALPHA = 0xEB;
     private static final int LIGHT_BOTTOM_NAV = 0xFFFAFBFC;
     private static final int DARK_BOTTOM_NAV = 0xFF333333;
+    private static final int SIDE_MARGIN_DP = 16;
+    private static final int BOTTOM_GAP_DP = 12;
 
     /** Wrapped screens, keyed by their MainTabFrameLayout root. */
     private static final Map<View, Screen> SCREENS = new WeakHashMap<>();
@@ -85,12 +87,7 @@ public final class LiquidGlassNav {
 
     private static void applyHeaderLook(LiquidGlassView header, GlassConfig config) {
         boolean dark = ZaloUi.isDarkMode(header.getContext());
-        if (NezumiPrefs.softBlur(header.getContext()) && "zen_folder_tab_dock".equals(header.getTag())) {
-            applyDockLook(header, header.getContext(), config, dark);
-            return;
-        }
         applyLook(header, header.getContext(), config, dark);
-        if (NezumiPrefs.softBlur(header.getContext())) return;
         header.setLensHairline(true);
         header.setBackdropBaseColor(dark ? 0xFF202124 : 0xFFFFFFFF);
         if ("zen_search_glass".equals(header.getTag())) {
@@ -129,7 +126,7 @@ public final class LiquidGlassNav {
             }
         }
         if (actionBar == null) return;
-        if (NezumiPrefs.softBlur(search.getContext())) {
+        if (!ZenPrefs.glassEnabled(search.getContext(), ZenPrefs.LIQUID_GLASS_MESSAGES)) {
             installBlurProfile(frame, actionBar, search, mainTab);
             return;
         }
@@ -185,7 +182,10 @@ public final class LiquidGlassNav {
                     discoveryPostGlass.update();
                     discoveryNotificationGlass.update();
                     if (statusAnchor.hasWindowFocus()) applySearchStatusBar(statusAnchor);
-                    if (!ZaloUi.isDarkMode(search.getContext())) ensureDarkSearchIcons(statusAnchor);
+                    if (compact && profile.searchButton instanceof android.widget.ImageView) {
+                        android.widget.ImageView icon = (android.widget.ImageView) profile.searchButton;
+                        if (icon.getColorFilter() != WHITE_SEARCH_ICON) icon.setColorFilter(WHITE_SEARCH_ICON);
+                    } else if (!ZaloUi.isDarkMode(search.getContext())) ensureDarkSearchIcons(statusAnchor);
                 }
                 return true;
             }
@@ -208,7 +208,6 @@ public final class LiquidGlassNav {
             actionBar.findViewById(id(actionBar, "action_bar_search_btn")), pager, actionBar,
             id(actionBar, "action_bar_qrcode"), id(actionBar, "action_bar_plus_btn"), mainTab);
         if (profile == null) return;
-        profile.useSolidBlueHeader();
         search.getViewTreeObserver().addOnPreDrawListener(() -> {
             profile.update();
             return true;
@@ -311,6 +310,8 @@ public final class LiquidGlassNav {
     }
     private static final android.graphics.ColorFilter BLACK_SEARCH_ICON =
         new android.graphics.PorterDuffColorFilter(android.graphics.Color.BLACK, android.graphics.PorterDuff.Mode.SRC_IN);
+    private static final android.graphics.ColorFilter WHITE_SEARCH_ICON =
+        new android.graphics.PorterDuffColorFilter(android.graphics.Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN);
 
     static void ensureDarkSearchIcons(View view) {
         if ("zen_pro_gear".equals(view.getTag())) return;
@@ -357,21 +358,17 @@ public final class LiquidGlassNav {
             GlassConfig config = GlassConfig.fromPrefs(context);
             for (LiquidGlassView header : new ArrayList<>(HEADERS.keySet())) applyHeaderLook(header, config);
             for (Screen screen : new ArrayList<>(SCREENS.values())) {
-                try {
-                    screen.applyConfig(config);
-                } catch (RuntimeException | LinkageError failure) {
-                    NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "live config update failed", failure);
-                }
+                if (screen.floating) screen.applyFloatingLook(config);
             }
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.e(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "applyConfig failed", failure);
+            ZenLog.e(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "applyConfig failed", failure);
         }
     }
 
     // ==================== configuration ====================
 
     /**
-     * The user-adjustable look of the bar, backed by the NezumiPrefs liquid_glass_* keys. The
+     * The user-adjustable look of the bar, backed by the ZenPrefs liquid_glass_* keys. The
      * defaults are the tuned values the bar shipped with (see the liquid-glass notes).
      */
     public static final class GlassConfig {
@@ -414,27 +411,27 @@ public final class LiquidGlassNav {
 
         public static GlassConfig fromPrefs(Context context) {
             GlassConfig config = new GlassConfig();
-            config.blurDp = clamp(NezumiPrefs.integer(context, NezumiPrefs.LIQUID_GLASS_BLUR_DP, DEFAULT_BLUR_DP), MAX_BLUR_DP);
-            config.refractDp = clamp(NezumiPrefs.integer(context, NezumiPrefs.LIQUID_GLASS_REFRACT_DP, DEFAULT_REFRACT_DP), MAX_REFRACT_DP);
-            config.tintLight = clamp(NezumiPrefs.integer(context, NezumiPrefs.LIQUID_GLASS_TINT_LIGHT, DEFAULT_TINT_LIGHT), MAX_TINT);
-            config.tintDark = clamp(NezumiPrefs.integer(context, NezumiPrefs.LIQUID_GLASS_TINT_DARK, DEFAULT_TINT_DARK), MAX_TINT);
-            config.dispersion = clamp(NezumiPrefs.integer(context, NezumiPrefs.LIQUID_GLASS_DISPERSION, DEFAULT_DISPERSION), MAX_DISPERSION);
-            config.drop = NezumiPrefs.bool(context, NezumiPrefs.LIQUID_GLASS_DROP, true);
-            config.drag = NezumiPrefs.bool(context, NezumiPrefs.LIQUID_GLASS_DRAG, true);
-            config.press = NezumiPrefs.bool(context, NezumiPrefs.LIQUID_GLASS_PRESS, true);
+            config.blurDp = clamp(ZenPrefs.integer(context, ZenPrefs.LIQUID_GLASS_BLUR_DP, DEFAULT_BLUR_DP), MAX_BLUR_DP);
+            config.refractDp = clamp(ZenPrefs.integer(context, ZenPrefs.LIQUID_GLASS_REFRACT_DP, DEFAULT_REFRACT_DP), MAX_REFRACT_DP);
+            config.tintLight = clamp(ZenPrefs.integer(context, ZenPrefs.LIQUID_GLASS_TINT_LIGHT, DEFAULT_TINT_LIGHT), MAX_TINT);
+            config.tintDark = clamp(ZenPrefs.integer(context, ZenPrefs.LIQUID_GLASS_TINT_DARK, DEFAULT_TINT_DARK), MAX_TINT);
+            config.dispersion = clamp(ZenPrefs.integer(context, ZenPrefs.LIQUID_GLASS_DISPERSION, DEFAULT_DISPERSION), MAX_DISPERSION);
+            config.drop = ZenPrefs.bool(context, ZenPrefs.LIQUID_GLASS_DROP, true);
+            config.drag = ZenPrefs.bool(context, ZenPrefs.LIQUID_GLASS_DRAG, true);
+            config.press = ZenPrefs.bool(context, ZenPrefs.LIQUID_GLASS_PRESS, true);
             return config;
         }
 
         public void save(Context context) {
-            NezumiPrefs.of(context).edit()
-                .putInt(NezumiPrefs.LIQUID_GLASS_BLUR_DP, blurDp)
-                .putInt(NezumiPrefs.LIQUID_GLASS_REFRACT_DP, refractDp)
-                .putInt(NezumiPrefs.LIQUID_GLASS_TINT_LIGHT, tintLight)
-                .putInt(NezumiPrefs.LIQUID_GLASS_TINT_DARK, tintDark)
-                .putInt(NezumiPrefs.LIQUID_GLASS_DISPERSION, dispersion)
-                .putBoolean(NezumiPrefs.LIQUID_GLASS_DROP, drop)
-                .putBoolean(NezumiPrefs.LIQUID_GLASS_DRAG, drag)
-                .putBoolean(NezumiPrefs.LIQUID_GLASS_PRESS, press)
+            ZenPrefs.of(context).edit()
+                .putInt(ZenPrefs.LIQUID_GLASS_BLUR_DP, blurDp)
+                .putInt(ZenPrefs.LIQUID_GLASS_REFRACT_DP, refractDp)
+                .putInt(ZenPrefs.LIQUID_GLASS_TINT_LIGHT, tintLight)
+                .putInt(ZenPrefs.LIQUID_GLASS_TINT_DARK, tintDark)
+                .putInt(ZenPrefs.LIQUID_GLASS_DISPERSION, dispersion)
+                .putBoolean(ZenPrefs.LIQUID_GLASS_DROP, drop)
+                .putBoolean(ZenPrefs.LIQUID_GLASS_DRAG, drag)
+                .putBoolean(ZenPrefs.LIQUID_GLASS_PRESS, press)
                 .apply();
         }
 
@@ -497,10 +494,6 @@ public final class LiquidGlassNav {
 
     /** Blur, lens, saturation, press effect and tint from {@code config}; same for the real bar and the preview. */
     static void applyLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
-        if (NezumiPrefs.softBlur(themed)) {
-            applySoftBlur(view, dark);
-            return;
-        }
         view.setBlurOnly(false);
         view.setPressEffect(config.press);
         // A clear lens: light blur so the content behind stays legible while it bends at the rim.
@@ -516,8 +509,11 @@ public final class LiquidGlassNav {
      * separate layer (the lens rim highlight is white too).
      */
     private static void applyDockLook(LiquidGlassView view, Context context, GlassConfig config, boolean dark) {
-        applyLook(view, context, config, dark);
-        if (NezumiPrefs.softBlur(context)) {
+        if (ZenPrefs.dockStyle(context) == ZenPrefs.DockStyle.LIQUID_GLASS) {
+            applyLook(view, context, config, dark);
+            applyThemeEdge(view, dark);
+        } else {
+            applySoftBlur(view, dark);
             view.setTints(dark ? 0xE52A2D33 : 0xE8E7EAEE,
                 dark ? 0xFF2C2F35 : 0xFFE9ECF0, dark ? 0x66FFFFFF : 0x554A5665);
             view.setElevation(dark ? 0f : dp(view, 5));
@@ -543,7 +539,6 @@ public final class LiquidGlassNav {
     }
 
     static void applyThemeEdge(LiquidGlassView view, boolean dark) {
-        if (NezumiPrefs.softBlur(view.getContext())) return;
         if (dark) return;
         view.setLensHairline(true);
         view.setElevation(dp(view, LIGHT_ELEVATION_DP));
@@ -560,71 +555,28 @@ public final class LiquidGlassNav {
     }
 
     public static void removeDiscoveryDot(View dot) {
-        if (dot != null && !NezumiPrefs.stockAppearance(dot.getContext()) && dot.getParent() instanceof ViewGroup) {
+        if (dot != null && !ZenPrefs.stockAppearance(dot.getContext()) && dot.getParent() instanceof ViewGroup) {
             ((ViewGroup) dot.getParent()).removeView(dot);
         }
     }
 
     public static void showDiscoveryBadge(android.widget.TextView badge, CharSequence text) {
-        if (NezumiPrefs.stockAppearance(badge.getContext())) badge.setText(text);
+        if (ZenPrefs.stockAppearance(badge.getContext())) badge.setText(text);
         else {
             badge.setText("");
             badge.setVisibility(View.INVISIBLE);
         }
     }
 
-    private static final String[] DISCOVERY_BADGES = {
-        "numnotification", "reddot", "badge_dot", "dot_badge", "tab_item_badge_dot"
-    };
-
-    private static void watchDiscoveryBadges(View tabBar) {
-        int discoveryId = id(tabBar, "maintab_discovery");
-        if (discoveryId == 0) return;
-        int[] ids = new int[DISCOVERY_BADGES.length];
-        for (int i = 0; i < ids.length; i++) ids[i] = id(tabBar, DISCOVERY_BADGES[i]);
-        android.view.ViewTreeObserver.OnPreDrawListener guard = new android.view.ViewTreeObserver.OnPreDrawListener() {
-            private View owner;
-            private final View[] nativeBadges = new View[3];
-
-            @Override public boolean onPreDraw() {
-                View discovery = tabBar.findViewById(discoveryId);
-                if (discovery != owner) {
-                    owner = discovery;
-                    java.util.Arrays.fill(nativeBadges, null);
-                    if (discovery != null) {
-                        try {
-                            Class<?> tabs = Class.forName("com.zing.zalo.ui.maintab.widget.CustomMainTab",
-                                false, tabBar.getClass().getClassLoader());
-                            String[] getters = {"b", "c", "d"};
-                            for (int i = 0; i < getters.length; i++) {
-                                try {
-                                    java.lang.reflect.Method getter = tabs.getDeclaredMethod(getters[i], View.class);
-                                    getter.setAccessible(true);
-                                    Object badge = getter.invoke(null, discovery);
-                                    if (badge instanceof View && badge != discovery) nativeBadges[i] = (View) badge;
-                                } catch (ReflectiveOperationException | RuntimeException ignored) { }
-                            }
-                        } catch (ClassNotFoundException | LinkageError ignored) { }
-                    }
-                }
-                if (discovery != null) {
-                    for (View badge : nativeBadges) hideDiscoveryBadge(badge);
-                    for (int badgeId : ids) {
-                        if (badgeId != 0) hideDiscoveryBadge(discovery.findViewById(badgeId));
-                    }
-                }
-                return true;
+    private static void hideDockBadgeComponents(View view) {
+        if ("com.zing.zalo.zdesign.component.Badge".equals(view.getClass().getName())) {
+            hideDiscoveryBadge(view);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) {
+                hideDockBadgeComponents(group.getChildAt(index));
             }
-        };
-        tabBar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View view) {
-                view.getViewTreeObserver().addOnPreDrawListener(guard);
-            }
-            @Override public void onViewDetachedFromWindow(View view) {
-                view.getViewTreeObserver().removeOnPreDrawListener(guard);
-            }
-        });
-        if (tabBar.isAttachedToWindow()) tabBar.getViewTreeObserver().addOnPreDrawListener(guard);
+        }
     }
 
     private static void hideDiscoveryBadge(View badge) {
@@ -644,7 +596,7 @@ public final class LiquidGlassNav {
             if (messages >= 0) pager.getClass().getMethod("setCurrentItem", int.class, boolean.class)
                 .invoke(pager, messages, false);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "initial Messages selection failed", failure);
+            ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "initial Messages selection failed", failure);
         }
     }
 
@@ -653,6 +605,144 @@ public final class LiquidGlassNav {
 
     public static void bindMainTab(View root, Object owner) {
         MAIN_TAB_HOSTS.put(root, new java.lang.ref.WeakReference<>(owner));
+    }
+
+    private static View findNativeMessagesTab(View dock) {
+        try {
+            Class<?> model = Class.forName("y5f", false, dock.getClass().getClassLoader());
+            int index = (Integer) model.getMethod("k").invoke(model.getMethod("h").invoke(null));
+            View[] tabs = (View[]) dock.getClass().getField("b").get(dock);
+            if (tabs != null && index >= 0 && index < tabs.length) return tabs[index];
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Use the resource ID when the native tab model is unavailable.
+        }
+        int messagesId = id(dock, "maintab_message");
+        return messagesId == 0 ? null : dock.findViewById(messagesId);
+    }
+
+    public static void setDockLabelVisibility(View label, int visibility) {
+        label.setVisibility(ZenPrefs.stockAppearance(label.getContext()) ? visibility : View.INVISIBLE);
+    }
+
+    private static void watchDockIcons(ViewGroup dock) {
+        View[] messagesTab = {findNativeMessagesTab(dock)};
+        int colorId = dock.getResources().getIdentifier("Light_AppBrandingColor", "color",
+            dock.getContext().getPackageName());
+        int blue = colorId == 0 ? 0xFF0068FF : dock.getContext().getColor(colorId);
+        android.graphics.ColorFilter selectedBlue = new android.graphics.PorterDuffColorFilter(
+            blue, android.graphics.PorterDuff.Mode.SRC_IN);
+        int messageId = id(dock, "maintab_message");
+        String[] badgeFields = {"e", "f", "g"};
+        int[] tabPosition = new int[2];
+        int[] iconPosition = new int[2];
+        ViewTreeObserver.OnPreDrawListener draw = () -> {
+            if (messagesTab[0] == null || messagesTab[0].getParent() == null) {
+                messagesTab[0] = findNativeMessagesTab(dock);
+            }
+            for (int i = 0; i < dock.getChildCount(); i++) {
+                if (!(dock.getChildAt(i) instanceof LinearLayout)) continue;
+                LinearLayout row = (LinearLayout) dock.getChildAt(i);
+                for (int j = 0; j < row.getChildCount(); j++) {
+                    View tab = row.getChildAt(j);
+                    try {
+                        Class<?> type = tab.getClass();
+                        hideDockBadgeComponents(tab);
+                        for (String field : badgeFields) hideDiscoveryBadge((View) type.getField(field).get(tab));
+                        android.widget.TextView label = (android.widget.TextView) type.getField("a").get(tab);
+                        if (label != null) {
+                            if (android.text.TextUtils.isEmpty(tab.getContentDescription())) {
+                                tab.setContentDescription(label.getText());
+                            }
+                            if (label.getVisibility() != View.GONE) label.setVisibility(View.GONE);
+                        }
+                        View iconGroup = (View) type.getField("b").get(tab);
+                        android.widget.ImageView inactive = (android.widget.ImageView) type.getField("c").get(tab);
+                        android.widget.ImageView active = (android.widget.ImageView) type.getField("d").get(tab);
+                        if (inactive != null && inactive.getAlpha() != 1f) inactive.setAlpha(1f);
+                        if (active != null && active.getAlpha() != 1f) active.setAlpha(1f);
+                        View reference = active != null && active.getVisibility() == View.VISIBLE ? active : inactive;
+                        if (iconGroup != null && reference != null && reference.getHeight() > 0) {
+                            tab.getLocationInWindow(tabPosition);
+                            reference.getLocationInWindow(iconPosition);
+                            float delta = tabPosition[1] + (tab.getHeight() - reference.getHeight()) / 2f
+                                - iconPosition[1];
+                            if (Math.abs(delta) >= 1f) iconGroup.setTranslationY(iconGroup.getTranslationY() + delta);
+                        }
+                        if (tab == messagesTab[0] && iconGroup != null && reference != null) {
+                            View avatar = dock.getRootView().findViewWithTag("zen_message_header_avatar");
+                            View pager = dock.getRootView().findViewById(id(dock, "pager"));
+                            if (avatar != null && avatar.isShown() && pager != null
+                                    && FoldMessages.visibleListColumn(pager, new Rect()) != null) {
+                                avatar.getLocationInWindow(tabPosition);
+                                reference.getLocationInWindow(iconPosition);
+                                float delta = tabPosition[0] + avatar.getWidth() / 2f
+                                    - iconPosition[0] - reference.getWidth() / 2f;
+                                if (Math.abs(delta) >= 1f) iconGroup.setTranslationX(iconGroup.getTranslationX() + delta);
+                            } else if (iconGroup.getTranslationX() != 0f) {
+                                iconGroup.setTranslationX(0f);
+                            }
+                        }
+                        if (tab == messagesTab[0] || (messageId != 0 && tab.getId() == messageId)) {
+                            if (active != null && active.getColorFilter() != selectedBlue) {
+                                active.setColorFilter(selectedBlue);
+                            }
+                            if (inactive != null) {
+                                boolean selected = tab.isSelected() || tab.isActivated()
+                                    || (active != null && active.getVisibility() == View.VISIBLE);
+                                if (selected && inactive.getColorFilter() != selectedBlue) {
+                                    inactive.setColorFilter(selectedBlue);
+                                } else if (!selected && inactive.getColorFilter() == selectedBlue) {
+                                    inactive.clearColorFilter();
+                                }
+                            }
+                        }
+                    } catch (ReflectiveOperationException ignored) {
+                        // This row child is not a native dock tab.
+                    }
+                }
+            }
+            return true;
+        };
+        if (dock.isAttachedToWindow()) dock.getViewTreeObserver().addOnPreDrawListener(draw);
+        dock.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                view.getViewTreeObserver().addOnPreDrawListener(draw);
+            }
+
+            @Override public void onViewDetachedFromWindow(View view) {
+                ViewTreeObserver observer = view.getViewTreeObserver();
+                if (observer.isAlive()) observer.removeOnPreDrawListener(draw);
+            }
+        });
+    }
+
+    public static void spaceDockIcons(ViewGroup dock, int widthSpec) {
+        if (ZenPrefs.stockAppearance(dock.getContext())) return;
+        if (View.MeasureSpec.getMode(widthSpec) != View.MeasureSpec.EXACTLY) return;
+        for (int i = 0; i < dock.getChildCount(); i++) {
+            if (!(dock.getChildAt(i) instanceof android.widget.LinearLayout)) continue;
+            ViewGroup row = (ViewGroup) dock.getChildAt(i);
+            int count = 0;
+            for (int j = 0; j < row.getChildCount(); j++) {
+                if (row.getChildAt(j).getVisibility() == View.VISIBLE) count++;
+            }
+            int available = View.MeasureSpec.getSize(widthSpec) - dock.getPaddingLeft()
+                - dock.getPaddingRight() - row.getPaddingLeft() - row.getPaddingRight();
+            if (count == 0 || available <= 0) return;
+            int visibleIndex = 0;
+            for (int j = 0; j < row.getChildCount(); j++) {
+                View icon = row.getChildAt(j);
+                ViewGroup.LayoutParams params = icon.getLayoutParams();
+                int width = icon.getVisibility() == View.VISIBLE
+                    ? available / count + (visibleIndex++ < available % count ? 1 : 0) : 0;
+                if (params.width != width) {
+                    params.width = width;
+                    icon.forceLayout();
+                    row.forceLayout();
+                }
+            }
+            return;
+        }
     }
 
     /** End of MainTabView.onCreateView; {@code root} is the inflated MainTabFrameLayout. */
@@ -666,28 +756,26 @@ public final class LiquidGlassNav {
             View tab = directChild(frame, id(root, "sliding_tabs"));
             View pager = directChild(frame, id(root, "pager"));
             if (tab == null || pager == null) {
-                NezumiLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "tab bar or pager not found, keeping the original bar");
+                ZenLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "tab bar or pager not found, keeping the original bar");
                 return;
             }
-            if (NezumiPrefs.stockAppearance(root.getContext())) return;
-            watchDiscoveryBadges(tab);
+            if (ZenPrefs.stockAppearance(root.getContext())) return;
+            if (tab instanceof ViewGroup) watchDockIcons((ViewGroup) tab);
             selectInitialMessages(pager);
-            if (NezumiPrefs.surfaceEffect(root.getContext(), NezumiPrefs.LIQUID_GLASS_NAV)) {
-                Screen screen = new Screen(frame, tab, pager);
-                screen.install();
-                SCREENS.put(root, screen);
-            }
-            if (NezumiPrefs.surfaceEffect(root.getContext(), NezumiPrefs.LIQUID_GLASS_MESSAGES)) {
+            Screen screen = new Screen(frame, tab, pager);
+            screen.install();
+            SCREENS.put(root, screen);
+            if (ZenPrefs.surfaceEffect(root.getContext(), ZenPrefs.LIQUID_GLASS_MESSAGES)) {
                 frame.post(() -> {
                     try {
                         installSearchGlass(frame, mainTab);
                     } catch (RuntimeException | LinkageError failure) {
-                        NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "search setup failed", failure);
+                        ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "search setup failed", failure);
                     }
                 });
             }
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.e(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "wrap failed, keeping the original bar", failure);
+            ZenLog.e(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "wrap failed, keeping the original bar", failure);
         }
     }
 
@@ -698,7 +786,7 @@ public final class LiquidGlassNav {
                 ? SCREENS.get(((View) tab.getParent()).getParent()) : null;
             if (screen != null) screen.applyInset(inset);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "inset update failed", failure);
+            ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "inset update failed", failure);
         }
     }
 
@@ -710,7 +798,7 @@ public final class LiquidGlassNav {
     public static int pagerHeight(View frame, int height) {
         Screen screen = SCREENS.get(frame);
         if (screen == null) return height;
-        return height + screen.nativeBarHeight + bottomSpacing(frame, screen.inset);
+        return height + screen.nativeBarHeight + bottomSpacing(frame, screen.inset) + screen.foldChrome.pagerExtraHeight();
     }
 
     // ==================== screen state ====================
@@ -720,14 +808,10 @@ public final class LiquidGlassNav {
         private final View tab;
         private final View pager;
         private final int nativeBarHeight;
-        private final int barHeight;
-        private final int sideMargin;
-        private final int bottomGap;
         private final int actionDeleteId;
         private final int actionMarkReadId;
         private final int[] overlayIds;
         private LiquidGlassView glass;
-        private GlassTabIndicator indicator;
         private int inset;
         private boolean walkPending;
         private ViewTreeObserver observer;
@@ -736,20 +820,31 @@ public final class LiquidGlassNav {
         private final Map<View, int[]> liftedViews = new WeakHashMap<>();
         private final int[] location = new int[2];
         private final Runnable walk = this::walkPages;
+        private final Rect visibleFoldBounds = new Rect();
+        private final FoldChrome foldChrome;
+        private View previousFoldColumn;
+        private boolean foldExitPending;
+        private final ColorDrawable timelineDockLine = new ColorDrawable();
+        private boolean timelineDockLineShown;
+        private Integer editorHeaderVisibility;
+        private Integer searchHeaderVisibility;
+        private Drawable nativeTabBackground;
+        private float nativeTabElevation;
+        private boolean floating;
+        private boolean darkMode;
 
         Screen(ViewGroup frame, View tab, View pager) {
             this.frame = frame;
             this.tab = tab;
             this.pager = pager;
+            darkMode = ZaloUi.isDarkMode(frame.getContext());
+            foldChrome = new FoldChrome(frame, pager, directChild(frame, id(frame, "zalo_action_bar")));
             Resources res = frame.getResources();
             int dimen = res.getIdentifier("height_tab_main", "dimen", frame.getContext().getPackageName());
             ViewGroup.LayoutParams params = tab.getLayoutParams();
             // height_tab_main is exactly what onMeasure subtracts; the XML height is the same dimen.
             nativeBarHeight = dimen != 0 ? res.getDimensionPixelSize(dimen)
                 : params != null && params.height > 0 ? params.height : dp(frame, 52);
-            barHeight = dp(frame, 52);
-            sideMargin = dp(frame, SIDE_MARGIN_DP);
-            bottomGap = dp(frame, BOTTOM_GAP_DP);
             actionDeleteId = id(frame, "action_delete");
             actionMarkReadId = id(frame, "action_mark_as_read");
             overlayIds = new int[] {
@@ -762,40 +857,24 @@ public final class LiquidGlassNav {
             LiquidGlassView view = new LiquidGlassView(context);
             view.setTag("zen_blue_dock");
             view.setElevation(0f);
-            view.setCornerRadius(barHeight / 2f);
             view.setBackdropSource(pager);
-            int base = baseColor(frame, tab.getContext());
-            view.setBackdropBaseColor(base);
-            view.setDynamicBackground(true);
-            boolean dark = ZaloUi.isDarkMode(tab.getContext());
-            GlassConfig config = GlassConfig.fromPrefs(context);
-            applyDockLook(view, tab.getContext(), config, dark);
-            applyThemeEdge(view, dark);
+            view.useNativeTabBackground(true);
+            view.setCornerRadius(nativeBarHeight / 2f);
+            view.setBackdropBaseColor(baseColor(frame, tab.getContext()));
+            nativeTabBackground = tab.getBackground();
+            nativeTabElevation = tab.getElevation();
 
             FrameLayout.LayoutParams glassParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, barHeight, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            glassParams.leftMargin = sideMargin;
-            glassParams.rightMargin = sideMargin;
-            glassParams.bottomMargin = bottomGap;
+                ViewGroup.LayoutParams.MATCH_PARENT, nativeBarHeight, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            glassParams.leftMargin = 0;
+            glassParams.rightMargin = 0;
+            glassParams.bottomMargin = 0;
 
             int index = frame.indexOfChild(tab);
             ViewGroup.LayoutParams originalTabParams = tab.getLayoutParams();
             frame.removeViewAt(index);
             try {
-                // The bar's own background (white_top_line: ?BottomNav fill + top separator) and its
-                // 6dp elevation come only from XML; the glass draws the fill now.
-                tab.setBackground(null);
-                tab.setElevation(0f);
-                view.addView(tab, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, barHeight));
-                if (tab instanceof ViewGroup) {
-                    try {
-                        indicator = GlassTabIndicator.attach(view, (ViewGroup) tab, pager, base, dark);
-                        if (indicator != null) indicator.applyConfig(config);
-                    } catch (RuntimeException | LinkageError failure) {
-                        // The drop is decoration; the glass bar works without it.
-                        NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "tab indicator failed", failure);
-                    }
-                }
+                view.addView(tab, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, nativeBarHeight));
                 frame.addView(view, index, glassParams);
             } catch (RuntimeException failure) {
                 // Put the original bar back where it was before giving up.
@@ -824,27 +903,21 @@ public final class LiquidGlassNav {
                 public void onViewDetachedFromWindow(View detached) {
                     if (observer != null && observer.isAlive()) observer.removeOnGlobalLayoutListener(Screen.this);
                     observer = null;
+                    foldChrome.reset();
                 }
             });
         }
 
-        /** Live update from the customize dialog. */
-        void applyConfig(GlassConfig config) {
-            if (glass == null) return;
-            applyDockLook(glass, tab.getContext(), config, ZaloUi.isDarkMode(tab.getContext()));
-            if (indicator != null) indicator.applyConfig(config);
-        }
-
         void applyInset(int bottomInset) {
             ViewGroup.LayoutParams tabParams = tab.getLayoutParams();
-            if (tabParams != null && tabParams.height != barHeight) {
-                tabParams.height = barHeight;
+            if (tabParams != null && tabParams.height != nativeBarHeight) {
+                tabParams.height = nativeBarHeight;
                 tab.setLayoutParams(tabParams);
             }
             ViewGroup.LayoutParams params = glass.getLayoutParams();
             if (params instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
-                int bottom = Math.max(0, bottomInset) + bottomGap;
+                int bottom = Math.max(0, bottomInset) + floatingGap();
                 if (margins.bottomMargin != bottom) {
                     margins.bottomMargin = bottom;
                     glass.setLayoutParams(margins);
@@ -856,29 +929,143 @@ public final class LiquidGlassNav {
             }
         }
 
-        private int dockWidth() {
-            int available = frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight();
-            float widthFraction = DOCK_WIDTH_FRACTION;
-            return available > sideMargin * 2
-                ? Math.min(Math.round(available * widthFraction), available - sideMargin * 2)
-                : ViewGroup.LayoutParams.MATCH_PARENT;
-        }
-
         /** Bottom area covered by the pill, plus its gap and the navigation-bar inset. */
         private int overlap() {
-            return barHeight + bottomGap + Math.max(0, inset);
+            return nativeBarHeight + Math.max(0, inset) + floatingGap();
+        }
+
+        private int floatingGap() {
+            return floating && previousFoldColumn == null && !FoldMessages.useFoldTimelineDock(pager)
+                ? dp(frame, BOTTOM_GAP_DP) : 0;
+        }
+
+        private void setFloating(boolean enabled) {
+            if (floating == enabled) return;
+            floating = enabled;
+            glass.useNativeTabBackground(!enabled);
+            tab.setBackground(enabled ? null : nativeTabBackground);
+            tab.setElevation(enabled ? 0f : nativeTabElevation);
+            if (enabled) applyFloatingLook(GlassConfig.fromPrefs(frame.getContext()));
+            else {
+                glass.setElevation(0f);
+                glass.setPressEffect(false);
+            }
+        }
+
+        private void applyFloatingLook(GlassConfig config) {
+            Context context = tab.getContext();
+            boolean dark = ZaloUi.isDarkMode(context);
+            applyDockLook(glass, context, config, dark);
         }
 
         @Override
         public void onGlobalLayout() {
-            ViewGroup.LayoutParams params = glass.getLayoutParams();
-            int width = dockWidth();
-            if (params.width != width) {
+            boolean currentDarkMode = ZaloUi.isDarkMode(frame.getContext());
+            if (darkMode != currentDarkMode) {
+                darkMode = currentDarkMode;
+                FoldReveal.cancelEntrance(pager);
+                if (previousFoldColumn != null) FoldReveal.cancelEntrance(previousFoldColumn);
+            }
+            View header = directChild(frame, id(frame, "zalo_action_bar"));
+            if (FoldMessages.hasFullScreenPhotoEditor(pager)) {
+                updateTimelineDockLine(false, 0);
+                foldChrome.fadeStatusForPhotoEditor();
+                if (header != null && editorHeaderVisibility == null) {
+                    editorHeaderVisibility = header.getVisibility();
+                    header.setVisibility(View.INVISIBLE);
+                }
+                updateMultiSelect();
+                return;
+            }
+            if (header != null && editorHeaderVisibility != null) {
+                header.setVisibility(editorHeaderVisibility);
+                editorHeaderVisibility = null;
+            }
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) glass.getLayoutParams();
+            View listColumn = FoldMessages.visibleListColumn(pager, visibleFoldBounds);
+            boolean timeline = listColumn == null && FoldMessages.useFoldTimelineDock(pager);
+            if (listColumn == null && previousFoldColumn != null) {
+                if (!foldExitPending) {
+                    foldExitPending = true;
+                    frame.postOnAnimation(() -> {
+                        foldExitPending = false;
+                        if (FoldMessages.visibleListColumn(pager, visibleFoldBounds) == null) {
+                            previousFoldColumn = null;
+                        }
+                        if (frame.isAttachedToWindow()) onGlobalLayout();
+                    });
+                }
+                return;
+            }
+            previousFoldColumn = listColumn;
+            Context context = frame.getContext();
+            setFloating(ZenPrefs.dockStyle(context) != ZenPrefs.DockStyle.DEFAULT);
+            boolean hideHeader = FoldMessages.hasLeftPaneHeader(listColumn);
+            if (header != null && hideHeader && searchHeaderVisibility == null) {
+                searchHeaderVisibility = header.getVisibility();
+                header.setVisibility(View.INVISIBLE);
+            } else if (header != null && !hideHeader && searchHeaderVisibility != null) {
+                header.setVisibility(searchHeaderVisibility);
+                searchHeaderVisibility = null;
+            }
+            int width = ViewGroup.LayoutParams.MATCH_PARENT;
+            int leftMargin = 0;
+            int rightMargin = 0;
+            int gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            int bottomMargin = Math.max(0, inset) + floatingGap();
+            if (listColumn != null) {
+                listColumn.getLocationOnScreen(location);
+                int listLeft = location[0];
+                frame.getLocationOnScreen(location);
+                int gap = 0;
+                leftMargin = Math.max(0, listLeft - location[0] - frame.getPaddingLeft()) + gap;
+                rightMargin = 0;
+                width = listColumn.getWidth() - gap * 2;
+                gravity = Gravity.BOTTOM | Gravity.LEFT;
+            } else if (timeline) {
+                width = FoldMessages.listColumnWidth(pager, pager.getWidth());
+                gravity = Gravity.BOTTOM | Gravity.LEFT;
+            } else if (floating) {
+                leftMargin = rightMargin = dp(frame, SIDE_MARGIN_DP);
+            }
+            if (params.width != width || params.gravity != gravity
+                    || params.leftMargin != leftMargin || params.rightMargin != rightMargin
+                    || params.bottomMargin != bottomMargin) {
                 params.width = width;
+                params.gravity = gravity;
+                params.leftMargin = leftMargin;
+                params.rightMargin = rightMargin;
+                params.bottomMargin = bottomMargin;
                 glass.setLayoutParams(params);
+            }
+            updateTimelineDockLine(timeline && glass.isShown(), width);
+            try {
+                foldChrome.update(listColumn, glass);
+            } catch (RuntimeException | LinkageError failure) {
+                foldChrome.reset();
+                ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "Fold chrome layout failed", failure);
             }
             updateMultiSelect();
             scheduleWalk();
+        }
+
+        private void updateTimelineDockLine(boolean show, int dockWidth) {
+            if (!show) {
+                if (timelineDockLineShown) frame.getOverlay().remove(timelineDockLine);
+                timelineDockLineShown = false;
+                return;
+            }
+            int color = tab.getBackground() instanceof ColorDrawable
+                ? ((ColorDrawable) tab.getBackground()).getColor() : Color.TRANSPARENT;
+            if (Color.alpha(color) == 0) {
+                color = ZaloUi.isDarkMode(frame.getContext()) ? DARK_BOTTOM_NAV : LIGHT_BOTTOM_NAV;
+            }
+            timelineDockLine.setColor(color);
+            int y = frame.getHeight() - frame.getPaddingBottom() - inset - nativeBarHeight;
+            timelineDockLine.setBounds(frame.getPaddingLeft() + dockWidth, y,
+                frame.getWidth() - frame.getPaddingRight(), y + Math.max(1, dp(frame, 1)));
+            if (!timelineDockLineShown) frame.getOverlay().add(timelineDockLine);
+            timelineDockLineShown = true;
         }
 
         /**
@@ -897,6 +1084,7 @@ public final class LiquidGlassNav {
                     && (actionMarkReadId == 0 || child.findViewById(actionMarkReadId) != null);
             }
             int visibility = shown ? View.INVISIBLE : View.VISIBLE;
+            if (FoldMessages.hasFullScreenPhotoEditor(pager)) visibility = View.INVISIBLE;
             if (glass.getVisibility() != visibility) glass.setVisibility(visibility);
         }
 
@@ -919,15 +1107,12 @@ public final class LiquidGlassNav {
                 int pagerBottom = location[1] + pager.getHeight();
                 visit(pager, pagerBottom, overlap(), 0);
             } catch (RuntimeException | LinkageError failure) {
-                NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "content padding failed", failure);
+                ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "content padding failed", failure);
             }
         }
 
         private void visit(View view, int pagerBottom, int overlap, int depth) {
-            if (app.template.extension.zalo.settings.NezumiSettingsPage.PERSONAL_SHORTCUTS_TAG.equals(view.getTag())) {
-                lift(view, overlap);
-                return;
-            }
+            if (FoldMessages.isChatColumn(view)) return;
             int viewId = view.getId();
             if (viewId != View.NO_ID && isOverlay(viewId)) {
                 lift(view, overlap);
@@ -1046,7 +1231,7 @@ public final class LiquidGlassNav {
         int hairline = dark ? 0x26FFFFFF : 0x14000000;
         view.setTints((glassAlpha << 24) | rgb, (FLAT_TINT_ALPHA << 24) | rgb, hairline);
         if (Color.alpha(color) == 0) {
-            NezumiLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "?BottomNav resolved to a transparent colour");
+            ZenLog.w(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "?BottomNav resolved to a transparent colour");
         }
     }
 
@@ -1089,7 +1274,7 @@ public final class LiquidGlassNav {
                 return (Integer) bottomSpacingGetter.invoke(frame);
             } catch (ReflectiveOperationException | RuntimeException failure) {
                 bottomSpacingLookupFailed = true;
-                NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG,
+                ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG,
                     "MainTabFrameLayout.getBottomSpacing unavailable, using the last inset", failure);
             }
         }

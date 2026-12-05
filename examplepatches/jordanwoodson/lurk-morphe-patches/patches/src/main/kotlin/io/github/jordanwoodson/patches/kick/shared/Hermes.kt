@@ -28,7 +28,7 @@ internal class HermesBundle(input: ByteArray) : SharedHermesBundle(
 
     companion object {
         /** The bundle of the supported Kick version. bin/hermes-pin rewrites it; the tests read it from here. */
-        const val SOURCE_SHA256 = "c9632107fdffd75b7e99fd4df4d76e1b0fdd95fc14632262c022763f78bd8db3"
+        const val SOURCE_SHA256 = "8fe03ebf0395152f848040fb6c68eb1e7bafe0a7fa91390bf3c815f5f5cafbe7"
     }
 }
 
@@ -52,11 +52,16 @@ internal object HermesOp {
     const val NEW_ARRAY_WITH_BUFFER = Op.NEW_ARRAY_WITH_BUFFER
     const val NEW_ARRAY_WITH_BUFFER_LONG = Op.NEW_ARRAY_WITH_BUFFER_LONG
     const val MOV = Op.MOV
+    const val STRICT_EQ = Op.STRICT_EQ
+    const val MOD = Op.MOD
+    const val SUB = Op.SUB
     const val GET_PARENT_ENVIRONMENT = Op.GET_PARENT_ENVIRONMENT
+    const val STORE_TO_ENVIRONMENT = Op.STORE_TO_ENVIRONMENT
     const val LOAD_FROM_ENVIRONMENT = Op.LOAD_FROM_ENVIRONMENT
     const val GET_BY_ID_SHORT = Op.GET_BY_ID_SHORT
     const val GET_BY_ID = Op.GET_BY_ID
     const val PUT_OWN_BY_SLOT_IDX = Op.PUT_OWN_BY_SLOT_IDX
+    const val DEFINE_OWN_IN_DENSE_ARRAY = Op.DEFINE_OWN_IN_DENSE_ARRAY
     const val GET_BY_INDEX = Op.GET_BY_INDEX
     const val PUT_BY_VAL_STRICT = Op.PUT_BY_VAL_STRICT
     const val CALL2 = Op.CALL2
@@ -73,6 +78,7 @@ internal object HermesOp {
     const val LOAD_CONST_NULL = Op.LOAD_CONST_NULL
     const val LOAD_CONST_TRUE = Op.LOAD_CONST_TRUE
     const val LOAD_CONST_FALSE = Op.LOAD_CONST_FALSE
+    const val LOAD_CONST_ZERO = Op.LOAD_CONST_ZERO
     const val UINT_SWITCH = Op.UINT_SWITCH
     const val STRING_SWITCH = Op.STRING_SWITCH
     const val ITERATOR_NEXT = Op.ITERATOR_NEXT

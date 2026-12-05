@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
+import android.os.SystemClock;
 import android.view.View;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +31,20 @@ public final class KickPlayer {
     private static final String QUALITY_METERED = "quality_metered";
     /** PlayerConfig.settings.defaultMaxAutoQualityHeight, the starting ceiling Kick uses when no patch sets one. */
     private static final int KICK_DEFAULT_HEIGHT = 720;
+    /**
+     * How long after Kick read a player's video tracks a ceiling set on the same thread counts as worked out from
+     * them. The two are a few instructions apart in one JavaScript call; the picker reads the tracks too, when it
+     * draws its list, which is well before a row of it can be tapped.
+     */
+    static final long FROM_TRACKS_MS = 100;
+    /** The last read of a player's video tracks on each thread. */
+    private static final ThreadLocal<TracksRead> TRACKS_READ = new ThreadLocal<>();
+    private static volatile boolean tracksReadSeen;
+
+    private static final class TracksRead {
+        WeakReference<Object> player;
+        long at;
+    }
     /** Media3's C.TRACK_TYPE_VIDEO. */
     private static final int TRACK_TYPE_VIDEO = 2;
     /** Media3's AspectRatioFrameLayout.RESIZE_MODE_FIT and RESIZE_MODE_ZOOM. */
@@ -123,12 +139,42 @@ public final class KickPlayer {
     // Quality on mobile data
 
     /**
+     * Injection point: the start of the player's getAvailableVideoTracks(). Kick's player store reads the tracks
+     * and, in the same call, sets the ceiling it works out from them: at every stream start and on Auto. A quality
+     * picked in the player is set without that read. So the read, on the thread that then sets a ceiling, is what
+     * tells a starting ceiling from a pick of the same height (720p on most streams).
+     */
+    public static void onVideoTracksRead(Object player) {
+        if (player == null) return;
+        TracksRead read = TRACKS_READ.get();
+        if (read == null) {
+            read = new TracksRead();
+            TRACKS_READ.set(read);
+        }
+        if (read.player == null || read.player.get() != player) read.player = new WeakReference<>(player);
+        read.at = SystemClock.uptimeMillis();
+        tracksReadSeen = true;
+    }
+
+    /** Whether this thread read [player]'s video tracks just now, and forgets that it did. */
+    private static boolean tracksJustRead(Object player) {
+        TracksRead read = TRACKS_READ.get();
+        if (read == null || read.at == 0) return false;
+        long age = SystemClock.uptimeMillis() - read.at;
+        read.at = 0;
+        return read.player != null && read.player.get() == player && age >= 0 && age <= FROM_TRACKS_MS;
+    }
+
+    /**
      * Injection point: the start of the player's setMaxResolution(VideoSize), the ceiling every stream load, Auto and
      * quality pick goes through. On a metered network a starting ceiling (none, the tallest track no taller than Kick's
      * 720, or the track the Default video quality reducer picks for its height, see [isStartingCeiling]) is capped; any
-     * other size is a pick and passes through.
+     * other size is a pick and passes through. So does a pick of the starting ceiling's own height, which is told
+     * apart by Kick not having read the tracks for it ([onVideoTracksRead]).
      */
     public static Object maxResolution(Object player, Object size) {
+        // Asked first, and forgotten whatever follows: reading the tracks below must not count for the next call.
+        boolean fromTracks = player != null && tracksJustRead(player);
         int cap = Settings.isRegistered(QUALITY_METERED) ? Settings.getInt(QUALITY_METERED) : 0;
         if (cap <= 0 || player == null) return size;
         try {
@@ -137,12 +183,20 @@ public final class KickPlayer {
             int height = size == null ? 0 : sizeHeight(size);
             if (height > 0 && !isStartingCeiling(player, height)) return size;
             if (height > 0 && height <= cap) return size;
+            // Until a read was ever seen (the hook is new in this build of Kick, or gone), every such size is capped.
+            if (height > 0 && tracksReadSeen && !fromTracks) {
+                Logger.d("quality on mobile data: " + height + " was picked in the player");
+                return size;
+            }
             int capped = width > 0 && height > 0 ? (int) Math.ceil((double) width * cap / height) : Integer.MAX_VALUE;
             Logger.d("quality on mobile data: starting ceiling " + height + " -> " + cap);
             return videoSize(capped, cap);
         } catch (RuntimeException e) {
             Logger.d("quality on mobile data: " + e);
             return size;
+        } finally {
+            TracksRead read = TRACKS_READ.get();
+            if (read != null) read.at = 0;
         }
     }
 

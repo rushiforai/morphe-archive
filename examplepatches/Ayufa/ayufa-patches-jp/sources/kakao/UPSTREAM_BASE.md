@@ -7,12 +7,13 @@
 
 - repository: https://github.com/AmpleReVanced/revanced-patches
 - version: v1.6.0
-- commit: 681755cd88abd13de9a58cd12214aa23635ecea7
+- commit: ff6c960b29143791a681bb23bc4b364d594c3311
 - recorded: 2026-11-28
+- updated: 2026-12-05（本家 main の履歴書き換え（force push）により、同じ v1.6.0 リリースコミットが 681755c から ff6c960 へ付け替わった。ツリー差分は Chzzk 向けパッチ全13ファイルの削除と、それに伴う生成・文書ファイル（README／CHANGELOG／patches-list.json／patches-bundle.json／issue-triage）の Chzzk 項目除去のみで、KakaoTalk 向けパッチ・説明・設定文字列に変更は無い。本家を正としてコピーへ反映済み。バンドル収録範囲外のため統合版の内容は不変）
 
 対象アプリは KakaoTalk（`com.kakao.talk`、対応バージョン 26.10.1）のみです。
 コピーは本家のツリー全体（DC Inside、AfreecaTV/SOOP、Naver ゲームコミュニティ、
-Onyx Note、Flexcil、Naver Map、Samsung Keyboard、Chzzk、StarNote 向けパッチを含む）を
+Onyx Note、Flexcil、Naver Map、Samsung Keyboard、StarNote 向けパッチを含む）を
 そのまま保持しますが、他のアプリ分は取り込み時のマージ忠実度のためだけに残すもので、
 翻訳もせず、ビルドへも注入しません。ビルドへの注入時に KakaoTalk 分だけを取り出します:
 
@@ -28,7 +29,7 @@ Onyx Note、Flexcil、Naver Map、Samsung Keyboard、Chzzk、StarNote 向けパ�
   リソース `patches/src/main/resources/kakaotalk/` と `settings/`（KakaoTalk 用ファイルのみ）、
   `addresources` の `values/kakaotalk/`・`values-ko-rKR/kakaotalk/`・`values-ja-rJP/kakaotalk/`、
   `extensions/kakaotalk/`（ネストした `stub/` を含む）
-- 注入しないもの: 他のアプリ向けパッチ一式（`patches/dcinside/`、`soop/`、`chzzk/`、
+- 注入しないもの: 他のアプリ向けパッチ一式（`patches/dcinside/`、`soop/`、
   `flexcil/`、`navermap/`、`samsungkeyboard/`、`starnote/` と `patches/all/`・`shared/` の
   残り）、他のアプリの `addresources` と拡張モジュール、本家が同梱する
   `app/morphe/patches/**` のライブラリソース（ホスト側の Morphe ライブラリで代替する）

@@ -15,7 +15,7 @@ import dev.utaa.linimal.patches.status.PatchStatus
 import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 
-private const val FRAGMENT_MANAGER = "Landroidx/fragment/app/r0;"
+private const val FRAGMENT_PACKAGE_PREFIX = "Landroidx/fragment/app/"
 private const val DIALOG_FRAGMENT = "Landroidx/fragment/app/DialogFragment;"
 private const val POPUP_DIALOG_FRAGMENT = "Lcom/linecorp/com/lds/ui/popup/LdsPopupDialogFragment;"
 private const val PREMIUM_HOOKS =
@@ -37,11 +37,17 @@ internal val unsendPromotionShowFingerprint = Fingerprint(
     classFingerprint = unsendPromotionDialogFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf(FRAGMENT_MANAGER),
+    custom = { method, _ ->
+        method.parameterTypes.size == 1 &&
+            method.parameterTypes[0].toString().startsWith(FRAGMENT_PACKAGE_PREFIX)
+    },
     filters = listOf(
         methodCall(
-            "$DIALOG_FRAGMENT->show(${FRAGMENT_MANAGER}Ljava/lang/String;)V",
-            Opcode.INVOKE_SUPER,
+            definingClass = DIALOG_FRAGMENT,
+            name = "show",
+            parameters = listOf("L", "Ljava/lang/String;"),
+            returnType = "V",
+            opcode = Opcode.INVOKE_SUPER,
         ),
     ),
 )

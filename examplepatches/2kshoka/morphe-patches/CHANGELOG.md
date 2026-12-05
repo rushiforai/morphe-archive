@@ -1,3 +1,81 @@
+## [1.6.0](https://github.com/2kshoka/morphe-patches/compare/v1.5.5...v1.6.0) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* bug ([226da09](https://github.com/2kshoka/morphe-patches/commit/226da09ade6f37ba5974ecac3c9bfb4889a84cb6))
+* bugfix ([842ebe2](https://github.com/2kshoka/morphe-patches/commit/842ebe2d677b5945a7499b97bd23543fb8a4800a))
+* bugs ([075fe84](https://github.com/2kshoka/morphe-patches/commit/075fe84c063fca2e5a406eb334af98e9c3c4b12e))
+* glassbar update bugfixes ([6f8d1e9](https://github.com/2kshoka/morphe-patches/commit/6f8d1e9bed151a9c47d6d674654d5bb19f68e87f))
+* update logic ([bccf8a7](https://github.com/2kshoka/morphe-patches/commit/bccf8a7a9d2606f17fb040fb7cfb6ca2f7068baf))
+* update soundcloud to 11.27 ([feb12e0](https://github.com/2kshoka/morphe-patches/commit/feb12e000c88b4996b4ecc4d43414255ae8e14d9))
+* update to sc 12.03 ([8d97506](https://github.com/2kshoka/morphe-patches/commit/8d975069574ea8e897c281b3f2a47262c703cc8e))
+
+### ✨ New Features
+
+* Add 'Liquid glass tab bar' to expected patch list ([a8ae744](https://github.com/2kshoka/morphe-patches/commit/a8ae744f3f25348d52f2aceca02a75c15562bd71))
+* glass test ([1a85b0b](https://github.com/2kshoka/morphe-patches/commit/1a85b0b3393f483b6cb2175a3e89a0f26990a05f))
+* glassify ([8b823b5](https://github.com/2kshoka/morphe-patches/commit/8b823b59f104e27381470a0d6b284c1993aa909b))
+* Liquid glass, bug fixes and SoundCloud 2026.12.03 ([8189299](https://github.com/2kshoka/morphe-patches/commit/8189299d9e03a0798f1226ba8073dec30b14cbc8))
+* update liqud glass and bugfixes ([150d8cc](https://github.com/2kshoka/morphe-patches/commit/150d8ccf884be53a56e494b120e3cadbaf240827))
+* update liquid glass and fix bugs ([d67da49](https://github.com/2kshoka/morphe-patches/commit/d67da49da64f2bf5a8739a021ad6ffb6d73d5fa4))
+
+## [1.6.0-experimental.9](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.8...v1.6.0-experimental.9) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* update to sc 12.03 ([8d97506](https://github.com/2kshoka/morphe-patches/commit/8d975069574ea8e897c281b3f2a47262c703cc8e))
+
+## [1.6.0-experimental.8](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.7...v1.6.0-experimental.8) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* bugs ([075fe84](https://github.com/2kshoka/morphe-patches/commit/075fe84c063fca2e5a406eb334af98e9c3c4b12e))
+
+## [1.6.0-experimental.7](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.6...v1.6.0-experimental.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* bug ([226da09](https://github.com/2kshoka/morphe-patches/commit/226da09ade6f37ba5974ecac3c9bfb4889a84cb6))
+
+## [1.6.0-experimental.6](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.5...v1.6.0-experimental.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* bugfix ([842ebe2](https://github.com/2kshoka/morphe-patches/commit/842ebe2d677b5945a7499b97bd23543fb8a4800a))
+
+## [1.6.0-experimental.5](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.4...v1.6.0-experimental.5) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* glassbar update bugfixes ([6f8d1e9](https://github.com/2kshoka/morphe-patches/commit/6f8d1e9bed151a9c47d6d674654d5bb19f68e87f))
+
+## [1.6.0-experimental.4](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.3...v1.6.0-experimental.4) (2026-12-03)
+
+### ✨ New Features
+
+* update liqud glass and bugfixes ([150d8cc](https://github.com/2kshoka/morphe-patches/commit/150d8ccf884be53a56e494b120e3cadbaf240827))
+* update liquid glass and fix bugs ([d67da49](https://github.com/2kshoka/morphe-patches/commit/d67da49da64f2bf5a8739a021ad6ffb6d73d5fa4))
+
+## [1.6.0-experimental.3](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.2...v1.6.0-experimental.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* update logic ([bccf8a7](https://github.com/2kshoka/morphe-patches/commit/bccf8a7a9d2606f17fb040fb7cfb6ca2f7068baf))
+
+## [1.6.0-experimental.2](https://github.com/2kshoka/morphe-patches/compare/v1.6.0-experimental.1...v1.6.0-experimental.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* update soundcloud to 11.27 ([feb12e0](https://github.com/2kshoka/morphe-patches/commit/feb12e000c88b4996b4ecc4d43414255ae8e14d9))
+
+## [1.6.0-experimental.1](https://github.com/2kshoka/morphe-patches/compare/v1.5.5...v1.6.0-experimental.1) (2026-12-02)
+
+### ✨ New Features
+
+* Add 'Liquid glass tab bar' to expected patch list ([a8ae744](https://github.com/2kshoka/morphe-patches/commit/a8ae744f3f25348d52f2aceca02a75c15562bd71))
+* glass test ([1a85b0b](https://github.com/2kshoka/morphe-patches/commit/1a85b0b3393f483b6cb2175a3e89a0f26990a05f))
+* glassify ([8b823b5](https://github.com/2kshoka/morphe-patches/commit/8b823b59f104e27381470a0d6b284c1993aa909b))
+
 ## [1.5.5](https://github.com/2kshoka/morphe-patches/compare/v1.5.4...v1.5.5) (2026-11-26)
 
 ### 🐛 Bug Fixes

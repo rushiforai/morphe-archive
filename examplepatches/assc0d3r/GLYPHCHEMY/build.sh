@@ -122,14 +122,58 @@ done
 for kt_group in "${KT_GROUPS[@]}"; do
     mapfile -t KT_SOURCES < <(find "${kt_group}" -name "*.kt" | sort)
     echo "  ${kt_group} (${#KT_SOURCES[@]} files)"
+    # Write sources to an argument file to avoid the Windows command-line length
+    # limit when a group contains hundreds of Kotlin files.
+    ARG_FILE="$(mktemp)"
+    printf '%s\n' "${KT_SOURCES[@]}" > "${ARG_FILE}"
     "${JAVA}" -cp "${KOTLINC_CP}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
         -cp "${PATCH_CLASSPATH}" \
         -d "${BUILD_DIR}" \
         -jvm-target 11 \
         -Xskip-metadata-version-check \
         -Xcontext-parameters \
-        "${KT_SOURCES[@]}"
+        @"${ARG_FILE}"
+    rm -f "${ARG_FILE}"
 done
+
+# 5c. Compile and run the Expressive Keyboard patch shape test.
+# Catches regressions in the patch definition (enum entry, RuntimeCallId, registry entry)
+# without requiring a full Gradle setup. JUnit 4 + hamcrest are fetched on demand.
+TEST_JUNIT_JAR="${LIBS_DIR}/junit-4.13.2.jar"
+TEST_HAMCREST_JAR="${LIBS_DIR}/hamcrest-core-1.3.jar"
+if [ ! -f "${TEST_JUNIT_JAR}" ]; then
+    echo "Downloading JUnit 4.13.2 for patch shape test..."
+    curl -fsSL -o "${TEST_JUNIT_JAR}" "https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar"
+fi
+if [ ! -f "${TEST_HAMCREST_JAR}" ]; then
+    echo "Downloading Hamcrest 1.3 for patch shape test..."
+    curl -fsSL -o "${TEST_HAMCREST_JAR}" "https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar"
+fi
+TEST_OUT_DIR="${BUILD_DIR}/test-classes"
+rm -rf "${TEST_OUT_DIR}"
+mkdir -p "${TEST_OUT_DIR}"
+if [ "${CLASSPATH_SEP}" = ";" ]; then
+    TEST_CP="$(cygpath -w "${BUILD_DIR}");$(cygpath -w "${TEST_JUNIT_JAR}");$(cygpath -w "${TEST_HAMCREST_JAR}");$(cygpath -w "${LIBS_DIR}/kotlin-stdlib-${KOTLIN_VERSION}.jar");$(cygpath -w "${LIBS_DIR}/morphe-cli.jar");$(cygpath -w "${LIBS_DIR}/gson.jar")"
+    TEST_OUT_WIN="$(cygpath -w "${TEST_OUT_DIR}")"
+else
+    TEST_CP="${BUILD_DIR}${CLASSPATH_SEP}${TEST_JUNIT_JAR}${CLASSPATH_SEP}${TEST_HAMCREST_JAR}${CLASSPATH_SEP}${LIBS_DIR}/kotlin-stdlib-${KOTLIN_VERSION}.jar${CLASSPATH_SEP}${LIBS_DIR}/morphe-cli.jar${CLASSPATH_SEP}${LIBS_DIR}/gson.jar"
+    TEST_OUT_WIN="${TEST_OUT_DIR}"
+fi
+TEST_SOURCE="src/test/kotlin/dev/jason/gboardpatches/patches/gboard/features/expressivekeyboard/GboardExpressiveKeyboardPatchShapeTest.kt"
+if [ -f "${TEST_SOURCE}" ]; then
+    echo "Compiling patch shape test..."
+    "${JAVA}" -cp "${KOTLINC_CP}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+        -cp "${TEST_CP}" -d "${TEST_OUT_WIN}" -jvm-target 11 \
+        -Xskip-metadata-version-check -Xcontext-parameters \
+        -Xfriend-paths="${BUILD_DIR}" "${TEST_SOURCE}"
+    echo "Running patch shape test..."
+    "${JAVA}" -cp "${TEST_OUT_WIN}${CLASSPATH_SEP}${TEST_CP}" \
+        org.junit.runner.JUnitCore \
+        dev.jason.gboardpatches.patches.gboard.features.expressivekeyboard.GboardExpressiveKeyboardPatchShapeTest
+    echo "Patch shape test passed."
+else
+    echo "Patch shape test source not found, skipping."
+fi
 
 # 4c. Verify the published capability wiring against the product catalog. This runs on every build
 # so a published patch cannot silently bypass GboardContributionWiring/admission again (Samsung
@@ -145,6 +189,27 @@ fi
     "${SCRIPT_DIR}/src/main/resources/gboard/gboard-port-product-catalog.json"
 echo "Capability wiring verified."
 
+# 4d. Verify the Suggested Settings preference ids. Gboard reads a preference by key string but the
+# runtime can only hold the resource id, so a build that renumbers one of the seven strings turns a
+# seed into a write to a key nothing reads, with no error at runtime. The check also fails when the
+# ids in SuggestedSettings.java and tools/suggested-settings-keys.tsv disagree, so neither the source
+# nor the table can drift alone. Without a target APK it checks the source half and says so.
+echo "Checking Suggested Settings resource keys..."
+PYTHON_BIN=""
+for python_candidate in python3 python; do
+    # The Windows Store ships a python3 alias that resolves but cannot run, so try it once.
+    if command -v "${python_candidate}" >/dev/null 2>&1 \
+        && "${python_candidate}" -c "import sys" >/dev/null 2>&1; then
+        PYTHON_BIN="${python_candidate}"
+        break
+    fi
+done
+if [ -z "${PYTHON_BIN}" ]; then
+    echo "warning: no Python interpreter found, so the Suggested Settings key check was skipped." >&2
+else
+    "${PYTHON_BIN}" "${SCRIPT_DIR}/tools/check-suggested-settings-keys.py"
+fi
+
 # 5a. Verify the Smart bar case swipe hook before anything is packaged: the invoke it injects
 # must pass the commit funnel's CharSequence parameter, never the flags int. Shipping the wrong
 # register builds and patches fine, then crashes the keyboard on every input field (VerifyError).
@@ -158,10 +223,34 @@ bash "${SCRIPT_DIR}/tools/check-case-swipe-hook.sh" \
     "${BUILD_DIR}/case-swipe-check"
 
 # 5b. Compile Java extension sources (injected into target APK)
-ANDROID_JAR="${LIBS_DIR}/android.jar"
-if [ ! -f "${ANDROID_JAR}" ]; then
-    echo "Downloading android framework stubs (android.jar)..."
-    curl -fSL -o "${ANDROID_JAR}" "https://repo1.maven.org/maven2/com/google/android/android/4.1.1.4/android-4.1.1.4.jar"
+# Prefer the local SDK's android-36 platform stubs so the Java sources are checked
+# against the API level Gboard actually targets. Fall back to the pinned 4.1.1
+# stubs (API 16) only when no SDK platform is installed.
+ANDROID_JAR=""
+ANDROID_PLATFORM_JAR="platforms/android-36/android.jar"
+if [ -n "${ANDROID_HOME:-}" ] && [ -f "${ANDROID_HOME}/${ANDROID_PLATFORM_JAR}" ]; then
+    ANDROID_JAR="${ANDROID_HOME}/${ANDROID_PLATFORM_JAR}"
+else
+    for local_properties in "${SCRIPT_DIR}/local.properties" "${SCRIPT_DIR}/extension/local.properties"; do
+        [ -f "${local_properties}" ] || continue
+        SDK_DIR="$(sed -n 's/^sdk\.dir=//p' "${local_properties}" | tail -n 1 | tr -d '')"
+        [ -n "${SDK_DIR}" ] || continue
+        if [ -f "${SDK_DIR}/${ANDROID_PLATFORM_JAR}" ]; then
+            ANDROID_JAR="${SDK_DIR}/${ANDROID_PLATFORM_JAR}"
+            break
+        fi
+    done
+fi
+if [ -n "${ANDROID_JAR}" ]; then
+    echo "Using Android framework stubs from the SDK: ${ANDROID_JAR}"
+else
+    ANDROID_JAR="${LIBS_DIR}/android.jar"
+    if [ ! -f "${ANDROID_JAR}" ]; then
+        echo "Downloading android framework stubs (android.jar, API 16 fallback)..."
+        curl -fSL -o "${ANDROID_JAR}" "https://repo1.maven.org/maven2/com/google/android/android/4.1.1.4/android-4.1.1.4.jar"
+    else
+        echo "Using Android framework stubs from ${ANDROID_JAR} (API 16 fallback)"
+    fi
 fi
 
 R8_JAR="${LIBS_DIR}/r8.jar"

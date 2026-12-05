@@ -132,6 +132,25 @@ internal val removeDaylioPromos = bytecodePatch(
         ) { "This patch targets Daylio 1.72.0 (291)." }
 
         if (hideAppPromosOption.value == true) {
+            // Whole-patch guard, checked before any Fingerprint is resolved. Without it the six
+            // `.method` lookups below mark their classes mutable even on a rerun where every edit
+            // then declines, and those classes get repackaged into fresh dex files. Read-only
+            // throughout, in the same shape as the MicroG guard.
+            val bannerBuilder = classDefByOrNull("Lnet/daylio/views/entities/AppBannerType;")
+                ?.methods
+                ?.firstOrNull {
+                    it.name == "a" &&
+                        it.returnType == "Ljava/util/ArrayList;" &&
+                        it.parameterTypes.isEmpty()
+                }
+            val bannerAlreadyEmptied = bannerBuilder?.implementation?.instructions?.toList()?.let { ins ->
+                ins.size >= 3 && ins[0].opcode == Opcode.NEW_INSTANCE &&
+                    ins[1].opcode == Opcode.INVOKE_DIRECT && ins[2].opcode == Opcode.RETURN_OBJECT
+            } == true
+            if (bannerAlreadyEmptied) {
+                println("Daylio promos: already removed from this APK - nothing to do.")
+                return@execute
+            }
             // ---- 1. the list of promo cards to consider -----------------------------------------
             val builder = appBannerTypes.method
             // Re-patching an already-patched APK is normal for users, and every edit below is

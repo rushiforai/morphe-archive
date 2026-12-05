@@ -9,7 +9,7 @@ import { motion } from "./motion.js";
 import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, V, parentsOk,
   classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
-import { evalRule } from "./stories/version.js";
+import { evalRule, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching,
   openResult, commit, commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog,
@@ -81,7 +81,7 @@ if (INAPP) {
   // once, in the same redraw as the tap, as the web preview does. Morphe's answer still has the last word: where it
   // agrees nothing is drawn again, where it differs the row follows it. A row the catalogue reads wrongly on this build
   // keeps Morphe's value until a change turns the catalogue's verdict on it.
-  const catNow = k => { const r = (window.__catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, x => (x in PREF ? V(x) : null)); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
+  const catNow = k => { const r = (window.__catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, ruleVal); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
   const ansCat = {}; // the catalogue's verdict on each row when Morphe last answered
   const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
   const snapCat = () => { for (const k in __liveAvail) ansCat[k] = catNow(k); };
@@ -100,7 +100,7 @@ if (INAPP) {
   // every saved change (store.save above) (the phone's answer comes back through the bridge a moment later)
   const SIM_ANSWER_MS = 120;
   if (MorpheApp.preview) {
-    const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], x => (x in PREF ? V(x) : null)) && catalogueParentsOk(k)); return m; };
+    const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], ruleVal) && catalogueParentsOk(k)); return m; };
     window.__simAnswer = () => window.morpheAvailability(simMap());
     window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; snapCat(); };
     // a value set without a save (the checks set values straight) gets its answer too, once per change: on the phone

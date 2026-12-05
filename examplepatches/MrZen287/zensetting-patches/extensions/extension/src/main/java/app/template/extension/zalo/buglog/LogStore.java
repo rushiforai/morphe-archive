@@ -66,7 +66,7 @@ final class LogStore {
     LogStore(File dir, String baseName) {
         this.dir = dir;
         this.baseName = baseName;
-        Thread thread = new Thread(this::drainLoop, "NezumiBugLog");
+        Thread thread = new Thread(this::drainLoop, "ZenBugLog");
         thread.setDaemon(true);
         thread.start();
     }

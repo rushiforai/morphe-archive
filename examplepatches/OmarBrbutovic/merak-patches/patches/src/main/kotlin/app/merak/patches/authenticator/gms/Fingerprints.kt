@@ -64,6 +64,28 @@ internal object GmsServiceDynamicLookupFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * Static initializer of the account sync service ("OtpSyncOnStartDataServiceImpl"),
+ * used to locate the class.
+ */
+internal object OtpSyncServiceFingerprint : Fingerprint(
+    name = "<clinit>",
+    filters = listOf(
+        string("com/google/android/apps/authenticator2/main/dataservice/OtpSyncOnStartDataServiceImpl"),
+    ),
+)
+
+/**
+ * Syncs the accounts with the Google Account and updates the sync status icon
+ * (`performOtpSyncingAndUpdateSyncingIcon(boolean userTriggered)`). Pull to refresh calls it.
+ */
+internal object OtpSyncFingerprint : Fingerprint(
+    classFingerprint = OtpSyncServiceFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = listOf("Z"),
+)
+
 /** Loads Google Play services dynamite modules (used by ML Kit). */
 internal object DynamiteModuleFingerprint : Fingerprint(
     filters = listOf(

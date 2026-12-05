@@ -48,7 +48,7 @@ public final class TwitchRNChat {
         if (!"assets://index.android.bundle".equals(sourceUrl)) return;
         boolean enabled = false;
         for (String key : KEYS) enabled |= on(key);
-        if (!enabled || !CompiledBundle.load(instance, assets, ASSET, 98)) return;
+        if (!enabled || !CompiledBundle.load(instance, assets, ASSET, 99)) return;
         invalidateOnResume();
         try {
             CompiledBundle.call(ASSET, "LurkTwitchChat", "configure",

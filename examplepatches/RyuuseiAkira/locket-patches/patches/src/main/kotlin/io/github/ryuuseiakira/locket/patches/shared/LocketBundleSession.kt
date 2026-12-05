@@ -57,7 +57,9 @@ internal object LocketBundleSession {
 
         val result = try {
             HermesPatcher.patchTagged(bundleFile.readBytes(), pending)
-        } catch (ex: IllegalArgumentException) {
+        } catch (ex: RuntimeException) {
+            // Surface every engine failure (including non-IAE decoder errors) as a PatchException so
+            // Morphe reports the owning patch names instead of a bare stack trace.
             throw PatchException(ex.message ?: "Failed to patch ${HbcDocument.BUNDLE_PATH}.", ex)
         }
 

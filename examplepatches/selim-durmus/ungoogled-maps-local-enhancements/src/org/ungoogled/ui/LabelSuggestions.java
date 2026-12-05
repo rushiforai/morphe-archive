@@ -17,11 +17,10 @@ import java.util.*;
 import org.ungoogled.ui.LabelIndex.Candidate;
 
 /**
- * "Your places" above Maps' search suggestions, from Local saved only (no network):
- * - while typing: matching Home, Work and labels, saved places (name, then note or category)
- *   and recent places, best match first;
- * - with an empty search box, in the main search and in the directions editor: Home, Work and
- *   every label, one tap away.
+ * "Your places" above Maps' search suggestions while typing, from Local saved only (no network):
+ * matching Home, Work and labels, saved places (name, then note or category) and recent places,
+ * best match first. Nothing is added while the search box is empty, so Maps' own Recent list
+ * stays in view.
  * A tapped row is submitted through Maps' own search box. bearinmind's searchLabel (main search)
  * opens it and labelWaypoint (directions editor) fills only the stop being edited; both look the
  * text up with SavedStore.labelled, which the patch first sends to [picked] so a saved or recent
@@ -30,7 +29,7 @@ import org.ungoogled.ui.LabelIndex.Candidate;
 public final class LabelSuggestions {
     private static final WeakHashMap<Activity,Search> active=new WeakHashMap<>();
     private static final long PICK_WINDOW=5000, REBUILD=2000;
-    private static final int TYPED_ROWS=4, EMPTY_ROWS=6;
+    private static final int TYPED_ROWS=4;
     private static String pickedQuery;
     private static SavedStore.Place pickedPlace;
     private static long pickedAt;
@@ -87,8 +86,8 @@ public final class LabelSuggestions {
 
     private static final class Search implements Runnable,TextWatcher {
         final Activity activity;final ViewGroup root;final LinearLayout header;final float density;
-        final int inputId,listId,zeroId,omniboxId,labelIcon,homeIcon,workIcon,savedIcon,recentIcon;
-        EditText input;View list,zero;boolean closed;String signature="";
+        final int inputId,listId,labelIcon,homeIcon,workIcon,savedIcon,recentIcon;
+        EditText input;View list;boolean closed;String signature="";
         List<Candidate> pool=Collections.emptyList();long pooledAt;String rankedFor;List<Candidate> ranked=Collections.emptyList();
         int left,top,right,bottom,shift;float translation;Rect clip;
 
@@ -97,8 +96,7 @@ public final class LabelSuggestions {
             inputId=HomeWorkShortcuts.resource(a,"id","search_omnibox_edit_text");
             listId=HomeWorkShortcuts.resource(a,"id","typed_suggest_container");
             labelIcon=HomeWorkShortcuts.resource(a,"drawable","ic_aliasing_nickname_black_drawable_24dp");
-            // Optional: without them the empty-box list stays off and rows use the label icon.
-            zeroId=optional(a,"id","recycler_view");omniboxId=optional(a,"id","search_omnibox_container");
+            // Optional: without them rows use the label icon.
             homeIcon=or(optional(a,"drawable","gs_home_vd_theme_24"),labelIcon);
             workIcon=or(optional(a,"drawable","gs_work_vd_theme_24"),labelIcon);
             savedIcon=or(optional(a,"drawable","gs_bookmark_fill1_vd_theme_24"),labelIcon);
@@ -139,44 +137,17 @@ public final class LabelSuggestions {
             return ranked;
         }
 
-        /** Maps' list under an empty search box: the shown "recycler_view" right below the search bar. */
-        View emptyBoxList() {
-            if(zeroId==0||omniboxId==0)return null;
-            View bar=root.findViewById(omniboxId);
-            if(bar==null||!bar.isShown())return null;
-            int[] at=new int[2];bar.getLocationOnScreen(at);int below=at[1]+bar.getHeight();
-            if(zero!=null&&zero.isAttachedToWindow()&&zero.isShown()&&alignedBelow(zero,below))return zero;
-            zero=findBelow(root,below);
-            return zero;
-        }
-        boolean alignedBelow(View v,int below) {
-            int[] at=new int[2];v.getLocationOnScreen(at);
-            // Our own shift moves it down: compare its untranslated top.
-            int y=at[1]-Math.round(v.getTranslationY()-(v==list?translation:0));
-            return Math.abs(y-below)<=dp(12)&&v.getWidth()>=root.getWidth()*9/10;
-        }
-        View findBelow(View v,int below) {
-            if(!v.isShown())return null;
-            if(v.getId()==zeroId&&alignedBelow(v,below))return v;
-            if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;
-                for(int i=0;i<g.getChildCount();i++){View f=findBelow(g.getChildAt(i),below);if(f!=null)return f;}}
-            return null;
-        }
-
         void render() {
             if(closed)return;
             if(input==null||!input.isShown()||!input.hasFocus()||!activity.hasWindowFocus()){restore();return;}
             String query=input.getText().toString();
-            boolean empty=query.trim().isEmpty();
-            View typed=root.findViewById(listId);
-            View next=typed!=null&&typed.isShown()?typed:empty?emptyBoxList():null;
-            if(next==null){restore();return;}
-            List<Candidate> found=matches(empty?"":query);
+            View next=root.findViewById(listId);
+            if(query.trim().isEmpty()||next==null||!next.isShown()){restore();return;}
+            List<Candidate> found=matches(query);
             if(found.isEmpty()){restore();return;}
             if(next!=list){restore();list=next;translation=list.getTranslationY();clip=list.getClipBounds();
                 left=list.getPaddingLeft();top=list.getPaddingTop();right=list.getPaddingRight();bottom=list.getPaddingBottom();}
-            int limit=empty?EMPTY_ROWS:TYPED_ROWS;
-            int count=Math.min(limit,Math.min(found.size(),Math.max(0,(list.getHeight()-dp(empty?60:100))/dp(58))));
+            int count=Math.min(TYPED_ROWS,Math.min(found.size(),Math.max(0,(list.getHeight()-dp(100))/dp(58))));
             if(count==0){restore();return;}
             boolean labelsOnly=true;
             StringBuilder stamp=new StringBuilder(query);

@@ -51,9 +51,9 @@ internal object CaptionAndMirrorRewriter {
         )
         val initCode = doc.copySlice(initFn.codeOffset, initFn.codeSize)
         val exports = mapOf(
-            stringIds.getValue("MULTILINE_MAX_LINES") to ("MULTILINE_MAX_LINES" to mutation.maxLines),
-            stringIds.getValue("MULTILINE_MAX_CHARS") to ("MULTILINE_MAX_CHARS" to mutation.maxMultilineChars),
-            stringIds.getValue("MAX_CHARS") to ("MAX_CHARS" to mutation.maxSingleLineChars),
+            stringIds.getValue("MULTILINE_MAX_LINES") to Triple("MULTILINE_MAX_LINES", mutation.maxLines, stringIds.getValue(mutation.maxLinesValueKey)),
+            stringIds.getValue("MULTILINE_MAX_CHARS") to Triple("MULTILINE_MAX_CHARS", mutation.maxMultilineChars, stringIds.getValue(mutation.maxMultilineCharsValueKey)),
+            stringIds.getValue("MAX_CHARS") to Triple("MAX_CHARS", mutation.maxSingleLineChars, stringIds.getValue(mutation.maxSingleLineCharsValueKey)),
         )
 
         val getterFnByExport = HashMap<Int, Int>(3)
@@ -79,9 +79,9 @@ internal object CaptionAndMirrorRewriter {
             "Expected 3 caption limit getters in fn#${initFn.index}, resolved ${getterFnByExport.size}."
         }
 
-        val sites = ArrayList<AppliedSite>(3)
-        for ((sid, pair) in exports) {
-            val (exportName, newLimit) = pair
+        val sites = ArrayList<AppliedSite>(4)
+        for ((sid, triple) in exports) {
+            val (exportName, newLimit, valueKeyId) = triple
             val getterMeta = doc.readFunctionMeta(getterFnByExport.getValue(sid))
             sites.addAll(
                 RNFBConfigGuardRewriter.guardFunctionBody(
@@ -91,12 +91,145 @@ internal object CaptionAndMirrorRewriter {
                     configKey = mutation.configKey,
                     siteLabel = "${mutation.label}:$exportName=$newLimit",
                 ) { asm ->
-                    asm.loadConstInt(0, newLimit)
+                    RNFBConfigGuardRewriter.emitReadConfigValue(asm, rConst = 1, rDst = 0, rTmp = 2, valueKeyId = valueKeyId) { dst ->
+                        asm.loadConstInt(dst, newLimit)
+                    }
                     asm.ret(0)
                 }.sites,
             )
         }
+
+        // Uncap (or raise to runtime maxLines) History moment caption display in BasicCaptionOverlayWrapperForSentOverlayItem.
+        sites.addAll(
+            patchHistorySentCaptionLines(
+                doc = doc,
+                stringIds = stringIds,
+                configKeyId = stringIds.getValue(mutation.configKey),
+                uncapHistoryKeyId = stringIds.getValue(mutation.uncapHistoryValueKey),
+                maxLinesKeyId = stringIds.getValue(mutation.maxLinesValueKey),
+                defaultUncapHistory = mutation.uncapHistoryLines,
+                defaultMaxLines = mutation.maxLines,
+                label = mutation.label,
+            ),
+        )
         return RelocationResult(sites)
+    }
+
+    /**
+     * In `BasicCaptionOverlayWrapperForSentOverlayItem` (`fn#50855`), intercepts right before
+     * `PutNewOwnById rProps, rMaxLines, "numberOfLines"` (`+1407`). When active and
+     * `rMaxLines !== 1` (preserving 1-line decorative static pills like *Good morning* / *Party Time!*),
+     * sets `rMaxLines = 0` when runtime `uncapHistory` is true, otherwise runtime `maxLines`.
+     */
+    private fun patchHistorySentCaptionLines(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        configKeyId: Int,
+        uncapHistoryKeyId: Int,
+        maxLinesKeyId: Int,
+        defaultUncapHistory: Boolean,
+        defaultMaxLines: Int,
+        label: String,
+    ): List<AppliedSite> {
+        val fn = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "BasicCaptionOverlayWrapperForSentOverlayItem",
+            requiredStrings = listOf("max_lines", "numberOfLines", "Caption"),
+        )
+        require(!fn.overflowed && (fn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "BasicCaptionOverlayWrapperForSentOverlayItem fn#${fn.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(fn.codeOffset, fn.codeSize)
+        val numberOfLinesId = stringIds.getValue("numberOfLines")
+
+        var insertOff = -1
+        var objReg = -1
+        var valReg = -1
+        var pos = 0
+        while (pos < origCode.size) {
+            val op = origCode[pos]
+            val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val isPut = op == OP_PUT_NEW_OWN_BY_ID_SHORT || op == OP_PUT_NEW_OWN_BY_ID || op == OP_PUT_NEW_OWN_BY_ID_LONG
+            if (isPut && HbcDecoder.extractStringId(origCode, pos, origCode.size) == numberOfLinesId) {
+                require(insertOff < 0) { "Ambiguous PutNewOwnById 'numberOfLines' in fn#${fn.index}." }
+                insertOff = pos
+                objReg = origCode[pos + 1].toInt() and 0xff
+                valReg = origCode[pos + 2].toInt() and 0xff
+            }
+            pos += step
+        }
+        require(insertOff >= 0) {
+            "Could not locate PutNewOwnById 'numberOfLines' in fn#${fn.index}."
+        }
+
+        val scratch = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = insertOff,
+            frameSize = fn.frameSize,
+            exclude = setOf(objReg, valReg),
+            count = 3,
+            exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+        )
+        val (s0, s1, s2) = scratch
+
+        val jumpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, insertOff, jumpStub, "historyCaptionLines")
+        val body = insertion.code
+        val stubOff = insertion.insertedAtPc
+        val trampolineOff = body.size
+        HbcOpcodes.writeU32Le(body, stubOff + 1, (trampolineOff - stubOff).toLong() and 0xffffffffL)
+        val resumePc = insertion.origToNewPc.getValue(insertOff)
+
+        val baseCache = maxOf(fn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 210)
+        asm.emitRaw(body)
+
+        val lblCheck = asm.createLabel("checkMultiLine")
+        val lblUseMaxLines = asm.createLabel("useMaxLines")
+        val lblResume = asm.createLabel("resume")
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = configKeyId,
+            onTrue = lblCheck,
+            onFalse = lblResume,
+        )
+
+        asm.bind(lblCheck)
+        asm.loadConstInt(s0, 1)
+        asm.jStrictEqual(valReg, s0, lblResume)
+        // s1 holds cached constants object. Read uncapHistory boolean (fallback: defaultUncapHistory).
+        RNFBConfigGuardRewriter.emitReadConfigValue(asm, rConst = s1, rDst = s0, rTmp = s2, valueKeyId = uncapHistoryKeyId) { dst ->
+            asm.loadConstOp(if (defaultUncapHistory) OP_LOAD_CONST_TRUE else HbcOpcodes.OP_LOAD_CONST_FALSE, dst)
+        }
+        asm.jmpFalse(s0, lblUseMaxLines)
+        asm.loadConstInt(valReg, 0)
+        asm.jmp(lblResume)
+
+        asm.bind(lblUseMaxLines)
+        RNFBConfigGuardRewriter.emitReadConfigValue(asm, rConst = s1, rDst = valReg, rTmp = s2, valueKeyId = maxLinesKeyId) { dst ->
+            asm.loadConstInt(dst, defaultMaxLines)
+        }
+
+        asm.bind(lblResume)
+        val backOff = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resumePc - backOff)
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = fn,
+            newCode = asm.finish(),
+            newFrameSize = fn.frameSize,
+            newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
+            siteLabel = "$label:historyLines=${if (defaultUncapHistory) 0 else defaultMaxLines}",
+            exceptionHandlerMap = insertion.origToNewPc,
+        ).sites
     }
 
     fun applyUnmirrorFrontCameraSelfie(

@@ -47,30 +47,11 @@ public final class HeaderAvatarGif extends Fragment {
         String[] actions = {"Chọn ảnh GIF", "Chọn ảnh này", "Dùng avatar Zalo"};
         for (int index = 0; index < actions.length; index++) {
             final int action = index;
-            android.widget.Button button = new android.widget.Button(context, null, android.R.attr.borderlessButtonStyle);
-            button.setText(actions[index]);
-            button.setAllCaps(false);
             int iconId = action == 0 ? android.R.drawable.ic_menu_gallery
                 : action == 1 ? android.R.drawable.ic_menu_slideshow : android.R.drawable.ic_menu_revert;
-            Drawable icon = context.getDrawable(iconId);
-            if (icon != null) {
-                icon = icon.mutate();
-                int iconSize = AnchoredPopover.dp(context, 20);
-                icon.setBounds(0, 0, iconSize, iconSize);
-                icon.setTint(dark ? android.graphics.Color.WHITE : 0xFF192532);
-                button.setCompoundDrawablesRelative(icon, null, null, null);
-                button.setCompoundDrawablePadding(AnchoredPopover.dp(context, 9));
-            }
-            button.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-            int inset = AnchoredPopover.dp(context, 14);
-            button.setPaddingRelative(inset, 0, inset, 0);
-            button.setTextColor(dark ? 0xFFF1F4FA : 0xFF192532);
-            menu.content.addView(button, new android.widget.LinearLayout.LayoutParams(-1, AnchoredPopover.dp(context, 46)));
-            button.setOnClickListener(view -> {
-                menu.dismiss();
-                applyOption(context, refresh, action);
-            });
+            menu.addAction(actions[index], iconId, dark, () -> applyOption(context, refresh, action));
         }
+
         menu.show(192);
     }
 
@@ -178,6 +159,26 @@ public final class HeaderAvatarGif extends Fragment {
         return image;
     }
 
+    public static View createSettingsAvatar(Context context, int edge) {
+        try {
+            ClassLoader loader = context.getClassLoader();
+            java.lang.reflect.Field account = Class.forName("wib", false, loader).getField("M");
+            Object profile = account.get(null);
+            String url = profile == null ? null : (String) account.getType().getField("c").get(profile);
+            Class<?> type = Class.forName("com.zing.zalo.zdesign.component.Avatar", false, loader);
+            View stock = (View) type.getConstructor(Context.class).newInstance(context);
+            type.getMethod("setSizeAvatar", int.class).invoke(stock, edge);
+            type.getMethod("g", java.util.List.class).invoke(stock, android.text.TextUtils.isEmpty(url)
+                ? java.util.Collections.emptyList() : java.util.Collections.singletonList(url));
+            AvatarSlot slot = new AvatarSlot(stock, edge);
+            slot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            slot.refresh();
+            return slot;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            return null;
+        }
+    }
+
     static final class AvatarSlot extends FrameLayout {
         private final View stock;
         private final ImageView gif;
@@ -208,8 +209,8 @@ public final class HeaderAvatarGif extends Fragment {
         void refresh() {
             if (Build.VERSION.SDK_INT < 28) return;
             File file = gifFile(getContext());
-            boolean useGif = app.template.extension.zalo.settings.NezumiPrefs.bool(getContext(),
-                app.template.extension.zalo.settings.NezumiPrefs.MESSAGES_AVATAR_GIF, true);
+            boolean useGif = app.template.extension.zalo.settings.ZenPrefs.bool(getContext(),
+                app.template.extension.zalo.settings.ZenPrefs.MESSAGES_AVATAR_GIF, true);
             long stamp = useGif ? file.lastModified() : 0, bytes = useGif ? file.length() : 0;
             if (stamp == modified && bytes == length) return;
             modified = stamp;

@@ -24,17 +24,36 @@ public final class LocketMicrophone {
 
     /** Asks for microphone access when the Record video switch is active. */
     public static void requestIfNeeded(Activity activity) {
-        if (activity == null || !LocketSettings.isRecordVideoActive()) {
+        if (activity == null) {
             return;
         }
-        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                == PackageManager.PERMISSION_GRANTED) {
-            return;
-        }
+        // React Native module methods run on its native-modules thread, but
+        // Activity.requestPermissions must be called from the UI thread.
+        activity.runOnUiThread(() -> {
+            if (!LocketSettings.isRecordVideoActive()) {
+                return;
+            }
+            if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
 
-        activity.requestPermissions(
-                new String[]{Manifest.permission.RECORD_AUDIO},
-                REQUEST_CODE
-        );
+            activity.requestPermissions(
+                    new String[]{Manifest.permission.RECORD_AUDIO},
+                    REQUEST_CODE
+            );
+        });
+    }
+
+    /**
+     * Read by the patched VisionCamera video-output getter while a recording is
+     * prepared. Locket's JS always asks for audio, so the mic toggle decides
+     * whether the recorder actually opens an audio track.
+     */
+    public static Boolean audioEnabled() {
+        if (!LocketSettings.isRecordVideoActive()) {
+            return Boolean.TRUE;
+        }
+        return LocketSettings.isMicrophoneEnabled();
     }
 }

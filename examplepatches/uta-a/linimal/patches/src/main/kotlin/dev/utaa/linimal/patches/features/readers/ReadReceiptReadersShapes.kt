@@ -168,34 +168,27 @@ internal fun isOwnMidGetter(instructions: List<Instruction>, profileType: String
     } && instructions.any { it.opcode == Opcode.RETURN_OBJECT }
 }
 
-/** 既読ラベルの bind で hook を挿入する 2 か所と、使う register。 */
+/** 既読ラベルの bind で hook を挿入する位置と、使う register。 */
 internal data class ReadCountBindShape(
-    /** 表示する経路の `setVisibility` の直後（`goto` の前）。 */
+    /** 表示する経路の `setVisibility` の直後（単一合流形では共通の `setVisibility` の直後）。 */
     val shownInjectionIndex: Int,
-    /** 隠す経路の `setVisibility` の直後。合流点の label は元の命令に残るため、ここは隠す経路だけが通ります。 */
+    /** 隠す経路の `setVisibility` の直後（単一合流形では [shownInjectionIndex] と同値）。 */
     val hiddenInjectionIndex: Int,
     val labelRegister: Int,
     val messageRegister: Int,
-    /** メッセージの view data（`he1.h` 相当）の型。 */
+    /** メッセージの view data（`he1.h` / `bg1.h` 相当）の型。 */
     val messageHolderType: String,
-)
+) {
+    /** 後ろから順に注入する index 一覧。単一 `setVisibility` 形なら 1 件、分岐 2 箇所形なら 2 件になります。 */
+    val injectionIndices: List<Int>
+        get() = listOf(hiddenInjectionIndex, shownInjectionIndex).distinct().sortedDescending()
+}
 
 /**
  * 既読ラベルの bind の形を検証します。
  *
- * ```
- * iget-object T, _, <holder>->a:Landroid/widget/TextView;
- * invoke-virtual {H}, <message>->d()<kind>
- * move-result-object K
- * invoke-virtual {K}, <kind>->isReadCountRequired()Z
- * ...
- * invoke-virtual {T, S}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
- * const/4 Z, 0x0
- * invoke-virtual {T, Z}, Landroid/view/View;->setVisibility(I)V   ← 表示
- * goto :merge
- * invoke-virtual {T, Y}, Landroid/view/View;->setVisibility(I)V   ← 非表示
- * :merge
- * ```
+ * <p>26.16.0 の「表示 `setVisibility(0)` → `goto` → 非表示 `setVisibility(8)`」の 2 箇所形と、
+ * 26.19.2 の「`0`/`8` を分岐で選んで単一の `setVisibility(v)` へ合流する」1 箇所形の両方に対応します。</p>
  */
 internal fun readCountBindShape(
     instructions: List<Instruction>,
@@ -228,13 +221,12 @@ internal fun readCountBindShape(
     }
     val messageRegister = kindArguments.single()
 
-    val labelIndex = readCountIndex - 3
-    val labelRead = instructions.getOrNull(labelIndex) ?: return null
-    val labelField = fieldReference(labelRead) ?: return null
-    if (labelRead.opcode != Opcode.IGET_OBJECT || labelField.type != TEXT_VIEW) {
-        return null
-    }
-    val labelRegister = (labelRead as OneRegisterInstruction).registerA
+    // 26.19.2 では TextView 読出しと isReadCountRequired 呼び出しの間に文字列読出しが挟まるため、直前数命令から探します。
+    val labelIndex = (readCountIndex - 3 downTo maxOf(0, readCountIndex - 8)).firstOrNull { index ->
+        val instruction = instructions[index]
+        instruction.opcode == Opcode.IGET_OBJECT && fieldReference(instruction)?.type == TEXT_VIEW
+    } ?: return null
+    val labelRegister = (instructions[labelIndex] as OneRegisterInstruction).registerA
 
     val setTextIndex = (readCountIndex + 1 until instructions.size).firstOrNull { index ->
         isVirtualCall(instructions[index], TEXT_VIEW, "setText", listOf(CHAR_SEQUENCE)) &&
@@ -245,29 +237,54 @@ internal fun readCountBindShape(
     val shownIndex = setTextIndex + 2
     val gotoIndex = setTextIndex + 3
     val hiddenIndex = setTextIndex + 4
-    val shown = instructions.getOrNull(shownIndex) ?: return null
-    val gotoInstruction = instructions.getOrNull(gotoIndex) ?: return null
-    val hidden = instructions.getOrNull(hiddenIndex) ?: return null
-    if (
-        zero?.opcode != Opcode.CONST_4 ||
-        (zero as NarrowLiteralInstruction).narrowLiteral != 0 ||
-        !isVirtualCall(shown, VIEW, "setVisibility", listOf("I")) ||
-        invokeRegisters(shown) != listOf(labelRegister, (zero as OneRegisterInstruction).registerA) ||
-        gotoInstruction.opcode !in GOTO_OPCODES ||
-        !isVirtualCall(hidden, VIEW, "setVisibility", listOf("I")) ||
-        invokeRegisters(hidden)?.firstOrNull() != labelRegister ||
-        branchTargetAddress(instructions, gotoIndex) != instructionAddress(instructions, hiddenIndex + 1)
-    ) {
-        return null
+    val shown = instructions.getOrNull(shownIndex)
+    val gotoInstruction = instructions.getOrNull(gotoIndex)
+    val hidden = instructions.getOrNull(hiddenIndex)
+    val isSplitShape = zero?.opcode == Opcode.CONST_4 &&
+        (zero as NarrowLiteralInstruction).narrowLiteral == 0 &&
+        shown != null &&
+        isVirtualCall(shown, VIEW, "setVisibility", listOf("I")) &&
+        invokeRegisters(shown) == listOf(labelRegister, (zero as OneRegisterInstruction).registerA) &&
+        gotoInstruction != null &&
+        gotoInstruction.opcode in GOTO_OPCODES &&
+        hidden != null &&
+        isVirtualCall(hidden, VIEW, "setVisibility", listOf("I")) &&
+        invokeRegisters(hidden)?.firstOrNull() == labelRegister &&
+        branchTargetAddress(instructions, gotoIndex) == instructionAddress(instructions, hiddenIndex + 1)
+
+    val (shownInjectionIndex, hiddenInjectionIndex) = if (isSplitShape) {
+        (shownIndex + 1) to (hiddenIndex + 1)
+    } else {
+        // 単一 setVisibility 形: setText の直後数命令（MovementMethod 等）の後ろで 0/8 を選択して setVisibility を呼ぶ。
+        val setVisIndex = (setTextIndex + 1 until minOf(instructions.size, setTextIndex + 25)).firstOrNull { index ->
+            isVirtualCall(instructions[index], VIEW, "setVisibility", listOf("I")) &&
+                invokeRegisters(instructions[index])?.firstOrNull() == labelRegister
+        } ?: return null
+        val visReg = invokeRegisters(instructions[setVisIndex])?.getOrNull(1) ?: return null
+        val hiddenConst = instructions.getOrNull(setVisIndex - 1)
+        val gotoToSetVis = instructions.getOrNull(setVisIndex - 2)
+        val shownConst = instructions.getOrNull(setVisIndex - 3)
+        if (
+            hiddenConst?.opcode != Opcode.CONST_16 ||
+            (hiddenConst as NarrowLiteralInstruction).narrowLiteral != 8 ||
+            (hiddenConst as OneRegisterInstruction).registerA != visReg ||
+            gotoToSetVis == null ||
+            gotoToSetVis.opcode !in GOTO_OPCODES ||
+            branchTargetAddress(instructions, setVisIndex - 2) != instructionAddress(instructions, setVisIndex) ||
+            shownConst?.opcode != Opcode.CONST_4 ||
+            (shownConst as NarrowLiteralInstruction).narrowLiteral != 0 ||
+            (shownConst as OneRegisterInstruction).registerA != visReg
+        ) {
+            return null
+        }
+        (setVisIndex + 1) to (setVisIndex + 1)
     }
 
-    val shownInjectionIndex = shownIndex + 1
-    val hiddenInjectionIndex = hiddenIndex + 1
     if (
         labelRegister !in 0..15 ||
         messageRegister !in 0..15 ||
         labelRegister == messageRegister ||
-        // 表示経路の注入位置（goto）へ飛び込む分岐があると、その経路は hook を通りません。
+        // 注入位置へ飛び込む分岐があると、その経路は hook を通りません。
         isDivertedInjectionIndex(instructions, shownInjectionIndex, handlerAddresses) ||
         hiddenInjectionIndex >= instructions.size ||
         !registerSurvivesBetween(instructions, labelRegister, labelIndex, hiddenInjectionIndex) ||

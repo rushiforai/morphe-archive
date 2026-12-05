@@ -23,6 +23,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CUSTOM_HOLD_POPUPS_RUNTIME_ON_POPUP_SHOWN("Ldev/srwi/gintype/extension/customholdpopups/GboardCustomHoldPopupsRuntime;->onPopupShown(Ljava/lang/Object;)V"),
     CUSTOM_HOLD_POPUPS_RUNTIME_ON_POPUP_SELECTION_UPDATED("Ldev/srwi/gintype/extension/customholdpopups/GboardCustomHoldPopupsRuntime;->onPopupSelectionUpdated(Ljava/lang/Object;Z)V"),
     CUSTOM_HOLD_POPUPS_RUNTIME_ON_POPUP_HIDDEN("Ldev/srwi/gintype/extension/customholdpopups/GboardCustomHoldPopupsRuntime;->onPopupHidden(Ljava/lang/Object;)V"),
+    CUSTOM_HOLD_POPUPS_RUNTIME_FILTER_KEYBOARD_TOUCH_EVENT("Ldev/srwi/gintype/extension/customholdpopups/GboardCustomHoldPopupsRuntime;->filterKeyboardTouchEvent(Ljava/lang/Object;Landroid/view/MotionEvent;)Landroid/view/MotionEvent;"),
     CUSTOM_HOLD_POPUPS_RUNTIME_SHOULD_INTERCEPT_KEY_DATA_DISPATCH("Ldev/srwi/gintype/extension/customholdpopups/GboardCustomHoldPopupsRuntime;->shouldInterceptKeyDataDispatch(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"),
 }
 

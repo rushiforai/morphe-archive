@@ -158,15 +158,19 @@ private fun BytecodePatchContext.overlayLifecycle(feeder: String) {
     }
     val insert = start+1
     observer.requireNotBranchTarget(insert,"viewer channel observer")
-    // This switch case has two successors, both ending at the same return. The generic
-    // straight-line allocator stops at IF_EQZ; prove this complete bounded tail instead.
-    val end = at + 3
+    // This switch case has two successors, both ending at the same return of Unit (since 32.3.0 loaded there
+    // into v0, instead of kept in v6). The generic straight-line allocator stops at IF_EQZ; prove this complete
+    // bounded tail instead.
+    val end = at + 4
     val tail = instructions.subList(start, end + 1)
-    val expected = shape + listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_OBJECT)
+    val expected = shape + listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT)
     val nullBranch = instructions[start + 1] as? BuilderOffsetInstruction
-    if (tail.map { it.opcode } != expected || nullBranch?.target?.location?.index != end ||
+    val unit = end - 1
+    if (tail.map { it.opcode } != expected || nullBranch?.target?.location?.index != unit ||
         observer.implementation!!.tryBlocks.isNotEmpty() ||
-        (instructions[end] as OneRegisterInstruction).registerA != 6 ||
+        (instructions[unit] as ReferenceInstruction).reference.toString() != "Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;" ||
+        (instructions[unit] as OneRegisterInstruction).registerA != 0 ||
+        (instructions[end] as OneRegisterInstruction).registerA != 0 ||
         tail.any { instruction ->
             val registers = when (instruction) {
                 is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD,

@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -11,10 +12,13 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 
 /**
  * The settings the included patches registered at patch time, in screen order. The patches write them
- * as JSON into {@link Settings#registryJson()}.
+ * as JSON into {@link Settings#registryJson()}. Titles, summaries, sections and choice labels are English:
+ * the screen shows them through {@link Strings}, and everything else (keys, exports, reports) uses them as
+ * they are.
  */
 final class Registry {
     static final String SWITCH = "switch";
@@ -51,6 +55,11 @@ final class Registry {
         final boolean keepWhenPaused;
         final String[] choiceLabels;
         final String[] choiceValues;
+        /**
+         * For a text: "class#method" of a public static method of the extension that takes the typed text and
+         * returns why it can't be used, in English, or null. Null when any text will do.
+         */
+        final String check;
 
         Entry(JSONObject json) throws JSONException {
             key = json.getString("key");
@@ -62,6 +71,7 @@ final class Registry {
             defaultValue = json.getString("default");
             restart = json.optBoolean("restart");
             keepWhenPaused = json.optBoolean("keep");
+            check = json.isNull("check") ? null : json.optString("check", null);
             JSONArray choices = json.optJSONArray("choices");
             int count = choices == null ? 0 : choices.length();
             choiceLabels = new String[count];
@@ -125,5 +135,31 @@ final class Registry {
 
     Entry get(String key) {
         return byKey.get(key);
+    }
+
+    /**
+     * The entries in the order the screen shows them. The patches sort them by English title; in another
+     * language each section is sorted again by the title shown, every setting still followed by the settings
+     * under it and the sections in the same order.
+     */
+    List<Entry> shown() {
+        if (!Strings.translated()) return entries;
+        List<List<Entry>> groups = new ArrayList<>();
+        Map<String, Integer> sections = new HashMap<>();
+        for (Entry entry : entries) {
+            if (entry.parent == null || groups.isEmpty()) groups.add(new ArrayList<>());
+            groups.get(groups.size() - 1).add(entry);
+            if (!sections.containsKey(entry.section)) sections.put(entry.section, sections.size());
+        }
+        Collator collator = Collator.getInstance(Strings.locale());
+        // A stable sort: titles that compare equal keep the registry's order.
+        Collections.sort(groups, (a, b) -> {
+            Entry first = a.get(0), second = b.get(0);
+            int section = sections.get(first.section) - sections.get(second.section);
+            return section != 0 ? section : collator.compare(Strings.t(first.title), Strings.t(second.title));
+        });
+        List<Entry> shown = new ArrayList<>(entries.size());
+        for (List<Entry> group : groups) shown.addAll(group);
+        return shown;
     }
 }

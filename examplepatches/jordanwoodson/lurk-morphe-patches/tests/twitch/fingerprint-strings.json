@@ -1,8 +1,7 @@
 {
   "note": "Fingerprint strings that are whole dex strings of each target version. Written by tests/verify_fingerprint_strings.py --update, which reads the stored APK: don't edit by hand.",
   "versions": {
-    "32.2.0": [
-      "",
+    "32.3.0": [
       " but no target-msg-id in tags found",
       " cannot be bound",
       "#EXT-X-TWITCH-INFO:",
@@ -31,12 +30,14 @@
       ", isGiftSubEnabled=",
       ", isPlayStoreAd=",
       ", isTooltipVisible=",
+      ", isViewerFollowing=",
       ", login=",
       ", messageSpan=",
       ", messageTokens=",
       ", modifiedEmotes=",
       ", nextLandscapeChatMode=",
       ", oauthToken=",
+      ", onNotificationSettingSelected=",
       ", ownerId=",
       ", podSize=",
       ", remainingTimeMS=",
@@ -110,6 +111,7 @@
       "UserCredentials(nickname=",
       "UserDataConsent(consentOptions=",
       "ViewerMilestoneNoticeEvent(channelId=",
+      "Visible(buttons=",
       "WithOwner(id=",
       "X-Android-Cert",
       "X-Android-Package",
@@ -123,7 +125,6 @@
       "api/channel/hls/",
       "api/v2/channel/hls/",
       "auto",
-      "autoplay_enabled",
       "background_audio_setting",
       "bnc_retry_count",
       "bnc_tracking_state",

@@ -17,6 +17,7 @@ import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE
 import io.github.jordanwoodson.patches.rumble.shared.RUMBLE_REMOTE
+import io.github.jordanwoodson.patches.rumble.shared.enumConstant
 import io.github.jordanwoodson.patches.rumble.shared.enumWith
 import io.github.jordanwoodson.patches.rumble.shared.requireNoBranchTo
 import io.github.jordanwoodson.patches.rumble.shared.single
@@ -28,6 +29,7 @@ import io.github.jordanwoodson.patches.shared.compose.constStrings
 import io.github.jordanwoodson.patches.shared.compose.parameters
 import io.github.jordanwoodson.patches.shared.invokeStatic
 import io.github.jordanwoodson.patches.shared.parameterRegisters
+import io.github.jordanwoodson.patches.shared.thisRegister
 import io.github.jordanwoodson.patches.shared.settings.Section
 import io.github.jordanwoodson.patches.shared.settings.SwitchSetting
 
@@ -173,6 +175,35 @@ val remoteControlPatch = bytecodePatch(
         mapOf("seekBack" to seekBack, "seekForward" to seekForward).forEach { (stub, method) ->
             bridge(RUMBLE_REMOTE, stub, "check-cast p0, ${player.type}\ninvoke-virtual { p0, p1 }, ${ref(method)}\nreturn-void")
         }
+
+        // Rumble's menus open as Compose Material sheets in the activity's own window, so their keys pass the
+        // activity too. Each sheet has a state object; the extension keeps the ones that were made and asks each
+        // whether its sheet is up (isVisible: the only ()Z that compares the current value with Hidden), and then
+        // leaves OK, left and right to the sheet's focused switch or slider.
+        val sheetInit = SheetStateInitFingerprint.single("modal bottom sheet state").method
+        val sheetState = mutableClassDefBy(sheetInit.definingClass)
+        val hidden = classDefBy(sheetInit.parameterTypes.first().toString()).enumConstant("Hidden")
+        val sheetVisible = sheetState.singleMethod("sheet state isVisible") { method ->
+            AccessFlags.PUBLIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == "Z" &&
+                method.implementation?.instructions?.any {
+                    it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() == hidden
+                } == true
+        }
+        val superInit = sheetInit.implementation!!.instructions.first()
+        if (superInit.opcode != Opcode.INVOKE_DIRECT ||
+            ((superInit as ReferenceInstruction).reference as MethodReference).name != "<init>"
+        ) {
+            throw RUMBLE.error("the sheet state's constructor doesn't start with its superclass's")
+        }
+        sheetInit.requireNoBranchTo(1, "the sheet state's constructor after its superclass's")
+        sheetInit.addInstructions(1, invokeStatic("$RUMBLE_REMOTE->onSheet(Ljava/lang/Object;)V", sheetInit.thisRegister()))
+        bridge(
+            RUMBLE_REMOTE,
+            "sheetVisible",
+            "check-cast p0, ${sheetState.type}\ninvoke-virtual { p0 }, ${sheetState.type}->${sheetVisible.name}()Z\nmove-result v0\nreturn v0",
+            locals = 1,
+        )
+        Locators.record("rumble.remote_keys.sheet_visible", "${sheetState.type}->${sheetVisible.name}()Z")
 
         // Keys reach the main activity (named in the manifest) before its views: it gets a dispatchKeyEvent that
         // asks the extension first and otherwise dispatches as Activity does.

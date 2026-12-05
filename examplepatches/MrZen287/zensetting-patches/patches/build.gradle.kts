@@ -1,9 +1,9 @@
-group = "app.nezumi.patches"
+group = "app.zen.patches"
 
 patches {
     about {
         name = "Zensetting Patches"
-        description = "Zalo patches for Morphe, based on Nezumi Patches"
+        description = "Zen patches for Zalo on Morphe"
         source = "https://github.com/MrZen287/zensetting-patches"
         author = "MrZen287 and Nezumi contributors"
         contact = "https://github.com/MrZen287/zensetting-patches/issues"

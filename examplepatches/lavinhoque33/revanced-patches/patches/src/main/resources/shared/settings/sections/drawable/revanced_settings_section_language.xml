@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 lavinhoque33
+    Licensed under the GNU General Public License v3.0.
+    Written by lavinhoque33, 2026-12-04.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12.87,15.07l-2.54,-2.51l0.03,-0.03C12.1,10.59 13.34,8.36 14.07,6H17V4H10V2H8V4H1v2h11.17
+            C11.5,7.92 10.44,9.75 9,11.35C8.07,10.32 7.29,9.19 6.68,8H4.67C5.4,9.63 6.4,11.17 7.67,12.56
+            L2.58,17.58L4,19l5,-5l3.11,3.11z
+            M18.5,10h-2L12,22h2l1.12,-3h4.75L21,22h2zM15.88,17L17.5,12.67L19.12,17z" />
+</vector>

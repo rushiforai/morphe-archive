@@ -63,7 +63,15 @@ public final class LayoutComponentsFilter extends Filter {
                 "music_action_card_shelf.e"
         );
 
+        // Ask for music: the template is named after its suggestion cards. The title filter holds the English
+        // title as a second way to find it.
+        final StringFilterGroup askForMusicShelf = new StringFilterGroup(
+                Settings.HIDE_ASK_FOR_MUSIC_SHELF,
+                "music_suggestion_card_carousel.e"
+        );
+
         addPathCallbacks(
+                askForMusicShelf,
                 horizontalShelves,
                 listShelves,
                 newFromShelf,

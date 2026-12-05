@@ -59,6 +59,8 @@ public final class SBrowserXHooks {
     private static volatile Field sCompactFieldOffset;
     private static volatile Field sCompactFieldTopBar;
     private static volatile Method sCompactMethodShowTopBar;
+    private static boolean sCompactNeedsRegionSync;
+    private static float sCompactLastRegionSyncTy = -1.0f;
     private static volatile Object sBitmapLayerBottom;
     private static volatile Class<?> sBitmapLayerEnumCls;
     private static volatile Method sTabMethodUpdateBitmapLayer;
@@ -2622,24 +2624,27 @@ public final class SBrowserXHooks {
     private static final String SBROWSERX_TEXT_REFLOW_JS =
             "(function(){"
             + "if(window.__sbxReflowInit)return;window.__sbxReflowInit=1;"
-            + "var reflowed=[];var active=false;var touchCount=0;var focalEl=null;var tm=null;"
+            + "var reflowed=[];var active=false;var pinching=false;var touchCount=0;var midX=-1;var midY=-1;var tm=null;"
             + "var reset=function(){"
             + "if(!active&&!reflowed.length)return;"
             + "for(var i=0;i<reflowed.length;i++){try{var s=reflowed[i].style;s.maxWidth='';s.boxSizing='';s.tableLayout='';s.wordBreak='';}catch(e){}}"
             + "reflowed=[];active=false;"
             + "};"
-            + "var pickFocal=function(e){"
-            + "try{"
+            + "var recordMid=function(e){"
             + "if(!e.touches||e.touches.length<2)return;"
-            + "var mx=(e.touches[0].clientX+e.touches[1].clientX)/2;"
-            + "var my=(e.touches[0].clientY+e.touches[1].clientY)/2;"
-            + "var hit=document.elementFromPoint(mx,my);"
-            + "if(hit)focalEl=hit.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,td,th,article,section,div')||hit;"
-            + "}catch(err){}};"
+            + "midX=(e.touches[0].clientX+e.touches[1].clientX)/2;"
+            + "midY=(e.touches[0].clientY+e.touches[1].clientY)/2;"
+            + "};"
             + "var applyReflow=function(){"
             + "try{"
+            + "if(pinching)return;"
             + "var vv=window.visualViewport;if(!vv)return;"
             + "if(vv.scale<=1.04){reset();return;}"
+            + "var focalEl=null;"
+            + "if(midX>=0&&midY>=0){"
+            + "try{var hit=document.elementFromPoint(midX,midY);"
+            + "if(hit)focalEl=hit.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote,td,th,article,section,div')||hit;}catch(err){}"
+            + "}"
             + "var targetW=Math.max(170,Math.floor(vv.width-16));"
             + "var els=document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,dd,dt,blockquote,figcaption,pre,table,td,th,article,section,div');"
             + "var lim=Math.min(els.length,1200);"
@@ -2669,13 +2674,15 @@ public final class SBrowserXHooks {
             + "}"
             + "}catch(e){}};"
             + "var sched=function(){"
+            + "if(pinching)return;"
             + "var vv=window.visualViewport;"
             + "if(vv&&vv.scale<=1.04){if(tm){clearTimeout(tm);tm=null;}reset();return;}"
             + "if(tm)clearTimeout(tm);tm=setTimeout(applyReflow,140);"
             + "};"
-            + "window.addEventListener('touchstart',function(e){if(e.touches){touchCount=Math.max(touchCount,e.touches.length);if(e.touches.length>=2)pickFocal(e);}},{passive:true});"
-            + "window.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>=2)pickFocal(e);},{passive:true});"
-            + "window.addEventListener('touchend',function(e){if(touchCount>=2&&(!e.touches||e.touches.length===0)){touchCount=0;sched();}},{passive:true});"
+            + "window.addEventListener('touchstart',function(e){if(e.touches){touchCount=Math.max(touchCount,e.touches.length);if(e.touches.length>=2){pinching=true;if(tm){clearTimeout(tm);tm=null;}recordMid(e);}}},{passive:true});"
+            + "window.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>=2){pinching=true;recordMid(e);}},{passive:true});"
+            + "window.addEventListener('touchend',function(e){if(!e.touches||e.touches.length===0){var wasPinch=(touchCount>=2||pinching);touchCount=0;pinching=false;if(wasPinch)sched();}},{passive:true});"
+            + "window.addEventListener('touchcancel',function(){touchCount=0;pinching=false;},{passive:true});"
             + "if(window.visualViewport){window.visualViewport.addEventListener('resize',sched);}"
             + "})();";
 
@@ -2963,9 +2970,25 @@ public final class SBrowserXHooks {
             }
 
             // Deadzone (4px) + loading lock + 0.25px dedup for silky 120Hz scrolling with zero reflection overhead
+            float prevTy = topBarView.getTranslationY();
             float ty = (loading || bottomControlsOffsetYPix <= 4.0f) ? 0.0f : bottomControlsOffsetYPix;
-            if (Math.abs(topBarView.getTranslationY() - ty) >= 0.25f) {
+            if (Math.abs(prevTy - ty) >= 0.25f) {
                 topBarView.setTranslationY(ty);
+            }
+            if (ty > 4.0f) {
+                // While translated off-screen, a layout traversal (e.g. YouTube PiP closing -> updateToolbarButtons)
+                // can shrink SurfaceFlinger's visible region to just the status bar (0..102).
+                // Resync transparent region when sliding back onto the screen.
+                sCompactNeedsRegionSync = true;
+                if (ty < prevTy && (sCompactLastRegionSyncTy < 0.0f || Math.abs(ty - sCompactLastRegionSyncTy) >= 24.0f)) {
+                    sCompactLastRegionSyncTy = ty;
+                    syncCompactTransparentRegion(topBarView);
+                }
+            } else if (sCompactNeedsRegionSync || prevTy > 0.25f) {
+                sCompactNeedsRegionSync = false;
+                sCompactLastRegionSyncTy = -1.0f;
+                syncCompactTransparentRegion(topBarView);
+                topBarView.invalidate();
             }
             if (topBarView.getAlpha() != 1.0f) topBarView.setAlpha(1.0f);
             if (topBarView.getScaleX() != 1.0f) topBarView.setScaleX(1.0f);
@@ -2974,6 +2997,16 @@ public final class SBrowserXHooks {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    private static void syncCompactTransparentRegion(View topBarView) {
+        if (topBarView == null) return;
+        try {
+            android.view.ViewParent parent = topBarView.getParent();
+            if (parent != null) {
+                parent.requestTransparentRegion(topBarView);
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static void resetCompactBarTranslation(Object handler) {
@@ -2993,8 +3026,153 @@ public final class SBrowserXHooks {
                 v.setAlpha(1.0f);
                 v.setScaleX(1.0f);
                 v.setScaleY(1.0f);
+                sCompactNeedsRegionSync = false;
+                sCompactLastRegionSyncTy = -1.0f;
+                syncCompactTransparentRegion(v);
+                v.invalidate();
             }
         } catch (Throwable ignored) {}
+    }
+
+    public static void onCompactHandlerShow(Object handler, Object tabDelegate) {
+        if (handler == null || tabDelegate == null) return;
+        try {
+            Class<?> tdCls = tabDelegate.getClass();
+            if (Boolean.TRUE.equals(tdCls.getMethod("isFullScreenMode").invoke(tabDelegate))) return;
+            try {
+                if (Boolean.TRUE.equals(tdCls.getMethod("isFullscreenVideoMode").invoke(tabDelegate))) return;
+            } catch (Throwable ignored) {}
+
+            Class<?> baseCls = handler.getClass().getSuperclass();
+            if (baseCls == null) return;
+
+            Field fCtx = baseCls.getDeclaredField("mContext");
+            fCtx.setAccessible(true);
+            Object ctx = fCtx.get(handler);
+            if (ctx instanceof Context) {
+                try {
+                    Class<?> dlu = Class.forName("com.sec.android.app.sbrowser.common.device.DeviceLayoutUtil");
+                    if (Boolean.TRUE.equals(dlu.getMethod("isImmersiveMode", Context.class).invoke(null, ctx))) {
+                        return;
+                    }
+                } catch (Throwable ignored) {}
+            }
+
+            Field fDel = baseCls.getDeclaredField("mDelegate");
+            fDel.setAccessible(true);
+            Object delegate = fDel.get(handler);
+            if (delegate != null) {
+                Class<?> delCls = delegate.getClass();
+                if (Boolean.TRUE.equals(delCls.getMethod("isFindOnPageRunning").invoke(delegate))) return;
+                if (Boolean.TRUE.equals(delCls.getMethod("isResultViewShowing").invoke(delegate))) return;
+                if (Boolean.TRUE.equals(delCls.getMethod("isLocationBarEditMode").invoke(delegate))) return;
+                if (Boolean.TRUE.equals(delCls.getMethod("isMultiTabShowing").invoke(delegate))) return;
+                if (!Boolean.TRUE.equals(delCls.getMethod("shouldTopBarShow").invoke(delegate))) return;
+            }
+
+            try {
+                if (sBitmapLayerEnumCls == null) {
+                    sBitmapLayerEnumCls = Class.forName("com.sec.terrace.content.browser.TerraceBitmapLayer$BitmapLayer");
+                    sBitmapLayerBottom = Enum.valueOf((Class<Enum>) sBitmapLayerEnumCls, "BITMAP_LAYER_BOTTOMBAR");
+                }
+                tdCls.getMethod("updateBitmapToolbarLayerVisibility", sBitmapLayerEnumCls, boolean.class)
+                        .invoke(tabDelegate, sBitmapLayerBottom, false);
+            } catch (Throwable ignored) {}
+
+            Field fOff = baseCls.getDeclaredField("mBottomControlsOffsetYPix");
+            fOff.setAccessible(true);
+            fOff.setFloat(handler, 0.0f);
+
+            resetCompactBarTranslation(handler);
+            baseCls.getMethod("showTopBar").invoke(handler);
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean restoreCompactBarOnResume(Object manager) {
+        if (manager == null) return false;
+        try {
+            Class<?> mgrCls = manager.getClass();
+            Field fHandler = mgrCls.getDeclaredField("mHandler");
+            fHandler.setAccessible(true);
+            Object handler = fHandler.get(manager);
+            if (handler == null || !"HideToolbarHandlerCompact".equals(handler.getClass().getSimpleName())) {
+                return false;
+            }
+
+            Field fDel = mgrCls.getDeclaredField("mDelegate");
+            fDel.setAccessible(true);
+            Object delegate = fDel.get(manager);
+            if (delegate == null) return false;
+
+            Class<?> delCls = delegate.getClass();
+            Object tab = delCls.getMethod("getCurrentTab").invoke(delegate);
+            if (tab == null) return false;
+
+            Class<?> tabIface = Class.forName("com.sec.android.app.sbrowser.common.model.sbrowser_tab.SBrowserTabDelegate");
+            Method mInvalid = mgrCls.getMethod("isInvalidTab", tabIface);
+            if (Boolean.TRUE.equals(mInvalid.invoke(manager, tab))) return false;
+
+            Class<?> tdCls = tab.getClass();
+            if (Boolean.TRUE.equals(tdCls.getMethod("isFullScreenMode").invoke(tab))) return false;
+            try {
+                if (Boolean.TRUE.equals(tdCls.getMethod("isFullscreenVideoMode").invoke(tab))) return false;
+            } catch (Throwable ignored) {}
+
+            Field fCtx = mgrCls.getDeclaredField("mContext");
+            fCtx.setAccessible(true);
+            Object ctx = fCtx.get(manager);
+            if (ctx instanceof Context) {
+                try {
+                    Class<?> dlu = Class.forName("com.sec.android.app.sbrowser.common.device.DeviceLayoutUtil");
+                    if (Boolean.TRUE.equals(dlu.getMethod("isImmersiveMode", Context.class).invoke(null, ctx))) {
+                        return false;
+                    }
+                } catch (Throwable ignored) {}
+            }
+
+            if (Boolean.TRUE.equals(delCls.getMethod("isFindOnPageRunning").invoke(delegate))) return false;
+            if (Boolean.TRUE.equals(delCls.getMethod("isResultViewShowing").invoke(delegate))) return false;
+            if (Boolean.TRUE.equals(delCls.getMethod("isLocationBarEditMode").invoke(delegate))) return false;
+            if (Boolean.TRUE.equals(delCls.getMethod("isMultiTabShowing").invoke(delegate))) return false;
+            if (!Boolean.TRUE.equals(delCls.getMethod("shouldTopBarShow").invoke(delegate))) return false;
+
+            // Reset native Compact pill state & disable stale GPU bitmap layer
+            onCompactHandlerShow(handler, tab);
+
+            // Force Chromium browser controls to SHOWN (1) immediately so stuck offset=464 resets to 0,
+            // then restore BOTH (3) on the next frame (setBrowserControlsState auto-respects isToolbarFixed()).
+            Method mSetState = mgrCls.getMethod("setBrowserControlsState", tabIface, int.class, boolean.class);
+            mSetState.invoke(manager, tab, 1, false);
+
+            Class<?> baseCls = handler.getClass().getSuperclass();
+            Object topBarObj = null;
+            if (baseCls != null) {
+                Field fTop = baseCls.getDeclaredField("mTopBar");
+                fTop.setAccessible(true);
+                topBarObj = fTop.get(handler);
+            }
+            final Object finalManager = manager;
+            final Object finalTab = tab;
+            final Method finalSetState = mSetState;
+            final Object finalHandler = handler;
+            Runnable restoreBoth = new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        resetCompactBarTranslation(finalHandler);
+                        finalSetState.invoke(finalManager, finalTab, 3, false);
+                    } catch (Throwable ignored) {}
+                }
+            };
+            if (topBarObj instanceof View) {
+                ((View) topBarObj).postDelayed(restoreBoth, 80L);
+            } else {
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(restoreBoth, 80L);
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static void notifyCompactToolbarUpdated() {
@@ -3838,6 +4016,67 @@ public final class SBrowserXHooks {
                     SBrowserXStrings.get(SBrowserXStrings.UNLIMITED_TABS_SUMMARY),
                     SBrowserXPrefs.isUnlimitedTabsEnabled(ctx),
                     checked -> SBrowserXPrefs.setUnlimitedTabsEnabled(ctx, checked));
+
+            bindNativeSwitch(findPref, fragment, "sbrowserx_va_long_press_speed",
+                    SBrowserXVideoLocales.get(SBrowserXVideoLocales.HOLD_2X_TITLE),
+                    SBrowserXVideoLocales.get(SBrowserXVideoLocales.HOLD_2X_SUMMARY),
+                    SBrowserXPrefs.isVaLongPressSpeedEnabled(ctx),
+                    checked -> SBrowserXPrefs.setVaLongPressSpeedEnabled(ctx, checked));
+
+            try {
+                final Object stepPref = findPref.invoke(fragment, "sbrowserx_va_double_tap_step");
+                if (stepPref != null) {
+                    int curSec = SBrowserXPrefs.getVaDoubleTapSeekSec(ctx);
+                    stepPref.getClass().getMethod("setTitle", CharSequence.class).invoke(
+                            stepPref,
+                            SBrowserXVideoLocales.get(SBrowserXVideoLocales.DTAP_TITLE)
+                    );
+                    stepPref.getClass().getMethod("setSummary", CharSequence.class).invoke(
+                            stepPref,
+                            curSec + " " + SBrowserXVideoLocales.get(SBrowserXVideoLocales.SEC_UNIT)
+                    );
+                    try {
+                        stepPref.getClass().getMethod("seslSetSummaryColor", int.class).invoke(stepPref, 0xFF0381FE);
+                    } catch (Throwable ignored) {}
+                    Method setClickMethod = null;
+                    for (Method m : stepPref.getClass().getMethods()) {
+                        if ("setOnPreferenceClickListener".equals(m.getName()) && m.getParameterTypes().length == 1) {
+                            setClickMethod = m;
+                            break;
+                        }
+                    }
+                    if (setClickMethod != null) {
+                        Class<?> clickIface = setClickMethod.getParameterTypes()[0];
+                        Object clickProxy = Proxy.newProxyInstance(
+                                clickIface.getClassLoader(),
+                                new Class<?>[]{clickIface},
+                                (proxy, method, args) -> {
+                                    if (method.getReturnType() == boolean.class) {
+                                        Context dlgCtx = null;
+                                        try {
+                                            Object actObj = fragment.getClass().getMethod("getActivity").invoke(fragment);
+                                            if (actObj instanceof Context) dlgCtx = (Context) actObj;
+                                        } catch (Throwable ignored) {}
+                                        if (dlgCtx == null) dlgCtx = ctx;
+                                        final Context fDlgCtx = dlgCtx;
+                                        SBrowserXVideoHelper.showDoubleTapStepDialog(fDlgCtx, () -> {
+                                            try {
+                                                int updated = SBrowserXVideoHelper.getDoubleTapSeekSec(fDlgCtx);
+                                                stepPref.getClass().getMethod("setSummary", CharSequence.class).invoke(
+                                                        stepPref,
+                                                        updated + " " + SBrowserXVideoLocales.get(SBrowserXVideoLocales.SEC_UNIT)
+                                                );
+                                            } catch (Throwable ignored) {}
+                                        });
+                                        return true;
+                                    }
+                                    return null;
+                                }
+                        );
+                        setClickMethod.invoke(stepPref, clickProxy);
+                    }
+                }
+            } catch (Throwable ignored) {}
 
             bindNativeSwitch(findPref, fragment, "sbrowserx_text_reflow_zoom",
                     SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_TITLE),
@@ -5540,6 +5779,14 @@ public final class SBrowserXHooks {
             }
 
             int actionHomeId = ctx.getResources().getIdentifier("action_home", "id", ctx.getPackageName());
+            if (actionHomeId == 0) {
+                actionHomeId = ctx.getResources().getIdentifier("action_home", "id", "com.sec.android.app.sbrowser");
+            }
+            if (actionHomeId == 0) {
+                try {
+                    actionHomeId = Class.forName("com.sec.android.app.sbrowser.R$id").getField("action_home").getInt(null);
+                } catch (Throwable ignored) {}
+            }
             if (actionHomeId == 0 || menuId != actionHomeId) {
                 return false;
             }
@@ -6213,5 +6460,79 @@ public final class SBrowserXHooks {
                 }
             }
         } catch (Throwable ignored) {}
+    }
+
+    // ======================== Local WebAPK Installer (bypass Samsung signature) ========================
+
+    public static void onWebApkTabEventHandler(Object tabEventHandler) {
+        dev.vortexnode.sbrowserx.extension.webapk.SBrowserXWebApkInstaller.setActiveTabEventHandler(tabEventHandler);
+    }
+
+    public static boolean tryInstallLocalWebApk(Object tabObj, int type, int source) {
+        if (type != 5 || tabObj == null) return false;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null) return false;
+            Object terrace = tabObj.getClass().getMethod("getTerrace").invoke(tabObj);
+            Object urlObj = tabObj.getClass().getMethod("getUrl").invoke(tabObj);
+            Object titleObj = tabObj.getClass().getMethod("getTitle").invoke(tabObj);
+            String url = urlObj instanceof String ? (String) urlObj : null;
+            String title = titleObj instanceof String ? (String) titleObj : "";
+            if (terrace == null || url == null) return false;
+            dev.vortexnode.sbrowserx.extension.webapk.SBrowserXWebApkInstaller.installFromTab(ctx, terrace, url, title, source);
+            return true;
+        } catch (Throwable t) {
+            android.util.Log.e("SBrowserXWebApk", "tryInstallLocalWebApk failed", t);
+            return false;
+        }
+    }
+
+    public static boolean isSBrowserXWebApkSignature(byte[] certBytes) {
+        if (certBytes == null || certBytes.length == 0) return false;
+        try {
+            byte[] expected = dev.vortexnode.sbrowserx.extension.webapk.SBrowserXWebApkTemplate.getCertDer();
+            return java.security.MessageDigest.isEqual(certBytes, expected);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static void applyWebappDarkWindowBackground(Activity activity) {
+        if (activity == null) return;
+        try {
+            int darkBg = getTerraceBackgroundColorOverride(activity);
+            if (darkBg != 0 && activity.getWindow() != null) {
+                activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(darkBg));
+                activity.getWindow().setStatusBarColor(darkBg);
+                activity.getWindow().setNavigationBarColor(darkBg);
+                syncSystemBarIconAppearance(activity.getWindow(), true);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static int adjustWebappSplashBackground(Activity activity, int stockColor) {
+        try {
+            int darkBg = getTerraceBackgroundColorOverride(activity);
+            if (darkBg != 0) {
+                if (activity != null && activity.getWindow() != null) {
+                    activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(darkBg));
+                    activity.getWindow().setStatusBarColor(darkBg);
+                    activity.getWindow().setNavigationBarColor(darkBg);
+                    syncSystemBarIconAppearance(activity.getWindow(), true);
+                }
+                int r = (stockColor >> 16) & 0xFF;
+                int g = (stockColor >> 8) & 0xFF;
+                int b = stockColor & 0xFF;
+                double lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+                if (lum > 0.35 || isAmoledBlackEnabled()) {
+                    return darkBg;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return stockColor;
+    }
+
+    public static int forceAddToMenuWebApk(int pwaType) {
+        return 5;
     }
 }

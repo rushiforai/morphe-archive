@@ -344,8 +344,16 @@ def cmd_shot(a):
     (WORK / "shots").mkdir(parents=True, exist_ok=True)
     path = WORK / "shots" / f"{a.name or time.strftime('%Y%m%d-%H%M%S')}.png"
     with open(path, "wb") as f:
-        subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap", "-p"], stdout=f, check=True)
+        subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap", *active_display(), "-p"], stdout=f, check=True)
     print(path)
+
+
+def active_display():
+    """screencap's display argument. A foldable has a screen inside and one on the cover, and screencap
+    without -d prints a warning into the picture: name the one the default display is on right now."""
+    section = shell("dumpsys", "display").partition("\n  Display 0:")[2]
+    found = re.search(r"mPrimaryDisplayDevice=[^\n]*\(local:(\d+)\)", section)
+    return ["-d", found.group(1)] if found else []
 
 
 def cmd_log(a):

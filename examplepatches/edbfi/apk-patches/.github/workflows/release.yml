@@ -26,6 +26,11 @@ on:
   release:
     types: [published]
 permissions: {}
+env:
+  REVANCED_NOTICE: >-
+    The edbfi patches for ReVanced are deprecated. Releases still include the frozen `.rvp`.
+    To switch to Morphe or the Reseam preview and keep your app data, follow the
+    [update instructions](https://github.com/edbfi/apk-patches#install).
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -420,7 +425,9 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$TAG" "$RVP" "$RVP.asc" "$RVP_SIGSTORE" "$MPP" "$MPP.asc" "$MPP_SIGSTORE" --clobber
-          gh release view "$TAG" --json body > "$RUNNER_TEMP/release.json"
+          gh release view "$TAG" --json body | jq --arg notice "$REVANCED_NOTICE" '
+            .body |= ((. // "") | if contains($notice) then . elif test("\\S") then $notice + "\n\n" + . else $notice end)
+          ' > "$RUNNER_TEMP/release.json"
           bash "$RUNNER_TEMP/release-virustotal.sh" notes "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/virustotal.md" "$RUNNER_TEMP/notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
       # Last, so the feeds never name assets that aren't attached. Until this step, latest/download/
@@ -596,7 +603,9 @@ jobs:
           mapfile -d '' entries < <(find "$dir" -mindepth 1 -print0)
           [[ ${#entries[@]} -eq 1 && -f "$bundle" && ! -L "$bundle" ]]
           printf '%s  %s\n' "$SHA256" "$bundle" | sha256sum -c --quiet -
-          jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/notes.md"
+          jq -r --arg notice "$REVANCED_NOTICE" '
+            (.release.body // "") | if contains($notice) then . elif test("\\S") then $notice + "\n\n" + . else $notice end
+          ' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/notes.md"
       - name: Sign with the Reseam key
         env:
           RESEAM_SIGNING_KEY_B64: ${{ secrets.RESEAM_SIGNING_KEY_B64 }}

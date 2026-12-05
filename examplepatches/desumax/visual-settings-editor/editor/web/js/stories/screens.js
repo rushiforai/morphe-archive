@@ -4,15 +4,15 @@ import "./feed.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "../env.js";
 import { I, esc, ART, AV, state, slid, defaults, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
-import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
-  tapF } from "./kit.js";
+import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, buzz, later, at,
+  KEEP, fingerTo, tapF, miniSeek, miniTime, miniVideo } from "./kit.js";
 import { ytVersion, VE, entriesFor } from "./version.js";
-import { flash7 } from "./fullscreen.js";
+import { keepPillIn, flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
-import { pageRows, bar7, cmt7, toast7, sheet7, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, flashX7, check7, fingerOn, markGone,
-  hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
+import { pageRows, bar7, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, short7, nav7, x7, flashX7, check7, fingerOn,
+  markGone, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list.js";
@@ -45,8 +45,11 @@ scen("look", "disable_layout_updates", (box, on) => {
   situation("YouTube tests a new layout on you"); // no blue line (Max, Nov 20)
   box.innerHTML = device("port", pageRows(feed7(`<div class="ly7" style="display:grid;gap:5px;transition:opacity .3s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`)));
   const dev = box.querySelector(".dev"), ly = dev.querySelector(".ly7");
+  // the server's message stays to be read before the outcome (Max, round 9: it showed for 1/20 s, as a flash, because
+  // the lead-in trim moved the outcome to the start: at(0, KEEP) keeps the wait)
   toast7(dev, "Server: try layout B", "50%");
-  at(1200, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
+  at(0, KEEP);
+  at(1000, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
   return on ? "Server-side layout experiments are ignored" : "YouTube can switch your layout at any time (stock)";
 });
 // A phone's status bar in the stories: the clock left, wifi and battery right, on black (YouTube's status bar over its
@@ -348,8 +351,8 @@ function splashStory(box, style, glowMs, other) {
 scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   const bar = /^MINIMAL_BAR/.test(String(V("morphe_miniplayer_type")));
   const mini = bar
-    ? `<div class="rs7" style="position:absolute;left:4px;right:4px;bottom:20px;height:18px;border-radius:5px;background:#212121;display:flex;gap:4px;align-items:center;padding-right:4px;overflow:hidden;z-index:3;opacity:0"><div style="width:28px;height:18px;background:${ART[1]};flex:none"></div><span style="flex:1;min-width:0;font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span>${ico7("play", 8)}${ico7("close", 8)}<i style="position:absolute;left:0;bottom:0;height:1px;width:42%;background:#f03"></i></div>`
-    : `<div class="rs7" style="position:absolute;right:6px;bottom:20px;width:44px;height:25px;border-radius:4px;background:${ART[1]};box-shadow:0 2px 6px #000;overflow:hidden;z-index:3;opacity:0"><span style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("play", 7)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:42%;background:#f03"></i></div>`;
+    ? `<div class="rs7" style="position:absolute;left:4px;right:4px;bottom:20px;height:18px;border-radius:5px;background:#212121;display:flex;gap:4px;align-items:center;padding-right:4px;overflow:hidden;z-index:3;opacity:0"><div style="width:28px;height:18px;background:${ART[1]};flex:none"></div><span style="flex:1;min-width:0;font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span><span class="pp7" style="display:grid">${ico7("play", 8)}</span>${ico7("close", 8)}<i class="pr7" style="position:absolute;left:0;bottom:0;height:1px;width:42%;background:#f03"></i></div>`
+    : `<div class="rs7" style="position:absolute;right:6px;bottom:20px;width:44px;height:25px;border-radius:4px;background:${ART[1]};box-shadow:0 2px 6px #000;overflow:hidden;z-index:3;opacity:0"><span class="pp7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("play", 7)}</span><i class="pr7" style="position:absolute;left:0;bottom:0;height:1.5px;width:42%;background:#f03"></i></div>`;
   box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
     <div class="app7" style="position:absolute;inset:0;opacity:0;clip-path:circle(0 at 80% 90%)">${pageRows(feed7(big7(2, "Building a tiny cabin") + row7(4, "Rain on a tin roof") + row7(5, "Why ice is slippery")))}${nav7()}${on ? mini : ""}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
@@ -361,6 +364,14 @@ scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   at(600, () => { f.classList.remove("show"); app.animate([{ opacity: 0, clipPath: `circle(0 at ${ix}px ${iy}px)` }, { opacity: 1, clipPath: `circle(${Math.hypot(W, H)}px at ${ix}px ${iy}px)` }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   // the saved video comes back in the miniplayer, paused where it was left
   at(1150, () => { const m = dev.querySelector(".rs7"); if (m) m.animate([{ opacity: 0, transform: "translateY(10px) scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out", fill: "forwards" }); });
+  // it waits paused (Max, Dec 3: "paused or playing?"; Morphe: "opens it paused when YouTube starts"); a tap plays it on
+  // from where it was left, the play sign turning to pause and the red line moving on
+  if (on) {
+    const m = dev.querySelector(".rs7"), pp = m.querySelector(".pp7"), pr = m.querySelector(".pr7");
+    at(2300, () => { const [x, y] = midOf(dev, pp); fingerTo(f, x, y); });
+    at(2650, () => tapF(f));
+    at(2800, () => { f.classList.remove("show"); pp.innerHTML = ico7("pause", bar ? 8 : 7); pr.style.transition = `width ${2400 * scStretch}ms linear`; pr.style.width = "58%"; });
+  }
   return "";
 });
 scen("look", "splash_screen_style", (box, v, other) => { splashStory(box, String(v), V("morphe_splash_screen_duration"), other); return ""; });
@@ -382,12 +393,14 @@ const CAR_BEZEL = "border-radius:8px;border:4px solid #262626;box-shadow:0 2px 0
 const MON_BEZEL = "border-radius:3px;border:3px solid #3a3a3a;border-bottom-width:6px;background:#000";
 const CAR_TITLES = ["Building a tiny cabin", "Night train to Bodø", "Rain on a tin roof", "Lo-fi beats", "Why ice is slippery", "Fjord timelapse"];
 const carNav = () => `<div class="cn7" style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center;overflow:hidden">${["home", "shorts", "subs", "you"].map(n => ico7(n, 7)).join("")}<i class="cnt7" style="position:absolute;left:0;top:0;height:1px;width:0;background:#3ea6ff"></i></div>`;
-const carPhoneUI = () => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:4px 10px;font-size:6px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:3px;overflow:hidden">${top7()}<div style="height:60px;border-radius:3px;background:${ART[3]}"></div><div>${CAR_TITLES[0]}</div><div style="height:60px;border-radius:3px;background:${ART[4]}"></div></div>`;
+// fit: the first video a little shorter so the title under it is whole (Automotive layout on car displays; Max, Dec 2).
+// The auto-hide stories keep it cut by the bar on purpose: hiding the bar is what brings it into view.
+const carPhoneUI = (fit) => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:4px 10px;font-size:6px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:3px;overflow:hidden">${top7()}<div style="height:${fit ? 52 : 60}px;border-radius:3px;background:${ART[3]}"></div><div>${CAR_TITLES[0]}</div><div style="height:60px;border-radius:3px;background:${ART[4]}"></div></div>`;
 const carAutoUI = () => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:5px 8px;font-size:6.5px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:4px;overflow:hidden"><b style="font-size:8px">Home</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">${[3, 4, 6, 2, 5, 1].map((a, i) => `<div><div style="height:25px;border-radius:3px;background:${ART[a]}"></div><div style="margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${CAR_TITLES[i]}</div></div>`).join("")}</div></div>`;
 // the screen comes on with YouTube in the layout it gets there
-function carOpen(box, bezel, auto, asCar = false) {
+function carOpen(box, bezel, auto, asCar = false, fit = false) {
   if (bezel === MON_BEZEL) return monOpen(box, auto, asCar);
-  box.innerHTML = device("land", `<div class="cs7" style="position:absolute;inset:0;opacity:0">${auto ? carAutoUI() : carPhoneUI()}${carNav()}</div>`, bezel);
+  box.innerHTML = device("land", `<div class="cs7" style="position:absolute;inset:0;opacity:0">${auto ? carAutoUI() : carPhoneUI(fit)}${carNav()}</div>`, bezel);
   const dev = box.querySelector(".dev");
   at(300, () => dev.querySelector(".cs7").animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   return dev;
@@ -416,7 +429,7 @@ function monOpen(box, auto, asCar = false) {
   return dev;
 }
 // Automotive layout on car displays: On, the car display gets the automotive layout; Off, the phone layout
-scen("look", "change_form_factor_car_display", (box, on) => { carOpen(box, CAR_BEZEL, on); return ""; });
+scen("look", "change_form_factor_car_display", (box, on) => { carOpen(box, CAR_BEZEL, on, false, true); return ""; });
 // Use on any external display: a monitor counts as a car display, so it gets the automotive layout (with Automotive
 // layout on car displays on) and the bar that hides; Off, a monitor is no car display and keeps the phone layout
 // (it needs one of the two: with only the auto-hide on, the monitor gets the bar that hides; with neither on yet, the
@@ -1026,7 +1039,8 @@ function homeAppScreen(box, icon, name, cols = 4) {
 }
 function appIconStory(box, v, other) {
   const was = other != null && !sameVal(other, v) ? String(other) : String(v) === "ORIGINAL" ? "LIGHT" : "ORIGINAL";
-  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name);
+  // three columns, as App name has (Max, round 8, App icon: "3 columns of icons instead of 4?")
+  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name, 3);
   if (was === String(v)) return "";
   at(650, () => dev.querySelectorAll(".aic7").forEach(host => {
     const old = host.querySelector(".old7"), size = old.offsetWidth;
@@ -1152,8 +1166,122 @@ scen("look", "force_animations", (box, v) => {
   at(1850, () => f.classList.remove("show"));
   return "";
 });
+// Ghost mode's quick controls (GhostHistoryDialog.showQuickMenu), opened by holding its top bar toggle or player button
+function ghostQuick7(state = "Off") {
+  const card = (ic, t, sub) => `<div style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:5px;background:#333">${ico7(ic, 10)}<div style="min-width:0"><b style="font-size:6.5px">${t}</b><div style="color:#aaa;font-size:5.5px">${sub}</div></div></div>`;
+  return `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="${DLG7_BOX};top:18%"><b style="font-size:7.5px">Ghost mode</b>${card("ghost", "Ghost mode active · " + state, "Tap to toggle Ghost mode")}${card("timer", "Timed Ghost mode", "Tap to choose duration")}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>All settings</span><span>Close</span></div></div>`;
+}
+// ---------- New in Morphe 2.5 (Max, Dec 3: stories for the New tab, each from Morphe's code)
+// CommentsFilter: "communities_entrypoint.e", the card that leads to the channel's community, among the comments
+hidePage("comments", "hide_comments_visit_the_community_section", "Comments under a video", player7(5) + top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!")
+  + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px 4px;border-radius:4px;background:#1b1b1b;font-size:6px;line-height:1.25">${ico7("chat", 8)}<div><b>Visit the community</b><div style="color:#aaa;font-size:5.5px">Fjord & Timber · 12K members</div></div></div>`) + cmt7(3, "The roof looks solid"));
+// CommentsFilter: the live chat's Shop button is the header button with a bag icon (BAG, OUTLINE_BAG, SHOPPING_BAG; set
+// GONE); the Emoji button sits in the input bar and collapses (width 0, INVISIBLE); the Thanks button sits beside it and
+// is set GONE, so the input field widens into its room
+{
+  const head = shop => `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7px;flex:1">Top chat</b>${shop ? tgt7(ico7("shop"), 1) : ""}${ico7("tune")}${ico7("close")}</div>`;
+  const msgs = chat7([[1, "ola", "so pretty"], [2, "mia", "green!!"], [3, "ken", "😍"], [4, "ida", "what wood is that?"]]);
+  const bar = (emoji, thanks) => `<div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[6]};flex:none"></span><div style="flex:1;min-width:0;height:10px;border-radius:5px;background:#272727;font-size:5.5px;line-height:10px;padding:0 4px;color:#aaa">Chat…</div>${emoji ? tgt7(ico7("emoji", 8), 1) : ico7("emoji", 8)}${thanks ? tgt7(ico7("dollar", 8), 1) : ico7("dollar", 8)}</div>`;
+  hidePage("comments", "hide_live_chat_shop_button", "Live chat", player7(5) + head(true) + msgs + bar(false, false));
+  hidePage("comments", "hide_live_chat_emoji_button", "Live chat", player7(5) + head(false) + msgs + bar(true, false));
+  hidePage("comments", "hide_live_chat_thanks_button", "Live chat", player7(5) + head(false) + msgs + bar(false, true));
+}
+// NavigationBarPatch.getToolbarCastButton: when YouTube picks the Companion button (the phone as a remote for a TV) it
+// gets the Cast button instead, with the Companion button added next to it; hidden, only the Cast button stays
+hidePage("nav", "hide_toolbar_companion_button", "The top bar", top7("YouTube", ["cast", "phone", "bell", "search"]).replace(ico7("phone"), tgt7(ico7("phone"), 1))
+  + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"));
+// LayoutComponentsFilter.showTimeBarEntryPoint: the button next to the time shows the chapter, or "In this video" (it
+// opens the transcript) for a video without chapters; this hides the "In this video" one
+hidePage("seekbar", "hide_in_this_video_button", "A video without chapters", miniVideo(3) + miniSeek(30)
+  + miniTime(`0:42 / 12:07 <span class="tgt7" style="display:inline-block;margin-left:3px;padding:1px 4px;border-radius:6px;background:rgba(0,0,0,.55)">In this video ›</span>`), { dev: "land", raw: true });
+// LayoutComponentsFilter.hideAutoGeneratedChapters: YouTube's AUTO_CHAPTERS markers are never added, so the seekbar has
+// no chapter breaks and the time no chapter title (DescriptionComponentsFilter also drops the auto-chapters carousel);
+// chapters the creator wrote stay
+hidePage("seekbar", "hide_auto_generated_chapters", "A video with auto-generated chapters", miniVideo(4)
+  + miniSeek(30, [22, 48, 74]).replace(/<i style/g, '<i class="tgt7" style')
+  + miniTime(`0:42 / 12:07 <span class="tgt7" style="display:inline-block;margin-left:3px">· The roof ›</span>`), { dev: "land", raw: true });
+
+// Ghost mode's three buttons, each in the tab whose preview shows it (Max, Dec 3: own tab + buttons where they show).
+// GhostPlayToolbarButton: a compact ghost toggle beside the top bar's icons, drawn at 72 % strength while Ghost mode is
+// off (tap switches it, hold opens its quick menu); Morphe hides it on Shorts and while typing a search
+scen("nav", "ghost_play_toolbar_button", (box, on) => {
+  situation("Holding the top bar's ghost toggle");
+  const top = on ? top7("YouTube", ["cast", "ghost", "bell", "search"]).replace(ico7("ghost"), `<span class="gb7 new7" style="display:grid;opacity:.72">${ico7("ghost")}</span>`) : top7("YouTube", ["cast", "bell", "search"]);
+  box.innerHTML = device("port", pageRows(top + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø")));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".gb7");
+  // the same quick controls as the player's ghost button (GhostHistoryDialog.showQuickMenu, long-press buzz)
+  at(200, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  at(500, () => f.classList.add("hold"));
+  at(1200, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.insertAdjacentHTML("beforeend", ghostQuick7()); });
+  return "";
+});
+// GhostPlayPatch.addFlyoutButton: "Play in Ghost mode" (morphe_ghost_play_flyout icon) added to the ⋮ menu of videos in
+// feeds, search, history and related lists; it plays that one video in Ghost mode
+hidePage("feed", "ghost_play_flyout_button", "A video's ⋮ menu in the feed", feed7(big7(3, "Building a tiny cabin", "", "height:18px"))
+  + `<div style="background:#212121;border-radius:6px 6px 0 0;padding:3px 4px;display:grid;gap:0;margin:0 -6px -6px;font-size:7px">${item7("queue", "Play next in queue")}${tgt7(item7("ghost", "Play in Ghost mode"))}${item7("clock", "Save to Watch later")}${item7("plist", "Save to playlist")}${item7("share", "Share")}</div>`, { invert: true });
+
+// ---------- Miscellaneous (Max, Dec 3, engine+ round 2: stories approved for settings the live preview can't show)
+// The app opening from the home screen, as the other startup stories draw it: the finger taps YouTube in the dock and
+// the app grows out of its icon. Returns the phone.
+function openYouTube7(box, page) {
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
+    <div class="app7" style="position:absolute;inset:0;opacity:0">${page}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
+  const [ix, iy] = midOf(dev, ic);
+  app.style.clipPath = `circle(0 at ${ix}px ${iy}px)`;
+  at(150, () => fingerTo(f, ix, iy));
+  at(450, () => tapF(f));
+  at(600, () => { f.classList.remove("show"); app.animate([{ opacity: 0, clipPath: `circle(0 at ${ix}px ${iy}px)` }, { opacity: 1, clipPath: `circle(${Math.hypot(W, H)}px at ${ix}px ${iy}px)` }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  return dev;
+}
+// Show in-app notification for patch updates (PatchesUpdateNoticePatch.showNoticeIfNeeded): once per start of the app
+// Morphe reads the Morphe Patches changelog and, when a newer release has changes for YouTube that were not dismissed,
+// shows its dialog (CustomDialog: title centred, the message, then Dismiss as the neutral button and Update, which
+// opens Morphe Manager). The message is the new and the installed version, then the changes under ✨ New features,
+// 🐛 Bug fixes and 🚀 Other changes. Stable releases only, or Stable and dev releases (a dev release newer than the
+// last stable one). Off: YouTube opens and nothing is checked.
+const PUN_VER = { STABLE: "v1.9.0", DEV: "v1.10.0-dev.3" }, PUN_NOW = "v1.8.2";
+scen("misc", "patches_update_notice", (box, v) => {
+  const ver = PUN_VER[String(v)];
+  const dev = openYouTube7(box, pageRows(feed7(big7(2, "Night train to Bodø") + big7(4, "Building a tiny cabin"))) + nav7());
+  if (!ver) return "";
+  const li = t => `<div style="padding-left:5px;text-indent:-5px">• ${t}</div>`, head = t => `<b style="color:#fff;margin-top:2px">${t}</b>`;
+  const btn = (t, ok) => `<span style="flex:1;text-align:center;padding:3px 0;border-radius:6px;background:${ok ? "#f1f1f1" : "#3f3f3f"};color:${ok ? "#0f0f0f" : "#fff"}">${t}</span>`;
+  // the changelog is read after the app has opened, so the dialog comes a moment later
+  at(1300, () => dev.insertAdjacentHTML("beforeend", `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div>`
+    + `<div class="dlg7 pun7" style="${DLG7_BOX};top:14%;border-radius:9px;padding:7px"><b style="font-size:7.5px;color:#fff;text-align:center">New patches available</b>`
+    + `<div style="display:grid;gap:1px;line-height:1.3"><div>Morphe Patches <b style="color:#fff">${ver}</b> (current: ${PUN_NOW})</div>`
+    + head("✨ New features") + li("Downloads: quick download menu") + li("Player: video delay button")
+    + head("🐛 Bug fixes") + li("Shorts: autoplay") + `</div>`
+    + `<div style="display:flex;gap:4px;font-size:6px;font-weight:600">${btn("Dismiss")}${btn("Update", true)}</div></div>`));
+  return "";
+});
+// Change share links to youtu.be (SanitizeSharingLinksPatch.sanitize, LinkSanitizer.replaceWithShortenedURL): every link
+// YouTube shares is rewritten to https://youtu.be/<video id>. A video's link already is one, so a Short's is shared: its
+// link is youtube.com/shorts/<id> without the setting. Sanitize sharing links (on by default) has already taken off
+// the ?si= tracking part; with it off that part stays, on both sides. Share on the Short, Copy link, and the copied link.
+scen("misc", "replace_links_with_shortener", (box, on) => {
+  // (a long link breaks only after "shorts/", so the video id stays whole on its line)
+  const si = V("morphe_sanitize_sharing_links") === false ? "?si=Qk3" : "", link = (on ? "youtu.be/" : "youtube.com/shorts/<wbr>") + "cAb1n" + si;
+  box.innerHTML = device("port", short7(4));
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), share = dev.querySelector(".pg7 > div:nth-child(2)").lastElementChild;
+  const tile = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:2px;font-size:5.5px;white-space:nowrap"><i style="width:15px;height:15px;border-radius:50%;background:#3f3f3f;display:grid;place-items:center">${ico7(n, 8)}</i>${t}</span>`;
+  at(300, () => fingerOn(dev, f, share));
+  at(600, () => tapF(f));
+  at(750, () => { f.classList.remove("show"); sheet7(dev, `<b>Share</b><div style="display:flex;justify-content:space-around">${tile("link", "Copy link", "cpl7")}${tile("chat", "Messages")}${tile("more", "More")}</div>`); });
+  at(1400, () => fingerOn(dev, f, dev.querySelector(".cpl7 i")));
+  at(1700, () => tapF(f));
+  at(1850, () => {
+    f.classList.remove("show"); dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove());
+    dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff">${link}</b></div>`); keepPillIn(dev.lastElementChild);
+  });
+  return "";
+});
+
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { homeScreen7, ghostQuick7 };
 expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N,
   spoofStory: () => spoofStory, spoofLabel: () => spoofLabel, hsTile: () => hsTile, homeScreen7: () => homeScreen7,
   MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, morpheMark: () => morpheMark, ytLogo: () => ytLogo,
@@ -1169,11 +1297,12 @@ expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOO
   YT_ICON_ART: () => YT_ICON_ART, appIconTile: () => appIconTile, APP_TILE: () => APP_TILE,
   CUSTOM_NAME_SAMPLE: () => CUSTOM_NAME_SAMPLE, appNameOf: () => appNameOf, homeAppScreen: () => homeAppScreen,
   appIconStory: () => appIconStory, appNameStory: () => appNameStory, NOTIF_GLYPH: () => NOTIF_GLYPH,
-  notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph },
+  notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph, ghostQuick7: () => ghostQuick7,
+  openYouTube7: () => openYouTube7, PUN_VER: () => PUN_VER, PUN_NOW: () => PUN_NOW },
   { spoofStory: v => (spoofStory = v), homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v),
   morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v),
   carOpen: v => (carOpen = v), monOpen: v => (monOpen = v), carAutoHide: v => (carAutoHide = v),
   serMove: v => (serMove = v), ambFilm: v => (ambFilm = v), morpheIconArt: v => (morpheIconArt = v),
   appIconTile: v => (appIconTile = v), appNameOf: v => (appNameOf = v), homeAppScreen: v => (homeAppScreen = v),
   appIconStory: v => (appIconStory = v), appNameStory: v => (appNameStory = v), notifGlyphOf: v => (notifGlyphOf = v),
-  notifGlyph: v => (notifGlyph = v) });
+  notifGlyph: v => (notifGlyph = v), ghostQuick7: v => (ghostQuick7 = v), openYouTube7: v => (openYouTube7 = v) });

@@ -98,7 +98,9 @@ val readWithoutReceiptSendPatch = bytecodePatch(
         }
         val observationHook = readWithoutReceiptReadAttemptHook(outbound.originalMethod)
         val actual = sites.size + 2
-        if (sites.size != SEND_COUNT || textGetter == null || !simpleTargetChatGetter(textGetter) ||
+        val distinctThirdParamTypes = sites.map { it.second.thirdParamType }.distinct()
+        if (sites.size != SEND_COUNT || distinctThirdParamTypes.size != 1 ||
+            textGetter == null || !simpleTargetChatGetter(textGetter) ||
             !AccessFlags.PUBLIC.isSet(chatGetter.accessFlags) ||
             !AccessFlags.PUBLIC.isSet(outbound.originalMethod.accessFlags) || observationHook == null ||
             adapter.originalClassDef.methods.any { it.name == SUBMITTED } ||
@@ -131,7 +133,11 @@ val readWithoutReceiptSendPatch = bytecodePatch(
     }
 }
 
-internal data class SendSubmissionSite(val index: Int, val requestRegister: Int)
+internal data class SendSubmissionSite(
+    val index: Int,
+    val requestRegister: Int,
+    val thirdParamType: String = "Z",
+)
 
 /** 戻り値なしのキュー投入直後で、次の RETURN_VOID に分岐や handler が合流しない箇所だけを許可します。 */
 internal fun readWithoutReceiptSendSites(method: Method, requestType: String): List<SendSubmissionSite> {
@@ -141,14 +147,17 @@ internal fun readWithoutReceiptSendSites(method: Method, requestType: String): L
     return instructions.withIndex().mapNotNull { (index, instruction) ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         val args = instruction as? FiveRegisterInstruction ?: return@mapNotNull null
-        // 投入 API は (request, callback, Z)V。Z は送信 task へ渡るだけなので、値は判定に使いません。
+        // 投入 API は (request, callback, option)V。第 3 引数は 26.16.0 では Z、26.19.2 では StateFlow 型ですが、
+        // Java 標準型（String 等）・プリミティブ・配列は除外し、全サイトで同一型であることを要求します。
+        val thirdParam = reference.parameterTypes.getOrNull(2)?.toString() ?: return@mapNotNull null
+        val thirdParamAllowed = thirdParam == "Z" || (thirdParam.startsWith("L") && !thirdParam.startsWith("Ljava/"))
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL || reference.returnType != "V" ||
             reference.parameterTypes.size != 3 || reference.parameterTypes[0] != requestType ||
-            reference.parameterTypes[2] != "Z" ||
+            !thirdParamAllowed ||
             args.registerCount != 4 || args.registerD >= implementation.registerCount ||
             instructions.getOrNull(index + 1)?.opcode != Opcode.RETURN_VOID ||
             isDivertedInjectionIndex(instructions, index + 1, exceptionHandlerAddresses(implementation))) return@mapNotNull null
-        SendSubmissionSite(index + 1, args.registerD)
+        SendSubmissionSite(index + 1, args.registerD, thirdParam)
     }
 }
 

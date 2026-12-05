@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.jordanwoodson.patches.rumble.settings.rumbleSettings
 import io.github.jordanwoodson.patches.rumble.settings.settingsPatch
 import io.github.jordanwoodson.patches.rumble.shared.Constants.COMPATIBILITY_RUMBLE
@@ -74,8 +75,24 @@ val videoStatsPatch = bytecodePatch(
                     it.opcode == Opcode.SUB_LONG || it.opcode == Opcode.SUB_LONG_2ADDR
                 } == 2
         }.singleOrNull() ?: throw PatchException("Rumble: no unique getCurrentLiveOffset in Media3's BasePlayer")
+        // isCurrentMediaItemLive(): the only ()Z of BasePlayer that asks the timeline's window a question
+        // (Window.isLive()); its neighbours read the window's isSeekable and isDynamic fields. A recorded stream
+        // keeps the times it was sent at, so it has a live offset too, and only this tells the two apart.
+        val window = liveOffset.implementation!!.instructions.firstNotNullOfOrNull { instruction ->
+            instruction.field()?.takeIf {
+                instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == basePlayer.type
+            }?.type
+        } ?: throw PatchException("Rumble: getCurrentLiveOffset doesn't read BasePlayer's window")
+        val live = basePlayer.methods.filter { method ->
+            method.parameterTypes.isEmpty() && method.returnType == "Z" &&
+                method.implementation?.instructions?.any { instruction ->
+                    val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    instruction.opcode == Opcode.INVOKE_VIRTUAL && called != null && called.definingClass == window &&
+                        called.returnType == "Z" && called.parameterTypes.isEmpty()
+                } == true
+        }.singleOrNull() ?: throw PatchException("Rumble: no unique isCurrentMediaItemLive in Media3's BasePlayer")
         val playerMethods = classDefBy(player).methods.map { it.name to it.parameters() }
-        listOf(buffered, liveOffset).forEach {
+        listOf(buffered, liveOffset, live).forEach {
             if ((it.name to emptyList<String>()) !in playerMethods) {
                 throw PatchException("Rumble: ${it.name}() isn't a method of Media3's Player")
             }
@@ -164,6 +181,7 @@ val videoStatsPatch = bytecodePatch(
         Locators.record("rumble.video_stats.view_player", "${playerView.type}->${viewPlayer.name}:$player")
         Locators.record("rumble.video_stats.buffered", "$player->${buffered.name}()J")
         Locators.record("rumble.video_stats.live_offset", "$player->${liveOffset.name}()J")
+        Locators.record("rumble.video_stats.live", "$player->${live.name}()Z")
         Locators.record("rumble.video_stats.decoder_counters", counters)
 
         bridge(
@@ -217,6 +235,18 @@ val videoStatsPatch = bytecodePatch(
                 locals = 2,
             )
         }
+
+        bridge(
+            RUMBLE_STATS,
+            "live",
+            """
+                check-cast p0, $player
+                invoke-interface { p0 }, $player->${live.name}()Z
+                move-result v0
+                return v0
+            """,
+            locals = 1,
+        )
 
         rumbleSettings.add(
             SwitchSetting(

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "referenceId": "line-26.19.2-arm64-v8a",
+  "apkm": {
+    "fileName": "jp.naver.line.android_26.19.2-261920183_1arch_2dpi_3b83f7468bbee06e066e98e96026c182_apkmirror.com.apkm",
+    "sha256": "dc45750af46b8cf6b27fd468f4a6061dbd06a7ab5b5b867de54a05dc72fb2adc",
+    "source": "APKMirror",
+    "sourceUrl": "https://www.apkmirror.com/",
+    "acquiredAt": "2026-12-04",
+    "releaseDate": "2026-12-02"
+  },
+  "package": {
+    "name": "jp.naver.line.android",
+    "versionName": "26.19.2",
+    "versionCode": 261920183,
+    "minSdk": 30,
+    "targetSdk": 36
+  },
+  "containerEntries": [
+    "META-INF/MANIFEST.MF",
+    "META-INF/APKMIRRO.SF",
+    "META-INF/APKMIRRO.RSA",
+    "info.json",
+    "icon.png",
+    "base.apk",
+    "split_config.xxxhdpi.apk",
+    "split_config.arm64_v8a.apk",
+    "split_config.xxhdpi.apk",
+    "APKM_installer.url"
+  ],
+  "splits": {
+    "base.apk": {
+      "sha256": "1bfcd06bb0f01c9f735ee2a56e80c70c6f78af0fd90b90e16bd05ec768c5de02",
+      "kind": "base"
+    },
+    "split_config.xxxhdpi.apk": {
+      "sha256": "7b6bf6a570f8ba50bad33b0632e91e4d024a7f5996a02a7dae0ec20536825b2b",
+      "splitName": "config.xxxhdpi",
+      "kind": "density",
+      "density": "xxxhdpi"
+    },
+    "split_config.arm64_v8a.apk": {
+      "sha256": "a77b658a2dfb3d03b7287ed193af167bfa7237513b9afcd4874fa3701c214865",
+      "splitName": "config.arm64_v8a",
+      "kind": "abi",
+      "abi": "arm64-v8a"
+    },
+    "split_config.xxhdpi.apk": {
+      "sha256": "922b8798c02c0b064d993682a1b6f228f163fc4370e42af5305488cb7609fafd",
+      "splitName": "config.xxhdpi",
+      "kind": "density",
+      "density": "xxhdpi"
+    }
+  },
+  "requiredSplits": {
+    "baseRequiredSplitTypes": [
+      "base__abi",
+      "base__density"
+    ],
+    "arm64V8a": "split_config.arm64_v8a.apk",
+    "density": [
+      "split_config.xxhdpi.apk",
+      "split_config.xxxhdpi.apk"
+    ]
+  },
+  "apkContents": {
+    "base": {
+      "dexCount": 14
+    },
+    "arm64V8a": {
+      "nativeLibraryCount": 73
+    }
+  },
+  "signature": {
+    "numberOfSigners": 1,
+    "verifiedSchemes": {
+      "v1": false,
+      "v2": false,
+      "v3": true,
+      "v3.1": true,
+      "v3.2": false,
+      "v4": false,
+      "sourceStamp": true
+    },
+    "lineage": [
+      {
+        "scheme": "V3.0",
+        "minSdkVersion": 24,
+        "maxSdkVersion": 32,
+        "certificateSha256": "e682fe0bcd60907dfed515e0b8a4de03aa1c281d111a07833986602b6098afd2"
+      },
+      {
+        "scheme": "V3.1",
+        "minSdkVersion": 33,
+        "maxSdkVersion": 2147483647,
+        "certificateSha256": "e6e8036e01234e919fbe9cf9ea5d210435cfc0542328641aa70a018f52f63cf8"
+      }
+    ],
+    "sourceStampCertificateSha256": "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
+  },
+  "security": {
+    "maxContainerEntries": 32,
+    "maxContainerEntryUncompressedBytes": 268435456,
+    "maxContainerUncompressedBytes": 536870912,
+    "maxContainerCompressionRatio": 100
+  }
+}

@@ -10,6 +10,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-21.
@@ -249,6 +250,9 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
 
         PreferenceScreen screen = getPreferenceScreen();
         removeInvisiblePreferences(screen);
+        if (RvxSectionPreferenceCategory.isInstalled()) {
+            RvxSectionPreferenceCategory.prepareRoot(screen);
+        }
         Utils.sortPreferenceGroups(screen);
     }
 
@@ -719,9 +723,9 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
     private static boolean searchPreferencePath(PreferenceGroup group, Preference target, List<CharSequence> path) {
         for (int i = 0, n = group.getPreferenceCount(); i < n; i++) {
             Preference p = group.getPreference(i);
-            // NoTitlePreferenceCategory reports its first child title so it can be sorted,
-            // but that title is never shown to the user and must not appear in the path.
-            CharSequence title = (p instanceof NoTitlePreferenceCategory) ? null : NewIndicatorSpan.removeFrom(p.getTitle());
+            // Decorative root headings and no-title groups are not steps in the settings path.
+            CharSequence title = p instanceof NoTitlePreferenceCategory || p instanceof RvxSectionPreferenceCategory
+                    ? null : NewIndicatorSpan.removeFrom(p.getTitle());
             if (p == target) {
                 if (!TextUtils.isEmpty(title)) path.add(title);
                 return true;

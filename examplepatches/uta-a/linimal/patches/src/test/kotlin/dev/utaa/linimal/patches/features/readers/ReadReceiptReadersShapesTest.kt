@@ -61,6 +61,55 @@ class ReadReceiptReadersShapesTest {
     }
 
     @Test
+    fun `read count bind accepts unified visibility call after 0 or 8 branch`() {
+        fun unifiedBind(
+            shownValue: Int = 0,
+            hiddenValue: Int = 8,
+            messageRegister: Int = 2,
+            overwriteLabelBeforeVisibility: Boolean = false,
+            extraNopsBeforeSetVisibility: Int = 0,
+        ): List<Instruction> = buildList {
+            add(ImmutableInstruction22c(Opcode.IGET_OBJECT, 6, 6, field(LABEL_HOLDER, "a", TEXT_VIEW)))
+            add(ImmutableInstruction10x(Opcode.NOP))
+            add(ImmutableInstruction10x(Opcode.NOP))
+            add(invokeVirtual(HOLDER, "d", emptyList(), KIND, messageRegister))
+            add(ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1))
+            add(invokeVirtual(KIND, READ_COUNT_REQUIRED_METHOD, emptyList(), "Z", 1))
+            add(ImmutableInstruction11x(Opcode.MOVE_RESULT, 1))
+            add(com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t(Opcode.IF_EQZ, 1, 12))
+            add(invokeVirtual(HOLDER, "b", emptyList(), MESSAGE, messageRegister))
+            add(ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1))
+            add(ImmutableInstruction22c(Opcode.IGET_OBJECT, 3, messageRegister, field(LABEL_TEXT, "b", STRING)))
+            add(invokeVirtual(TEXT_VIEW, "setText", listOf(CHAR_SEQUENCE), "V", 6, 3))
+            repeat(extraNopsBeforeSetVisibility) { add(ImmutableInstruction10x(Opcode.NOP)) }
+            if (overwriteLabelBeforeVisibility) {
+                add(ImmutableInstruction11n(Opcode.CONST_4, 6, 0))
+            }
+            add(ImmutableInstruction11n(Opcode.CONST_4, 1, shownValue))
+            add(ImmutableInstruction10t(Opcode.GOTO, 3))
+            add(com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s(Opcode.CONST_16, 1, hiddenValue))
+            add(invokeVirtual(VIEW, "setVisibility", listOf("I"), "V", 6, 1))
+            add(ImmutableInstruction10x(Opcode.RETURN_VOID))
+        }
+
+        val shape = assertNotNull(readCountBindShape(unifiedBind()))
+        assertEquals(6, shape.labelRegister)
+        assertEquals(2, shape.messageRegister)
+        assertEquals(HOLDER, shape.messageHolderType)
+        assertEquals(listOf(16), shape.injectionIndices)
+
+        // 0/8 以外の可視性定数、label 上書き、探索窓超過、分岐合流先への注入、高位 messageRegister は拒否します。
+        assertNull(readCountBindShape(unifiedBind(shownValue = 4)))
+        assertNull(readCountBindShape(unifiedBind(hiddenValue = 4)))
+        assertNull(readCountBindShape(unifiedBind(overwriteLabelBeforeVisibility = true)))
+        assertNull(readCountBindShape(unifiedBind(extraNopsBeforeSetVisibility = 26)))
+        val base = unifiedBind()
+        val offsetToReturn = 1 + base.dropLast(1).sumOf { it.codeUnits }
+        val withDivertedReturn = listOf(ImmutableInstruction10t(Opcode.GOTO, offsetToReturn)) + base
+        assertNull(readCountBindShape(withDivertedReturn))
+    }
+
+    @Test
     fun `read count bind is rejected when the goto does not reach the merge point`() {
         val instructions = readCountBind().toMutableList()
         instructions[14] = ImmutableInstruction10t(Opcode.GOTO, 1)

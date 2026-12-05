@@ -302,7 +302,7 @@ val spoofVideoStreamsPatch = patch(
                 AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
                 null,
                 null,
-                MutableMethodImplementation(7),
+                MutableMethodImplementation(8),
             ).toMutable().apply {
                 addInstructionsWithLabels(
                     0,
@@ -314,7 +314,6 @@ val spoofVideoStreamsPatch = patch(
                         iget-object v0, p0, $responseType->${videoDetailsField.name}:${videoDetailsField.type}
                         if-eqz v0, :fallback
                         iget-object v0, v0, ${videoDetailsField.type}->${videoIdField.name}:Ljava/lang/String;
-                        move-object v5, v0
                         invoke-static { v0 }, $SPOOF_HELPER_DESCRIPTOR->getStreamingData(Ljava/lang/String;)[B
                         move-result-object v1
                         if-eqz v1, :fallback
@@ -409,7 +408,7 @@ val spoofVideoStreamsPatch = patch(
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 null,
                 null,
-                MutableMethodImplementation(6),
+                MutableMethodImplementation(7),
             ).toMutable().apply {
                 addInstructionsWithLabels(
                     0,

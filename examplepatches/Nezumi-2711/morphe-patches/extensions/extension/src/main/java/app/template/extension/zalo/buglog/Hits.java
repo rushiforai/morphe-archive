@@ -114,6 +114,10 @@ public final class Hits {
         NezumiLog.hit(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
     }
 
+    public static void messageInputLines() {
+        NezumiLog.hit(Patch.MESSAGE_INPUT_LINES);
+    }
+
     public static void muteAllNotifications() {
         NezumiLog.hit(Patch.MUTE_ALL_NOTIFICATIONS);
     }
@@ -124,6 +128,10 @@ public final class Hits {
 
     public static void openLinksInExternalBrowser() {
         NezumiLog.hit(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER);
+    }
+
+    public static void passcodeRelockGrace() {
+        NezumiLog.hit(Patch.PASSCODE_RELOCK_GRACE);
     }
 
     public static void richTextFormatting() {

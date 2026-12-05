@@ -9,7 +9,9 @@
   },
   "validation": [
     "2026-11-22: extracted installed original APK (17.76.14.ve.arm64 / 301838050); full DEX inspection completed",
-    "2026-11-30: live-verified v0.4.0 on Android User 0 with microG (login, model picker upsell lock, thinking level, Chat/Task toggle, left drawer + Customize/Skills, conversation history fallback, and generated GIF/video rendering & RobinFileProvider isolation)"
+    "2026-11-30: live-verified v0.4.0 on Android User 0 with microG (login, model picker upsell lock, thinking level, Chat/Task toggle, left drawer + Customize/Skills, conversation history fallback, and generated GIF/video rendering & RobinFileProvider isolation)",
+    "2026-12-04: live-verified v0.4.1 on Android User 0 with microG (Task-mode / Remy Agent thread list persistence across cold restart via ListRemyGoals merge)",
+    "2026-12-04: live-verified v0.4.2 on Android User 0 with microG (chat send fix with Location permission granted via LocationFallback / GMS_LOCATION_FALLBACK on Ldiur;)"
   ],
   "hooks": {
     "DEVICE_COMPLIANCE_FEATURE": {
@@ -158,6 +160,76 @@
       "enabled": true,
       "description": "Replace IGET_BOOLEAN v1,v0 Laoem;->h:Z at index 122 in Laoem;->g with same-width const/16 v1, 0x0 so ListConversations falls through to fetch unpinned chats when pinned-only RPC returns empty nextPageToken without GMS Phenotype server experiment tokens."
     },
+    "AGENT_TASKS_HISTORY_MERGE": {
+      "className": "Laoem;",
+      "methodName": "g",
+      "methodDescriptor": "(Ljava/lang/String;Laoox;Laofe;Lgscf;Lhist;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Fetching NonPinned conversations because Pinned request only returned :%s items with null token."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {
+        "stateMachineClass": "Laoek;",
+        "continuationClass": "Lhist;",
+        "continuationGetContextMethod": "getContext",
+        "continuationResumeMethod": "resumeWith",
+        "suspendedClass": "Lhitd;",
+        "suspendedField": "a",
+        "failureClass": "Lhipi;",
+        "failureField": "a",
+        "fetcherServiceField": "c",
+        "serviceClass": "Lasta;",
+        "listRemyGoalsMethod": "cr",
+        "listWithTokenClass": "Laodu;",
+        "listWithTokenListField": "a",
+        "listWithTokenTokenField": "b",
+        "pageTokenClass": "Laogd;",
+        "pageTokenIsPinnedField": "b",
+        "goalsResponseClass": "Lggdp;",
+        "goalsResponseItemsField": "b",
+        "goalsResponseNextTokenField": "c",
+        "goalClass": "Lggfx;",
+        "goalBitfieldField": "b",
+        "goalStatusField": "d",
+        "goalTitleField": "e",
+        "goalCreatedAtField": "f",
+        "goalUpdatedAtField": "g",
+        "goalConvsField": "h",
+        "goalLastSeenAtField": "j",
+        "goalPinnedField": "k",
+        "goalConvRefClass": "Lgfzd;",
+        "goalConvRefIdField": "d",
+        "timestampClass": "Lgujt;",
+        "timestampSecondsField": "b",
+        "timestampNanosField": "c",
+        "protoMessageClass": "Lguhk;",
+        "protoCreateBuilderMethod": "createBuilder",
+        "protoBuilderClass": "Lguhc;",
+        "protoCopyOnWriteMethod": "copyOnWrite",
+        "protoBuildMethod": "build",
+        "protoBuilderInstanceField": "instance",
+        "threadClass": "Lggkq;",
+        "threadDefaultInstanceField": "a",
+        "threadBitfieldField": "b",
+        "threadIdField": "e",
+        "threadTitleField": "f",
+        "threadPinnedField": "g",
+        "threadTimestampField": "h",
+        "threadUnreadField": "j",
+        "threadAgentField": "p",
+        "threadStateField": "s",
+        "unreadClass": "Lghqe;",
+        "unreadDefaultInstanceField": "a",
+        "unreadBitfieldField": "b",
+        "unreadCountField": "c"
+      },
+      "enabled": true,
+      "description": "Wrap Laoem;->g initial continuation with AgentTasksMerger so Task-mode (Remy Agent) threads from RobinService/ListRemyGoals are merged into the drawer thread list when ListConversations runs without GMS Phenotype server convergence tokens."
+    },
     "MICROG_RUNTIME_PERMISSIONS": {
       "className": "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/main/MainActivity;",
       "methodName": "onCreate",
@@ -250,6 +322,33 @@
       "values": {},
       "enabled": true,
       "description": ""
+    },
+    "GMS_LOCATION_FALLBACK": {
+      "className": "Ldiur;",
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "LocationServices.API"
+      ],
+      "methodSignatures": [
+        "a()Ldjyf;",
+        "b(Lcom/google/android/gms/location/LastLocationRequest;)Ldjyf;",
+        "c(Landroid/app/PendingIntent;)Ldjyf;",
+        "d(Lcom/google/android/gms/location/LocationRequest;Landroid/app/PendingIntent;)Ldjyf;",
+        "e(Lcom/google/android/gms/location/CurrentLocationRequest;)Ldjyf;"
+      ],
+      "expectedMatches": 5,
+      "integers": {},
+      "values": {
+        "googleApiClass": "Ldhsz;",
+        "contextField": "w",
+        "taskImplClass": "Ldjyf;",
+        "taskSetResultMethod": "u"
+      },
+      "enabled": true,
+      "description": "Short-circuit GMS FusedLocationProviderClient (Ldiur;) using Android native LocationManager.getLastKnownLocation (or null) for reads and completed null Task for updates so LocationServices.API (API_UNAVAILABLE under microG RE) never breaks Gemini message sending when Location permission is granted."
     },
     "GMS_CORE_REDIRECT": {
       "className": null,

@@ -3,6 +3,7 @@
 package app.edbfi.patches.syncforreddit.features.ultra
 
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
+import app.edbfi.patches.syncforreddit.imageClient
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
 import app.reseam.patch.XmlDocument
@@ -88,6 +89,7 @@ private fun XmlDocument.resolveBackupLayoutEdits(): () -> Unit {
 val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
     description(SyncPatchStrings.enableSyncUltraDescription)
     compatibleWith(syncForReddit)
+    dependsOn(imageClient)
 
     execute {
         val backupXmlId = checkNotNull(resources.id("xml", BACKUP_XML)) { "Missing $BACKUP_XML" }
@@ -143,34 +145,24 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         val filterSettingsSearch = resolveSettingsSearchEdits()
         val applyWebsitePreviews = resolveWebsitePreviewEdits()
         val removeCloudBackupShortcut = resolveCloudBackupShortcutEdit()
-        val removeUltraPreviewVisibility = resolveUltraPreviewVisibilityEdit()
-        val enableImageText = resolveImageTextEdits()
-        val enableTranslation = resolveTranslationEdits()
+        val fixMlKit = resolveMlKitEdits()
 
-        listOf(ULTRA_XML, SETTINGS_XML, LINKS_XML).forEach { layout ->
+        listOf(ULTRA_XML, SETTINGS_XML).forEach { layout ->
             check(resources.paths("xml", layout).size == 1) { "Expected one $layout layout" }
         }
         resources.xml("xml", BACKUP_XML).use { backup ->
             resources.xml("xml", ULTRA_XML).use { ultra ->
                 resources.xml("xml", SETTINGS_XML).use { settings ->
-                    resources.xml("xml", LINKS_XML).use { links ->
-                        val removeCloudBackup = backup.resolveBackupLayoutEdits()
-                        val updateUltraSettings = ultra.resolveUltraSettingsLayoutEdits()
-                        val updateUltraEntry = settings.resolveUltraEntryEdit()
-                        val moveWebsitePreviewSettings = ultra.resolveWebsitePreviewSettingsEdit(links)
-                        val updateTranslationSettings = ultra.resolveTranslationSettingsLayoutEdit()
-                        moveWebsitePreviewSettings()
-                        removeCloudBackup()
-                        updateUltraSettings()
-                        updateUltraEntry()
-                        updateTranslationSettings()
-                    }
+                    val removeCloudBackup = backup.resolveBackupLayoutEdits()
+                    val updateUltraSettings = ultra.resolveUltraSettingsLayoutEdits()
+                    val updateUltraEntry = settings.resolveUltraEntryEdit()
+                    removeCloudBackup()
+                    updateUltraSettings()
+                    updateUltraEntry()
                 }
             }
         }
-        // The shortcut uses a saved instruction index. Remove it before the visibility edit shifts that index.
         removeCloudBackupShortcut()
-        removeUltraPreviewVisibility()
         // The cloud rows are gone: the setup would look them up.
         cloudSetup.before { returnVoid() }
         // The backup status event also calls this method after the screen has been created.
@@ -178,7 +170,6 @@ val syncUltra = patch(SyncPatchStrings.enableSyncUltra) {
         unlock()
         filterSettingsSearch()
         applyWebsitePreviews()
-        enableImageText()
-        enableTranslation()
+        fixMlKit()
     }
 }

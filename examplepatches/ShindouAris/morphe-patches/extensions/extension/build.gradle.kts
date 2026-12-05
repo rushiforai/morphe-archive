@@ -14,6 +14,7 @@ android {
     buildFeatures {
         aidl = true
     }
+    sourceSets.getByName("main").aidl.directories.add(rootProject.file("extensions/traffic-data/aidl").absolutePath)
 }
 
 // The extension is plain Java. Without this the Kotlin Gradle plugin's default

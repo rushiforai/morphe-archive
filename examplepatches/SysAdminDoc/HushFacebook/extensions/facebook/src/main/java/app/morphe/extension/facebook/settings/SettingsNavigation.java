@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.preference.SwitchPreference;
+import android.preference.TwoStatePreference;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -114,6 +115,14 @@ final class SettingsNavigation extends BaseAdapter {
     private Preference pendingAnchor;
     private int pendingOffset;
     private int auditGeneration;
+    /** The chips over the sections: All and the groups, or with a section open, every section. */
+    private final CategoryStrip strip;
+    /** Each group's name, over its first section while every group shows. */
+    private final CategoryGroups.Label[] labels = new CategoryGroups.Label[CategoryGroups.COUNT];
+    /** The group whose sections alone show, or -1 for every one. */
+    private int shownGroup = -1;
+    /** The sections as tiles in one row, in place of their rows, while that look is on. */
+    private final CategoryGrid grid;
 
     /**
      * Row changes rebuild once, on the next main-thread turn. An import flips every changed switch in
@@ -143,32 +152,52 @@ final class SettingsNavigation extends BaseAdapter {
         listMode = AuditMode.folder(context) == null
                 && context.getSharedPreferences(VIEW_STORE, Context.MODE_PRIVATE).getBoolean(LIST_VIEW, false);
         // Stable English route IDs survive a locale change; the displayed names are localized.
-        section("Opening Facebook", L10n.t("Opening Facebook"), L10n.t("Your start tab and launch settings"), SettingsIcons.OPENING);
-        section("News feed", L10n.t("News feed"), L10n.t("Ads, suggestions and word filters"), SettingsIcons.FEED);
-        section("Stories", L10n.t("Stories"), L10n.t("Saving, playback and anonymous viewing"), SettingsIcons.STORIES);
-        section("Reels and Watch", L10n.t("Reels and Watch"), L10n.t("Cleaner reels and video controls"), SettingsIcons.REELS);
+        // Grouped, so each group's sections sit together under its name and its chip (CategoryGroups).
+        section(CategoryGroups.FEED, "News feed", L10n.t("News feed"), L10n.t("Ads, suggestions and word filters"),
+                SettingsIcons.FEED);
         // Renamed sections keep their first names as route IDs, and as words search still finds them by.
-        section("Playback", L10n.t("Video and audio"), L10n.t("Autoplay, quality and sound"), SettingsIcons.PLAYBACK,
-                L10n.t("Playback"));
-        section("Downloads", L10n.t("Downloads"), L10n.t("Quality, format and file names"), SettingsIcons.DOWNLOADS);
-        section("Comments", L10n.t("Comments and writing"), L10n.t("Sorting, replies and reactions"),
+        section(CategoryGroups.FEED, "Comments", L10n.t("Comments and writing"), L10n.t("Sorting, replies and reactions"),
                 SettingsIcons.COMMENTS, L10n.t("Writing"));
-        section("Chats", L10n.t("Chats and Messenger"), null, SettingsIcons.CHATS, L10n.t("Chats"));
-        section("Menu", L10n.t("Menu"), null, SettingsIcons.MENU);
-        section("Meta's other products", L10n.t("Meta's other products"), null, SettingsIcons.BLOCK);
-        section("Search", L10n.t("Search"), null, SettingsIcons.SEARCH);
-        section("Marketplace", L10n.t("Marketplace"), null, SettingsIcons.MARKETPLACE);
-        section("Notifications", L10n.t("Notifications"), null, SettingsIcons.NOTIFICATIONS);
-        section("Links", L10n.t("Links and sharing"), null, SettingsIcons.LINKS, L10n.t("Links"));
-        section("Privacy", L10n.t("Privacy"), null, SettingsIcons.TELEMETRY);
-        section("Updates", L10n.t("Updates"), null, SettingsIcons.UPDATES);
-        section("Tabs and navigation", L10n.t("Tabs and navigation"), L10n.t("Tab bar, top bar, hidden tabs and dots"),
-                SettingsIcons.PHONE);
-        section("Appearance", L10n.t("Appearance"), null, SettingsIcons.APPEARANCE);
-        section("Set when you patched", L10n.t("Built-in changes"), null, SettingsIcons.PATCHED,
-                L10n.t("Set when you patched"));
-        section("Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"), null, SettingsIcons.TOOLS);
-        section("About", L10n.t("About"), null, SettingsIcons.ABOUT);
+        section(CategoryGroups.FEED, "Search", L10n.t("Search"), L10n.t("Search history and result filters"),
+                SettingsIcons.SEARCH);
+        section(CategoryGroups.FEED, "Marketplace", L10n.t("Marketplace"), L10n.t("Ad listings and search rules"),
+                SettingsIcons.MARKETPLACE);
+        section(CategoryGroups.FEED, "Meta's other products", L10n.t("Meta's other products"),
+                L10n.t("Meta AI buttons and app promotions"), SettingsIcons.BLOCK);
+        section(CategoryGroups.VIDEOS, "Stories", L10n.t("Stories"), L10n.t("Saving, playback and anonymous viewing"),
+                SettingsIcons.STORIES);
+        section(CategoryGroups.VIDEOS, "Reels and Watch", L10n.t("Reels and Watch"), L10n.t("Cleaner reels and video controls"),
+                SettingsIcons.REELS);
+        section(CategoryGroups.VIDEOS, "Playback", L10n.t("Video and audio"), L10n.t("Autoplay, quality and sound"),
+                SettingsIcons.PLAYBACK, L10n.t("Playback"));
+        section(CategoryGroups.VIDEOS, "Downloads", L10n.t("Downloads"), L10n.t("Quality, format and file names"),
+                SettingsIcons.DOWNLOADS);
+        section(CategoryGroups.PEOPLE, "Chats", L10n.t("Chats and Messenger"), L10n.t("Messenger and a cleaner Chats list"),
+                SettingsIcons.CHATS, L10n.t("Chats"));
+        section(CategoryGroups.PEOPLE, "Notifications", L10n.t("Notifications"), L10n.t("Kinds to block and quiet hours"),
+                SettingsIcons.NOTIFICATIONS);
+        section(CategoryGroups.PEOPLE, "Links", L10n.t("Links and sharing"), L10n.t("Where links open and the share sheet"),
+                SettingsIcons.LINKS, L10n.t("Links"));
+        section(CategoryGroups.LOOK, "Opening Facebook", L10n.t("Opening Facebook"), L10n.t("Your start tab and launch settings"),
+                SettingsIcons.OPENING);
+        section(CategoryGroups.LOOK, "Tabs and navigation", L10n.t("Tabs and navigation"),
+                L10n.t("Tab bar, top bar, hidden tabs and dots"), SettingsIcons.PHONE);
+        section(CategoryGroups.LOOK, "Menu", L10n.t("Menu"), L10n.t("Menu rows and game ads"), SettingsIcons.MENU);
+        section(CategoryGroups.LOOK, "Appearance", L10n.t("Appearance"), L10n.t("How Facebook and this screen look"),
+                SettingsIcons.APPEARANCE);
+        section(CategoryGroups.HUSHFACEBOOK, "Privacy", L10n.t("Privacy"), L10n.t("Read receipts and Facebook's tracking"),
+                SettingsIcons.TELEMETRY);
+        section(CategoryGroups.HUSHFACEBOOK, "Updates", L10n.t("Updates"), L10n.t("Update prompts and new releases"),
+                SettingsIcons.UPDATES);
+        section(CategoryGroups.HUSHFACEBOOK, "Set when you patched", L10n.t("Built-in changes"),
+                L10n.t("What the patches you picked always do"), SettingsIcons.PATCHED, L10n.t("Set when you patched"));
+        section(CategoryGroups.HUSHFACEBOOK, "Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"),
+                L10n.t("Settings backups and bug reports"), SettingsIcons.TOOLS);
+        section(CategoryGroups.HUSHFACEBOOK, "About", L10n.t("About"), L10n.t("Version number and licenses"),
+                SettingsIcons.ABOUT);
+        for (int group = 0; group < CategoryGroups.COUNT; group++) labels[group] = CategoryGroups.label(context, group);
+        strip = new CategoryStrip(context, this::navigate, this::pickGroup);
+        grid = new CategoryGrid(context, this::openFromGrid);
         List<PreferenceCategory> pages = new ArrayList<>();
         for (Section section : sections) pages.add(section.category);
         dots = NewRowDots.create(context, pages);
@@ -249,6 +278,9 @@ final class SettingsNavigation extends BaseAdapter {
                 expanded.add(route);
             }
             if (header(route) == null) route = "";
+            int group = state.getInt("group", -1);
+            shownGroup = group >= 0 && group < CategoryGroups.COUNT ? group : -1;
+            for (String id : expanded) showGroupOf(id);
         } else {
             // Nothing saved: the page the screen was asked to open on, such as the one a restart
             // from the restart row left.
@@ -268,10 +300,86 @@ final class SettingsNavigation extends BaseAdapter {
                 item.getOnPreferenceClickListener().onPreferenceClick(item);
             }
         });
+        HeaderColumn column = column();
+        if (column != null) column.listMoved = this::showPinnedStrip;
+        attachPinnedStrip();
         rebuild();
         showPage();
         if (state != null) restoreAnchor(state.getString("anchor", ""), state.getInt("position"), state.getInt("offset"));
-        else if (header(route) != null) showAt(visible.indexOf(anchorOf(route)), 0);
+        else if (header(route) != null) jumpTo(visible.indexOf(anchorOf(route)));
+    }
+
+    /**
+     * Puts the chips' copy over the top of the list, in place of an earlier screen's. It stays
+     * hidden until the strip itself scrolls off.
+     */
+    private void attachPinnedStrip() {
+        if (!(list.getParent() instanceof android.widget.FrameLayout)) return;
+        android.widget.FrameLayout hold = (android.widget.FrameLayout) list.getParent();
+        for (int i = hold.getChildCount() - 1; i >= 0; i--) {
+            if (CategoryStrip.PINNED_TAG.equals(hold.getChildAt(i).getTag())) hold.removeViewAt(i);
+        }
+        View pinned = strip.pinned(hold.getContext());
+        hold.addView(pinned, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP));
+    }
+
+    /**
+     * Shows the chips' copy over the top of the list while the strip itself has scrolled off it, so
+     * the other sections stay a tap away down a long one. Invisible rather than gone, so a scroll
+     * doesn't lay the page out again.
+     */
+    private void showPinnedStrip() {
+        View pinned = strip.pinnedIfMade();
+        if (pinned == null) return;
+        int at = list.getAdapter() == this ? visible.indexOf(strip) : -1;
+        int first = list.getFirstVisiblePosition();
+        View row = at < first ? null : list.getChildAt(at - first);
+        boolean off = at >= 0 && (at < first || row != null && row.getTop() < list.getPaddingTop());
+        boolean shown = pinned.getVisibility() == View.VISIBLE;
+        // It takes over where the strip was scrolled sideways to.
+        if (off && !shown && row != null) pinned.setScrollX(row.getScrollX());
+        if (off != shown) pinned.setVisibility(off ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    /**
+     * A group's chip was tapped: the home page shows that group's sections alone, or every one for
+     * -1. The strip stays where it was, or, picked from the copy deep down the list, goes to the top.
+     */
+    private void pickGroup(int group) {
+        if (shownGroup == group || listMode || !query.isEmpty()) return;
+        View pinned = strip.pinnedIfMade();
+        boolean fromPinned = pinned != null && pinned.getVisibility() == View.VISIBLE;
+        int at = visible.indexOf(strip);
+        View row = at < 0 ? null : list.getChildAt(at - list.getFirstVisiblePosition());
+        int top = fromPinned || row == null ? 0 : row.getTop();
+        shownGroup = group;
+        rebuild();
+        showAt(visible.indexOf(strip), top);
+    }
+
+    /** A jump to [id] outside the group showing shows its group instead, so it's on the page. */
+    private void showGroupOf(String id) {
+        if (shownGroup < 0) return;
+        for (Section section : sections) if (section.id.equals(id) && section.group != shownGroup) shownGroup = section.group;
+    }
+
+    /** Scrolls [position] to the top, under the chips' copy where that would cover it. */
+    private void jumpTo(int position) {
+        int at = visible.indexOf(strip);
+        View pinned = strip.pinnedIfMade();
+        if (at < 0 || position <= at || pinned == null || pinned.getParent() == null) {
+            showAt(position, 0);
+            return;
+        }
+        int height = pinned.getHeight();
+        if (height == 0) {
+            int width = list.getWidth() > 0 ? list.getWidth() : list.getResources().getDisplayMetrics().widthPixels;
+            pinned.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            height = pinned.getMeasuredHeight();
+        }
+        showAt(position, height);
     }
 
     boolean listMode() {
@@ -293,30 +401,61 @@ final class SettingsNavigation extends BaseAdapter {
         showAt(0, 0);
     }
 
-    /** The row a jump to section [id] scrolls to: its button, or its heading in the list view. */
+    /**
+     * The row a jump to section [id] scrolls to: its button, or its heading in the list view and
+     * under the tiles, where the sections have no button.
+     */
     @Nullable
     private Preference anchorOf(String id) {
-        if (!listMode) return header(id);
+        if (!listMode && (SUPPORT.equals(id) || !tiles())) return header(id);
         if (SUPPORT.equals(id)) return supportHeading;
         for (Section section : sections) if (section.id.equals(id)) return section.category;
         return null;
     }
 
-    private void section(String id, String title, String detail, String icon) {
-        section(id, title, detail, icon, null);
+    /** Whether the home page shows its sections as tiles: the look is on, outside the list view and search. */
+    private boolean tiles() {
+        return !listMode && query.isEmpty() && CategoryGrid.wanted();
     }
 
     /**
-     * A section, found by the title its category was given, so a renamed category needs its
-     * title changed here too. [alias] is the name it had before, which search still answers to.
+     * A tile was tapped: its section opens under the tiles, folding any other, and the list moves
+     * to its heading. A tap on the open section's tile folds it, and the tiles stay where they were.
      */
-    private void section(String id, String title, String detail, String icon, @Nullable String alias) {
+    private void openFromGrid(String id) {
+        if (!tiles() || header(id) == null) return;
+        boolean open = !expanded.contains(id);
+        int at = visible.indexOf(grid);
+        View bound = at < 0 ? null : list.getChildAt(at - list.getFirstVisiblePosition());
+        int top = bound == null ? 0 : bound.getTop();
+        if (open) openAlone(id);
+        else {
+            for (Section section : sections) if (section.id.equals(id)) acknowledge(section);
+            expanded.remove(id);
+        }
+        route = id;
+        refocus = null;
+        rebuild();
+        showPage();
+        if (open) jumpTo(visible.indexOf(anchorOf(id)));
+        else showAt(visible.indexOf(grid), top);
+    }
+
+    private void section(int group, String id, String title, String detail, String icon) {
+        section(group, id, title, detail, icon, null);
+    }
+
+    /**
+     * A section of [group], found by the title its category was given, so a renamed category needs
+     * its title changed here too. [alias] is the name it had before, which search still answers to.
+     */
+    private void section(int group, String id, String title, String detail, String icon, @Nullable String alias) {
         for (Preference candidate : page.sections()) {
             if (!title.contentEquals(candidate.getTitle())) continue;
             Preference link = link(screen.getContext(), title, detail, icon);
             link.setKey("section_" + id);
             link.setOnPreferenceClickListener(ignored -> { toggle(id); return true; });
-            sections.add(new Section(id, (PreferenceCategory) candidate, link, icon, alias));
+            sections.add(new Section(group, id, (PreferenceCategory) candidate, link, icon, alias));
             return;
         }
     }
@@ -405,10 +544,14 @@ final class SettingsNavigation extends BaseAdapter {
         if (route.isEmpty()) {
             leftPage();
             expanded.clear();
-        } else openAlone(route);
+        } else {
+            openAlone(route);
+            showGroupOf(route);
+        }
         rebuild();
         showPage();
-        showAt(route.isEmpty() ? 0 : visible.indexOf(anchorOf(route)), 0);
+        if (route.isEmpty()) showAt(0, 0);
+        else jumpTo(visible.indexOf(anchorOf(route)));
     }
 
     /**
@@ -490,6 +633,8 @@ final class SettingsNavigation extends BaseAdapter {
         query = "";
         refocus = header;
         rebuild();
+        // Under the tiles a section has no button to take the focus back.
+        if (!visible.contains(header)) refocus = null;
         showPage();
         if (bound != null) {
             // Keep the tapped header in place, revealing at least one child near the bottom edge.
@@ -503,7 +648,11 @@ final class SettingsNavigation extends BaseAdapter {
             }
             int reveal = Math.max(0, list.getHeight() - bound.getHeight() - dp(72));
             showAt(visible.indexOf(header), open ? Math.min(top, reveal) : top);
-        } else restoreAnchor(anchor, visible.indexOf(header), offset);
+        } else {
+            // A section folded under the tiles, by Back, leaves the tiles in view.
+            int fallback = visible.indexOf(header);
+            restoreAnchor(anchor, fallback >= 0 ? fallback : visible.indexOf(grid), offset);
+        }
     }
 
     /** The column the list sits in, whose top scrolls away over it, or null outside the settings screen. */
@@ -521,7 +670,7 @@ final class SettingsNavigation extends BaseAdapter {
             navigate(section.id);
             // A link to one setting reveals its row within the expanded section.
             int row = visible.indexOf(preference);
-            if (row > 0) showAt(row, 0);
+            if (row > 0) jumpTo(row);
             return true;
         }
         return false;
@@ -557,8 +706,9 @@ final class SettingsNavigation extends BaseAdapter {
                 expanded.remove(id);
                 continue;
             }
-            // A Back that folds only a section the list doesn't show would seem to do nothing.
-            if (visible.contains(header)) folded = true;
+            // A Back that folds only a section the list doesn't show would seem to do nothing. Under
+            // the tiles a section shows by its heading.
+            if (visible.contains(header) || visible.contains(anchorOf(id))) folded = true;
             setExpanded(id, false);
         }
         return folded;
@@ -616,6 +766,7 @@ final class SettingsNavigation extends BaseAdapter {
         state.putInt("homeOffset", homeOffset);
         state.putString("homeAnchor", homeAnchor);
         state.putStringArrayList("expanded", new ArrayList<>(expanded));
+        state.putInt("group", shownGroup);
         state.putInt("position", list.getFirstVisiblePosition());
         state.putString("anchor", list.getFirstVisiblePosition() < getCount()
                 ? rowToken(getItem(list.getFirstVisiblePosition())) : "");
@@ -655,7 +806,7 @@ final class SettingsNavigation extends BaseAdapter {
         for (String id : expanded) uri.appendQueryParameter("open", id);
         for (String key : new String[]{"route", "query", "anchor", "homeAnchor"})
             uri.appendQueryParameter(key, state.getString(key, ""));
-        for (String key : new String[]{"position", "offset", "homePosition", "homeOffset"})
+        for (String key : new String[]{"position", "offset", "homePosition", "homeOffset", "group"})
             uri.appendQueryParameter(key, Integer.toString(state.getInt(key)));
         return uri.build().toString();
     }
@@ -681,6 +832,12 @@ final class SettingsNavigation extends BaseAdapter {
                 state.putInt(key, 0);
             }
         }
+        // A marker from before the groups, or a malformed one, shows every group.
+        try {
+            state.putInt("group", Integer.parseInt(uri.getQueryParameter("group")));
+        } catch (NumberFormatException malformed) {
+            state.putInt("group", -1);
+        }
         return state;
     }
 
@@ -693,6 +850,8 @@ final class SettingsNavigation extends BaseAdapter {
         main.removeCallbacks(endOfRestartTurn);
         restartShownThisTurn = false;
         AbstractPreferenceFragment.clearRestartFeedbackPresenter(restartFeedback);
+        HeaderColumn column = column();
+        if (column != null) column.listMoved = null;
     }
 
     /**
@@ -739,10 +898,12 @@ final class SettingsNavigation extends BaseAdapter {
         };
         Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
         if (!terms.isEmpty()) {
+            // Each typed word with the settings' words it stands for, "navbar" with Tab bar (SearchWords).
+            String[][] needs = SearchWords.needs(terms);
             for (Preference row : backup) {
-                if (row != null && SettingsSearch.matchesTerms(terms, row.getTitle(), row.getSummary())) visible.add(row);
+                if (row != null && SearchWords.holdsAll(needs, row.getTitle(), row.getSummary())) visible.add(row);
             }
-            if (favorites != null && SettingsSearch.matchesTerms(terms, favorites.getTitle(), favorites.getSummary()))
+            if (favorites != null && SearchWords.holdsAll(needs, favorites.getTitle(), favorites.getSummary()))
                 visible.add(favorites);
             for (Section section : sections) {
                 boolean headingAdded = false;
@@ -754,7 +915,7 @@ final class SettingsNavigation extends BaseAdapter {
                         subheading = row.getTitle();
                         continue;
                     }
-                    if (!SettingsSearch.matchesTerms(terms, section.category.getTitle(), section.alias, subheading,
+                    if (!SearchWords.holdsAll(needs, section.category.getTitle(), section.alias, subheading,
                             row.getTitle(), row.getSummary(), TextUtils.join(" ", SettingsRows.aliases(row)))) continue;
                     if (!headingAdded) visible.add(section.category);
                     headingAdded = true;
@@ -764,7 +925,7 @@ final class SettingsNavigation extends BaseAdapter {
             boolean supportAdded = false;
             for (Preference row : new Preference[]{report, restartNow, supportProject}) {
                 if (row == restartNow && ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0) continue;
-                if (!SettingsSearch.matchesTerms(terms, support.getTitle(), row.getTitle(), row.getSummary())) continue;
+                if (!SearchWords.holdsAll(needs, support.getTitle(), row.getTitle(), row.getSummary())) continue;
                 if (!supportAdded) visible.add(supportHeading);
                 supportAdded = true;
                 visible.add(row);
@@ -789,16 +950,17 @@ final class SettingsNavigation extends BaseAdapter {
             if (missing != null) visible.add(missing);
             for (Preference row : backup) if (row != null) visible.add(row);
             if (favorites != null) visible.add(favorites);
-            for (Section section : sections) {
-                // The list view names each section over its rows, as search does, with no button to open.
-                if (listMode && section.category.getPreferenceCount() == 0) continue;
-                visible.add(listMode ? section.category : section.link);
-                if (listMode || expanded.contains(section.id)) {
-                    for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
-                }
+            boolean tiles = tiles();
+            if (!listMode) {
+                visible.add(strip);
+                showChips(tiles);
             }
-            visible.add(listMode ? supportHeading : support);
-            if (listMode || expanded.contains(SUPPORT)) {
+            if (tiles) showTiles();
+            else showSectionRows();
+            // Support closes the last group, so a group of its own leaves it off.
+            boolean supportShown = listMode || shownGroup < 0 || shownGroup == CategoryGroups.HUSHFACEBOOK;
+            if (supportShown) visible.add(listMode ? supportHeading : support);
+            if (supportShown && (listMode || expanded.contains(SUPPORT))) {
                 visible.add(helpHeading);
                 visible.add(report);
                 if (ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) <= 0) visible.add(restartNow);
@@ -813,6 +975,67 @@ final class SettingsNavigation extends BaseAdapter {
         if (terms.isEmpty()) host.showResults(-1);
         notifyDataSetChanged();
         keepPlace(anchor, position, offset);
+    }
+
+    /** Each section of the group showing as its button, with an open one's rows under it, or in the list view every section's rows. */
+    private void showSectionRows() {
+        int lastGroup = -1;
+        for (Section section : sections) {
+            // The list view names each section over its rows, as search does, with no button to open.
+            if (listMode && section.category.getPreferenceCount() == 0) continue;
+            if (!listMode && shownGroup >= 0 && section.group != shownGroup) continue;
+            // Every group showing: each one's name over its first section.
+            if (!listMode && shownGroup < 0 && section.group != lastGroup) visible.add(labels[section.group]);
+            lastGroup = section.group;
+            visible.add(listMode ? section.category : section.link);
+            if (listMode || expanded.contains(section.id)) {
+                for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
+            }
+        }
+    }
+
+    /**
+     * The sections of the group showing as tiles in one row, and under them the open section's
+     * heading and rows. The tiles stand in for the sections' buttons and the groups' names.
+     */
+    private void showTiles() {
+        List<CategoryGrid.Tile> tiles = new ArrayList<>();
+        for (Section section : sections) {
+            if (shownGroup >= 0 && section.group != shownGroup) continue;
+            tiles.add(new CategoryGrid.Tile(section.id, section.category.getTitle(), section.link.getSummary(),
+                    section.icon, expanded.contains(section.id), fresh(section.link)));
+        }
+        grid.show(tiles);
+        visible.add(grid);
+        for (Section section : sections) {
+            if (!expanded.contains(section.id) || shownGroup >= 0 && section.group != shownGroup) continue;
+            visible.add(section.category);
+            for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
+        }
+    }
+
+    /**
+     * The strip's chips: with a section open, every section to swap to, and otherwise All and the
+     * groups. Over [tiles], which offer every section already, always All and the groups.
+     */
+    private void showChips(boolean tiles) {
+        Section open = null;
+        for (Section section : sections) {
+            if (!expanded.contains(section.id)) continue;
+            open = section;
+            break;
+        }
+        if (open == null || tiles) {
+            List<Integer> groups = new ArrayList<>();
+            for (int group = 0; group < CategoryGroups.COUNT; group++) groups.add(group);
+            strip.showGroups(groups, shownGroup);
+            return;
+        }
+        List<CategoryStrip.Chip> chips = new ArrayList<>();
+        for (Section section : sections) {
+            chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle(), section.icon, fresh(section.link)));
+        }
+        strip.show(chips, open.id);
     }
 
     /**
@@ -913,8 +1136,11 @@ final class SettingsNavigation extends BaseAdapter {
             // Posted from the new row, it runs after this layout has put the row in the window.
             row.post(() -> row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
         }
-        // A subheading is drawn on the page like a section title, over the cards it names.
-        if (!(item instanceof SettingsRows.Subheading) && !(item instanceof PreferenceCategory)) {
+        // A subheading is drawn on the page like a section title, over the cards it names. A group's
+        // name, the chips and the tiles draw themselves, and each tile paints its own new-row dot.
+        if (item == grid) return row;
+        if (!(item instanceof SettingsRows.Subheading) && !(item instanceof PreferenceCategory)
+                && item != strip && !(item instanceof CategoryGroups.Label)) {
             Object group = group(item);
             boolean first = position == 0 || group(getItem(position - 1)) != group;
             boolean last = position + 1 == getCount() || group(getItem(position + 1)) != group;
@@ -924,6 +1150,14 @@ final class SettingsNavigation extends BaseAdapter {
         String sectionId = headerId(item);
         if (sectionId != null) bindHeader(row, item, sectionId);
         NewRowDots.paint(row, fresh(item), palette().accent);
+        // The red "!" and last line on a switch Meta can see, painted on the row only, so search
+        // still reads the switch's own summary.
+        MetaSees.paint(row, item, palette());
+        // A switch's description behind its "i", when that look is on. A search shows it, so a row
+        // found by a word of it shows that word, and so does a greyed-out switch, whose line says why.
+        if (item instanceof TwoStatePreference) {
+            DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null, page::show);
+        }
         if (item == screen.getPreference(0)) {
             TextView title = row.findViewById(android.R.id.title);
             if (title != null) title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
@@ -1055,6 +1289,7 @@ final class SettingsNavigation extends BaseAdapter {
 
     Object group(Preference item) {
         if (item == screen.getPreference(0) || item == restart || item == buildDetails) return item;
+        if (item == strip || item == grid || item instanceof CategoryGroups.Label) return item;
         if (headerId(item) != null || item instanceof SettingsRows.Subheading) return item;
         if (item == report || item == restartNow || item == supportProject) return support;
         // A section's rows share one card, which a subheading inside it closes and opens again.
@@ -1090,6 +1325,8 @@ final class SettingsNavigation extends BaseAdapter {
     private static ScreenColors palette() { return ScreenColors.current(); }
 
     private static final class Section {
+        /** Its CategoryGroups group. */
+        final int group;
         final String id;
         final PreferenceCategory category;
         final Preference link;
@@ -1097,7 +1334,8 @@ final class SettingsNavigation extends BaseAdapter {
         final String icon;
         /** The section's earlier name, which search still finds it by, or null. */
         @Nullable final CharSequence alias;
-        Section(String id, PreferenceCategory category, Preference link, String icon, @Nullable CharSequence alias) {
+        Section(int group, String id, PreferenceCategory category, Preference link, String icon, @Nullable CharSequence alias) {
+            this.group = group;
             this.id = id;
             this.category = category;
             this.link = link;

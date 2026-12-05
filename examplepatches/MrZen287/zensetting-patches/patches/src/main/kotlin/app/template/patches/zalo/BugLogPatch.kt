@@ -35,7 +35,7 @@ val bugLogPatch = bytecodePatch(
         registerApplied(PatchId.NATIVE_SIGNATURE_FIX)
 
         // Bake the bundle version into the log header.
-        bakeStringStub(NEZUMI_LOG, "bundleVersion", nezumiBundleVersion())
+        bakeStringStub(ZEN_LOG, "bundleVersion", zenBundleVersion())
 
         // Install as early as possible in every process, right after the base context is attached,
         // so crashes during Application.onCreate are captured too.
@@ -47,11 +47,11 @@ val bugLogPatch = bytecodePatch(
                 ((instruction as ReferenceInstruction).reference as? MethodReference)?.name == "attachBaseContext"
         }
         check(superIndex >= 0) { "MainApplication.attachBaseContext super call not found" }
-        attach.addInstructions(superIndex + 1, "invoke-static {p0}, $NEZUMI_LOG->install(Landroid/content/Context;)V")
+        attach.addInstructions(superIndex + 1, "invoke-static {p0}, $ZEN_LOG->install(Landroid/content/Context;)V")
         // install() logs this patch's breadcrumb itself; a crash in this method is still attributed.
         registerTouched(PatchId.BUG_LOG, attach)
 
-        attachNezumiSettings("attachBugLog")
+        attachZenSettings("attachBugLog")
     }
 
     // Runs after every patch's execute block: bake which patches were applied, which Zalo methods
@@ -62,7 +62,7 @@ val bugLogPatch = bytecodePatch(
 }
 
 /** Reads the bundle version from this patch bundle's own jar manifest. */
-private fun nezumiBundleVersion(): String = runCatching {
+private fun zenBundleVersion(): String = runCatching {
     val loader = BugLogMarker::class.java.classLoader
     loader.getResources("META-INF/MANIFEST.MF").toList().firstNotNullOfOrNull { url ->
         url.openStream().use { stream ->

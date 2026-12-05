@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Check that Kick's code calls every expected extension hook, then run the actual injected bundle loader, the
-# player hooks (PlayerProbe) and the Lurk link in Linking.openURL (SettingsLinkProbe) on the scratch Android emulator.
+# player hooks (PlayerProbe), Tabletop mode's hooks (FoldProbe), System navigation bar's hook (SystemBarsProbe) and
+# the Lurk link in Linking.openURL (SettingsLinkProbe) on the scratch Android emulator.
 source "$(dirname "$0")/lib/common.sh"
 [[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-kick <patched.apk>"
 serial=${ANDROID_SERIAL:-emulator-5580}
@@ -17,7 +18,8 @@ python3 -I "$ROOT/tests/verify_extension_calls.py" "$1" --expected "$ROOT/tests/
 
 javac --release 17 -classpath "$ANDROID_HOME/platforms/android-36/android.jar" \
     -d "$out/classes" "$ROOT/tests/kick/BundleProbe.java" "$ROOT/tests/kick/PlayerProbe.java" \
-    "$ROOT/tests/kick/SettingsLinkProbe.java"
+    "$ROOT/tests/kick/SettingsLinkProbe.java" "$ROOT/tests/kick/FoldProbe.java" \
+    "$ROOT/tests/kick/SystemBarsProbe.java"
 "$(build_tool d8)" --min-api 29 --lib "$ANDROID_HOME/platforms/android-36/android.jar" \
     --output "$out/dex" "$out/classes/"*.class
 (cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
@@ -40,6 +42,15 @@ printf '%s\n' "$result"
     [[ "$result" == *"PASS: Mute live ads"* || "$result" == *"SKIP: Mute live ads"* ]] &&
     [[ "$result" == *"PASS: Refresh stream"* || "$result" == *"SKIP: Refresh stream"* ]] &&
     [[ "$result" != *"Exception"* && "$result" != *"Error"* ]] || die "player probe did not pass"
+result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin FoldProbe $remote/app.apk" 2>&1) ||
+    true
+printf '%s\n' "$result"
+[[ "$result" == *"PASS: Tabletop mode"* || "$result" == *"SKIP: Tabletop mode"* ]] || die "tabletop probe did not pass"
+result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin SystemBarsProbe $remote/app.apk" 2>&1) ||
+    true
+printf '%s\n' "$result"
+[[ "$result" == *"PASS: System navigation bar"* || "$result" == *"SKIP: System navigation bar"* ]] ||
+    die "system navigation bar probe did not pass"
 result=$(adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin SettingsLinkProbe $remote/app.apk" 2>&1) ||
     true
 printf '%s\n' "$result"

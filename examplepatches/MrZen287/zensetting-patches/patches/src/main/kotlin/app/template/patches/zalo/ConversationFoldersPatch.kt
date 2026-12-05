@@ -67,7 +67,7 @@ val conversationFoldersPatch = bytecodePatch(
                 nop
             """.trimIndent())
         }
-        attachNezumiSettings("attachConversationFolders")
+        attachZenSettings("attachConversationFolders")
         FoldersAdapterUpdate.matchAll(1..1).single().method.addInstructionsWithLabels(0, """
             invoke-static {p0, p1}, $FOLDERS->filterRows(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
             move-result-object p1
@@ -96,6 +96,11 @@ val conversationFoldersPatch = bytecodePatch(
             invoke-static {p0, v$sameRegister}, $FOLDERS->previewUnchanged(Ljava/lang/Object;Z)Z
             move-result v$sameRegister
         """.trimIndent())
+        val moduleMeasure = mutableClassDefBy("Lcom/zing/zalo/uidrawing/ModulesView;").methods.single {
+            it.name == "onMeasure" && it.parameterTypes == listOf("I", "I")
+        }
+        moduleMeasure.addInstruction(0,
+            "invoke-static/range {p0 .. p0}, Lapp/template/extension/zalo/messages/FoldMessages;->beforeConversationRowMeasure(Landroid/view/View;)V")
         row.addInstruction(0, "invoke-static/range {p0 .. p1}, $FOLDERS->bindFolderColor(Landroid/view/View;Ljava/lang/Object;)V")
         val unread = mutableClassDefBy("La71;").methods.single {
             it.name == "y0" && it.parameterTypes.isEmpty()

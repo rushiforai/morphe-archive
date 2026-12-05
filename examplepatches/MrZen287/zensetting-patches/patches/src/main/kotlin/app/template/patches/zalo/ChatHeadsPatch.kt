@@ -146,6 +146,12 @@ val chatHeadsPatch = bytecodePatch(
                 if-nez v$dispatchScratch, :zalo_chat_info_handled
                 invoke-virtual {v$dispatchReceiver, v$dispatchOption}, $dispatchReference
             """.trimIndent(), ExternalLabel("zalo_chat_info_handled", clickReturn))
+            click.addInstructionsWithLabels(dispatchIndex, """
+                invoke-static {v$dispatchReceiver, v$dispatchOption}, Lapp/template/extension/zalo/messages/FoldMessages;->traceInfoOption(Ljava/lang/Object;Ljava/lang/Object;)V
+            """.trimIndent())
+            click.addInstructionsWithLabels(0, """
+                invoke-static {p1}, Lapp/template/extension/zalo/messages/FoldMessages;->traceInfoClick(Landroid/view/View;)V
+            """.trimIndent())
 
             check(MiniChatReceiverFingerprint.matchAll(1..1).size == 1)
             val service = MiniChatReceiverFingerprint.method

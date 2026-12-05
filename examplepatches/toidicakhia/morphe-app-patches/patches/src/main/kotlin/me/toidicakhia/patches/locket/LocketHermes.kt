@@ -191,10 +191,11 @@ internal fun ByteArray.replaceHermesFunctionBody(
  * Appends [replacement] after the current Hermes footer and points the function
  * that currently owns [pattern] at it.
  *
- * Locket executes functions stored after the debug section, so the old body can
- * stay in place as dead code. This is used when the replacement is larger than
- * the original function body. [replacement] must include any bytecode the new
- * body still needs from the old one.
+ * Locket executes functions stored after the debug section, so the replacement
+ * can live there. This is used when the replacement is larger than the original
+ * function body. The old body is cleared after the header is redirected, so
+ * later patch scans only find the active copy. [replacement] must include any
+ * bytecode the new body still needs from the old one.
  */
 internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopy(
     pattern: ByteArray,
@@ -211,6 +212,10 @@ internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopy(
     val footerOffset = size - HERMES_SHA1_SIZE
     val patched = copyOf(size + replacement.size)
     replacement.copyInto(patched, footerOffset)
+
+    // The old body is dead code now. Clear it so later patches that search for
+    // bytecode patterns only find the active copy.
+    patched.fill(0x00, offset, offset + pattern.size)
 
     val offsetWord = patched.readUInt32(headerOffset)
     val sizeWord = patched.readUInt32(headerOffset + 4)

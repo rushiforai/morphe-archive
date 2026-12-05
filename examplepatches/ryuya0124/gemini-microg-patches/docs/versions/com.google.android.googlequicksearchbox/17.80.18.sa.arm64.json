@@ -1,0 +1,454 @@
+{
+  "appName": "Google App (AGSA)",
+  "packageName": "com.google.android.googlequicksearchbox",
+  "versionName": "17.80.18.sa.arm64",
+  "versionCode": "301844619",
+  "inputSha256": {
+    "google-base.apk": "081dad0af428c4b67f95232fb4abe94e78ca2623b9c5eb160dcd178918192ea7"
+  },
+  "validation": [
+    "2026-12-05: Google-signed arm64-v8a nodpi APK, minSdk 30; DexKit and DEX comparison to 17.80.18.ve.arm64",
+    "2026-12-05: 13 default patches and structural verification passed; API 31 and 37 reached Gemini sign-in after a same-key update"
+  ],
+  "hooks": {
+    "GEMINI_TASK_SWITCH": {
+      "className": "Lbheo;",
+      "methodName": "aq",
+      "methodDescriptor": "()V",
+      "fieldName": "i",
+      "fieldType": "Z",
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {
+        "controller": "Lbhjm;"
+      },
+      "enabled": true,
+      "description": "Select the native Chat / Task switch renderer without changing account availability."
+    },
+    "CONVERSATION_UPDATE_WARNING": {
+      "className": "Lavdd;",
+      "methodName": "a",
+      "methodDescriptor": "(Ljava/lang/Object;)V",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Not intercepting onMessage of method %s due to non-proto message type!"
+      ],
+      "methodSignatures": [
+        "Laoqr;-><init>(Lgwan;)V"
+      ],
+      "expectedMatches": 1,
+      "integers": {
+        "historyPresence": 1,
+        "replyPresence": 512,
+        "replyThreadPresence": 1024
+      },
+      "values": {
+        "receiverParent": "Lhxbm;",
+        "historyResponse": "Lgwbz;",
+        "replyResponse": "Lgwan;",
+        "warningType": "Lgyvp;",
+        "presenceField": "b",
+        "historyWarningFields": "d",
+        "replyWarningFields": "p,q",
+        "warningTitle": "c",
+        "warningBody": "d",
+        "warningBehavior": "h"
+      },
+      "enabled": true,
+      "description": "Remove the recognized update notice from history and reply protobufs while preserving the response."
+    },
+    "DEVICE_COMPLIANCE_FEATURE": {
+      "className": "Lejkj;",
+      "methodName": "c",
+      "methodDescriptor": "()Z",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Feature is disabled!"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {
+        "branchDistance": 2
+      },
+      "values": {},
+      "enabled": true,
+      "description": "Feature-disabled logging and the negated flag moved into c(); verify the XOR and branch before editing."
+    },
+    "DEVICE_COMPLIANCE_REDIRECT": {
+      "className": "Lejkh;",
+      "methodName": "invoke",
+      "methodDescriptor": "()Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Redirecting to UncertifiedDeviceActivity."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Skip only the local warning-launch branch; does not certify the device or change server integrity results."
+    },
+    "WORK_PROFILE_BYPASS": {
+      "className": "Lajqf;",
+      "methodName": "b",
+      "methodDescriptor": "(Lcom/google/apps/tiktok/account/AccountId;Lhzcu;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Trampolining to web app for work profile. %s",
+        "Skipping trampoline to web app for work profile."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {
+        "lookback": 64,
+        "branchIndex": 86,
+        "branchRegister": 11,
+        "branchTargetCodeUnit": 337,
+        "observedRegisters": 13
+      },
+      "values": {
+        "branchConditionReference": "Lajqf$f;->kw()Z"
+      },
+      "enabled": true,
+      "description": "The work-profile redirect checks kw() again at the shared fresh and resumed path."
+    },
+    "WORK_PROFILE_ELIGIBILITY": {
+      "className": "Larog;",
+      "methodName": "l",
+      "methodDescriptor": "(Lhzcu;)Ljava/lang/Object;",
+      "fieldName": "x",
+      "fieldType": "Z",
+      "anchorStrings": [
+        "Robin eligibility : is disallowed on Work profile",
+        "Robin eligibility : Work profile is allowed."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {
+        "errorCode": 19
+      },
+      "values": {},
+      "enabled": true,
+      "description": "Replace IGET_BOOLEAN with same-width const/16 true; retain other eligibility checks."
+    },
+    "MICROG_RUNTIME_PERMISSIONS": {
+      "className": "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/main/MainActivity;",
+      "methodName": "onCreate",
+      "methodDescriptor": "(Landroid/os/Bundle;)V",
+      "fieldName": "o",
+      "fieldType": "Z",
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {
+        "minRegisters": 5,
+        "maxRegisters": 5,
+        "observedRegisters": 5,
+        "activityAlias": 3,
+        "thisParameterOffset": 2,
+        "scratchArray": 0,
+        "scratchIndex": 1,
+        "scratchString": 2
+      },
+      "values": {},
+      "enabled": true,
+      "description": "Insert after the wrapper clears o:Z following the delegate g, while v3 still contains MainActivity."
+    },
+    "PROCESS_NAME_REDIRECT": {
+      "className": "Lezpn;",
+      "methodName": "b",
+      "methodDescriptor": "()Ljava/lang/String;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "com.google.android.googlequicksearchbox:googleapp"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "One provider return site; strip .morphe only for the compiled Dagger process-name switch."
+    },
+    "MAIN_PROCESS_CHECK": {
+      "className": "Lezpj;",
+      "methodName": "b",
+      "methodDescriptor": "()Z",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "More than 1 custom main process specified"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "The anchor is in ezpj.a; ezpj.b compares the provider's result against the main process name."
+    },
+    "GMS_SIGNATURE_BYPASS": {
+      "className": "Ldvqb;",
+      "methodName": "b",
+      "methodDescriptor": "(Landroid/content/Context;I)I",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        " requires Google Play services, but their signature is invalid.",
+        "The Google Play services resources were not found. Check your project configuration to ensure that the resources are included.",
+        " requires Google Play services, but they are missing."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": ""
+    },
+    "GMS_CERTIFICATE_VERIFIER": {
+      "className": "Ldvqc;",
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Unable to obtain package certificate history."
+      ],
+      "methodSignatures": [
+        "b(Ljava/lang/String;)Z",
+        "c(I)Z",
+        "d(Landroid/content/pm/PackageInfo;Z)Z"
+      ],
+      "expectedMatches": 3,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": ""
+    },
+    "GMS_CORE_REDIRECT": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "com.google.android.gms"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {
+        "originalGoogleSha1": "38918a453d07199354f8b19af05ec6562ced5788"
+      },
+      "enabled": true,
+      "description": "microG 7.3.0 app.revanced.android.gms; retain Binder service actions, redirect UI actions. Shared mappings: GmsConstants.kt."
+    },
+    "PACKAGE_CLONE_REDIRECT": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Rewrite exact package references in the Google application."
+    },
+    "SPLIT_RESTRICTION_REMOVAL": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Remove manifest split requirements; resource split still needs package rename/signing."
+    },
+    "APP_LABEL_UPDATE": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Google (Morphe)"
+    },
+    "GEMINI_HAPTICS": {
+      "className": "Lcjzi;",
+      "methodName": "m",
+      "methodDescriptor": "(Lazcv;Landroidx/preference/PreferenceScreen;Lhzcu;)Ljava/lang/Object;",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "RobinSettingsPreferenceFragment: report problem feedback tap listener"
+      ],
+      "methodSignatures": [
+        "Lbyvh;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lbyvi;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lbyup;->a(Lbyuh;)V",
+        "Lbyyd;->onScroll(Landroid/view/MotionEvent;Landroid/view/MotionEvent;FF)Z",
+        "Lbyyf;->c(Landroid/view/View;Z)V",
+        "Lcetl;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lbzez;->onScroll(Landroid/view/MotionEvent;Landroid/view/MotionEvent;FF)Z",
+        "Lbtcl;->i(Lbtdc;Landroid/graphics/Point;Lhzfb;Lbbhi;Lblnz;)Z",
+        "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/ui/extensions/mediagen/editor/ui/views/EditorCanvasView;->g(Lcom/google/android/apps/search/assistant/surfaces/voice/robin/ui/extensions/mediagen/editor/ui/views/EditorCanvasView;)Lhyzw;",
+        "Lcnqd;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcnqf;->f()V",
+        "Lcnqf;->g()V",
+        "Lcepx;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lceqb;->invoke()Ljava/lang/Object;",
+        "Lceqj;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lceqq;->invoke()Ljava/lang/Object;",
+        "Lcero;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcerq;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcerr;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcesa;->invoke()Ljava/lang/Object;",
+        "Lcahm;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcaih;->invoke()Ljava/lang/Object;",
+        "Lcaiw;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcaiy;->invoke()Ljava/lang/Object;",
+        "Lcaja;->invoke()Ljava/lang/Object;",
+        "Lcajj;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcake;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lcpnh;->invoke()Ljava/lang/Object;"
+      ],
+      "expectedMatches": 39,
+      "integers": {
+        "settingsRegisters": 21,
+        "screenParameter": 2
+      },
+      "values": {
+        "findPreference": "ae",
+        "setKey": "I",
+        "setTitle": "K",
+        "addPreference": "ab",
+        "listenerField": "n",
+        "persistentField": "w",
+        "setChecked": "k",
+        "applicationClass": "Lcom/google/android/apps/gsa/binaries/satin/app/SatinMultiprocessRoot_Application;"
+      },
+      "enabled": true,
+      "description": "Gate Gemini view feedback from floaty controls, image tools and other verified Gemini surfaces."
+    },
+    "GEMINI_HAPTICS_VIBRATOR": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Ma-HapticsPlayer-Impl",
+        "Playing haptic feedback"
+      ],
+      "methodSignatures": [
+        "Lawbm;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lbqxx;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Lbqxv;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "Laxus;->b(Laxui;Lhzcu;)Ljava/lang/Object;"
+      ],
+      "expectedMatches": 4,
+      "integers": {},
+      "values": {
+        "vibrateReference": "Lavh$$ExternalSyntheticApiModelOutline0;->m(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V"
+      },
+      "enabled": true,
+      "description": "Gate the chat waveform player plus Live and Gemini feedback-report cues."
+    },
+    "ACCOUNT_SWITCH_LOCK_BYPASS": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Acquired account-switch Mutex."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": false,
+      "description": "Historical rejected approach. Do not enable; normal account synchronization is required."
+    },
+    "ACCOUNT_SYNC_LOOP_FIX": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Binding to service"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": false,
+      "description": "Historical rejected Binder-success spoof; caused hangs."
+    },
+    "ACCOUNT_CONVERT_FALLBACK": {
+      "className": "Lfyca;",
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Found google email address as the old primary email address",
+        "Failed to convert AGSA account name to account id."
+      ],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": false,
+      "description": "Historical unverified helper name. Fixed AccountId=1 broke token acquisition; never use for a new version."
+    },
+    "GEMINI_HAPTICS_SETTINGS_LIST": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "RobinSettingsPreferenceFragment: watermark setting switch listener."
+      ],
+      "methodSignatures": [
+        "Lcjzi;->k(Landroidx/preference/PreferenceGroup;Lhzcu;)Ljava/lang/Object;",
+        "Lckck;->I(Landroidx/preference/PreferenceGroup;Lhzcu;)Ljava/lang/Object;"
+      ],
+      "expectedMatches": 2,
+      "integers": {},
+      "values": {
+        "composeGroup": "ckai",
+        "rowsField": "J",
+        "keyField": "s",
+        "persistentField": "w",
+        "listenerField": "n",
+        "listenerDescriptor": "Lrnt;",
+        "setChecked": "k"
+      },
+      "enabled": true,
+      "description": "Insert a switch before the media watermark row in both native and Compose settings builders."
+    }
+  }
+}

@@ -1,3 +1,22 @@
+## [1.6.0](https://github.com/ShindouAris/morphe-patches/compare/v1.5.1...v1.6.0) (2026-12-05)
+
+### ✨ New Features
+
+* **vietmap:** hide floating promotions and reduce telemetry ([1a0d40a](https://github.com/ShindouAris/morphe-patches/commit/1a0d40adf20837663192f09037507981a7618e81))
+
+## [1.5.1](https://github.com/ShindouAris/morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-04)
+
+### 🔧 Improvements
+
+* **vietmap:** cache floating alert icons ([7f1697e](https://github.com/ShindouAris/morphe-patches/commit/7f1697e5fe4b0b2af03417b3af8d6478e8c2ef72))
+
+## [1.5.0](https://github.com/ShindouAris/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-04)
+
+### ✨ New Features
+
+* **maps:** expand Waze Mod overlays and settings ([ec50fab](https://github.com/ShindouAris/morphe-patches/commit/ec50fabaa268d6d3f26c3a382833561f74404970))
+* **vietmap:** share driving alerts with Maps Mod ([874b73b](https://github.com/ShindouAris/morphe-patches/commit/874b73b78460db3b96ba8226355d2d87aa80f6c8))
+
 ## [1.4.0](https://github.com/ShindouAris/morphe-patches/compare/v1.3.1...v1.4.0) (2026-11-27)
 
 ### ✨ New Features

@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_DAYLIO
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -62,7 +63,7 @@ private fun str(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction
  * generic (neither ever mentions E or e1), so such a read can only be this patch's own prologue.
  * Used to make the card idempotent: re-patching an already-patched APK must not stack a second pin.
  */
-private fun MutableMethod.alreadyPinsPremium(): Boolean = instructions.any { i ->
+private fun Method.alreadyPinsPremium(): Boolean = instructions.any { i ->
     i.opcode == Opcode.SGET_OBJECT && (i as? ReferenceInstruction)?.reference.let {
         it is FieldReference && it.definingClass == "Lq48;" && (it.name == "E" || it.name == "e1")
     }
@@ -78,6 +79,19 @@ internal val enableDaylioPremium = bytecodePatch(
     execute {
         check(packageMetadata.packageName == "net.daylio" && packageMetadata.versionName == "1.72.0" &&
             packageMetadata.versionCode == "291") { "Unsupported Daylio build; this patch targets 1.72.0 (291)." }
+
+        // ---- 0. re-patch guard ---------------------------------------------------------------
+        // Explicit class lookups instead of `preferenceInit.classDef`: resolving a fingerprint binds
+        // the class for mutation, so the patcher rewrites its dex even on a run that changes nothing.
+        // Observed before this guard: the first rerun produced classes3.dex alongside a rewritten
+        // classes2.dex, so the output depended on how many times it had been patched.
+        val preferenceHolder = classDefByOrNull("Lq48;")
+        if (preferenceHolder != null && preferenceHolder.methods
+                .firstOrNull { it.name == "f" && it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;" }
+                ?.alreadyPinsPremium() == true
+        ) {
+            return@execute
+        }
 
         // ---- 1. the two premium keys must still map to the two fields we know about -------------
         val init = preferenceInit.method.instructions.toList()

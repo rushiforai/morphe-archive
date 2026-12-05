@@ -61,17 +61,31 @@ fun main(args: Array<String>) {
         "Provider authority collision: ${oldAuthorities intersect newAuthorities}. Keep Automatic Clone Setup selected."
     }
     check(patched.nodes.count { it.tag == "provider" } == original.nodes.count { it.tag == "provider" })
+    val robin = original.nodes.singleOrNull { it.tag == "provider" &&
+        it.attrs["name"] == "com.google.android.apps.search.assistant.surfaces.voice.robin.fileprovider.RobinFileProvider" }
+    if (original.packageName == "com.google.android.googlequicksearchbox") {
+        checkNotNull(robin) { "Review the Gemini media provider declaration for this Google APK" }
+    }
+    val robinAuthority = robin?.attrs?.getValue("authorities")
+    if (robin != null) {
+        val provider = patched.nodes.single { it.tag == "provider" && it.attrs["name"] == robin.attrs["name"] }
+        check(provider.attrs["authorities"] == "${clone}_$robinAuthority") { "Robin file provider authority mismatch" }
+        for (attribute in listOf("exported", "grantUriPermissions")) {
+            check(provider.attrs[attribute] == robin.attrs[attribute]) { "Robin file provider $attribute changed" }
+        }
+    }
+    val dexNames = names.keys + listOfNotNull(robinAuthority, robinAuthority?.let { "content://$it" })
     var staleDex = 0
     ZipFile(args[1]).use { z -> z.entries().asSequence().filter { it.name.matches(Regex("classes[0-9]*\\.dex")) }.forEach { entry ->
         val dex = z.getInputStream(entry).buffered().use { DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it) }
         for (clazz in dex.classes) {
-            for (field in clazz.fields) if ((field.initialValue as? StringEncodedValue)?.value in names.keys) staleDex++
+            for (field in clazz.fields) if ((field.initialValue as? StringEncodedValue)?.value in dexNames) staleDex++
             for (method in clazz.methods) for (instruction in (method.implementation?.instructions ?: emptyList())) {
                 val string = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
-                if (string in names.keys) staleDex++
+                if (string in dexNames) staleDex++
             }
         }
     } }
-    check(staleDex == 0) { "$staleDex stale custom-permission strings remain in DEX" }
+    check(staleDex == 0) { "$staleDex stale permission or Robin provider strings remain in DEX" }
     println("Clone contract verified: $clone; ${names.size} isolated permissions with unchanged protection; no stale manifest/DEX permission references; ${newAuthorities.size} noncolliding providers")
 }

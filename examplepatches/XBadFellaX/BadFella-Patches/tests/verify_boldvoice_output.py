@@ -19,15 +19,44 @@ PROFILE_470 = (
     (0x1A6B1AD, 72, bytes.fromhex("8902014503020080b3130003130000b10f0045030201c3cb130103130001b128004505020253619401160105019302b1110144040503e690032c746e020405031301021300017600"), GATE_TRUE_RET_LONG),
     (0x1B07808, 16, bytes.fromhex("89000144000000f94500000180b37600"), GATE_TRUE_RET),
     (0x1B1C281, 16, bytes.fromhex("89000144000000f9450000011be67600"), GATE_TRUE_RET),
+    (0x1B1C2BF, 100, bytes.fromhex("3401003b0301009002e415d44003023b040101b12b043b0701029400d04407004506070027a29105949601000202773100006e070d006f0206070502af244502040027a26e02020403af173b0201029400d00f02004501020027a26e0101020393007600"), bytes.fromhex("93007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600")),
+    (0x1C021B0, 60, bytes.fromhex("4001038503016d850100370101033402013b0402003b0202015e02020593006e0204000245020200b66a6e02020003370102028501016e8501007601"), bytes.fromhex("930076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600")),
+    (0x1941C10, 2, bytes.fromhex("9500"), bytes.fromhex("9600")),
+    (0x1E9ACB4, 3, bytes.fromhex("b11b09"), bytes.fromhex("af1b00")),
+    (0x1B34FD1, 6, bytes.fromhex("4507010280b3"), bytes.fromhex("9507af040000")),
+    (0x152EE2E, 30, bytes.fromhex("3401003b0201003b0101025e01010293006e0102000145010100be897601"), bytes.fromhex("960076007600760076007600760076007600760076007600760076007600")),
+    (0x1B0442F, 16, bytes.fromhex("89000144000000f945000001be897600"), bytes.fromhex("96007600760076007600760076007600")),
     (0x147A32C, 96, bytes.fromhex("5e080b416e080c00084508081fdc4ab309084508170c0b47b315083b1805176c18180045181820e7f519081803b32f083b1805206c18180044221803854520222144884418170edb3b1705176c17170045171720e7f56f082022181737061a08"), bytes.fromhex("9608af5a")),
 )
 
-def verify_update_continuation(bundle):
-    offset = PROFILE_470[-1][0]
+PROFILE_503 = (
+    (0x1C3CC9A, 72, bytes.fromhex("890201450302004cf0130003130000b10f0045030201c6fc130103130001b12800450502027c659401160105019302b1110144040503e5900369646e020405031301021300017600"), GATE_TRUE_RET_LONG),
+    (0x1CDBA68, 16, bytes.fromhex("89000144000000f9450000014cf07600"), GATE_TRUE_RET),
+    (0x1CEC1E7, 16, bytes.fromhex("89000144000000f94500000173e87600"), GATE_TRUE_RET),
+    (0x1CEC225, 100, bytes.fromhex("3401003b03010090028317d44003023b040101b12b043b0701029400d0440700450607002c769105a5a201000202e81d00008a3111006f0206070502af24450204002c766e02020403af173b0201029400d00f0200450102002c766e0101020393007600"), bytes.fromhex("93007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600")),
+    (0x1E40EC0, 60, bytes.fromhex("400103850301c8a50100370101033402013b0402003b0202015e02020593006e0204000245020200b3a76e0202000337010202850101c9a501007601"), bytes.fromhex("930076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600760076007600")),
+    (0x1AF9F68, 2, bytes.fromhex("9500"), bytes.fromhex("9600")),
+    (0x20EC6A8, 3, bytes.fromhex("b11b09"), bytes.fromhex("af1b00")),
+    (0x1D0AB97, 6, bytes.fromhex("450407034cf0"), bytes.fromhex("9504af040000")),
+    (0x15E45E6, 30, bytes.fromhex("3401003b0201003b0101025e01010293006e01020001450101001cd47601"), bytes.fromhex("960076007600760076007600760076007600760076007600760076007600")),
+    (0x1CDAAF2, 16, bytes.fromhex("89000144000000f9450000011cd47600"), bytes.fromhex("96007600760076007600760076007600")),
+    (0x15CB404, 92, bytes.fromhex("5e080b446e080c0008450808223252b309084508180fcd49b315083b1905176c19190045191923207b19081903b32f083b1905206c191900442319047d452123246c8d44191811da3b1805176c18180045181823207b6f0821231918"), bytes.fromhex("9608af5a")),
+)
+
+
+def profile_for(stock):
+    for profile in (PROFILE_470, PROFILE_503):
+        if all(stock[offset:offset + size] == before for offset, size, before, _ in profile):
+            return profile
+    raise AssertionError("BoldVoice Hermes gate anchors changed")
+
+
+def verify_update_continuation(bundle, profile=PROFILE_470):
+    offset = profile[-1][0]
     assert bundle[offset : offset + 3] == bytes.fromhex("9608af"), "Expected HBC99 LoadConstFalse r8 and Jmp"
     jump = offset + 2
     target = jump + int.from_bytes(bundle[jump + 1 : jump + 2], "little", signed=True)
-    assert target == 0x147A388, "Update bypass must continue at the original store"
+    assert target == offset + 92, "Update bypass must continue at the original store"
     assert bundle[target : target + 4] == bytes.fromhex("37061a08"), "The update flag store changed"
 
 def sha1(data):
@@ -44,7 +73,7 @@ def expected_bundle(stock):
     assert length == len(stock), "Hermes bundle length mismatch"
     assert sha1(stock[:-20]) == stock[-20:], "Stock Hermes footer invalid"
 
-    profile = PROFILE_470
+    profile = profile_for(stock)
     assert all(stock[offset : offset + size] == before for offset, size, before, _after in profile), \
         "BoldVoice Hermes gate anchors changed"
 
@@ -62,25 +91,34 @@ def verify(args):
         # The morphe output APKS is a flat archive; stock APKS wraps a base.apk.
         output_names = set(output.namelist())
 
-        with zipfile.ZipFile(io.BytesIO(stock.read("base.apk"))) as base:
+        bases = []
+        for name in stock.namelist():
+            if name.endswith(".apk"):
+                with zipfile.ZipFile(io.BytesIO(stock.read(name))) as split:
+                    if "classes.dex" in split.namelist():
+                        bases.append(name)
+        assert len(bases) == 1, "Expected one stock base APK"
+        with zipfile.ZipFile(io.BytesIO(stock.read(bases[0]))) as base:
             # 1. Verify Hermes bundle was patched correctly.
             before_bundle = base.read("assets/index.android.bundle")
             after_bundle = output.read("assets/index.android.bundle")
             assert len(before_bundle) == len(after_bundle), "Bundle size changed"
-            verify_update_continuation(after_bundle)
+            profile = profile_for(before_bundle)
+            verify_update_continuation(after_bundle, profile)
             expected = expected_bundle(before_bundle)
             assert after_bundle == expected, "Patched bundle does not match expected reviewed edits"
 
             with tempfile.TemporaryDirectory(prefix="boldvoice-check-") as directory:
                 work = Path(directory)
                 stock_apk = work / "stock.apk"
-                stock_apk.write_bytes(stock.read("base.apk"))
+                stock_apk.write_bytes(stock.read(bases[0]))
                 root = Path(__file__).resolve().parents[1]
                 # The hoisted-string <clinit> methods the patch injects are defined by fields.tsv,
                 # so the checker derives its expected-edit set from that same reviewed file.
                 hoisted_classes = work / "hoisted-classes.txt"
                 hoisted = []
-                with (root / "patches/src/main/resources/boldvoice/fields.tsv").open(encoding="utf-8") as tsv:
+                fields_name = "fields.tsv" if profile is PROFILE_470 else "fields-503.tsv"
+                with (root / "patches/src/main/resources/boldvoice" / fields_name).open(encoding="utf-8") as tsv:
                     for line in tsv:
                         if line.strip():
                             cls = line.split("\t", 1)[0]
@@ -93,7 +131,7 @@ def verify(args):
                                 str(root / "tests/BoldVoiceDexCheck.java")], check=True)
                 subprocess.run([str(args.java), "-Xmx3g", "-cp", str(work) + os.pathsep + str(args.dexlib_jar),
                                 "BoldVoiceDexCheck", str(stock_apk), str(args.output),
-                                str(hoisted_classes)], check=True)
+                                str(hoisted_classes), "470" if profile is PROFILE_470 else "503"], check=True)
 
             # 2. DEX inventory: same set of DEX files (contents changed by PairIP neutralization).
             dex = {n for n in base.namelist() if re.fullmatch(r"classes\d*\.dex", n)}

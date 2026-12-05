@@ -102,14 +102,14 @@ val hideMessageAdsPatch = bytecodePatch(
             move-result-object v5
             invoke-static {v5}, $MESSAGES_TAB->isMessageAdsHidden(Landroid/content/Context;)Z
             move-result v5
-            if-eqz v5, :nezumi_show_message_ad
-            goto :nezumi_next_message_ad
+            if-eqz v5, :zen_show_message_ad
+            goto :zen_next_message_ad
         """.trimIndent(),
-            ExternalLabel("nezumi_show_message_ad", instructions[match.insertionIndex]),
-            ExternalLabel("nezumi_next_message_ad", instructions[match.nextIndex]),
+            ExternalLabel("zen_show_message_ad", instructions[match.insertionIndex]),
+            ExternalLabel("zen_next_message_ad", instructions[match.nextIndex]),
         )
 
         registerHooks(PatchId.HIDE_ADS_IN_MESSAGES, match.method)
-        attachNezumiSettings("attachMessageAds")
+        attachZenSettings("attachMessageAds")
     }
 }

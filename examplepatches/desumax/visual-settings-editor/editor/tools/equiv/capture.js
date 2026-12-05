@@ -41,7 +41,7 @@ const AT = LITE ? [0, 250, 1000, 3500] : [0, 100, 250, 500, 1000, 2000, 3500, 50
 // trip to the browser, and the run waits on those, not on the CPU (Nov 30: 20 to 25% CPU on 24 jobs).
 const STEP = Number(arg("step", 100));
 const { small } = require("./png.js"), CARD_SLICES = 4;
-const THEMES = ["yt", "m3", "glass"], DESIGNS = ["classic", "toggles", "clean"];
+const THEMES = ["yt", "m3", "glass"], DESIGNS = ["toggles", "clean"];
 const LSKEY = "morphe-visual-editor-v1";
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };

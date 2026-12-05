@@ -74,7 +74,11 @@ internal class ChoiceSetting(
     }
 }
 
-/** Free text, such as a comma-separated list, typed into a dialog. The extension reads it with Settings.getText. */
+/**
+ * Free text, such as a comma-separated list, typed into a dialog. The extension reads it with Settings.getText.
+ * [check] names a public static method of the extension, as "package.Class#method", that takes the typed text and
+ * returns why it can't be used (in English) or null: the dialog keeps a text it objects to and shows the reason.
+ */
 internal class TextSetting(
     key: String,
     title: String,
@@ -83,6 +87,7 @@ internal class TextSetting(
     default: String = "",
     parent: String? = null,
     restart: Boolean = false,
+    val check: String? = null,
 ) : Setting(key, title, summary, section, default, parent, restart)
 
 /**
@@ -120,10 +125,26 @@ internal class SettingsScreen(private val app: String) {
     }
 
     /**
+     * Every English text the screen shows for the registered settings: their sections, titles, summaries and
+     * choice labels. The extension translates them where it shows them ([strings]).
+     */
+    fun texts(): Set<String> {
+        val texts = LinkedHashSet<String>()
+        for (setting in settings) {
+            texts += setting.section.title
+            texts += setting.title
+            if (setting.summary.isNotEmpty()) texts += setting.summary
+            if (setting is ChoiceSetting) setting.choices.forEach { (label, _) -> texts += label }
+        }
+        return texts
+    }
+
+    /**
      * By section, then title, each setting followed by the settings under it. A setting's parent must be a
      * registered top-level setting in the same section, or the screen couldn't show the setting under it.
      * Under a switch, a setting only applies (and can only be changed) while the switch is on; under a
-     * choice it is grouped with it.
+     * choice it is grouped with it. The texts are English; in another language the extension sorts each
+     * section again by the titles it shows.
      */
     fun json(): String {
         for (setting in settings) {
@@ -154,6 +175,9 @@ internal class SettingsScreen(private val app: String) {
             if (setting is SwitchSetting && setting.keepWhenPaused) {
                 fields += "keep" to "true"
             }
+            if (setting is TextSetting && setting.check != null) {
+                fields += "check" to setting.check.json()
+            }
             if (setting is ChoiceSetting) {
                 fields += "choices" to setting.choices.joinToString(",", "[", "]") { (label, value) ->
                     "[${label.json()},${value.json()}]"
@@ -165,7 +189,7 @@ internal class SettingsScreen(private val app: String) {
     }
 }
 
-private fun String.json() = buildString {
+internal fun String.json() = buildString {
     append('"')
     for (char in this@json) {
         when {

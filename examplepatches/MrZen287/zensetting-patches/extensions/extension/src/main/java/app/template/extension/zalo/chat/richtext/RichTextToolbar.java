@@ -35,10 +35,10 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.chat.richtext.RichTextRun.Kind;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -57,7 +57,8 @@ public final class RichTextToolbar {
 
     private static final String TAG = "RichTextToolbar";
     private static final int CONTROLLER_KEY = 0x7E4E5A21;
-    private static final String TOGGLE_TAG = "nezumi_rich_text_aa";
+    private static final String TOGGLE_TAG = "zen_rich_text_aa";
+    private static final String TOOLBAR_TAG = "zen_rich_text_toolbar";
 
     private static final int BLUE = 0xFF0068FF;
     private static final int BLUE_DARK = 0xFF3D8BFF;
@@ -81,21 +82,35 @@ public final class RichTextToolbar {
 
     // ---- Hooks ----
 
+    public static boolean isToolbarShowing(View composer) {
+        View toolbar = composer.findViewWithTag(TOOLBAR_TAG);
+        return toolbar != null && toolbar.getVisibility() == View.VISIBLE;
+    }
+
+    public static boolean closeToolbar(View composer) {
+        View toolbar = composer.findViewWithTag(TOOLBAR_TAG);
+        if (toolbar == null || !toolbar.isShown() || !(toolbar.getParent() instanceof FrameLayout)) return false;
+        Controller controller = Controller.of((FrameLayout) toolbar.getParent(), false);
+        if (controller == null || !controller.open) return false;
+        controller.setOpen(false, true);
+        return true;
+    }
+
     /** Hook: end of the ChatInputBar constructor (all child views exist). */
     public static void onInputBarCreated(FrameLayout bar) {
         try {
             if (bar == null) {
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (bar is null)");
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (bar is null)");
                 return;
             }
             if (!RichTextSend.isEnabled()) {
-                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (feature disabled)");
+                ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (feature disabled)");
                 return;
             }
             Controller controller = Controller.of(bar, true);
             if (controller != null) controller.install();
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "formatting toolbar setup failed", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "formatting toolbar setup failed", failure);
         }
     }
 
@@ -106,7 +121,7 @@ public final class RichTextToolbar {
                 : !RichTextSend.isEnabled() ? "feature disabled" : null;
             // Zalo refills the group often: log the skip reason only when it changes.
             if (RIGHT_FUNCTIONS.changed(skip == null ? "ok" : skip) && skip != null) {
-                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: skipped (" + skip + ")");
+                ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: skipped (" + skip + ")");
             }
             if (skip != null) {
                 // Turned off after the bar was built: drop the Aa button and fold the toolbar away.
@@ -117,7 +132,7 @@ public final class RichTextToolbar {
             Controller controller = Controller.of(bar, true);
             if (controller != null) controller.placeToggle(functions);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "Aa button setup failed", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "Aa button setup failed", failure);
         }
     }
 
@@ -183,7 +198,7 @@ public final class RichTextToolbar {
             EditText edit = findComposer(bar);
             if (edit == null || !(edit.getParent() instanceof ViewGroup)) {
                 if (NO_COMPOSER.next()) {
-                    NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (composer EditText not found"
+                    ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: skipped (composer EditText not found"
                         + " in the input bar" + (edit != null ? ", it has no parent group" : "") + ") seen=" + NO_COMPOSER.count());
                 }
                 return null;
@@ -231,7 +246,7 @@ public final class RichTextToolbar {
             this.textColor = attrColor(context, "text_01", dark ? 0xFFE6E8EA : 0xFF081C36);
             this.popoverColor = dark ? 0xFF2B2D31 : 0xFFFFFFFF;
             this.rowHeight = dp(ROW_HEIGHT_DP);
-            this.open = NezumiPrefs.bool(context, NezumiPrefs.RICH_TEXT_TOOLBAR_OPEN, false);
+            this.open = ZenPrefs.bool(context, ZenPrefs.RICH_TEXT_TOOLBAR_OPEN, false);
         }
 
         private int dp(float value) {
@@ -263,7 +278,7 @@ public final class RichTextToolbar {
                     try {
                         ensureInstalled("Aa placed");
                     } catch (RuntimeException failure) {
-                        NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "lazy toolbar setup failed", failure);
+                        ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "lazy toolbar setup failed", failure);
                     }
                 });
             }
@@ -293,7 +308,7 @@ public final class RichTextToolbar {
                 button.setLayoutParams(params);
             }
             if (placements.next()) {
-                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: added at " + position + " of " + functions.getChildCount()
+                ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: added at " + position + " of " + functions.getChildCount()
                     + " size=" + compactWidth + "x" + height + " active=" + open + " placements=" + placements.count());
             }
         }
@@ -310,21 +325,21 @@ public final class RichTextToolbar {
         private void onToggleClicked() {
             try {
                 if (!RichTextSend.isEnabled()) {
-                    NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: tapped while the feature is off, hiding");
+                    ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "Aa: tapped while the feature is off, hiding");
                     onFeatureDisabled();
                     return;
                 }
                 ensureInstalled("Aa tapped");
                 setOpen(!open, true);
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "Aa action failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "Aa action failed", failure);
             }
         }
 
         /** Installs the toolbar if {@link #onInputBarCreated} skipped it because the feature was off then. */
         private void ensureInstalled(String reason) {
             if (installed || !RichTextSend.isEnabled()) return;
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: lazy install (" + reason + ")");
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: lazy install (" + reason + ")");
             install();
         }
 
@@ -342,7 +357,7 @@ public final class RichTextToolbar {
             closePopover(false);
             sync(false);
             if (wasShown || wasRevealed) {
-                NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "feature turned off: Aa removed, toolbar hidden"
+                ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "feature turned off: Aa removed, toolbar hidden"
                     + " installed=" + installed + " wasOpen=" + open);
             }
         }
@@ -365,6 +380,7 @@ public final class RichTextToolbar {
             installed = true;
             editor = new RichTextEditor(edit, this);
             host = new FrameLayout(context);
+            host.setTag(TOOLBAR_TAG);
             host.setClipChildren(true);
             host.setVisibility(View.GONE);
             // The row hangs from the host's top edge, so it unrolls downward from the input row.
@@ -384,7 +400,7 @@ public final class RichTextToolbar {
                         view.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
                         sync(false);
                     } catch (RuntimeException failure) {
-                        NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar attach failed", failure);
+                        ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar attach failed", failure);
                     }
                 }
 
@@ -395,14 +411,14 @@ public final class RichTextToolbar {
                         closePopover(false);
                         if (animator != null) animator.cancel();
                     } catch (RuntimeException failure) {
-                        NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar detach failed", failure);
+                        ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar detach failed", failure);
                     }
                 }
             });
             if (bar.isAttachedToWindow()) bar.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
             sync(false);
             onStateChanged();
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: toolbar installed composer=" + composerSource
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "input bar: toolbar installed composer=" + composerSource
                 + " inputRowIndex=" + index + "/" + bar.getChildCount() + " open=" + open + " attached=" + bar.isAttachedToWindow());
         }
 
@@ -458,7 +474,7 @@ public final class RichTextToolbar {
                         closePopover(true);
                         action.run();
                     } catch (RuntimeException failure) {
-                        NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "formatting action failed", failure);
+                        ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "formatting action failed", failure);
                     }
                 });
             }
@@ -477,10 +493,10 @@ public final class RichTextToolbar {
         }
 
         private void setOpen(boolean value, boolean animate) {
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "toolbar " + (value ? "opened" : "closed")
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "toolbar " + (value ? "opened" : "closed")
                 + " inputRowVisible=" + (inputRow.getVisibility() == View.VISIBLE));
             open = value;
-            NezumiPrefs.of(context).edit().putBoolean(NezumiPrefs.RICH_TEXT_TOOLBAR_OPEN, value).apply();
+            ZenPrefs.of(context).edit().putBoolean(ZenPrefs.RICH_TEXT_TOOLBAR_OPEN, value).apply();
             if (toggle != null) toggle.setActive(value);
             if (!value) closePopover(true);
             sync(animate);
@@ -563,7 +579,7 @@ public final class RichTextToolbar {
                 }
                 logVisibility();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar layout sync failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar layout sync failed", failure);
             }
         }
 
@@ -578,7 +594,7 @@ public final class RichTextToolbar {
                 : inputRow.getVisibility() != View.VISIBLE ? "hidden (input row not visible)" : "open";
             String aa = toggle == null ? "none" : toggle.isShown() ? "shown" : "hidden";
             String state = "toolbar=" + row + " aa=" + aa;
-            if (visibility.changed(state)) NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + state);
+            if (visibility.changed(state)) ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + state);
         }
 
         @Override
@@ -615,9 +631,9 @@ public final class RichTextToolbar {
                 closePopover(false);
                 openPopover(kind, anchor);
             } catch (RuntimeException failure) {
-                NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "popover " + popoverName(kind) + " open failed: "
+                ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "popover " + popoverName(kind) + " open failed: "
                     + failure.getClass().getSimpleName());
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "popover failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "popover failed", failure);
             }
         }
 
@@ -682,7 +698,7 @@ public final class RichTextToolbar {
             popoverAnchor = anchor;
             positionPopover(true);
             onStateChanged();
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "popover " + popoverName(kind) + " opened items="
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "popover " + popoverName(kind) + " opened items="
                 + card.getChildCount() + " size=" + config.sizeMin + ".." + config.sizeMax + " colors=" + config.colors.size());
 
             // Open: 8dp slide up, scale .97 -> 1 and fade in, pivoting on the edge next to the toolbar.
@@ -777,7 +793,7 @@ public final class RichTextToolbar {
             try {
                 if (window.isShowing()) window.dismiss();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "popover dismiss failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "popover dismiss failed", failure);
             }
         }
 
@@ -805,7 +821,7 @@ public final class RichTextToolbar {
                         editor.setSize(token);
                         closePopover(true);
                     } catch (RuntimeException failure) {
-                        NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "size action failed", failure);
+                        ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "size action failed", failure);
                     }
                 });
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -833,7 +849,7 @@ public final class RichTextToolbar {
                         editor.setColor(rgb);
                         closePopover(true);
                     } catch (RuntimeException failure) {
-                        NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "color action failed", failure);
+                        ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "color action failed", failure);
                     }
                 });
                 cell.addView(swatch, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
@@ -852,7 +868,7 @@ public final class RichTextToolbar {
                     editor.setColor(RichTextStyle.NO_COLOR);
                     closePopover(true);
                 } catch (RuntimeException failure) {
-                    NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "no-color action failed", failure);
+                    ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "no-color action failed", failure);
                 }
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -925,7 +941,7 @@ public final class RichTextToolbar {
                 return value.data;
             }
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "theme color " + name + " unavailable", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "theme color " + name + " unavailable", failure);
         }
         return fallback;
     }
@@ -936,7 +952,7 @@ public final class RichTextToolbar {
         try {
             return context.getColorStateList(id).getDefaultColor();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "color " + name + " unavailable", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "color " + name + " unavailable", failure);
             return fallback;
         }
     }

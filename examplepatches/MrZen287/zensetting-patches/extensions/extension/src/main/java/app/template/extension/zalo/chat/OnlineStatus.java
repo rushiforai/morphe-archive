@@ -9,9 +9,9 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /** Private online status: masks our own presence while still showing peers online. */
@@ -43,35 +43,35 @@ public final class OnlineStatus {
     public static void traceOnlineResponse(org.json.JSONObject data) {
         try {
             org.json.JSONArray onlines = data.optJSONArray("onlines");
-            NezumiLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "onlineResponse sharing=" + originalOnlineSharing()
+            ZenLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "onlineResponse sharing=" + originalOnlineSharing()
                 + " hidden=" + isOnlineHidden() + " hasOnlines=" + data.has("onlines")
                 + " arrayPresent=" + (onlines != null)
                 + " count=" + (onlines == null ? -1 : onlines.length()));
         } catch (RuntimeException ignored) {
-            NezumiLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "onlineResponse probe unavailable");
+            ZenLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "onlineResponse probe unavailable");
         }
     }
 
     public static void traceLastSeenResponse(org.json.JSONObject data) {
         try {
-            NezumiLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "lastSeenResponse sharing=" + originalOnlineSharing()
+            ZenLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "lastSeenResponse sharing=" + originalOnlineSharing()
                 + " hidden=" + isOnlineHidden() + " hasTimestamp=" + data.has("timestamp")
                 + " timestampPositive=" + (data.optLong("timestamp") > 0)
                 + " hasVisibility=" + data.has("settingOnlineStatus")
                 + " visibility=" + data.optInt("settingOnlineStatus", -1));
         } catch (RuntimeException ignored) {
-            NezumiLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "lastSeenResponse probe unavailable");
+            ZenLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "lastSeenResponse probe unavailable");
         }
     }
 
     public static void traceFriendListResponse(org.json.JSONObject data) {
         try {
             org.json.JSONArray onlines = data.optJSONArray("onlines");
-            NezumiLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "friendListResponse sharing=" + originalOnlineSharing()
+            ZenLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "friendListResponse sharing=" + originalOnlineSharing()
                 + " hidden=" + isOnlineHidden() + " arrayPresent=" + (onlines != null)
                 + " count=" + (onlines == null ? -1 : onlines.length()));
         } catch (RuntimeException ignored) {
-            NezumiLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "friendListResponse probe unavailable");
+            ZenLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "friendListResponse probe unavailable");
         }
     }
 
@@ -136,7 +136,7 @@ public final class OnlineStatus {
     public static void traceChatOnlineDispatch() {
         if (isChatOnlineRefresh()) {
             lastChatRefresh = android.os.SystemClock.elapsedRealtime();
-            NezumiLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "chatRefresh dispatched");
+            ZenLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "chatRefresh dispatched");
         }
     }
 
@@ -146,10 +146,10 @@ public final class OnlineStatus {
             boolean inFlight = repository.getClass().getField("n").getBoolean(repository);
             long requestedAt = repository.getClass().getField("l").getLong(repository);
             long remaining = Math.max(0, onlineRefreshInterval() - (System.currentTimeMillis() - requestedAt));
-            NezumiLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "chatRefresh gate inFlight=" + inFlight
+            ZenLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "chatRefresh gate inFlight=" + inFlight
                 + " throttleRemainingMs=" + remaining);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "Chat refresh gate unavailable", failure);
+            ZenLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "Chat refresh gate unavailable", failure);
         }
     }
 
@@ -239,10 +239,10 @@ public final class OnlineStatus {
                     lastChatAttempt = now;
                     CHAT_REFRESH.set(true);
                     try {
-                        NezumiLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "chatRefresh attempt");
+                        ZenLog.i(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "chatRefresh attempt");
                         requestChatOnlineList();
                     } catch (LinkageError | RuntimeException failure) {
-                        NezumiLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "Chat online refresh unavailable", failure);
+                        ZenLog.w(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "Chat online refresh unavailable", failure);
                     } finally {
                         CHAT_REFRESH.remove();
                     }
@@ -256,8 +256,8 @@ public final class OnlineStatus {
     public static int mapOnlineState(int state) {
         Context context = ZaloEnv.appContext(Patch.VIEW_ONLINE_STATUS_PRIVATELY);
         boolean hidden = isOnlineHidden();
-        int mapped = state == 103 && hidden ? 102 : state;
-        NezumiLog.d(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "socketState=" + state + " mapped=" + mapped
+        int mapped = state;
+        ZenLog.d(Patch.VIEW_ONLINE_STATUS_PRIVATELY, "OnlineStatus", "socketState=" + state + " mapped=" + mapped
             + " hidden=" + hidden + " contextAvailable=" + (context != null));
         return mapped;
     }
@@ -270,7 +270,7 @@ public final class OnlineStatus {
     }
 
     static boolean isOnlineHidden() {
-        return NezumiPrefs.bool(ZaloEnv.appContext(Patch.VIEW_ONLINE_STATUS_PRIVATELY), NezumiPrefs.HIDE_ONLINE_STATUS, false);
+        return ZenPrefs.bool(ZaloEnv.appContext(Patch.VIEW_ONLINE_STATUS_PRIVATELY), ZenPrefs.HIDE_ONLINE_STATUS, false);
     }
 
     public static void publishOnlineState(int state) {

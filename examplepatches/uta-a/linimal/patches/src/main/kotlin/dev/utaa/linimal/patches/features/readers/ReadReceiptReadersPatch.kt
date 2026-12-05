@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.features.googleauth.googleAuthFailureDiagnosticsPatch
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
@@ -49,8 +50,8 @@ private const val HOOK_MESSAGE_BOUND =
 private const val BRIDGE_READ_COUNT_BOUND = "onReadCountBound"
 private const val BRIDGE_MESSAGE_BOUND = "onMessageBound"
 
-/** 行の時刻表示 `chat_ui_row_timestamp` の 26.16.0 の ID。行の view 群の constructor が holder に包みます。 */
-private const val ROW_TIMESTAMP_ID = 0x7f0b0864
+/** 行の時刻表示の resource 名。行の view 群の constructor が holder に包みます。 */
+private const val ROW_TIMESTAMP_ID_NAME = "chat_ui_row_timestamp"
 private const val BRIDGE_CONTEXT_MENU_BUILT = "onContextMenuBuilt"
 /** extension の `ReadReceiptReadersBridge.OWN_MID_METHOD_NAME` と一致させます。 */
 private const val BRIDGE_OWN_MID = "myMid"
@@ -58,12 +59,11 @@ private const val BRIDGE_OWN_MID = "myMid"
 private const val BRIDGE_SYNC_READ_RANGE = "syncReadRange"
 
 /**
- * 長押しメニューの layout。`chat_ui_message_context_menu_content` / `_row` / `_item` の 26.16.0 の ID で、
- * 3 つを同じメソッドで inflate するのはメニューを組み立てる 1 か所だけです。
+ * 長押しメニューの layout 名。3 つを同じメソッドで inflate するのはメニューを組み立てる 1 か所だけです。
  */
-private const val CONTEXT_MENU_CONTENT_LAYOUT = 0x7f0e0154
-private const val CONTEXT_MENU_ITEM_LAYOUT = 0x7f0e0155
-private const val CONTEXT_MENU_ROW_LAYOUT = 0x7f0e0156
+private const val CONTEXT_MENU_CONTENT_LAYOUT_NAME = "chat_ui_message_context_menu_content"
+private const val CONTEXT_MENU_ITEM_LAYOUT_NAME = "chat_ui_message_context_menu_content_item"
+private const val CONTEXT_MENU_ROW_LAYOUT_NAME = "chat_ui_message_context_menu_content_row"
 
 /** ReadCountManager が全トークの既読範囲を同期する coroutine の DebugMetadata。 */
 private const val READ_RANGE_SYNC_SOURCE =
@@ -119,18 +119,18 @@ private val readCountBindFingerprint = Fingerprint(
 )
 
 /** 時刻の TextView を holder に包む、行の view 群の constructor の候補。 */
-private val rowTimestampHolderFingerprint = Fingerprint(
+private fun rowTimestampHolderFingerprint(timestampId: Int) = Fingerprint(
     name = "<init>",
-    filters = listOf(literal(ROW_TIMESTAMP_ID)),
+    filters = listOf(literal(timestampId)),
 )
 
 /** 長押しメニューの格子を組み立てるメソッド。 */
-private val contextMenuBuildFingerprint = Fingerprint(
+private fun contextMenuBuildFingerprint(contentLayoutId: Int, rowLayoutId: Int, itemLayoutId: Int) = Fingerprint(
     returnType = VOID,
     filters = listOf(
-        literal(CONTEXT_MENU_CONTENT_LAYOUT),
-        literal(CONTEXT_MENU_ROW_LAYOUT),
-        literal(CONTEXT_MENU_ITEM_LAYOUT),
+        literal(contentLayoutId),
+        literal(rowLayoutId),
+        literal(itemLayoutId),
     ),
 )
 
@@ -249,8 +249,9 @@ private fun BytecodePatchContext.applyRowBind(bridge: MutableClass, message: Mes
     val call = "invoke-static { v${shape.labelRegister}, v${shape.messageRegister} }, " +
         "$BRIDGE_TYPE->$BRIDGE_READ_COUNT_BOUND$bridgeDescriptor"
     // 後ろの位置から入れ、先に入れた命令で前の index がずれないようにします。
-    match.method.addInstructions(shape.hiddenInjectionIndex, call)
-    match.method.addInstructions(shape.shownInjectionIndex, call)
+    shape.injectionIndices.forEach { index ->
+        match.method.addInstructions(index, call)
+    }
 
     recordFeatureStatus(ROW_BIND_PATCH_IDS, 1, 1, "ReadersReadCountBindInjected")
 }
@@ -281,10 +282,16 @@ private fun BytecodePatchContext.applyMessageBind(bridge: MutableClass, message:
         return
     }
 
-    val holders = rowTimestampHolderFingerprint.matchAllOrNull().orEmpty().mapNotNull { candidate ->
+    val timestampId = LinimalResourceIds.id(ROW_TIMESTAMP_ID_NAME)
+    if (timestampId == null) {
+        recordUnappliedFeatureStatus(MESSAGE_BIND_PATCH_IDS, 1, 0, "ReadersTimestampResourceNotFound")
+        return
+    }
+
+    val holders = rowTimestampHolderFingerprint(timestampId).matchAllOrNull().orEmpty().mapNotNull { candidate ->
         timestampHolder(
             candidate.originalMethod.implementation?.instructions?.toList().orEmpty(),
-            ROW_TIMESTAMP_ID,
+            timestampId,
         ) { holderType ->
             classDefByOrNull(holderType)?.fields
                 ?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TEXT_VIEW }
@@ -357,7 +364,17 @@ private fun BytecodePatchContext.applyContextMenu(bridge: MutableClass, message:
         recordUnappliedFeatureStatus(CONTEXT_MENU_PATCH_IDS, 1, messageCount, "ReadersRowFieldsNotResolved")
         return
     }
-    val matches = contextMenuBuildFingerprint.matchAllOrNull().orEmpty()
+    val contentLayoutId = LinimalResourceIds.layout(CONTEXT_MENU_CONTENT_LAYOUT_NAME)
+    val rowLayoutId = LinimalResourceIds.layout(CONTEXT_MENU_ROW_LAYOUT_NAME)
+    val itemLayoutId = LinimalResourceIds.layout(CONTEXT_MENU_ITEM_LAYOUT_NAME)
+    if (contentLayoutId == null || rowLayoutId == null || itemLayoutId == null) {
+        recordUnappliedFeatureStatus(CONTEXT_MENU_PATCH_IDS, 1, 0, "ReadersContextMenuResourceNotFound")
+        return
+    }
+
+    val matches = contextMenuBuildFingerprint(contentLayoutId, rowLayoutId, itemLayoutId)
+        .matchAllOrNull()
+        .orEmpty()
     val match = matches.singleOrNull()
     if (match == null) {
         recordUnappliedFeatureStatus(CONTEXT_MENU_PATCH_IDS, 1, matches.size, "ReadersContextMenuNotUnique")
@@ -372,7 +389,7 @@ private fun BytecodePatchContext.applyContextMenu(bridge: MutableClass, message:
         }
     }
     val params = contextMenuParams(method, message.type)
-    if (shape == null || params == null || implementation == null) {
+    if (implementation == null || shape == null || params == null) {
         recordUnsafeFeatureStatus(CONTEXT_MENU_PATCH_IDS, 1, 1, "ReadersContextMenuShapeMismatch")
         return
     }

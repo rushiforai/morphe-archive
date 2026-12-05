@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 lavinhoque33
+    Licensed under the GNU General Public License v3.0.
+    Written by lavinhoque33, 2026-12-04.
+-->
+<resources>
+    <string name="revanced_settings_section_content">Content</string>
+    <string name="revanced_settings_section_playback">Playback</string>
+    <string name="revanced_settings_section_integrations">Integrations</string>
+    <string name="revanced_settings_section_app">App</string>
+    <string name="revanced_settings_section_miscellaneous">Miscellaneous</string>
+    <string name="revanced_settings_screen_appearance">Appearance</string>
+    <string name="revanced_settings_screen_navigation">Navigation</string>
+    <string name="revanced_settings_screen_privacy_links">Privacy &amp; links</string>
+    <string name="revanced_settings_screen_backup">Settings &amp; backup</string>
+    <string name="revanced_settings_screen_advanced">Advanced</string>
+    <string name="revanced_settings_screen_gestures">Gestures</string>
+    <string name="revanced_settings_screen_downloads">Downloads</string>
+    <string name="revanced_settings_screen_captions">Captions</string>
+</resources>

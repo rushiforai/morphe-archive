@@ -171,6 +171,22 @@ val gboardRamblerAutoStopPatch = bytecodePatch(
         }
         if (swapped == 0) throw PatchException("Gboard: microphone reads not rerouted")
 
+        // 5. The end of a dictation session, so a rotation can be read back: which call finished it.
+        for (marker in listOf("onStopListening", "onEndOfSpeech")) {
+            val ended = mutable.methods.firstOrNull {
+                it.parameterTypes.isEmpty() && it.returnType == "V" && it.loads(marker) &&
+                    (it.implementation?.instructions?.count() ?: 0) > 0
+            } ?: continue
+            if (ended.implementation!!.registerCount < 1) continue
+            ended.addInstructions(
+                0,
+                """
+                    const-string v0, "$marker"
+                    invoke-static {v0}, Lapp/loki/extension/GboardRambler;->ended(Ljava/lang/String;)V
+                """.trimIndent(),
+            )
+        }
+
         val level = mutable.methods.firstOrNull { it.isLevel() } ?: throw PatchException("Gboard: voice level not found")
         val levelRegs = level.implementation!!.registerCount
         if (levelRegs - 2 < 2 || levelRegs - 1 > 15) throw PatchException("Gboard: voice level registers out of range")

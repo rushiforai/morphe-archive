@@ -22,6 +22,16 @@ private val BOTTOM_BAR_HELPER_SMALI = """
     .end annotation
 .end field
 
+.field private static final LAST_TAB_LABEL:Ljava/lang/ThreadLocal;
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "Ljava/lang/ThreadLocal<",
+            "Ljava/lang/CharSequence;",
+            ">;"
+        }
+    .end annotation
+.end field
+
 
 # direct methods
 .method static constructor <clinit>()V
@@ -33,6 +43,12 @@ private val BOTTOM_BAR_HELPER_SMALI = """
     invoke-direct {v0}, Ljava/lang/ThreadLocal;-><init>()V
 
     sput-object v0, Lapp/patchlab/layout/BottomBarHelper;->LAST_BROWSE_ID:Ljava/lang/ThreadLocal;
+
+    new-instance v0, Ljava/lang/ThreadLocal;
+
+    invoke-direct {v0}, Ljava/lang/ThreadLocal;-><init>()V
+
+    sput-object v0, Lapp/patchlab/layout/BottomBarHelper;->LAST_TAB_LABEL:Ljava/lang/ThreadLocal;
 
     return-void
 .end method
@@ -201,6 +217,34 @@ private val BOTTOM_BAR_HELPER_SMALI = """
     invoke-virtual {v0, p0}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
 
     .line 14
+    return-void
+.end method
+
+.method public static recordTabLabel(Ljava/lang/CharSequence;)V
+    .locals 1
+
+    sget-object v0, Lapp/patchlab/layout/BottomBarHelper;->LAST_TAB_LABEL:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {v0, p0}, Ljava/lang/ThreadLocal;->set(Ljava/lang/Object;)V
+
+    return-void
+.end method
+
+.method public static applyPendingTabVisibility(Landroid/view/View;)V
+    .locals 2
+
+    sget-object v0, Lapp/patchlab/layout/BottomBarHelper;->LAST_TAB_LABEL:Ljava/lang/ThreadLocal;
+
+    invoke-virtual {v0}, Ljava/lang/ThreadLocal;->get()Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/CharSequence;
+
+    invoke-virtual {v0}, Ljava/lang/ThreadLocal;->remove()V
+
+    invoke-static {p0, v1}, Lapp/patchlab/layout/BottomBarHelper;->applyPivotTabVisibility(Landroid/view/View;Ljava/lang/CharSequence;)V
+
     return-void
 .end method
 """.trimIndent()

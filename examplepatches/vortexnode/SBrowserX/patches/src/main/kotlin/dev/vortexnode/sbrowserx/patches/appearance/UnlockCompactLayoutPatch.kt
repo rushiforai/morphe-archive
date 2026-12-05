@@ -130,6 +130,43 @@ val unlockCompactLayoutPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // 5b. HideToolbarHandlerCompact.onShow(SBrowserTabDelegate)V (.locals 0)
+        // Ensures the Compact pill resets translation/visibility and hides stale GPU bitmap layer when returning from background/other apps.
+        val compactOnShowMethod = findMethodOrThrow(
+            classType = HIDE_TOOLBAR_COMPACT_CLASS,
+            methodName = "onShow",
+            parameterTypes = listOf(
+                "Lcom/sec/android/app/sbrowser/common/model/sbrowser_tab/SBrowserTabDelegate;",
+            ),
+            returnType = "V",
+        )
+        compactOnShowMethod.addInstructions(
+            compactOnShowMethod.implementation!!.instructions.count() - 1,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onCompactHandlerShow(Ljava/lang/Object;Ljava/lang/Object;)V
+            """.trimIndent(),
+        )
+
+        // 5c. HideToolbarManager.onResume()V (.locals 3)
+        // Restores Compact pill & syncs Chromium browser controls state (SHOWN -> BOTH) when returning from another app.
+        val hideToolbarResumeMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/hide_toolbar/HideToolbarManager;",
+            methodName = "onResume",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        )
+        hideToolbarResumeMethod.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->restoreCompactBarOnResume(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbrowserx_stock_hide_resume
+                return-void
+                :sbrowserx_stock_hide_resume
+                nop
+            """.trimIndent(),
+        )
+
         // 6. CustomizeMenuModel.getToolbarRightItems()Ljava/util/List; (.locals 0, single return!)
         // Replaces Samsung's Galaxy AI (action_browsing_assist) icon in Compact mode with user-selected button.
         val rightItemsMethod = findMethodOrThrow(

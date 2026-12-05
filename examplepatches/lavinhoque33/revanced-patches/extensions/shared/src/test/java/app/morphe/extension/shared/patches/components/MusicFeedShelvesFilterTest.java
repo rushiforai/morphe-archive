@@ -27,11 +27,18 @@ import app.morphe.extension.shared.utils.Utils;
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest = Config.NONE, sdk = 28)
 public class MusicFeedShelvesFilterTest {
-    private static final BooleanSetting[] FEED_SHELF_SETTINGS = {
-            Settings.HIDE_HORIZONTAL_SHELVES,
-            Settings.HIDE_LIST_SHELVES,
-            Settings.HIDE_NEW_FROM_SHELF
-    };
+    /**
+     * Settings need the application context, which a test only sets in {@link #setUp()},
+     * so they must not be read by a static initializer of the test class.
+     */
+    private static BooleanSetting[] feedShelfSettings() {
+        return new BooleanSetting[]{
+                Settings.HIDE_ASK_FOR_MUSIC_SHELF,
+                Settings.HIDE_HORIZONTAL_SHELVES,
+                Settings.HIDE_LIST_SHELVES,
+                Settings.HIDE_NEW_FROM_SHELF
+        };
+    }
 
     @Before
     public void setUp() throws Exception {
@@ -46,7 +53,7 @@ public class MusicFeedShelvesFilterTest {
         context.setAccessible(true);
         context.set(null, application);
 
-        for (BooleanSetting setting : FEED_SHELF_SETTINGS) {
+        for (BooleanSetting setting : feedShelfSettings()) {
             setting.save(false);
         }
     }
@@ -74,7 +81,7 @@ public class MusicFeedShelvesFilterTest {
 
     @Test
     public void shelvesAreVisibleByDefault() {
-        for (BooleanSetting setting : FEED_SHELF_SETTINGS) {
+        for (BooleanSetting setting : feedShelfSettings()) {
             assertFalse(setting.key, setting.get());
         }
     }
@@ -113,9 +120,20 @@ public class MusicFeedShelvesFilterTest {
     }
 
     @Test
+    public void askForMusicOptInTargetsOnlySuggestionCardCarousel() {
+        assertOptInTargetsOnly(
+                Settings.HIDE_ASK_FOR_MUSIC_SHELF,
+                "music_suggestion_card_carousel",
+                "music_suggestion_card.eml-fe|",
+                "suggestion_card_carousel.eml-fe|",
+                "music_grid_item_carousel.eml-fe|"
+        );
+    }
+
+    @Test
     public void everyShelfSettingHasItsOwnPathGroup() {
         Filter filter = new LayoutComponentsFilter();
-        for (BooleanSetting setting : FEED_SHELF_SETTINGS) {
+        for (BooleanSetting setting : feedShelfSettings()) {
             long groups = filter.pathCallbacks.stream().filter(group -> group.setting == setting).count();
             assertEquals(setting.key, 1, groups);
         }

@@ -240,19 +240,19 @@ val unlimitedQuickMessagesPatch = bytecodePatch(
             method.addInstructionsWithLabels(0, """
                 invoke-static {}, $LOCAL_QUICK_MESSAGES->isLocalCall()Z
                 move-result v0
-                if-nez v0, :nezumi_local
+                if-nez v0, :zen_local
                 return-void
-            """.trimIndent(), ExternalLabel("nezumi_local", first))
+            """.trimIndent(), ExternalLabel("zen_local", first))
         }
 
         // 3) Create: kfk.j(keyword, text, attachment). Build the server's "item" payload locally and feed ufk.e.
         create.addInstructionsWithLabels(0, """
             iget-boolean v0, p0, Lkfk;->x:Z
-            if-nez v0, :nezumi_original
+            if-nez v0, :zen_original
             const/4 v1, 0x0
             const/4 v6, 0x0
             instance-of v0, p3, Lwkr;
-            if-eqz v0, :nezumi_no_media
+            if-eqz v0, :zen_no_media
             check-cast p3, Lwkr;
             new-instance v2, Ljava/util/ArrayList;
             invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
@@ -266,7 +266,7 @@ val unlimitedQuickMessagesPatch = bytecodePatch(
             invoke-virtual {v3}, Lvw0;->Q()Lorg/json/JSONObject;
             move-result-object v1
             const/4 v6, 0x1
-            :nezumi_no_media
+            :zen_no_media
             invoke-static {p1, p2, v1, v6}, $LOCAL_QUICK_MESSAGES->newItem(Ljava/lang/String;Ljava/lang/String;Lorg/json/JSONObject;I)Lorg/json/JSONObject;
             move-result-object v5
             invoke-static {}, $LOCAL_QUICK_MESSAGES->enter()V
@@ -283,19 +283,19 @@ val unlimitedQuickMessagesPatch = bytecodePatch(
             const/4 v1, 0x0
             invoke-virtual {v0, v1}, Ljfk;->r(Ljava/lang/Object;)V
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_original", create.implementation!!.instructions.first()))
+        """.trimIndent(), ExternalLabel("zen_original", create.implementation!!.instructions.first()))
 
         // 4) Edit: kfk.p(id, item, attachment) -> ufk.g with the same id.
         update.addInstructionsWithLabels(0, """
             iget-boolean v0, p0, Lkfk;->y:Z
-            if-nez v0, :nezumi_original
+            if-nez v0, :zen_original
             iget-object v5, p3, Lpfk;->e:Lvw0;
             iget v2, p3, Lpfk;->b:I
             invoke-virtual {p0}, Lkfk;->n()Z
             move-result v0
-            if-eqz v0, :nezumi_keep
+            if-eqz v0, :zen_keep
             instance-of v0, p4, Lwkr;
-            if-eqz v0, :nezumi_no_media
+            if-eqz v0, :zen_no_media
             check-cast p4, Lwkr;
             new-instance v1, Ljava/util/ArrayList;
             invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
@@ -306,22 +306,22 @@ val unlimitedQuickMessagesPatch = bytecodePatch(
             const/4 v2, 0x1
             const-string v3, ""
             invoke-direct {v5, v2, v3, v1}, Lvw0;-><init>(ILjava/lang/String;Ljava/util/ArrayList;)V
-            goto :nezumi_keep
-            :nezumi_no_media
+            goto :zen_keep
+            :zen_no_media
             const/4 v2, 0x0
             const/4 v5, 0x0
-            :nezumi_keep
+            :zen_keep
             const/4 v4, 0x0
             iget-object v0, p3, Lpfk;->d:Ljnh;
-            if-eqz v0, :nezumi_no_message
+            if-eqz v0, :zen_no_message
             invoke-virtual {v0}, Ljnh;->o0()Lorg/json/JSONObject;
             move-result-object v4
-            :nezumi_no_message
+            :zen_no_message
             const/4 v1, 0x0
-            if-eqz v5, :nezumi_media_done
+            if-eqz v5, :zen_media_done
             invoke-virtual {v5}, Lvw0;->Q()Lorg/json/JSONObject;
             move-result-object v1
-            :nezumi_media_done
+            :zen_media_done
             move-object v5, v1
             iget-object v3, p3, Lpfk;->c:Ljava/lang/String;
             iget-wide v6, p3, Lpfk;->f:J
@@ -342,10 +342,10 @@ val unlimitedQuickMessagesPatch = bytecodePatch(
             const/4 v1, 0x0
             invoke-virtual {v0, v1}, Ljfk;->r(Ljava/lang/Object;)V
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_original", update.implementation!!.instructions.first()))
+        """.trimIndent(), ExternalLabel("zen_original", update.implementation!!.instructions.first()))
 
         // 5) Delete: pru.L(id, json) -> ufk.c, then report success to the request's el2 callback (pru.b).
-        // WithLabels binds :nezumi_done to this method; plain addInstructions keeps it pointing at the
+        // WithLabels binds :zen_done to this method; plain addInstructions keeps it pointing at the
         // compiler's scratch method, which breaks once anything is inserted above (the bug-log breadcrumb).
         delete.addInstructionsWithLabels(0, """
             iget-object p3, p0, Lpru;->b:Lel2;
@@ -359,10 +359,10 @@ val unlimitedQuickMessagesPatch = bytecodePatch(
             sget-object v4, Lcom/zing/zalocore/CoreUtility;->i:Ljava/lang/String;
             invoke-static/range {v0 .. v5}, Lufk;->c(JJLjava/lang/String;Ljava/util/ArrayList;)V
             invoke-static {}, $LOCAL_QUICK_MESSAGES->exit()V
-            if-eqz p3, :nezumi_done
+            if-eqz p3, :zen_done
             const/4 v0, 0x0
             invoke-interface {p3, v0}, Lel2;->r(Ljava/lang/Object;)V
-            :nezumi_done
+            :zen_done
             return-void
         """.trimIndent())
 

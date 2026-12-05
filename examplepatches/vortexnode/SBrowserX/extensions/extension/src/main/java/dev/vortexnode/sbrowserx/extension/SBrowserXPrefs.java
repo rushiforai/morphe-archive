@@ -1011,6 +1011,51 @@ public final class SBrowserXPrefs {
         return getPerSiteZoomMapInternal(context).size();
     }
 
+    public static final String KEY_VA_SHOW_MUTED = "sbrowserx_va_show_muted";
+    public static final String KEY_VA_LONG_PRESS_SPEED = "sbrowserx_va_long_press_speed";
+    public static final String KEY_VA_LONG_PRESS_RATE = "sbrowserx_va_long_press_rate";
+    public static final String KEY_VA_DOUBLE_TAP_SEC = "sbrowserx_va_double_tap_sec";
+
+    public static boolean isVaShowMutedEnabled(Context context) {
+        return context == null || prefs(context).getBoolean(KEY_VA_SHOW_MUTED, true);
+    }
+
+    public static void setVaShowMutedEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_VA_SHOW_MUTED, enabled).apply();
+    }
+
+    public static boolean isVaLongPressSpeedEnabled(Context context) {
+        return context == null || prefs(context).getBoolean(KEY_VA_LONG_PRESS_SPEED, true);
+    }
+
+    public static void setVaLongPressSpeedEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_VA_LONG_PRESS_SPEED, enabled).apply();
+    }
+
+    public static double getVaLongPressSpeedRate(Context context) {
+        if (context == null) return 2.0;
+        float v = prefs(context).getFloat(KEY_VA_LONG_PRESS_RATE, 2.0f);
+        return (v >= 1.5f && v <= 4.0f) ? (double) v : 2.0;
+    }
+
+    public static void setVaLongPressSpeedRate(Context context, double rate) {
+        if (context == null) return;
+        prefs(context).edit().putFloat(KEY_VA_LONG_PRESS_RATE, (float) rate).apply();
+    }
+
+    public static int getVaDoubleTapSeekSec(Context context) {
+        if (context == null) return 10;
+        int v = prefs(context).getInt(KEY_VA_DOUBLE_TAP_SEC, 10);
+        return (v == 5 || v == 10 || v == 15 || v == 30) ? v : 10;
+    }
+
+    public static void setVaDoubleTapSeekSec(Context context, int sec) {
+        if (context == null) return;
+        prefs(context).edit().putInt(KEY_VA_DOUBLE_TAP_SEC, sec).apply();
+    }
+
     public static synchronized void clearPerSiteZooms(Context context) {
         if (context == null) return;
         sCachedPerSiteZoomRaw = "{}";

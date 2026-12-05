@@ -207,15 +207,19 @@ final class ProjectionHost implements ServiceConnection {
         relay.redraw();
     }
 
-    /** How far [rect] (Maps' display coordinates) must move to clear Maps' cards; null: no room. Main thread. */
-    android.graphics.Point dodge(Rect rect) {
-        android.graphics.Point none = new android.graphics.Point();
-        if (projection == null || rect == null) return none;
+    /** Snapshot of the cards in Maps' display coordinates. Main thread. */
+    java.util.List<Rect> overlayCards() {
+        if (projection == null) return java.util.Collections.emptyList();
         try {
-            return MapsViews.dodge(MapsViews.root(projection), rect, Math.round(8 * Math.max(1, dpi) / 160f));
+            return MapsViews.cards(MapsViews.root(projection));
         } catch (RuntimeException e) {
-            return none;
+            return java.util.Collections.emptyList();
         }
+    }
+
+    /** How far [rect] must move to clear Maps' cards; null: no room. Main thread. */
+    android.graphics.Point dodge(Rect rect, java.util.List<Rect> cards) {
+        return MapsViews.dodge(width, height, cards, rect, Math.round(8 * Math.max(1, dpi) / 160f));
     }
 
     void setKeyboard(Keyboard keyboard) {

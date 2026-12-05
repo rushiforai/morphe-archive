@@ -46,6 +46,12 @@ private fun Instruction.rewritten(transform: (String) -> String?): String? {
     return transform(old)?.takeIf { it != old }
 }
 
+/** Makes a void method return at once with Morphe's `returnEarly`. The original body stays behind the early return. */
+internal fun MutableMethod.returnEarlyEdit(): Edit {
+    if (returnType != "V") throw PatchException("$name returns $returnType, not void")
+    return Edit(1) { returnEarly() }
+}
+
 /** Makes a `Z` method return [value] with Morphe's `returnEarly`. The original body stays behind the early return. */
 internal fun MutableMethod.returnEarlyEdit(value: Boolean): Edit {
     if (returnType != "Z") throw PatchException("$name returns $returnType, not a boolean")

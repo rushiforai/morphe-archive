@@ -2453,9 +2453,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	隱藏名稱下方那一行
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	移除動態消息貼文名稱下方那一行的歌曲、地點和其他標籤。「贊助」和「付費合作」會保留。畫面上已有的貼文會在重新載入時改變。
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	保留地點
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	名稱下方那一行只留下地點，所以會固定不動，不再和歌曲輪流顯示。
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	隱藏 Reels 名稱下方那一行
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	移除 Reels 名稱下方那一行的歌曲、地點和其他標籤。「贊助」和「付費合作」會保留。畫面上已有的 Reels 會在重新載入時改變。
@@ -3641,3 +3638,61 @@ This page is already at its defaults.	此頁面已是預設值。
 Restored. Your newer changes stay.	已還原。你較新的變更會保留。
 # context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
 Read the warning from the top of these settings again	再次閱讀設定頂端的警告
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	停止 Instagram 的背景協助程式
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	關閉 Instagram 用來在你離開後繼續執行的兩個協助程式。這樣 Android 就能更早關閉它。一段時間未使用後，Instagram 開啟時可能會稍慢一些，通知仍會照常送達。
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	開啟
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	圖片：%1$s，%2$s，然後 %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	在按鈕上顯示速度
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	速度圖示改為顯示 Reels 目前的播放速度，例如 1x 或 1.5x，而不是錶盤圖案。
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	輕觸依序切換速度
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	輕觸速度圖示會切換到你在下方所選速度中的下一個。長按會開啟所有速度。
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	要依序切換的速度
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	輕觸會依序切換 %1$s，然後從頭開始。
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	至少保留兩個速度。
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Reels 播放和暫停按鈕
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	在 Reels 旁放一個暫停圖示。輕觸可暫停 Reels 或繼續播放。開啟在 Reels 上顯示觀看次數後，觀看次數顯示在它下方。
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	播放狀態未變更
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	滑動以調整按住時的速度
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	按住 Reel 邊緣以 2 倍速播放時，向上滑動可加快，最高 3 倍速，再向下滑動可減慢，最低 1.25 倍速。先向下滑動則和以前一樣鎖定 2 倍速。放開即恢復正常速度。
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	名稱下方要隱藏的內容
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	歌曲
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	為你推薦及類似內容
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	其他標籤
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	未選擇任何內容。那一行只單獨保留一個標籤，「贊助」和「付費合作」也會保留。
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	移除：%1$s。你保留的標籤會單獨顯示，「贊助」和「付費合作」也會保留。
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	隱藏說明文字中的主題標籤
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	移除動態消息貼文說明文字裡的 #主題標籤。提及和連結會保留，複製或分享貼文時仍是完整的說明文字。
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	移除 Reels 說明文字裡的 #主題標籤。提及和連結會保留，複製或分享 Reels 時仍是完整的說明文字。
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	「更多」之前的行數
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	請啟用「展開 Reels 的說明文字」以使用此選項。
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	無限輪播
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	在輪播貼文的最後一頁繼續滑動可回到第一頁，在第一頁往回滑動可到最後一頁。

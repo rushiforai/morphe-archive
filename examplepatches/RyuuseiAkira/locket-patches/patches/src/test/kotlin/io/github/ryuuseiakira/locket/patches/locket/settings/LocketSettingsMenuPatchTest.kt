@@ -10,11 +10,15 @@ import kotlin.test.assertTrue
 
 class LocketSettingsMenuPatchTest {
     @Test
-    fun `patch metadata, compatibility, and spoof dependency are configured properly`() {
+    fun `patch metadata, options, compatibility, and spoof dependency are configured properly`() {
         assertEquals("Settings menu", locketSettingsMenuPatch.name)
         assertTrue(locketSettingsMenuPatch.default)
         assertEquals(1, locketSettingsMenuPatch.compatibility?.size)
         assertEquals("com.locket.Locket", locketSettingsMenuPatch.compatibility?.single()?.packageName)
         assertTrue(spoofSignaturePatch in locketSettingsMenuPatch.dependencies)
+
+        val logModeOpt = locketSettingsMenuPatch.options["defaultLogMode"]
+        assertEquals("standard", logModeOpt.default)
+        assertTrue(logModeOpt.required)
     }
 }

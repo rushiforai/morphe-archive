@@ -5,6 +5,14 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
+
+/**
+ * Stamped on `<application>` once this bundle has patched the APK.
+ *
+ * Named for 1DM's own package so it cannot collide with a marker another patch bundle wrote, and
+ * ignored at runtime.
+ */
+private const val IDM_PATCH_MARKER_META = "idm.patched.by.ginarena"
 private const val INITIALIZATION_PROVIDER = "androidx.startup.InitializationProvider"
 private const val UNITY_ADS_INITIALIZER = "com.unity3d.services.core.configuration.AdsSdkInitializer"
 
@@ -168,6 +176,15 @@ private val REMOVABLE_ASSET_FILES = setOf(
 internal val manifestAndBloatPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { manifest ->
+            // Read the run marker before touching anything, then stamp it. A rerun must recognise
+            // its own output here, in the one resource patch every card depends on, because the
+            // bytecode cards cannot tell a stock method from one they already rewrote. Reading and
+            // stamping happen inside this single open: opening the manifest a second time to check
+            // the marker re-encodes it twice per run, rewriting resource ids for nothing.
+            idmAlreadyPatched = manifest.hasIdmMarker()
+            (manifest.getElementsByTagName("application").item(0) as? Element)
+                ?.upsertMetaData(manifest, mapOf(IDM_PATCH_MARKER_META to "true"))
+
             manifest.removeByPredicate("uses-permission") { name ->
                 name in REMOVABLE_PERMISSIONS
             }
@@ -236,6 +253,42 @@ internal val manifestAndBloatPatch = resourcePatch {
 
 private fun Element.androidName(): String =
     getAttributeNS(ANDROID_NS, "name").ifEmpty { getAttribute("android:name") }
+
+/**
+ * Set by [manifestAndBloatPatch], which runs first in every 1DM configuration: the other cards depend
+ * on it directly, and `removeAdsAndPromotionsPatch` is their parent. Matching a Fingerprint marks its
+ * class mutable, so a rerun would repackage dex even with nothing left to change; each card checks
+ * this flag before resolving anything.
+ *
+ * A plain top-level flag is enough because one patching run is one JVM.
+ */
+internal var idmAlreadyPatched = false
+
+/** True when this manifest already carries [IDM_PATCH_MARKER_META] from an earlier run. */
+private fun Document.hasIdmMarker(): Boolean {
+    val children = (getElementsByTagName("application").item(0) as? Element)?.childNodes ?: return false
+    for (i in 0 until children.length) {
+        val child = children.item(i) as? Element ?: continue
+        if (child.tagName == "meta-data" && child.androidName() == IDM_PATCH_MARKER_META) return true
+    }
+    return false
+}
+
+/** Adds or replaces the `<meta-data>` entries on this `<application>` element. */
+private fun Element.upsertMetaData(doc: Document, entries: Map<String, String>) {
+    entries.forEach { (name, value) ->
+        val existing = (0 until childNodes.length)
+            .map { childNodes.item(it) as? Element }
+            .firstOrNull { it != null && it.tagName == "meta-data" && it.androidName() == name }
+        val target = existing ?: run {
+            val created = doc.createElement("meta-data")
+            appendChild(created)
+            created
+        }
+        target.setAttributeNS(ANDROID_NS, "android:name", name)
+        target.setAttributeNS(ANDROID_NS, "android:value", value)
+    }
+}
 
 private fun Document.removeByPredicate(tagName: String, predicate: (String) -> Boolean) {
     val nodes = getElementsByTagName(tagName)

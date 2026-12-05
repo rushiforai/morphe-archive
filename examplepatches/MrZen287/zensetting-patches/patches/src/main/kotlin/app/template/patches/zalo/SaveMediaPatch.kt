@@ -232,7 +232,7 @@ val saveMediaPatch = bytecodePatch(
         story.addInstructionsWithLabels(insertAt, """
             invoke-static {v5}, $SAVE_MEDIA->canSaveStory(Ljava/lang/Object;)Z
             move-result v0
-            if-eqz v0, :nezumi_no_story_save
+            if-eqz v0, :zen_no_story_save
             sget-object v8, $companionRef
             sget v10, $downloadIcon
             sget v0, $downloadTitle
@@ -248,7 +248,7 @@ val saveMediaPatch = bytecodePatch(
             invoke-static/range {v8 .. v17}, $itemFactory
             move-result-object v0
             invoke-virtual {v2, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-        """.trimIndent(), ExternalLabel("nezumi_no_story_save", reportItem as com.android.tools.smali.dexlib2.iface.instruction.Instruction))
+        """.trimIndent(), ExternalLabel("zen_no_story_save", reportItem as com.android.tools.smali.dexlib2.iface.instruction.Instruction))
 
         // 2b. Story diagnostics (no behavior change): right after `move-result vEmoji` of the emoji-status check
         // (z920.c(uwo)) in the prologue of sld.Q, log the flags that pick the menu branch. Read-only registers:
@@ -483,8 +483,8 @@ val saveMediaPatch = bytecodePatch(
         sheet.addInstructionsWithLabels(ownerGate, """
             invoke-static {}, $SAVE_MEDIA->unlockFeedVideoDownload()Z
             move-result v$progressiveReg
-            if-nez v$progressiveReg, :nezumi_feed_video_download
-        """.trimIndent(), ExternalLabel("nezumi_feed_video_download", videoDownloadStart))
+            if-nez v$progressiveReg, :zen_feed_video_download
+        """.trimIndent(), ExternalLabel("zen_feed_video_download", videoDownloadStart))
 
         // 3a. Zalo Video: append the Save row after the list is built (extension builds the obfuscated row model).
         val build = VideoActionSheetBuildFingerprint.method
@@ -566,8 +566,8 @@ val saveMediaPatch = bytecodePatch(
             gate.addInstructionsWithLabels(branchIndex + 1, """
                 invoke-static {v1, v0}, $ZALO_VIDEO_SAVE->forceNativeSheet(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v$modeReg
-                if-nez v$modeReg, :nezumi_native_sheet
-            """.trimIndent(), ExternalLabel("nezumi_native_sheet", nativeTarget))
+                if-nez v$modeReg, :zen_native_sheet
+            """.trimIndent(), ExternalLabel("zen_native_sheet", nativeTarget))
         }
 
         // 5b. Post "..." sheet, Hook B: BottomSheetMenuView.V6(nc2) entry. Our row closes the sheet without storing
@@ -595,10 +595,10 @@ val saveMediaPatch = bytecodePatch(
             click.addInstructionsWithLabels(0, """
                 invoke-static {p0, p1}, $POST_VIDEO_SAVE->onClick(Ljava/lang/Object;Ljava/lang/Object;)Z
                 move-result v0
-                if-eqz v0, :nezumi_post_menu_native
+                if-eqz v0, :zen_post_menu_native
                 invoke-virtual {p0}, $closeRef
                 return-void
-            """.trimIndent(), ExternalLabel("nezumi_post_menu_native", first))
+            """.trimIndent(), ExternalLabel("zen_post_menu_native", first))
         }
 
         // 3b. Zalo Video: intercept our row's click before the native dispatcher.
@@ -609,9 +609,9 @@ val saveMediaPatch = bytecodePatch(
         click.addInstructionsWithLabels(0, """
             invoke-static {p0, p1}, $ZALO_VIDEO_SAVE->onItemClick(Ljava/lang/Object;Ljava/lang/Object;)Z
             move-result v0
-            if-eqz v0, :nezumi_native_click
+            if-eqz v0, :zen_native_click
             return-void
-        """.trimIndent(), ExternalLabel("nezumi_native_click", clickFirst))
+        """.trimIndent(), ExternalLabel("zen_native_click", clickFirst))
 
         registerHooks(PatchId.SAVE_MEDIA, moreMenu, friendMethod, story, sheet, build,
             ShortVideoShareSheetGateFingerprint.method, FeedMenuItemClickFingerprint.method, click)

@@ -101,7 +101,21 @@ public class PlaylistProxyProbe {
                     Settings.values.put("playlist_proxy_url", bad);
                     equal("https://example.org/live/mixed_case123", TwitchAds.proxyPlaylistUrl(LIVE),
                         "an unusable typed URL falls back to the option's: " + bad);
+                    // Lurk settings asks the same check before it saves, and gets a sentence to show.
+                    String reason = TwitchAds.proxyUrlProblem(bad);
+                    if (reason == null || !reason.endsWith(".")) {
+                        throw new AssertionError("no reason to show for " + bad + ": " + reason);
+                    }
                 }
+                // What playback uses, the settings screen saves: https://, http:// to the option's host, nothing.
+                for (String good : new String[]{"https://typed.example/live/{channel}", " https://typed.example/?u={url} ",
+                        "https://typed.example", "http://example.org/x/{channel}", "", "  ", null}) {
+                    if (TwitchAds.proxyUrlProblem(good) != null) {
+                        throw new AssertionError("a usable URL is refused: " + good + ": " + TwitchAds.proxyUrlProblem(good));
+                    }
+                }
+                equal("http:// only works for the host the app was patched with. Use https://.",
+                    TwitchAds.proxyUrlProblem("http://typed.example/{channel}"), "http:// to another host");
                 Settings.values.put("playlist_proxy_url", "  ");
                 equal("https://example.org/live/mixed_case123", TwitchAds.proxyPlaylistUrl(LIVE), "blank: the option's");
                 Settings.values.put("playlist_proxy", "false");

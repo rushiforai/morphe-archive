@@ -1,0 +1,78 @@
+{
+  "appName": "Gemini launcher",
+  "packageName": "com.google.android.apps.bard",
+  "versionName": "1.0.1029085851",
+  "versionCode": "361",
+  "inputSha256": {
+    "gemini-base.apk": "cc592b31a4af9b62cc0e170c64ae5470fa0fac7f02bd71f30086f244af9e4f5e",
+    "gemini-base-api28.apk": "2ca0b30785663b61f0770447446c4568bbc7b9f203ea74d34bb83963412581f1"
+  },
+  "validation": [
+    "2026-12-05: two Google-signed XAPK bases, minSdk 28 and 32; five exact Google package strings in each",
+    "2026-12-05: four default patches each; API 31 and 37 emulator launches reached sign-in with Google 17.80.18.ve.arm64"
+  ],
+  "hooks": {
+    "GEMINI_TARGET_REDIRECT": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "com.google.android.googlequicksearchbox"
+      ],
+      "methodSignatures": [],
+      "expectedMatches": 5,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Replace five exact-package references with the cloned Google package."
+    },
+    "GEMINI_ERROR_LOGO_FALLBACK": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": 1,
+      "integers": {},
+      "values": {
+        "style": "BardErrorLogo",
+        "attribute": "android:src",
+        "fallback": "@android:drawable/ic_dialog_info"
+      },
+      "enabled": true,
+      "description": "Use a framework drawable on the native error screen, whose original logo is supplied only by density splits. Keep the original error checks and actions."
+    },
+    "SPLIT_RESTRICTION_REMOVAL": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Remove requiredSplitTypes, splitTypes and vending.splits metadata."
+    },
+    "APP_LABEL_UPDATE": {
+      "className": null,
+      "methodName": null,
+      "methodDescriptor": null,
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {},
+      "enabled": true,
+      "description": "Gemini (Morphe)"
+    }
+  }
+}

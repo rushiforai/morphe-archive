@@ -63,7 +63,7 @@ fun main(args: Array<String>) {
         }
         println("ok   $key: leaving out any one of its ${edits.size} edits fails a check")
     }
-    println("PASS: tab index, TABS, tab row (and its memo), pages, initial tab, the active, free-scroll, mount and scroll " +
+    println("PASS: tab index, TABS, tab row (and its memo), pages and their themes, initial tab, the active, free-scroll, mount and scroll " +
         "comparisons, the feed, held subfeeds, Live realign, Following's Live buttons and the loading placeholder agree")
 }
 
@@ -93,6 +93,7 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
         val pages = pages()
         check(pages == tabs.map { mapOf("following" to "FollowingPage", "live" to "LiveFeedPage", "clips" to "ClipsFeedPage")[it] }) { "pages $pages" }
         initialTab()
+        themes()
         comparisons()
         mount()
         handlers()
@@ -132,7 +133,8 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
     /**
      * The pager's children, from NewArray to the pager's props; the Following page is given, the others built. Every
      * register is something the probe doesn't model, except those the stock Live page writes, which are unset: a page
-     * that reads one the skipped Live page used to set fails.
+     * that reads one the skipped Live page used to set fails. Each child is a ThemeRegion around its page; the
+     * register a built one takes its theme from is kept for [themes].
      */
     fun pages(): List<Any?> {
         val pager = bundle.pagerChildren(content)
@@ -140,11 +142,60 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
         machine.instructions(content).filter { it.offset >= pager.live && it.offset < pager.second }.mapNotNull { it.written }.forEach { r.remove(it) }
         val props = JsObject(LinkedHashMap((0..pager.slot).associate { "p$it" to Undefined }))
         r[pager.parent] = props
-        r[pager.value] = Element(Opaque("FollowingPage"), null)
+        r[pager.value] = Element(Opaque("ThemeRegion"), JsObject("theme" to Opaque("given"), "children" to Element(Opaque("FollowingPage"), null)))
         machine.run(content, pager.first, pager.props + 4, r, null)
         val children = props["p${pager.slot}"] as JsArray
         check(children === r[pager.array])
-        return children.items.map { (((it as Element).type) as Opaque).name.substringAfterLast('.') }
+        pageTheme.clear()
+        return children.items.map { child ->
+            val region = child as Element
+            check((region.type as Opaque).name.substringAfterLast('.') == "ThemeRegion") { "a page outside a ThemeRegion: $region" }
+            val page = (((region.props as JsObject)["children"] as Element).type as Opaque).name.substringAfterLast('.')
+            // `theme: register.name`, the register still the probe's own value for it.
+            Regex("r(\\d+)\\.name").matchEntire((region.props["theme"] as Opaque).name)?.let { pageTheme[page] = it.groupValues[1].toInt() }
+            page
+        }
+    }
+    private val pageTheme = mutableMapOf<String, Int>()
+
+    /**
+     * The page themes. The dark video test, asked with each page's index, names Following and Clips by the pages now
+     * there. And the theme of each page that is left is the test's answer for that page's index: the component's
+     * three theme blocks run with a test that is true for one index only, which must give that page's ThemeRegion
+     * the dark theme and every other one the ambient theme.
+     */
+    fun themes() {
+        val themes = bundle.pageThemes(content, flags)
+        var asked: JsObject? = null
+        machine.names["showsDarkVideoFeed"] = Fn("showsDarkVideoFeed") { _, a -> asked = a[0] as JsObject; false }
+        for (page in tabs.indices) {
+            asked = null
+            machine.invoke(themes.test, Env(Env(label = "module"), "content"), page)
+            check(asked?.get("isFollowingTab") == (tabs[page] == "following") && asked?.get("isClipsTab") == (tabs[page] == "clips")) {
+                "the dark video test takes ${tabs[page]} for $asked"
+            }
+        }
+        machine.names.remove("showsDarkVideoFeed")
+        val built = mapOf("LiveFeedPage" to "live", "ClipsFeedPage" to "clips")
+        check(pageTheme.keys == built.filterValues { it in tabs }.keys) { "pages with a theme of their own: ${pageTheme.keys}" }
+        // From the Following page's call to where the Clips page's theme is settled: the darkTheme read after its call.
+        val dark = machine.instructions(content).first {
+            it.offset > themes.clipsPage && it.opcode == 0x45 && bundle.strings[it.operands[3]] == "darkTheme"
+        }
+        machine.names["darkTheme"] = "dark"
+        for (page in tabs.indices) {
+            // r0 holds 2 and r1 holds 1 here ([constantsHold]).
+            val r = machine.opaqueRegisters(content).also { it[0] = 2; it[1] = 1 }
+            r[themes.register] = Fn("showsDarkVideo") { _, a -> machine.same(a[0], page) }
+            machine.run(content, themes.pages[0], dark.offset + HermesMachine.length(dark.opcode), r, null)
+            for ((name, register) in pageTheme) {
+                val expected = index[built.getValue(name)] == page
+                check((r[register] == "dark") == expected && (expected || r[register] is Opaque)) {
+                    "$name's theme is ${r[register]} when only ${tabs[page]} shows dark video"
+                }
+            }
+        }
+        machine.names.remove("darkTheme")
     }
 
     /**
@@ -211,7 +262,7 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
         val flow = bundle.controlFlow(content)
         val load = flags.oneLoaded - 3
         check(u8(content, load) == 0x8b && u8(content, load + 1) == 1 && u8(content, load + 2) == 1)
-        bundle.clipsIndexChecks(content, flags).forEach { use ->
+        (bundle.clipsIndexChecks(content, flags) + bundle.pageThemes(content, flags).clipsPage).forEach { use ->
             val entries = flow.filter { (at, targets) -> (at < load || at > use) && targets.any { it > load && it <= use } }
             check(entries.isEmpty()) { "r1 may not hold 1 at ${use.toString(16)}: jumps from ${entries.map { it.first.toString(16) }}" }
         }
@@ -383,10 +434,16 @@ internal class HomeTabs(val bundle: HermesBundle, val bytes: ByteArray, val tabs
 
         val navigate = bundle.navigateToLive()
         check(u8(navigate, 6) == setActiveIndexSlot) { "onNavigateToLive doesn't call activeIndex's setter" }
+        // Since 32.3.0 it also clears the theme the feed chrome took from the page nearest while swiping.
         var opened: Any? = null
-        val env = Env().apply { slots[setActiveIndexSlot] = Fn("setActiveIndex") { _, x -> opened = x.single(); Undefined } }
+        var theme: Any? = Undefined
+        val env = Env().apply {
+            slots[setActiveIndexSlot] = Fn("setActiveIndex") { _, x -> opened = x.single(); Undefined }
+            slots[u8(navigate, 20)] = Fn("setChromeThemeIndex") { _, x -> theme = x.single(); Undefined }
+        }
+        check(u8(navigate, 20) != setActiveIndexSlot) { "onNavigateToLive sets activeIndex twice" }
         machine.invoke(navigate, env)
-        check(opened == (index["live"] ?: 0)) { "onNavigateToLive opens $opened" }
+        check(opened == (index["live"] ?: 0) && theme == null) { "onNavigateToLive opens $opened with chrome theme $theme" }
     }
 
     /**

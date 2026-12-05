@@ -5,21 +5,22 @@ import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, DRAWS_NOTHING,
-  entryLabel, tapFeel } from "./core.js";
+  setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, design, setDesign,
+  shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
-import { inVersion } from "./stories/version.js";
+import { inVersion, setYtApp } from "./stories/version.js";
 import { liveScenario, playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress, setPicker,
-  setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
-  listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow,
-  FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide,
-  modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, DLG_CLOSE_MS,
-  openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
+import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress,
+  setPicker, setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose,
+  listAdd, listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop,
+  runActionRow, FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED,
+  toggleGlide, modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, renderAll, commit,
+  setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap,
+  borrowPopup } from "./list.js";
 import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
   ensureMod, coerce, quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -416,6 +417,8 @@ $("list").addEventListener("click", e => {
   }
   const mo = e.target.closest("[data-more]");
   if (mo) { borrowPopup(mo.dataset.more, mo.dataset.target); return; }
+  const ya = e.target.closest("[data-ytapp]");
+  if (ya) { const r = SHOWS_NOTHING_UNLESS[ya.dataset.ytapp]; if (r && r.yt) { setYtApp(r.yt, r.want); renderAll(); } return; }
   const go = e.target.closest("[data-goto]");
   if (go) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;
@@ -553,15 +556,22 @@ const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives th
   box.addEventListener("contextmenu", e => e.preventDefault());
   box.addEventListener("touchmove", e => { if (st && (st.mode === "lift" || st.mode === "glass")) e.preventDefault(); }, { passive: false }); // a lifted tab or the held glass moves, the strip doesn't
 })();
+// a selection left from before (a field, the export's JSON) goes as soon as the finger lands anywhere else, so its handles
+// never stay over a card or menu opened next (Max, Dec 4)
+$("phone").addEventListener("pointerdown", e => {
+  const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  if (e.target.closest && e.target.closest("input, textarea, [contenteditable], #json")) return;
+  sel.removeAllRanges();
+}, true);
 $("pickScrim").onclick = () => setPicker(false);
 $("pickGrid").addEventListener("click", e => {
   if (pickSuppress) return;
   const dz = e.target.closest("[data-design]");
   // the sample opens with the change, growing out of the picked option (Max, Nov 30: it came 420 ms later)
-  if (dz) { if (dz.dataset.design === design) return; seg3Snap(); setDesign(dz.dataset.design); renderBar(); renderList(); store.save();
+  if (dz) { if (dz.dataset.design === design) return; seg3Snap(undefined, dz.closest(".seg3")); setDesign(dz.dataset.design); renderBar(); renderList(); store.save();
     const nb = document.querySelector(`#pickGrid [data-design="${design}"]`); if (nb) setCardTap({ el: nb, t: performance.now() }); designPopup(); return; }
   const ui = e.target.closest("[data-ui]");
-  if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(); uiPick(ui.dataset.ui); return; }
+  if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(undefined, ui.closest(".seg3")); uiPick(ui.dataset.ui); return; }
   if (e.target.closest("[data-group-toggle]")) {
     const y0 = e.target.closest("[data-group-toggle]").getBoundingClientRect().top;
     const was = grouped; setGrouped(!grouped); renderBar();
@@ -594,7 +604,7 @@ function askEditorOff() {
 function askOrderReset() {
     openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset screen order?</h2><p>The screens go back to Morphe's own order. Your settings are not changed.</p><div class="acts"><button class="dbtn primary" data-dlg-ok>Reset</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
     $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
-    $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { setCustomOrder(null); applyOrder(); renderBar(); store.save(); closeDialog(); snack("Screens are back in Morphe's order"); };
+    $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { setCustomOrder(null); setGroupOrder(null); applyOrder(); renderBar(); store.save(); closeDialog(); snack("Screens are back in Morphe's order"); };
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") { setPicker(false); closeDialog(); if (searching) { setQuery(""); setSearch(false); } } });
 function setMode(m) {

@@ -18,6 +18,8 @@ local.properties
 bundle-signing.key
 # The Morphe bundle signing key (morphe/morphe-signing.pub is public and committed)
 morphe-signing.key
+*.bks
+*.p12
 *.keystore
 *.jks
 

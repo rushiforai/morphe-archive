@@ -30,9 +30,11 @@ const FEED_POS = ["NEXT_TO_VIEW_COUNT", "MIDDLE_RIGHT", "TOP_LEFT"];
 // top to bottom and side to side (Max, Nov 28): one line height, the same room above and below, the like
 // bar inside that room. The thumbnail is a real one, 16:9 and the full width of the screen as in the app's
 // feed, so the badge's place reads clearly.
+// (the like bar as far under the words as the badge's edge is above them: Max, round 8, Show feed thumbnail like
+// percentage, "the text above the like bar need better centering")
 function feedLikeBadge({ count, ratio, pos }) {
   if (!count && !ratio) return "";
-  const bar = ratio ? `<i style="display:block;height:1.35px;margin-top:.9px;border-radius:1px;background:linear-gradient(90deg,#f1f1f1 96%,#ff4e45 96%)"></i>` : "";
+  const bar = ratio ? `<i style="display:block;height:1.35px;margin-top:1.2px;border-radius:1px;background:linear-gradient(90deg,#f1f1f1 96%,#ff4e45 96%)"></i>` : "";
   const c = count ? `<span style="display:flex;gap:1.35px;align-items:center">${ico7("like", 4.95, "#fff")}<span>48K</span></span>` : "", r = ratio ? `<span>96%</span>` : "";
   const box7 = "background:rgba(0,0,0,.75);border-radius:2px;padding:1.2px 2.3px;font-size:4.5px;font-weight:600;color:#fff;line-height:1;align-content:center";
   if (pos === "NEXT_TO_VIEW_COUNT") return `<div class="fb7" style="position:absolute;left:3px;bottom:3px;${box7};display:grid"><div style="display:flex;gap:2px;align-items:center;justify-content:center"><span>1.2M views</span><span style="width:.5px;height:4.5px;background:#888"></span>${c}${r}</div>${bar}</div>`;
@@ -41,7 +43,7 @@ function feedLikeBadge({ count, ratio, pos }) {
   // under the Watch later button and above the duration badge (FeedEngagementCountsPatch: top =
   // max(minTop, middle - height / 2)) instead of covering either
   const at7 = pos === "MIDDLE_RIGHT" ? "right:3px;top:50%;translate:0 -50%" : "left:3px;top:3px";
-  return `<div class="fb7" style="position:absolute;${at7};${box7};font-size:4.15px;display:grid;justify-items:center;gap:.6px">${c}${r}${bar.replace("margin-top:.9px", "margin-top:0;justify-self:stretch")}</div>`;
+  return `<div class="fb7" style="position:absolute;${at7};${box7};font-size:4.15px;display:grid;justify-items:center;gap:.6px">${c}${r}${bar.replace("margin-top:1.2px", "margin-top:0;justify-self:stretch")}</div>`;
 }
 function feedLikeScen(key, plan) {
   AWAY.add("morphe_" + key);

@@ -649,9 +649,13 @@ internal fun labelDonorShape(methods: List<Method>): LabelDonorShape? {
     return LabelDonorShape(text = text, unitField = unitField)
 }
 
-/** トーク項目の型が持つ、ただ 1 つの String instance field。これがトーク ID です。 */
+/** トーク項目の型が持つ、ただ 1 つの public な String instance field。これがトーク ID です。 */
 internal fun chatIdField(itemClass: com.android.tools.smali.dexlib2.iface.ClassDef?): FieldReference? =
-    itemClass?.instanceFields?.singleOrNull { it.type == STRING }
+    itemClass
+        ?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) }
+        ?.instanceFields
+        ?.singleOrNull { it.type == STRING }
+        ?.takeIf { AccessFlags.PUBLIC.isSet(it.accessFlags) }
 
 /**
  * 行 composable の呼び出しかどうか。引数は

@@ -16,11 +16,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** The "App icon" row in Nezumi's Settings and the icon picker page it opens. */
+/** The "App icon" row in Zen's Settings and the icon picker page it opens. */
 public final class AppIconPage {
     private AppIconPage() { }
 
@@ -57,14 +57,14 @@ public final class AppIconPage {
         try {
             return CustomIcon.selected(context);
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CUSTOM_APP_ICON, "AppIconPage", "selected icon lookup failed", failure);
+            ZenLog.swallowedOnce(Patch.CUSTOM_APP_ICON, "AppIconPage", "selected icon lookup failed", failure);
             return CustomIcon.ORIGINAL;
         }
     }
 
     private static void show(Context context, boolean darkMode, boolean vietnamese, Runnable onChanged) {
         Dialog page = ZaloUi.page(context, vietnamese ? "Biểu tượng ứng dụng" : "App icon", darkMode);
-        LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
+        LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zen-list");
         int count = CustomIcon.count();
         ImageView[] checks = new ImageView[count];
         int[] current = { safeSelected(context) };
@@ -165,7 +165,7 @@ public final class AppIconPage {
                 try {
                     switched = CustomIcon.select(context, preset);
                 } catch (RuntimeException failure) {
-                    NezumiLog.e(Patch.CUSTOM_APP_ICON, "AppIconPage", "switching app icon failed", failure);
+                    ZenLog.e(Patch.CUSTOM_APP_ICON, "AppIconPage", "switching app icon failed", failure);
                     switched = false;
                 }
                 if (switched) onSwitched.run();

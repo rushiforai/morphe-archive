@@ -225,6 +225,7 @@ class SyncUpstreamTests(unittest.TestCase):
         for blobs, conflicted, overlay_settings in (
             (sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS, source, theirs),
             (sync_upstream.DEV2510_SETTINGS_CONFLICT_BLOBS, updated_source, updated_theirs),
+            (sync_upstream.STABLE250_SETTINGS_CONFLICT_BLOBS, updated_source, updated_theirs),
         ):
             with (self.subTest(upstream_blob=blobs[2]),
                   mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
@@ -502,7 +503,8 @@ class SyncUpstreamTests(unittest.TestCase):
         for blobs in (sync_upstream.DEV220_ARRAYS_CONFLICT_BLOBS,
                       sync_upstream.STABLE220_ARRAYS_CONFLICT_BLOBS,
                       sync_upstream.DEV2411_ARRAYS_CONFLICT_BLOBS,
-                      sync_upstream.STABLE240_ARRAYS_CONFLICT_BLOBS):
+                      sync_upstream.STABLE240_ARRAYS_CONFLICT_BLOBS,
+                      sync_upstream.STABLE250_ARRAYS_CONFLICT_BLOBS):
             destination.reset_mock()
             with (self.subTest(blobs=blobs),
                   mock.patch.object(sync_upstream, 'ROOT', root),
@@ -874,6 +876,10 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
             (sync_upstream.DEV2510_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
+            (sync_upstream.STABLE250_SETTINGS_CONFLICT_BLOBS,
+             sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
+            (sync_upstream.STABLE250_ARRAYS_CONFLICT_BLOBS,
+             sync_upstream.DUAL_YANDEX_ARRAYS_PATH, sync_upstream.resolve_dual_yandex_arrays_conflict),
             (sync_upstream.DEV2411_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2411_settings_conflict),
             (sync_upstream.DEV2411_ARRAYS_CONFLICT_BLOBS,

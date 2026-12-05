@@ -35,6 +35,9 @@ val fasterCameraShutterPatch = patch(
                 configKey = "take_photo_api_levels",
                 stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
+            HermesMutation.BypassCaptureMethodTakePhoto(
+                configKey = "take_photo_api_levels",
+            ),
         )
     }
 }

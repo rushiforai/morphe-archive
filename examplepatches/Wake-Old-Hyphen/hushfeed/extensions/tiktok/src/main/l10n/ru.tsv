@@ -839,7 +839,6 @@ Loaded-value file export failed	Не удалось экспортировать
 Loading gates…	Загрузка переключателей…
 Creators hidden on this phone	Авторы, скрытые на этом телефоне
 Lock today's budget	Зафиксировать сегодняшний бюджет
-Logging, hook status and reports	Логирование, статус перехвата и отчёты
 Long press	Долгое нажатие
 Hold speed on Comment	Скорость удержания на «Комментарии»
 A long press on Comment plays the video at the hold speed instead of opening the emoji row. It needs Long press on TikTok default and Seek from the edges off.	Долгое нажатие на «Комментарии» воспроизводит видео на скорости удержания вместо открытия строки эмодзи. Для этого в настройке «Долгое нажатие» должно быть выбрано «Стандарт TikTok», а настройка «Перематывать от краёв экрана» должна быть выключена.
@@ -2307,7 +2306,6 @@ Show Thoughts on profiles and in your inbox, and the prompt to share one, for ac
 
 About Hushfeed	О Hushfeed
 Version, changes and licenses	Версия, изменения и лицензии
-Active	Активен
 Paused	На паузе
 Budgets and reminders	Лимиты и напоминания
 Don't auto translate these languages	Не переводить эти языки автоматически
@@ -2434,7 +2432,6 @@ About	О приложении
 Your settings	Твои настройки
 Report a problem	Сообщить о проблеме
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Открывает отчёт на GitHub, где уже указаны ваши версии и настройки. Добавьте, что произошло.
-Support Hushfeed	Поддержать Hushfeed
 No app on this phone opens web links	На этом телефоне нет приложения для веб-ссылок
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2883,7 +2880,6 @@ You stay off the Profile views list of people whose profile you open. Needs Ghos
 Hide typing	Скрыть набор текста
 People you chat with won't see that you're typing. Needs Ghost mode on.	Собеседники не увидят, что вы печатаете. Нужен включённый режим призрака.
 Show all settings as a list	Показать все настройки списком
-Show settings by category	Показать настройки по категориям
 Long-press Inbox for read receipts	Долгое нажатие на «Входящие» для отметок о прочтении
 Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.	Нажмите и удерживайте вкладку «Входящие», чтобы включить или выключить «Скрыть отметки о прочтении». Сообщение покажет, что получилось. Обычное нажатие на «Входящие» работает как раньше. Если удержание «Входящих» у вас уже что-то делает, эта функция перехватывает это нажатие.
 Read receipts hidden	Отметки о прочтении скрыты
@@ -3240,7 +3236,7 @@ You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let tha
 Double tap to let the host see you	Двойное нажатие, чтобы ведущий вас увидел
 No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.	Без глаза на видео. Дважды нажмите на LIVE, чтобы ведущий вас увидел, а следующий открытый LIVE снова скроет вас. Нужна включённая функция «Смотреть LIVE незаметно».
 Keep likes on this phone	Хранить лайки на этом телефоне
-A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it and it isn't on your profile. Needs Ghost mode on.	Лайк, который вы ставите видео, остаётся на этом телефоне. Сердечко становится красным, но TikTok об этом не узнаёт, поэтому автор его не увидит и в вашем профиле его не будет. Нужен включённый режим призрака.
+A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it. Your own Liked videos tab shows it first, on this phone only. Needs Ghost mode on.	Лайк, который вы ставите видео, остаётся на этом телефоне. Сердечко становится красным, но TikTok об этом не узнаёт, поэтому автор его не увидит. Видео показывается первым на вкладке понравившихся видео в вашем профиле, только на этом телефоне. Нужен включённый режим призрака.
 My likes on this phone	Мои лайки на этом телефоне
 Find and reopen the videos you liked only on this phone	Находите и снова открывайте видео, которые вы лайкнули только на этом телефоне
 Videos you like on this phone show up here	Здесь появятся видео, которые вы лайкнули на этом телефоне
@@ -4017,3 +4013,47 @@ Moves Animated text's colors along the view counts on profile grids.	Двига�
 Hide Popular LIVE on the search page	Скрыть «Популярные LIVE» на странице поиска
 # context: Summary of Hide Popular LIVE on the search page
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	Скрывать список «Популярные LIVE» с аккаунтами, которые сейчас в эфире, на странице поиска TikTok, пока вы ничего не ввели. История поиска сохраняется.
+# context: Settings main page, the title of the notice card at the top about what using Hushfeed means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
+About your TikTok account	О вашем аккаунте TikTok
+# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
+TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Hushfeed. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	Правила TikTok не разрешают изменённые версии его приложения, такие как эта, но пока никто не сообщал о блокировке аккаунта из-за Hushfeed. Переключатели с красным ! меняют то, что приложение сообщает ByteDance, компании, которой принадлежит TikTok, поэтому она видит, когда они включены. Если не хотите рисковать, не включайте их.
+# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+TikTok can see this.	TikTok это видит.
+# context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
+Content	Контент
+# context: Settings main page, a group label over the Playback and Downloads tiles
+Media and storage	Медиа и хранилище
+# context: Settings main page, a group label (a noun: how the app looks) over the Interface and Colors and language tiles
+Look	Оформление
+# context: Settings main page, a category tile holding the theme, Animated text and the language picker
+Colors and language	Цвета и язык
+# context: Summary under the Colors and language tile
+Theme, animated text and language	Тема, анимированный текст и язык
+# context: Settings main page, a category tile holding Pause Hushfeed, logging and the hook status
+Pause and diagnostics	Пауза и диагностика
+# context: Summary under the Pause and diagnostics tile
+Pause Hushfeed, logging, hook status and reports	Пауза Hushfeed, логирование, статус перехвата и отчёты
+# context: Settings main page row that puts the category tiles back after Show all settings as a list
+Show categories as a grid	Показать категории сеткой
+# context: Green button shown while a change waits for TikTok to restart. Tapping it restarts TikTok
+Tap to apply changes	Нажмите, чтобы применить изменения
+# context: Last row on each settings page. It puts that page's switches and choices back to how they started
+Reset to defaults	Вернуть значения по умолчанию
+# context: Notice after Reset to defaults when nothing on the page was changed
+This page is already at its defaults	На этой странице уже значения по умолчанию
+# context: Banner after Reset to defaults, with an Undo button beside it
+Page reset to defaults	Страница сброшена к значениям по умолчанию
+# context: Settings main page row that saves every Hushfeed setting to a file
+Export settings	Экспорт настроек
+# context: Settings main page row that loads Hushfeed settings from a file
+Import settings	Импорт настроек
+# context: Settings main page row that opens the steps below it in place
+If your account gets suspended	Если ваш аккаунт заблокируют
+# context: Title of the row of steps under If your account gets suspended
+What to do	Что делать
+# context: The steps under What to do. Appeal is the button on TikTok's ban notice; Settings and privacy and Report a problem are TikTok's own menu and row
+Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.	Откройте уведомление о блокировке в TikTok и нажмите «Обжаловать». Если его нет, откройте «Настройки и конфиденциальность», затем «Сообщить о проблеме» и попросите пересмотреть решение. Пока ждёте, поставьте Hushfeed на паузу.
+# context: Link row under What to do, opens TikTok's help article on support.tiktok.com
+TikTok's help page for banned accounts	Справка TikTok о заблокированных аккаунтах
+# context: Settings, About: the summary of the row that shows the risk notice (About your TikTok account) again, in a dialog, after Got it took it off the top of Hushfeed settings
+Read the warning from the top of these settings again	Прочитать ещё раз предупреждение из начала этих настроек

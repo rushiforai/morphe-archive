@@ -1,18 +1,30 @@
 package io.github.jordanwoodson.patches.twitch.playback
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+
+// Twitch's read of its saved autoplay choice. Since 32.3.0 the "" it falls back to is no longer in the reader: the
+// preferences' getString(key, default = "") is called through its default-argument bridge, a static method taking
+// (preferences, key, default, flags, marker), right after the key is loaded.
+private val autoplayChoiceRead = listOf(
+    string("autoplay_enabled"),
+    methodCall(parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;", "I", "Ljava/lang/Object;"),
+        returnType = "Ljava/lang/String;", opcode = Opcode.INVOKE_STATIC, location = MatchAfterImmediately()),
+)
 
 internal object AutoplayPreferenceFingerprint : Fingerprint(
-    parameters = emptyList(), returnType = "L", strings = listOf("autoplay_enabled", ""),
+    parameters = emptyList(), returnType = "L", filters = autoplayChoiceRead,
 )
 
 // R8 shares this Function2 class with other lambdas. Only its autoplay preference case is changed.
 internal object AutoplayObserverFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;", strings = listOf("autoplay_enabled", ""),
+    returnType = "Ljava/lang/Object;", filters = autoplayChoiceRead,
 )
 
 internal object QualityPreferencesFingerprint : Fingerprint(

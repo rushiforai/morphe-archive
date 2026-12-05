@@ -206,9 +206,9 @@ private fun BytecodePatchContext.verifySearchViewInternals() {
 }
 
 private fun MutableClass.addIssue45SearchHelpers() {
-    check(methods.none { it.name in setOf(HELPER_IS_TV, HELPER_OPEN_TV_SEARCH, HELPER_ON_TEXT_CLICK, HELPER_ON_NAV_CHANGE, HELPER_HIDE_SEARCH, HELPER_CAT_MARQUEE) }) {
-        "Issue #45 SearchView helper already exists"
-    }
+    // Re-patching an output must not abort. The helpers are a fixed set inserted in one go, so if
+    // any is present this patch already ran here and re-inserting would collide on names.
+    if (methods.any { it.name in setOf(HELPER_IS_TV, HELPER_OPEN_TV_SEARCH, HELPER_ON_TEXT_CLICK, HELPER_ON_NAV_CHANGE, HELPER_HIDE_SEARCH, HELPER_CAT_MARQUEE) }) return
 
     // 1. Private static TV detector matching CRICFy's own l23.L(Context) TV checks.
     val isTvHelper = ImmutableMethod(
@@ -471,6 +471,10 @@ private fun MutableClass.addIssue45SearchHelpers() {
 private fun BytecodePatchContext.patchTvTopSearchOpen() {
     val m = tvTopClickFp.repairedMethod
     val xs = m.instructions.toList()
+    // The helper call below is this patch's own output and stock has none, so finding it means the
+    // work is already done. No-op rather than abort: re-running the bundle over its own output is a
+    // normal workflow, not an error.
+    if (xs.any { insnMethod(it)?.let { r -> r.name == HELPER_OPEN_TV_SEARCH } == true }) return
     check(m.implementation?.registerCount == 7 && xs.size == 139) {
         "Unexpected Lat1;->onClick register/instruction shape; refusing to patch"
     }
@@ -520,6 +524,9 @@ private fun BytecodePatchContext.patchTvTopSearchOpen() {
 private fun BytecodePatchContext.patchSearchAutoCompleteClick() {
     val m = searchClickRouterFp.repairedMethod
     val xs = m.instructions.toList()
+    // The helper call below is this patch's own output and stock has none, so finding it means the
+    // work is already done: no-op rather than abort when the bundle re-runs over its own output.
+    if (xs.any { insnMethod(it)?.let { r -> r.name == HELPER_ON_TEXT_CLICK } == true }) return
     check(m.implementation?.registerCount == 4 && xs.size == 63) {
         "Unexpected SearchView click router shape; refusing to patch"
     }
@@ -577,6 +584,10 @@ private fun BytecodePatchContext.patchSearchAutoCompleteClick() {
 private fun BytecodePatchContext.patchNavigationAndBack() {
     val nav = navChangeFp.repairedMethod
     val n = nav.instructions.toList()
+    // Its own output is the marker: no-op instead of aborting when the bundle re-runs. This patch
+    // writes into two different methods, so check both: `nav` gets the navigation helper and the
+    // `back` handler gets the hide helper.
+    if (n.any { insnMethod(it)?.let { r -> r.name == HELPER_ON_NAV_CHANGE } == true }) return
     check(nav.implementation?.registerCount == 4 && n.size == 35) {
         "Unexpected CRICFy navigation listener shape"
     }
@@ -604,6 +615,7 @@ private fun BytecodePatchContext.patchNavigationAndBack() {
 
     val back = tvBackFp.repairedMethod
     val xs = back.instructions.toList()
+    if (xs.any { insnMethod(it)?.let { r -> r.name == HELPER_HIDE_SEARCH } == true }) return
     check(back.implementation?.registerCount == 8) { "Unexpected TV back callback registers" }
     val hits = xs.indices.filter { i ->
         if (i < 2) false else {
@@ -627,6 +639,8 @@ private fun BytecodePatchContext.patchCategoryMarquee() {
     val keep = textClass.methods.singleOrNull { it.name == "setKeepMarquee" &&
         it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z") }
         ?: error("Missing category text marquee setter")
+    // Its own output is the marker: no-op instead of aborting when the bundle re-runs.
+    if (textClass.methods.any { m -> m.implementation?.instructions?.any { insnMethod(it)?.name == HELPER_CAT_MARQUEE } == true }) return
     check(AccessFlags.PUBLIC.isSet(keep.accessFlags)) { "Marquee setter not public" }
     val ks = keep.implementation?.instructions?.toList() ?: error("Missing marquee setter body")
     check(ks.size >= 5 && ks[0].opcode == Opcode.IPUT_BOOLEAN &&
@@ -648,6 +662,9 @@ private fun BytecodePatchContext.patchCategoryMarquee() {
         insnMethod(fs[4])?.name == "isFocused") { "Category fake-focus implementation changed" }
     val m = catHolderCtorFp.repairedMethod
     val xs = m.instructions.toList()
+    // Its own output is the marker: the marquee call it inserts replaces the stock call, so seeing
+    // the helper means the work is done. No-op instead of aborting when the bundle re-runs.
+    if (xs.any { insnMethod(it)?.let { r -> r.name == HELPER_CAT_MARQUEE } == true }) return
     val hits = xs.indices.filter { i ->
         val r = insnMethod(xs[i]); val inv = xs[i] as? FiveRegisterInstruction
         i >= 2 && xs[i].opcode == Opcode.INVOKE_VIRTUAL &&

@@ -28,11 +28,15 @@ import dev.utaa.linimal.extension.i18n.LinimalText;
 final class ReadWithoutReceiptNotice {
     private static final String MESSAGE = "現在、既読は無効です。メッセージを送信すると既読になります";
     private static final String KEEP_UNREAD_MESSAGE = "現在、既読は無効です。送信しても既読はつきません";
-    // LINE 26.11.0 の chat_ui_history_main → chat_ui_input_area のルート。
-    private static final int COMPOSER_ID = 0x7f0b0731; // chat_ui_message
-    // ヘッダー直下の本文コンテナと、その中のメッセージ一覧。
-    private static final int HISTORY_BODY_ID = 0x7f0b0728;
-    private static final int MESSAGE_LIST_ID = 0x7f0b0925; // chathistory_message_list
+    // LINE のチャット画面ビュー ID は名前で実行時解決します（バージョン更新で ID が変動するため）。
+    private static final String COMPOSER_ID_NAME = "chat_ui_message";
+    private static final String HISTORY_BODY_ID_NAME = "chat_ui_main_content_container";
+    private static final String MESSAGE_LIST_ID_NAME = "chathistory_message_list";
+
+    private int composerId;
+    private int historyBodyId;
+    private int messageListId;
+    private boolean viewIdsResolved;
 
     private long pendingToken;
     private WeakReference<Activity> owner;
@@ -134,7 +138,12 @@ final class ReadWithoutReceiptNotice {
                 dismiss();
                 return;
             }
-            View body = activity.findViewById(HISTORY_BODY_ID);
+            resolveViewIds(activity);
+            if (historyBodyId == 0) {
+                dismiss();
+                return;
+            }
+            View body = activity.findViewById(historyBodyId);
             if (!(body instanceof ViewGroup)) {
                 dismiss();
                 return;
@@ -230,7 +239,11 @@ final class ReadWithoutReceiptNotice {
         if (list == null || !list.isAttachedToWindow()) {
             restoreMarkAllSpace();
             heightFollower.reset();
-            list = activity.findViewById(MESSAGE_LIST_ID);
+            resolveViewIds(activity);
+            if (messageListId == 0) {
+                return;
+            }
+            list = activity.findViewById(messageListId);
             if (list == null) {
                 return;
             }
@@ -278,7 +291,8 @@ final class ReadWithoutReceiptNotice {
         Button button = markAll;
         View composer = composerAnchor == null ? null : composerAnchor.get();
         if (composer == null || !composer.isAttachedToWindow()) {
-            composer = activity.findViewById(COMPOSER_ID);
+            resolveViewIds(activity);
+            composer = composerId == 0 ? null : activity.findViewById(composerId);
             composerAnchor = composer == null ? null : new WeakReference<>(composer);
         }
         if (root == null || button == null) {
@@ -411,6 +425,17 @@ final class ReadWithoutReceiptNotice {
         } catch (Throwable ignored) {
             // 破棄中の Window から案内を外せなくても、Activity の参照は残しません。
         }
+    }
+
+    private void resolveViewIds(Activity activity) {
+        if (viewIdsResolved) {
+            return;
+        }
+        String packageName = activity.getPackageName();
+        composerId = activity.getResources().getIdentifier(COMPOSER_ID_NAME, "id", packageName);
+        historyBodyId = activity.getResources().getIdentifier(HISTORY_BODY_ID_NAME, "id", packageName);
+        messageListId = activity.getResources().getIdentifier(MESSAGE_LIST_ID_NAME, "id", packageName);
+        viewIdsResolved = true;
     }
 
     private static String currentMessage() {

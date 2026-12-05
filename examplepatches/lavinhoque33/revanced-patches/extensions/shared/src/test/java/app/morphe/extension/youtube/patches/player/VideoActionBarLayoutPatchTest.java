@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-17
  */
@@ -24,6 +25,22 @@ public class VideoActionBarLayoutPatchTest {
         CodedOutputStream output = CodedOutputStream.newInstance(bytes);
         output.writeByteArray(number, value);
         output.flush();
+        return bytes.toByteArray();
+    }
+
+    private static byte[] varint(int number, long value) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        CodedOutputStream output = CodedOutputStream.newInstance(bytes);
+        output.writeUInt64(number, value);
+        output.flush();
+        return bytes.toByteArray();
+    }
+
+    private static byte[] concat(byte[]... parts) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        for (byte[] part : parts) {
+            bytes.write(part);
+        }
         return bytes.toByteArray();
     }
 
@@ -54,15 +71,65 @@ public class VideoActionBarLayoutPatchTest {
         output.writeInt32(124, 42);
         output.flush();
         byte[] original = element.toByteArray();
-        byte[] rewritten = VideoActionBarLayoutPatch.removeSubtitleChannelCommand(original);
+        assertTrue(VideoActionBarLayoutPatch.isVideoMetadata(original));
+        byte[] rewritten = VideoActionBarLayoutPatch.rewriteVideoMetadata(original, false);
         List<ProtoNode> parsed = ProtoNode.parse(rewritten);
         List<ProtoNode> name = ProtoNode.message(parsed, path);
         assertNull(ProtoNode.field(name, 5));
         assertEquals("channel name", ProtoNode.field(name, 1).getText());
         assertEquals(42L, ProtoNode.field(parsed, 124).getVarint().longValue());
-        assertSame(rewritten, VideoActionBarLayoutPatch.removeSubtitleChannelCommand(rewritten));
+        assertSame(rewritten, VideoActionBarLayoutPatch.rewriteVideoMetadata(rewritten, false));
         byte[] unrelated = field(123, "lockup.eml".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        assertSame(unrelated, VideoActionBarLayoutPatch.removeSubtitleChannelCommand(unrelated));
+        assertFalse(VideoActionBarLayoutPatch.isVideoMetadata(unrelated));
+        assertSame(unrelated, VideoActionBarLayoutPatch.rewriteVideoMetadata(unrelated, false));
+    }
+
+    private static final String LONG_TITLE =
+            "A very long video title that does not fit on a single line of the watch page";
+
+    private static byte[] videoMetadataElement(long titleStyle) throws Exception {
+        byte[] experiments = concat(varint(450682, 1), varint(490414, 1), varint(777, 1));
+        byte[] flags = concat(varint(12, 1), varint(19, 1), varint(20, 1));
+        byte[] context = concat(field(1022, field(13, experiments)), field(351816585, field(1, flags)));
+        byte[] viewModel = concat(ProtoNode.encodeString(1, LONG_TITLE), varint(22, titleStyle));
+        byte[] model = concat(field(4, context), field(6, field(1019, viewModel)));
+        byte[] element = field(1, field(168777401, field(5, field(377581260, model))));
+        return concat(element, ProtoNode.encodeString(123, "video_metadata.e|8c3f"), varint(124, 42));
+    }
+
+    @Test
+    public void fullTitleRemovesCompactTitleFlagsAndUsesMultipleLines() throws Exception {
+        byte[] original = videoMetadataElement(1);
+        assertSame(original, VideoActionBarLayoutPatch.rewriteVideoMetadata(original, false));
+
+        byte[] rewritten = VideoActionBarLayoutPatch.rewriteVideoMetadata(original, true);
+        List<ProtoNode> parsed = ProtoNode.parse(rewritten);
+        List<ProtoNode> model = ProtoNode.message(parsed, 1, 168777401, 5, 377581260);
+        List<ProtoNode> viewModel = ProtoNode.message(model, 6, 1019);
+        assertEquals(5L, ProtoNode.field(viewModel, 22).getVarint().longValue());
+        assertEquals(LONG_TITLE, ProtoNode.field(viewModel, 1).getText());
+
+        List<ProtoNode> experiments = ProtoNode.message(model, 4, 1022, 13);
+        assertNull(ProtoNode.field(experiments, 450682));
+        assertNull(ProtoNode.field(experiments, 490414));
+        assertEquals(1L, ProtoNode.field(experiments, 777).getVarint().longValue());
+        List<ProtoNode> flags = ProtoNode.message(model, 4, 351816585, 1);
+        assertNull(ProtoNode.field(flags, 12));
+        assertNull(ProtoNode.field(flags, 19));
+        assertEquals(1L, ProtoNode.field(flags, 20).getVarint().longValue());
+        assertEquals(42L, ProtoNode.field(parsed, 124).getVarint().longValue());
+
+        assertSame(rewritten, VideoActionBarLayoutPatch.rewriteVideoMetadata(rewritten, true));
+    }
+
+    @Test
+    public void fullTitleKeepsElementsWithoutCompactTitleUntouched() throws Exception {
+        byte[] multipleLines = field(1, field(168777401, field(5, field(377581260,
+                field(6, field(1019, concat(ProtoNode.encodeString(1, LONG_TITLE), varint(22, 5))))))));
+        assertSame(multipleLines, VideoActionBarLayoutPatch.rewriteVideoMetadata(multipleLines, true));
+
+        byte[] unrelated = field(123, "video_metadata.e|8c3f".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertSame(unrelated, VideoActionBarLayoutPatch.rewriteVideoMetadata(unrelated, true));
     }
 
     private static ButtonViewModel button(String id, String title) {

@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.chat.richtext.RichTextRanges.Run;
 import app.template.extension.zalo.chat.richtext.RichTextRun.Kind;
@@ -235,7 +235,7 @@ public final class RichTextEditor {
         int[] touched = touched(text, paragraphs);
         int next = RichTextRanges.toggledList(values[0], touched[0], touched[1], type);
         updateLines(text, (lists, indents, index) -> lists[index] = next);
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "action LIST value=lst_" + type
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "action LIST value=lst_" + type
             + " lines=" + touched[0] + ".." + touched[1] + "/" + paragraphs.size() + " -> " + (next == 0 ? "removed" : "lst_" + next));
         notifyChanged();
     }
@@ -244,7 +244,7 @@ public final class RichTextEditor {
     public void changeIndent(int delta) {
         updateLines(edit.getText(), (lists, indents, index) ->
             indents[index] = RichTextRanges.steppedIndent(indents[index], delta));
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "action INDENT delta=" + (delta > 0 ? "+" : "") + delta
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "action INDENT delta=" + (delta > 0 ? "+" : "") + delta
             + " selection=" + selectionFrom() + ".." + selectionTo());
         notifyChanged();
     }
@@ -291,7 +291,7 @@ public final class RichTextEditor {
 
     private void setPending(RichTextStyle style, int anchor) {
         if (!style.equals(pending) || anchor != pendingAnchor) {
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "pending style set: "
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "pending style set: "
                 + RichTextLog.styleTokens(style) + " at=" + anchor);
         }
         pending = style;
@@ -301,14 +301,14 @@ public final class RichTextEditor {
     /** Drops the pending typing style; logs only when there was one (a state change). */
     private void clearPending(String reason) {
         if (pending == null) return;
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "pending style cleared (" + reason + "): was "
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "pending style cleared (" + reason + "): was "
             + RichTextLog.styleTokens(pending));
         pending = null;
     }
 
     /** One toolbar action: kind, value, and whether it hit a selection (its range) or the pending typing style. */
     private void logAction(String kind, String value, int from, int to, boolean changed) {
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "action " + kind + " value=" + value
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.UI + "action " + kind + " value=" + value
             + (from < to ? " target=selection[" + from + "," + to + ") len=" + (to - from) + " changed=" + changed
                 : " target=pending at=" + from + " -> " + RichTextLog.styleTokens(pending)));
     }
@@ -327,7 +327,7 @@ public final class RichTextEditor {
             try {
                 listener.onStateChanged();
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar refresh failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "toolbar refresh failed", failure);
             }
         });
     }
@@ -477,7 +477,7 @@ public final class RichTextEditor {
                 }
             } catch (RuntimeException failure) {
                 changeText = null;
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "capturing styles before an edit failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "capturing styles before an edit failed", failure);
             }
         }
 
@@ -487,7 +487,7 @@ public final class RichTextEditor {
             try {
                 if (text != changeText) {
                     // setText(): a new Editable (send clears the composer, draft restore, ...).
-                    NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "composer reset by setText: newLen="
+                    ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "composer reset by setText: newLen="
                         + text.length() + " pendingCleared=" + (pending != null) + " lineMemoryCleared=" + (memoryStart >= 0));
                     changeText = null;
                     pending = null;
@@ -503,7 +503,7 @@ public final class RichTextEditor {
                     String stripped = stripForeignFormatting(editable, start, start + count);
                     // Sampled: some keyboards attach framework spans to every commit.
                     if (stripped != null && STRIPS.next()) {
-                        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "stripped foreign spans from inserted text: "
+                        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "stripped foreign spans from inserted text: "
                             + stripped + " insertedLen=" + count + " at=" + start + " seen=" + STRIPS.count());
                     }
                 }
@@ -512,7 +512,7 @@ public final class RichTextEditor {
                 // IME recomposition that did not type at the pending anchor keeps the pending style.
                 if (consumed) clearPending("consumed by inserted text");
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "styling inserted text failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "styling inserted text failed", failure);
             }
         }
 
@@ -530,7 +530,7 @@ public final class RichTextEditor {
                 if (text.length() == 0) clearPending("composer emptied");
                 attachSelectionWatcher(text);
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "updating list lines failed", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "updating list lines failed", failure);
             } finally {
                 enterAt = -1;
                 enterValues = null;
@@ -570,7 +570,7 @@ public final class RichTextEditor {
     private static final RichTextLog.Sampler IME_SKIPS = new RichTextLog.Sampler();
 
     private static void logPasteSkip(String reason, int count) {
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: skipped (" + reason + ") insertedLen=" + count
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: skipped (" + reason + ") insertedLen=" + count
             + " seen=" + IME_SKIPS.count());
     }
 
@@ -584,7 +584,7 @@ public final class RichTextEditor {
         String pasted = pasteText;
         if (at < 0 || pasted == null || at + pasted.length() > text.length()
                 || !pasted.contentEquals(text.subSequence(at, at + pasted.length()))) {
-            NezumiLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: skipped (inserted text changed before"
+            ZenLog.w(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: skipped (inserted text changed before"
                 + " afterTextChanged) at=" + at + " pastedLen=" + (pasted == null ? "null" : String.valueOf(pasted.length()))
                 + " composerLen=" + text.length());
             return null;
@@ -604,7 +604,7 @@ public final class RichTextEditor {
         }
         clearPending("paste");
         Map<Integer, int[]> lines = RichTextRuns.pasteLineOverrides(text, at, pasted, runs);
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: applied runs=" + RichTextLog.kindCounts(runs)
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "paste: applied runs=" + RichTextLog.kindCounts(runs)
             + " len=" + pasted.length() + " at=" + at + " lineOverrides=" + (lines == null ? 0 : lines.size()));
         return lines;
     }
@@ -641,7 +641,7 @@ public final class RichTextEditor {
             try {
                 return copySelection(mode, id == android.R.id.cut);
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "copying formatted text failed, copying plain", failure);
+                ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, TAG, "copying formatted text failed, copying plain", failure);
                 return false;
             }
         }
@@ -666,7 +666,7 @@ public final class RichTextEditor {
         ClipboardManager clipboard = (ClipboardManager) edit.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
         if (runs.isEmpty() || clipboard == null || !RichTextSend.isEnabled()) {
             RichTextClipboard.clear();
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "composer " + (cut ? "cut" : "copy") + ": skipped ("
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "composer " + (cut ? "cut" : "copy") + ": skipped ("
                 + (runs.isEmpty() ? "no styles in selection" : clipboard == null ? "no clipboard service" : "toggle off")
                 + "), Android copies plain selLen=" + (to - from));
             return false;
@@ -675,7 +675,7 @@ public final class RichTextEditor {
         long copiedAt = System.currentTimeMillis();
         clipboard.setPrimaryClip(ClipData.newPlainText(null, selected));
         RichTextClipboard.onComposerCopy(edit.getContext(), selected, runs, copiedAt);
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "composer " + (cut ? "cut" : "copy") + ": stashed selLen="
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.CLIP + "composer " + (cut ? "cut" : "copy") + ": stashed selLen="
             + selected.length() + " selection=[" + from + "," + to + ") runs=" + RichTextLog.kindCounts(runs));
         if (cut) text.delete(from, to);
         mode.finish();
@@ -708,7 +708,7 @@ public final class RichTextEditor {
         // An edit before the anchor (a tone mark earlier in the word) moves the anchor with the text.
         if (keptPending) pendingAnchor = RichTextRecompose.shiftedAnchor(plan, start, pendingAnchor);
         if (before > 0 && RECOMPOSITIONS.next()) {
-            NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "recomposition kind=" + split.kind()
+            ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "recomposition kind=" + split.kind()
                 + " prefix=" + split.prefix + " middle=" + split.oldMiddle + "->" + split.newMiddle + " suffix=" + split.suffix
                 + " middleStyle=" + (plan.atCaret ? (changeFromPending ? "pending" : "caret") : plan.source >= 0 ? "old" : "replaced")
                 + " pendingConsumed=" + plan.consumesPending + " pendingKept=" + keptPending
@@ -749,7 +749,7 @@ public final class RichTextEditor {
         int indent = values[1];
         if (list == 0 && indent == 0) return;
         Map<Integer, int[]> overrides = new HashMap<>();
-        NezumiLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "enter: "
+        ZenLog.i(Patch.RICH_TEXT_FORMATTING, TAG, RichTextLog.EDIT + "enter: "
             + (list != 0 && enterParagraphEmpty ? "list exit on empty item" : "continue") + " list=" + list + " indent=" + indent
             + " at=" + at);
         if (list != 0 && enterParagraphEmpty) {

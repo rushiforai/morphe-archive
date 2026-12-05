@@ -5,7 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -72,7 +72,7 @@ public final class RichTextConfig {
             logIfChanged(config, min, max, whitelist, null);
             return config;
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextConfig", "remote config unavailable, using defaults", failure);
+            ZenLog.swallowedOnce(Patch.RICH_TEXT_FORMATTING, "RichTextConfig", "remote config unavailable, using defaults", failure);
             logIfChanged(DEFAULT, DEFAULT_SIZE_MIN, DEFAULT_SIZE_MAX, DEFAULT_COLOR_WHITELIST,
                 failure.getClass().getSimpleName());
             return DEFAULT;
@@ -106,7 +106,7 @@ public final class RichTextConfig {
             + (rawEntries == 0 ? " whitelist=blank->default" : "")
             + (rawEntries > config.colors.size() ? " droppedEntries=" + (rawEntries - config.colors.size()) : "")
             + " source=" + source;
-        if (LOGGED.changed(state)) NezumiLog.i(Patch.RICH_TEXT_FORMATTING, "RichTextConfig", RichTextLog.CONFIG + state);
+        if (LOGGED.changed(state)) ZenLog.i(Patch.RICH_TEXT_FORMATTING, "RichTextConfig", RichTextLog.CONFIG + state);
     }
 
     /** Patch-generated body: Zalo's remote-config int getter. Returns {@code fallback} unpatched. */

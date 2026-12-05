@@ -9,9 +9,13 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.Method
 
 internal fun isChromiumLibraryLoader(method: Method): Boolean {
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    val applicationInfo = "Landroid/content/pm/ApplicationInfo;"
+    // Chromium 159 adds a trailing boolean. p1 is still ApplicationInfo.
+    val accepted = parameters == listOf(applicationInfo) ||
+        parameters == listOf(applicationInfo, "Z")
     if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" ||
-        method.parameterTypes.map(CharSequence::toString) !=
-        listOf("Landroid/content/pm/ApplicationInfo;")) return false
+        !accepted) return false
     val references = method.implementation?.instructions?.mapNotNull {
         (it as? ReferenceInstruction)?.reference
     } ?: return false
@@ -30,7 +34,6 @@ internal fun isChromiumLibraryLoader(method: Method): Boolean {
 
 internal object LibraryLoaderFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Landroid/content/pm/ApplicationInfo;"),
     filters = listOf(
         methodCall(
             definingClass = "Ljava/lang/System;",

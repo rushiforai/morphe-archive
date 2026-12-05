@@ -18,7 +18,7 @@ final class LogLine {
     static final Pattern ENTRY = Pattern.compile(
         "^(\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\.\\d{3}) ([DIWE])/([a-z0-9-]+)/(\\S+) \\[([^\\]]*)\\] ?(.*)$");
 
-    /** Tag and message of the hook breadcrumb written by {@code NezumiLog.hit}. */
+    /** Tag and message of the hook breadcrumb written by {@code ZenLog.hit}. */
     static final String HOOK_TAG = "Hook";
     static final String HOOK_FIRED = "hook fired";
 

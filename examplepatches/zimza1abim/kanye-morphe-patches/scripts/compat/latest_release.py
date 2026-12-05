@@ -4,7 +4,8 @@ Usage: latest_release.py <target>   (outputs for one target from targets.json)
        latest_release.py --list     (`targets=[...]` for the workflow matrix)
 
 With COMPAT_SCHEDULED=true (the daily cron), targets that set "scheduleWeekday"
-(Mon..Sun, Korea time) are listed only on that day; manual runs list every target.
+(Mon..Sun, Korea time, or a list of days) are listed only on those days; manual
+runs list every target.
 
 Brave's GitHub `prerelease` flag and `releases/latest` are unreliable, so the
 channel is taken from the release name ("Release v..." vs Beta/Nightly) and the
@@ -42,7 +43,10 @@ def main():
         if os.environ.get("COMPAT_SCHEDULED") == "true":
             # Brave ships a stable build every 1-2 days; checking it weekly is enough.
             today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%a")
-            names = [n for n in names if targets[n].get("scheduleWeekday", today) == today]
+            def scheduled(target):
+                days = target.get("scheduleWeekday", today)
+                return today in (days if isinstance(days, list) else [days])
+            names = [n for n in names if scheduled(targets[n])]
         print("targets=" + json.dumps(names))
         return
     target = targets[sys.argv[1]]
@@ -82,7 +86,7 @@ def main():
         candidates.append((version_key(version.group(0)), version.group(0), release, apk[0], sha))
 
     if not candidates:
-        raise SystemExit(f"No stable {target['label']} release with a matching APK was found")
+        raise SystemExit(f"No {target['label']} release with a matching APK was found")
     _, version, release, apk, sha = max(candidates, key=lambda item: item[0])
 
     # Per-version resources the patch cannot derive (e.g. a settings-menu adapter).
@@ -101,6 +105,7 @@ def main():
         "patches": "|".join(target["patches"]),
         "adapter_missing": "true" if adapter_missing else "false",
         "adapter_path": adapter.format(version=version) if adapter else "",
+        "report_pass": "false" if target.get("reportPass") is False else "true",
     }
     for key, value in outputs.items():
         print(f"{key}={value}")

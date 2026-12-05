@@ -20,7 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 @Suppress("unused")
 val removeAdsProxyAndRestrictionsPatch = bytecodePatch(
-    name = "Remove ads, proxy & restrictions",
+    name = "Remove ads & restrictions",
     description = "Stops background bandwidth sharing, removes ads, and hides the player app logo on 7.5.",
     default = true,
 ) {

@@ -159,8 +159,8 @@ val defaultVideoQualityPatch = bytecodePatch(
             ChoiceSetting(
                 MOBILE_KEY,
                 "On mobile data",
-                "The highest quality a video starts at on metered networks. A quality you pick in the player " +
-                    "still plays.",
+                "The highest quality a video starts at on metered networks. If every quality on offer is higher, " +
+                    "it starts at the lowest. A quality you pick in the player still plays.",
                 Section.PLAYBACK,
                 default = mobileHeight.toString(),
                 choices = listOf("Same as on Wi-Fi" to "0") +

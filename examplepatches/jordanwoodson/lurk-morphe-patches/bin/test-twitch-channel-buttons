@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run Hide follow and notification buttons on ART with Twitch's real button objects and row states (the heart and
+# the bells need an account to see on a device). ANDROID_SERIAL picks the device (default emulator-5580).
+source "$(dirname "$0")/lib/common.sh"
+[[ $# == 1 && -f "$1" ]] || die "usage: bash bin/test-twitch-channel-buttons <patched.apk>"
+serial=${ANDROID_SERIAL:-emulator-5580}
+out="$WORK/tests/twitch-channel-buttons"
+remote=/data/local/tmp/lurk-twitch-channel-buttons
+rm -rf "$out"
+mkdir -p "$out/classes" "$out/dex" "$WORK/tmp"
+export TMPDIR="$WORK/tmp"
+android="$ANDROID_HOME/platforms/android-36/android.jar"
+javac --release 17 -classpath "$android" -d "$out/classes" "$ROOT/tests/twitch/ChannelButtonsProbe.java" \
+    "$ROOT/tests/twitch/ProbeLocators.java" "$ROOT/tests/twitch/ProbeRunner.java"
+"$(build_tool d8)" --min-api 29 --lib "$android" --output "$out/dex" $(find "$out/classes" -name '*.class')
+(cd "$out/dex" && jar cf "$out/probe.jar" classes.dex)
+adb -s "$serial" shell mkdir -p "$remote"
+trap 'adb -s "$serial" shell rm -rf "$remote" >/dev/null 2>&1 || true' EXIT
+adb -s "$serial" push "$1" "$remote/app.apk" >/dev/null
+adb -s "$serial" push "$out/probe.jar" "$remote/probe.jar" >/dev/null
+adb -s "$serial" shell "CLASSPATH=$remote/probe.jar:$remote/app.apk app_process /system/bin ProbeRunner ChannelButtonsProbe $remote/app.apk"

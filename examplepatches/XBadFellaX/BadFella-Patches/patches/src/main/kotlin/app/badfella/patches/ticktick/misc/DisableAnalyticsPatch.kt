@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.badfella.patches.ticktick.shared.Constants.COMPATIBILITY_TICKTICK
+import app.badfella.patches.ticktick.shared.tickTickNativeLibrariesPatch
 import org.w3c.dom.Element
 
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
@@ -39,7 +40,7 @@ val disableAnalyticsPatch = resourcePatch(
     description = "Disables declared analytics and crash collection and removes advertising permissions. Keeps Firebase Messaging and location permissions. Does not guarantee zero tracking."
 ) {
     compatibleWith(COMPATIBILITY_TICKTICK)
-    dependsOn(disableLegacyAnalyticsPatch)
+    dependsOn(tickTickNativeLibrariesPatch, disableLegacyAnalyticsPatch)
 
     execute {
         document("AndroidManifest.xml").use { manifest ->

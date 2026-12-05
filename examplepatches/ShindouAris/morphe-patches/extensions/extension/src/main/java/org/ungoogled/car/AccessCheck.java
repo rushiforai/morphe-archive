@@ -29,9 +29,13 @@ public final class AccessCheck {
     /** Waze Mod is installed, but this version has no Data API (it came with V14). */
     public static final int NO_DATA_API = 6;
 
-    /** "package version" of the first Waze Mod installed that Maps can see, or null. */
+    /** "package version" of the Data API host, or of an installed Waze without the API. */
     public static String wazeInstalled(Context context) {
-        for (String pkg : WazeModClient.HOSTS) {
+        String selected = WazeModSource.selected(context);
+        if (!selected.isEmpty()) return installed(context, selected);
+        String host = WazeModSource.host(context);
+        if (host != null) return installed(context, host);
+        for (String pkg : WazeModSource.PACKAGES) {
             String found = installed(context, pkg);
             if (found != null) return found;
         }
@@ -90,27 +94,17 @@ public final class AccessCheck {
     /** Waze Mod's Data API refuses a snapshot to an app the user has not allowed (a SecurityException). */
     public static void waze(Context context, Result result) {
         Context app = context.getApplicationContext();
-        String host = null;
-        for (String pkg : WazeModClient.HOSTS) {
-            try {
-                if (!app.getPackageManager().queryIntentServices(
-                        new Intent(WazeModClient.ACTION_BIND).setPackage(pkg), 0).isEmpty()) {
-                    host = pkg;
-                    break;
-                }
-            } catch (RuntimeException ignored) {
-            }
-        }
+        String host = WazeModSource.host(app);
         if (host == null) {
             result.onResult(wazeInstalled(app) != null ? NO_DATA_API : NOT_INSTALLED);
             return;
         }
-        ask(app, new Intent(WazeModClient.ACTION_BIND).setPackage(host), binder -> {
+        ask(app, WazeModSource.bind(host), binder -> {
             IWazeModData api = IWazeModData.Stub.asInterface(binder);
             try {
                 if (api.getApiVersion() < 1) return UNREACHABLE;
                 Bundle snapshot = api.getSnapshot();
-                return ALLOWED;
+                return snapshot != null && !snapshot.isEmpty() ? ALLOWED : UNREACHABLE;
             } catch (SecurityException e) {
                 return NOT_ALLOWED;
             } catch (android.os.RemoteException | RuntimeException e) {

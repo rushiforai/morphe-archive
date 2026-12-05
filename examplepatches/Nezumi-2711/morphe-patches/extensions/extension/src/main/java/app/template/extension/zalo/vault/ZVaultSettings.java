@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.text.SpannableString;
@@ -16,7 +15,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -32,6 +30,7 @@ import java.util.Map;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.ui.ZaloForm;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
@@ -43,7 +42,7 @@ public final class ZVaultSettings {
     private ZVaultSettings() { }
 
     private static final String TAG = "ZVaultSettings";
-    private static final int ERROR_COLOR = 0xFFE5484D;
+    private static final int ERROR_COLOR = ZaloForm.ERROR_COLOR;
 
     public static void addRows(LinearLayout list, Context context, boolean dark, boolean vi) {
         try {
@@ -819,192 +818,26 @@ public final class ZVaultSettings {
         }
     }
 
-    /** Validates and saves the field values; returns an error message, or null to close the dialog. */
-    private interface FormHandler {
-        String save(String[] values);
+    private static void formDialog(Context context, boolean dark, String title, String message, String[] labels,
+            String[] values, int[] inputTypes, boolean vi, ZaloForm.FormHandler handler) {
+        ZaloForm.formDialog(context, dark, title, message, labels, values, inputTypes, vi, Patch.CHAT_FILE_KEEPER, TAG,
+            handler);
     }
 
     private static void formDialog(Context context, boolean dark, String title, String message, String[] labels,
-            String[] values, int[] inputTypes, boolean vi, FormHandler handler) {
-        formDialog(context, dark, title, message, labels, values, null, inputTypes, vi, handler);
-    }
-
-    private static void formDialog(Context context, boolean dark, String title, String message, String[] labels,
-            String[] values, String[] hints, int[] inputTypes, boolean vi, FormHandler handler) {
-        Dialog dialog = new Dialog(context);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout box = box(context, dark);
-        box.addView(heading(context, dark, title));
-        if (message != null) {
-            TextView body = ZaloUi.text(context, message, dark);
-            body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            body.setTextColor(ZaloUi.secondaryText(dark));
-            body.setLineSpacing(0, 1.15f);
-            body.setPadding(0, px(context, 6), 0, px(context, 2));
-            box.addView(body);
-        }
-        LinearLayout fields = new LinearLayout(context);
-        fields.setOrientation(LinearLayout.VERTICAL);
-        fields.setPadding(0, 0, 0, px(context, 4));
-        EditText[] inputs = new EditText[labels.length];
-        for (int index = 0; index < labels.length; index++) {
-            TextView label = ZaloUi.text(context, labels[index], dark);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            label.setTextColor(ZaloUi.secondaryText(dark));
-            label.setPadding(px(context, 2), px(context, 14), 0, px(context, 6));
-            fields.addView(label);
-            boolean last = index == labels.length - 1;
-            String hint = hints == null ? null : hints[index];
-            EditText input = field(context, dark, fields, inputTypes[index], values[index], hint, last, vi);
-            inputs[index] = input;
-        }
-        ScrollView scroll = new ScrollView(context);
-        scroll.addView(fields);
-        box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView error = ZaloUi.text(context, "", dark);
-        error.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        error.setTextColor(ERROR_COLOR);
-        error.setPadding(px(context, 2), px(context, 10), 0, 0);
-        error.setVisibility(View.GONE);
-        box.addView(error);
-        LinearLayout actions = new LinearLayout(context);
-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        actions.setPadding(0, px(context, 12), 0, 0);
-        TextView cancel = ZaloUi.button(context, vi ? "Hủy" : "Cancel", false, dark);
-        TextView save = ZaloUi.button(context, vi ? "Lưu" : "Save", true, dark);
-        actions.addView(cancel);
-        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        saveParams.leftMargin = px(context, 8);
-        actions.addView(save, saveParams);
-        box.addView(actions);
-        cancel.setOnClickListener(view -> dialog.dismiss());
-        save.setOnClickListener(view -> {
-            String[] entered = new String[inputs.length];
-            for (int index = 0; index < inputs.length; index++) entered[index] = inputs[index].getText().toString();
-            String problem;
-            try {
-                problem = handler.save(entered);
-            } catch (RuntimeException failure) {
-                NezumiLog.e(Patch.CHAT_FILE_KEEPER, TAG, "saving " + title + " failed", failure);
-                problem = vi ? "Không lưu được" : "Could not save";
-            }
-            if (problem == null) {
-                for (EditText input : inputs) input.setText("");
-                dialog.dismiss();
-            } else {
-                error.setText(problem);
-                error.setVisibility(View.VISIBLE);
-            }
-        });
-        show(dialog, box, context);
-    }
-
-    /**
-     * One form input: a rounded, filled box with a 1 dp outline that turns Zalo blue (2 dp) while
-     * focused, 48 dp tall, and a "Show"/"Hide" toggle for password fields. Returns the EditText.
-     */
-    private static EditText field(Context context, boolean dark, LinearLayout parent, int inputType, String value,
-            String hint, boolean last, boolean vi) {
-        boolean password = (inputType & InputType.TYPE_MASK_VARIATION) == InputType.TYPE_TEXT_VARIATION_PASSWORD;
-        boolean multiLine = (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
-        int fill = dark ? ZaloUi.surface(context, true) : 0xFFF4F5F7;
-        int outline = dark ? 0xFF3A3D42 : 0xFFD6DAE0;
-        int accent = ZaloUi.accentColor(dark);
-
-        LinearLayout frame = new LinearLayout(context);
-        frame.setOrientation(LinearLayout.HORIZONTAL);
-        frame.setGravity(multiLine ? Gravity.TOP : Gravity.CENTER_VERTICAL);
-        frame.setMinimumHeight(px(context, 48));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(fill);
-        background.setCornerRadius(px(context, 10));
-        background.setStroke(px(context, 1), outline);
-        frame.setBackground(background);
-
-        EditText input = new EditText(context);
-        input.setInputType(inputType);
-        input.setText(value);
-        input.setHint(hint);
-        input.setHintTextColor(ZaloUi.secondaryText(dark) & 0xB3FFFFFF);
-        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        input.setTextColor(ZaloUi.primaryText(context, dark));
-        input.setHighlightColor((accent & 0x00FFFFFF) | 0x40000000);
-        input.setBackground(null);
-        input.setPadding(px(context, 14), px(context, 12), password ? px(context, 4) : px(context, 14), px(context, 12));
-        input.setSingleLine(!multiLine);
-        if (multiLine) {
-            input.setMinLines(3);
-            input.setGravity(Gravity.TOP | Gravity.START);
-        }
-        if (password) input.setTypeface(Typeface.DEFAULT);
-        input.setImeOptions(last ? android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-            : android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
-        if (android.os.Build.VERSION.SDK_INT >= 29) {
-            GradientDrawable cursor = new GradientDrawable();
-            cursor.setColor(accent);
-            cursor.setSize(px(context, 2), px(context, 20));
-            input.setTextCursorDrawable(cursor);
-        }
-        input.setOnFocusChangeListener((view, focused) ->
-            background.setStroke(px(context, focused ? 2 : 1), focused ? accent : outline));
-        frame.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        if (password) {
-            TextView toggle = ZaloUi.text(context, vi ? "Hiện" : "Show", dark);
-            toggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            toggle.setTextColor(accent);
-            toggle.setPadding(px(context, 12), px(context, 12), px(context, 14), px(context, 12));
-            toggle.setOnClickListener(view -> {
-                boolean hidden = (input.getInputType() & InputType.TYPE_MASK_VARIATION)
-                    == InputType.TYPE_TEXT_VARIATION_PASSWORD;
-                int selection = input.getSelectionEnd();
-                input.setInputType(InputType.TYPE_CLASS_TEXT | (hidden
-                    ? InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_PASSWORD));
-                input.setTypeface(Typeface.DEFAULT);
-                input.setSelection(Math.max(0, Math.min(selection, input.length())));
-                toggle.setText(hidden ? (vi ? "Ẩn" : "Hide") : (vi ? "Hiện" : "Show"));
-            });
-            frame.addView(toggle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-        parent.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT));
-        return input;
+            String[] values, String[] hints, int[] inputTypes, boolean vi, ZaloForm.FormHandler handler) {
+        ZaloForm.formDialog(context, dark, title, message, labels, values, hints, inputTypes, vi,
+            Patch.CHAT_FILE_KEEPER, TAG, handler);
     }
 
     private static View numberRow(LinearLayout group, Context context, boolean dark, boolean vi, String label, String icon,
             String key, int fallback, String unit, int min, int max) {
-        SharedPreferences prefs = VaultConfig.prefs(context);
-        View row = ZaloUi.row(context, label, ZaloUi.zdsIcon(context, icon, dark), true, dark, null);
-        Runnable update = () -> note(row, label, prefs.getInt(key, fallback) + unit, dark);
-        update.run();
-        row.setOnClickListener(view -> formDialog(context, dark, label,
-            (vi ? "Từ " : "From ") + min + (vi ? " đến " : " to ") + max + unit + ".",
-            new String[] { (vi ? "Giá trị" : "Value") + " (" + unit.trim() + ")" },
-            new String[] { Integer.toString(prefs.getInt(key, fallback)) },
-            new String[] { Integer.toString(fallback) }, new int[] { InputType.TYPE_CLASS_NUMBER },
-            vi, values -> {
-                Integer value = parseInt(values[0], min, max);
-                if (value == null) return (vi ? "Nhập số từ " : "Enter a number from ") + min + " – " + max;
-                prefs.edit().putInt(key, value).apply();
-                update.run();
-                return null;
-            }));
-        group.addView(row);
-        return row;
+        return ZaloForm.numberRow(group, context, dark, vi, VaultConfig.prefs(context), key, label, icon, fallback, unit,
+            min, max, Patch.CHAT_FILE_KEEPER, TAG);
     }
 
     private static Integer parseInt(String raw, int min, int max) {
-        try {
-            int value = Integer.parseInt(raw.trim());
-            return value < min || value > max ? null : value;
-        } catch (NumberFormatException invalid) {
-            return null;
-        }
+        return ZaloForm.parseInt(raw, min, max);
     }
 
     private static void refreshStatus(Context context, View row, String label, boolean dark, boolean vi) {
@@ -1068,35 +901,15 @@ public final class ZVaultSettings {
     }
 
     private static LinearLayout box(Context context, boolean dark) {
-        LinearLayout box = new LinearLayout(context);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(px(context, 20), px(context, 20), px(context, 20), px(context, 14));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(ZaloUi.dialogColor(context, dark));
-        background.setCornerRadius(px(context, 12));
-        box.setBackground(background);
-        return box;
+        return ZaloForm.box(context, dark);
     }
 
     private static TextView heading(Context context, boolean dark, String title) {
-        TextView heading = ZaloUi.text(context, title, dark);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        heading.setTypeface(Typeface.create(heading.getTypeface(), Typeface.BOLD));
-        return heading;
+        return ZaloForm.heading(context, dark, title);
     }
 
     private static void show(Dialog dialog, View content, Context context) {
-        dialog.setContentView(content);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(0x00000000));
-            window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        }
-        dialog.show();
-        if (window != null) {
-            int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - px(context, 48), px(context, 360));
-            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        ZaloForm.showDialog(dialog, content, context);
     }
 
     private static int px(Context context, float dp) {

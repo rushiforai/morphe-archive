@@ -237,7 +237,8 @@ public class ColdStartHooksTest {
         assertFalse("a picture sync before the context kept a friend's profile in place",
                 ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"));
         assertFalse("a Home tab entry before the context held its hot load", ReturnRefresh.holdTabEntryHotLoad());
-        assertFalse("a Back on Home before the context kept the feed where it was", HomeBack.holdScrollToTop());
+        assertFalse("a Back on Home before the context kept the feed where it was", HomeBack.backScrolled());
+        assertFalse("a Back at the top before the context sent Facebook away", HomeBack.backAtTop());
         assertFalse(FeedGuardForTests.hides(Category.ORGANIC, new GraphQLStory(), FeedGuardForTests.detectedInfo(true)));
         assertFalse(FeedGuardForTests.hidesLabelled(Category.ORGANIC, new GraphQLStory(),
                 FeedGuardForTests.detectedInfo(false), FeedGuardForTests.selfDisclosureInfo(true)));
@@ -462,6 +463,8 @@ public class ColdStartHooksTest {
                 DefaultCommentOrderForTests.picksInTheMenu());
         assertFalse("a comment summary held before the context said yes",
                 MetaAiSummaries.holds(MetaAiSummaries.SHEET_SUMMARY));
+        assertFalse("a feed post's preview comment drawn before the context lost its reply",
+                MetaAiSummaries.hidesPreviewReply(0));
         assertFalse("a Related posts list held before the context said yes", RelatedPosts.holds(RelatedPosts.PLUGIN));
         assertFalse("a Related posts list after comments held before the context said yes",
                 RelatedPosts.holds(RelatedPosts.COMMENT_PLUGIN));

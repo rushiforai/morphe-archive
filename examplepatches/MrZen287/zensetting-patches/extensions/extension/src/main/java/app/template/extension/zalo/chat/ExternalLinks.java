@@ -6,7 +6,7 @@ import android.view.View;
 import java.lang.reflect.Method;
 import java.util.Locale;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
@@ -41,7 +41,7 @@ public final class ExternalLinks {
         try {
             return jumpLinkMode(JUMP_LINK_MODE_KEY, MODE_ZALO) == MODE_BROWSER;
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "jump link mode unavailable", failure);
+            ZenLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "jump link mode unavailable", failure);
             return false;
         }
     }
@@ -71,7 +71,7 @@ public final class ExternalLinks {
             openInBrowser(activity, trimmed);
             return true;
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "opening link externally failed, using Zalo", failure);
+            ZenLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "opening link externally failed, using Zalo", failure);
             return false;
         }
     }
@@ -120,7 +120,7 @@ public final class ExternalLinks {
             Object context = getContext.invoke(host);
             return context instanceof Context ? (Context) context : null;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "host context unavailable", failure);
+            ZenLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "host context unavailable", failure);
             return null;
         }
     }

@@ -5,16 +5,29 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     // Lets unit tests reach code that logs with android.util.Log.
     testOptions.unitTests.isReturnDefaultValues = true
     // Shared behaviour, compiled in from behaviour/ with its tests; lint checks it against this app's minSdk.
-    for (leaf in listOf("reddit/api", "reddit/media", "reddit/links", "imgur/api", "redgifs/api", "tenor/api")) {
+    for (leaf in listOf("reddit/api", "reddit/media", "reddit/links", "imgur/api", "redgifs/api", "tenor/api", "web/previews", "mlkit/messages")) {
         val behaviour = rootDir.resolve("../behaviour/app/$leaf")
         sourceSets.getByName("main").java.srcDir(behaviour.resolve("src/main/java"))
         sourceSets.getByName("test").java.srcDir(behaviour.resolve("src/test/java"))
     }
 }
 
+// Real OkHttp for the tests, which need it ahead of the stub's okhttp3 stand-ins. It needs kotlin-stdlib.
+val okhttp = configurations.create("okhttp") { isCanBeConsumed = false }
+
 // AGP's built-in Kotlin adds kotlin-stdlib to every Android module; this one is plain Java.
-configurations.configureEach {
+configurations.matching { it != okhttp }.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+}
+
+// AGP sets the test tasks' classpaths when it creates them, after this script.
+afterEvaluate {
+    tasks.withType<JavaCompile>().matching { "UnitTest" in it.name }.configureEach {
+        classpath = okhttp + classpath
+    }
+    tasks.withType<Test>().configureEach {
+        classpath = okhttp + classpath
+    }
 }
 
 dependencies {
@@ -23,6 +36,7 @@ dependencies {
     testImplementation(project(":extensions:syncforreddit:stub"))
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    okhttp(libs.okhttp)
 }
 
 extension {

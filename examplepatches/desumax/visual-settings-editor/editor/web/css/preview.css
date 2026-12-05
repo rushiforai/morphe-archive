@@ -166,6 +166,7 @@
 @property --fade7 { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .dev.crop7 { transition: width .5s var(--ease), height .5s var(--ease), transform .5s var(--ease), scale .5s var(--ease), --cut7 .5s var(--ease), --fade7 .5s var(--ease); }
 .dev.crop7.port { --cut7: 44px; --fade7: 12px; }
+.dev.crop7.land { --fade7: 10px; } /* a landscape phone zoomed on its lower half (SEEK_ZOOM in stories/kit.js) */
 .dev.ctop7 { margin-bottom: calc(-1 * var(--cut7)); -webkit-mask-image: linear-gradient(#000 calc(100% - var(--cut7) - var(--fade7)), transparent calc(100% - var(--cut7))); mask-image: linear-gradient(#000 calc(100% - var(--cut7) - var(--fade7)), transparent calc(100% - var(--cut7))); }
 .dev.cbot7 { margin-top: calc(-1 * var(--cut7)); -webkit-mask-image: linear-gradient(transparent var(--cut7), #000 calc(var(--cut7) + var(--fade7))); mask-image: linear-gradient(transparent var(--cut7), #000 calc(var(--cut7) + var(--fade7))); }
 .canvas .prog { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--m-primary); width: 100%; transform: scaleX(0); transform-origin: 0 50%; }
@@ -194,7 +195,9 @@
 .probe7, .probe7 * { transition: none !important; animation: none !important; }
 .duo7.gen { width: max-content; height: auto; align-items: flex-start; justify-content: center; gap: 6px; }
 .duo7.gen .dl7 { width: min-content; }
-.duo7.gen .dl7 > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a label longer than its phone is wide takes a second line, balanced and centred, instead of being cut off (Max, round 8,
+   Spoof app version target: "the top grey/green pills ... too long and get cut off") */
+.duo7.gen .dl7 > span { max-width: 100%; box-sizing: border-box; white-space: normal; text-wrap: balance; text-align: center; overflow-wrap: anywhere; }
 .duo7.gen .side { position: relative; z-index: 1; } /* a gliding caption passes behind the phones */
 .duo7.gen .side > .dev { position: relative; }
 /* on the way into the side layout: captions out of the flow, phones placed as they will be */
@@ -220,6 +223,9 @@
 .duo7.gen.labout .dl7 > span.xlong, .duo7.gen.labright .dl7 > span.xlong { max-width: 9em; }
 .duo7.gen.labout .dl7 > .side, .duo7.gen.labright .dl7 > .side { grid-area: dev; }
 .duo7.gen.labout .dl7 > .sf7, .duo7.gen.labright .dl7 > .sf7 { grid-area: cap; }
+/* no caption: its row takes no gap either, so the phones reach as close to the bottom as to the top (Max, round 8,
+   Auto captions style: "the spacing there is larger than for example the top margin") */
+.duo7.gen.labout .dl7:not(:has(> .sf7:not(:empty))), .duo7.gen.labright .dl7:not(:has(> .sf7:not(:empty))) { row-gap: 0; }
 /* captions beside the phones (portrait pairs): on the outer side, under the label, both centred on the phone */
 .duo7.gen.capside { flex-direction: row !important; align-items: stretch; gap: 6px; }
 /* the label sits on the phone's middle line and its caption hangs under it, so the Off and On labels line
@@ -258,16 +264,27 @@
 .dev.card7 .tx7 b { font-size: calc(9.5px * var(--tx, 1)); color: #fff; margin-bottom: 2px; }
 .dev.card7 .tx7 div { position: relative; padding-left: 8px; }
 .dev.card7 .tx7 div::before { content: ""; position: absolute; left: 0; top: .5em; width: 3px; height: 3px; border-radius: 50%; background: #aaa; }
-.duo7.gen > .dl7 > .sf7:empty { display: none; } /* no caption: the phones get its room */
+.duo7.gen > .dl7 > .sf7:empty { display: none; }
+/* an outcome told as an info pill under the phone (kit.js footPill): black with the edge of the pills under phones,
+   a little smaller than a caption (Max, round 9, Autoplay Shorts) */
+.sf7:has(> .fp7) { display: block; overflow: visible; -webkit-line-clamp: none; min-width: 0; } /* as wide as the phone, two lines at .74em: a caption's 110 px held the pair as wide as the preview and left black under it; now the phones fill the height (Max, round 10, Autoplay Shorts: "the bottom black bar margin empty space not being utilized") */
+.sf7 > .fp7 { display: inline-block; max-width: 100%; box-sizing: border-box; font-size: .74em; line-height: 1.25; font-weight: 500; color: #fff; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); border-radius: .75em; padding: .42em .8em; text-wrap: balance; } /* no caption: the phones get its room */
 .dev.buzz { animation: buzz 40ms linear 3; } /* 120 ms, the same as navigator.vibrate(120) */
 @keyframes buzz { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-3.5px,1px) rotate(-1.2deg); } 50% { transform: translate(3px,-1px) rotate(1deg); } 75% { transform: translate(-2px,-.8px) rotate(-.6deg); } }
-.vib7 { position: absolute; left: 7px; top: 7px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
-.vib7 svg { width: 18px; height: 18px; fill: #fff; }
+/* a zoomed-in phone (crop7, wide and filling its band) trembles sideways only: turned a degree, its corners swept 3-4 px
+   over the progress line under it (Dec 4, animation check: Chapters haptic story at 950 ms) */
+.dev.crop7.buzz { animation-name: buzzside; }
+@keyframes buzzside { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3.5px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+/* the vibrate icon is a small mark at the phone's corner, about a seventh of the phone's width: at a quarter or more it
+   read as huge, and more so in the larger zoomed phones (Max, Dec 3, Show Ghost mode button: "the vibration icon is now
+   gigantic", then "continues being huge") */
+.vib7 { position: absolute; left: 5px; top: 5px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
+.vib7 svg { width: 9px; height: 9px; fill: #fff; }
 .vib7.on { background: var(--m-primary, #3ea6ff); }
 .vib7.on svg { fill: #062e6f; animation: buzz 40ms linear 3; }
 .vib7.off { background: #3a3a3a; }
 .vib7.off svg { fill: #aaa; }
-.vib7.off::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: #ff6b6b; rotate: -45deg; border-radius: 1px; }
+.vib7.off::after { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 1.2px; background: #ff6b6b; rotate: -45deg; border-radius: 1px; }
 .vib7.out { opacity: 0; }
 @keyframes vibin { from { scale: .4; opacity: 0; } to { scale: 1; opacity: 1; } }
 .waves { position: absolute; top: 50%; width: 14px; height: 40px; transform: translateY(-50%); opacity: 0; }

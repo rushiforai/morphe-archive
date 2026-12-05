@@ -103,6 +103,8 @@ internal fun ByteArray.expectBytes(offset: Int, expected: ByteArray, label: Stri
     }
 }
 
-/** Dart AOT snapshots keep the build ID as an ISO-8859-1 string in the executable. */
-internal fun ByteArray.containsSnapshotBuildId(buildId: String): Boolean =
-    String(this, Charsets.ISO_8859_1).contains(buildId)
+/** The linker stores the snapshot build ID as raw bytes in `.note.gnu.build-id`, which is unique per build. */
+internal fun ByteArray.containsSnapshotBuildId(buildId: String): Boolean {
+    val raw = ByteArray(buildId.length / 2) { buildId.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    return String(this, Charsets.ISO_8859_1).contains(String(raw, Charsets.ISO_8859_1))
+}

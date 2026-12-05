@@ -20,7 +20,8 @@ object Constants {
             // build is accepted too; the Android TV build crashes on a phone, so use
             // it only on a TV. The older +rc2 phone build is pinned below.
             AppTarget("26.20.0+rc3-2026.11.02"),
-            devTarget("26.21.0+rc3-2026.11.17", versionCode = 1794879420),
+            AppTarget("26.21.0+rc3-2026.11.17", versionCode = 1794879420),
+            devTarget("26.22.0+rc3-2026.12.02", versionCode = 1796250390),
         ),
         formFactor = FormFactor.TV,
     )

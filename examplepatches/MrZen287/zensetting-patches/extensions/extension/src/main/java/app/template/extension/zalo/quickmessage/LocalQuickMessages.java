@@ -5,7 +5,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -65,7 +65,7 @@ public final class LocalQuickMessages {
         try {
             message.put("title", text == null ? "" : text);
         } catch (JSONException failure) {
-            NezumiLog.e(Patch.UNLIMITED_QUICK_MESSAGES, "LocalQuickMessages", "quick message text not stored", failure);
+            ZenLog.e(Patch.UNLIMITED_QUICK_MESSAGES, "LocalQuickMessages", "quick message text not stored", failure);
         }
         return message;
     }
@@ -82,7 +82,7 @@ public final class LocalQuickMessages {
             item.put("createdTime", createdTime);
             item.put("lastModified", System.currentTimeMillis());
         } catch (JSONException failure) {
-            NezumiLog.e(Patch.UNLIMITED_QUICK_MESSAGES, "LocalQuickMessages", "quick message item incomplete", failure);
+            ZenLog.e(Patch.UNLIMITED_QUICK_MESSAGES, "LocalQuickMessages", "quick message item incomplete", failure);
         }
         return item;
     }

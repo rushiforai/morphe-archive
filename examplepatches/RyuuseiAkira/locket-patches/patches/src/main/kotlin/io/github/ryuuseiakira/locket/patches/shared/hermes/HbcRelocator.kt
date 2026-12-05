@@ -181,6 +181,7 @@ internal object HbcRelocator {
         siteLabel: String,
         exceptionHandlerDelta: Int = 0,
         exceptionHandlerMap: Map<Int, Int>? = null,
+        explicitExceptionHandlers: List<Triple<Int, Int, Int>>? = null,
     ): RelocationResult {
         require(!orig.overflowed) {
             "Relocated fn#${orig.index} ($siteLabel) unexpectedly uses LargeFuncHeader."
@@ -205,18 +206,28 @@ internal object HbcRelocator {
             require((orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
                 "Relocated fn#${orig.index} cannot relocate exception handlers together with debug info."
             }
-            val origHandlers = readExceptionHandlers(doc, orig)
-            val words = IntArray(1 + origHandlers.size * 3)
-            words[0] = origHandlers.size
-            for ((i, handler) in origHandlers.withIndex()) {
-                val (start, end, target) = handler
-                val newStart = exceptionHandlerMap?.getValue(start) ?: (start + exceptionHandlerDelta)
-                val newEnd = exceptionHandlerMap?.getValue(end) ?: (end + exceptionHandlerDelta)
-                val newTarget = exceptionHandlerMap?.getValue(target) ?: (target + exceptionHandlerDelta)
+            val resolvedHandlers = if (explicitExceptionHandlers != null) {
+                require(explicitExceptionHandlers.isNotEmpty()) {
+                    "Explicit exception handlers for fn#${orig.index} must not be empty."
+                }
+                explicitExceptionHandlers
+            } else {
+                readExceptionHandlers(doc, orig).map { (start, end, target) ->
+                    Triple(
+                        exceptionHandlerMap?.getValue(start) ?: (start + exceptionHandlerDelta),
+                        exceptionHandlerMap?.getValue(end) ?: (end + exceptionHandlerDelta),
+                        exceptionHandlerMap?.getValue(target) ?: (target + exceptionHandlerDelta),
+                    )
+                }
+            }
+            val words = IntArray(1 + resolvedHandlers.size * 3)
+            words[0] = resolvedHandlers.size
+            for ((i, handler) in resolvedHandlers.withIndex()) {
+                val (newStart, newEnd, newTarget) = handler
                 words[1 + i * 3] = newStart
                 words[1 + i * 3 + 1] = newEnd
                 words[1 + i * 3 + 2] = newTarget
-                shiftedExcTriples.add(Triple(newStart, newEnd, newTarget))
+                shiftedExcTriples.add(handler)
             }
             shiftedExcWords = words
         }

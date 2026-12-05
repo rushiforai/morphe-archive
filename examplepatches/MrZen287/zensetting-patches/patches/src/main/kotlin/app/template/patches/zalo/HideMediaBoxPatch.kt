@@ -70,11 +70,11 @@ val hideMediaBoxPatch = bytecodePatch(
             move-result-object p5
             invoke-static {p5}, $MESSAGES_TAB->isMediaBoxHidden(Landroid/content/Context;)Z
             move-result p5
-            if-nez p5, :nezumi_hide_media_box
+            if-nez p5, :zen_hide_media_box
             invoke-virtual {p6}, $originalCall
-        """.trimIndent(), ExternalLabel("nezumi_hide_media_box", instructions[startIndex - 1]))
+        """.trimIndent(), ExternalLabel("zen_hide_media_box", instructions[startIndex - 1]))
 
         registerHooks(PatchId.HIDE_MEDIA_BOX_IN_MESSAGES, method)
-        attachNezumiSettings("attachMediaBox")
+        attachZenSettings("attachMediaBox")
     }
 }

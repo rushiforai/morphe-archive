@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -25,7 +26,8 @@ import io.github.jordanwoodson.extension.shared.settings.Settings;
 @SuppressWarnings({"unused", "rawtypes", "unchecked"})
 public final class TwitchEmoteFavorites {
     static final String KEY = "emotes_favorites";
-    static final String TITLE = "Favorites";
+    /** The section's title in English; shown through {@link Strings#t}. */
+    static final String TITLE = Strings.later("Favorites");
     static final int MAX = 100;
     private static final String PREFERENCES = "lurk_emote_favorites";
     private static final String LIST = "favorites";
@@ -115,7 +117,8 @@ public final class TwitchEmoteFavorites {
         try {
             List<Object> emotes = emotes(favorites, channel);
             if (emotes.isEmpty()) return null;
-            return TwitchEmotes.ownerSet(OWNER_ID, TITLE, TITLE, null, SET_ID, Collections.unmodifiableList(emotes));
+            String title = Strings.t(TITLE);
+            return TwitchEmotes.ownerSet(OWNER_ID, title, title, null, SET_ID, Collections.unmodifiableList(emotes));
         } catch (ReflectiveOperationException | RuntimeException e) {
             Logger.d("emote favorites: can't make the section: " + e);
             return null;
@@ -166,7 +169,7 @@ public final class TwitchEmoteFavorites {
             added = at < 0;
             if (added) {
                 if (favorites.size() >= MAX) {
-                    tell(context, "Favorites are full (" + MAX + "): long-press one to remove it");
+                    tell(context, Strings.format("Favorites are full (%d): long-press one to remove it", MAX));
                     return true;
                 }
                 favorites.add(new Favorite(clean(id), clean(code), ((Enum) asset).name(), ((Enum) kind).name()));
@@ -175,7 +178,8 @@ public final class TwitchEmoteFavorites {
             }
             save(favorites);
         }
-        tell(context, (added ? "Added " : "Removed ") + code + (added ? " to " : " from ") + TITLE);
+        tell(context, added ? Strings.format("Added %s to Favorites", code)
+                : Strings.format("Removed %s from Favorites", code));
         reload();
         return true;
     }
@@ -210,7 +214,7 @@ public final class TwitchEmoteFavorites {
             added = at < 0;
             if (added) {
                 if (favorites.size() >= MAX) {
-                    tell(context, "Favorites are full (" + MAX + "): long-press one to remove it");
+                    tell(context, Strings.format("Favorites are full (%d): long-press one to remove it", MAX));
                     return false;
                 }
                 favorites.add(new Favorite(clean(id), clean(code), id.charAt(5) == 'a' ? "ANIMATED" : "STATIC", "OTHER"));
@@ -219,7 +223,8 @@ public final class TwitchEmoteFavorites {
             }
             save(favorites);
         }
-        tell(context, (added ? "Added " : "Removed ") + code + (added ? " to " : " from ") + TITLE);
+        tell(context, added ? Strings.format("Added %s to Favorites", code)
+                : Strings.format("Removed %s from Favorites", code));
         reload();
         return true;
     }

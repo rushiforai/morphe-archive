@@ -23,6 +23,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-02.
  *
  * ------------------------------------------------------------------------
@@ -109,6 +110,7 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.ColorPickerPreference;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.NoTitlePreferenceCategory;
+import app.morphe.extension.shared.settings.preference.RvxSectionPreferenceCategory;
 import app.morphe.extension.shared.ui.ShimmerTextView;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -138,6 +140,7 @@ public abstract class BaseSearchViewController {
     protected SearchHistoryManager searchHistoryManager;
     protected boolean isSearchActive;
     protected boolean isShowingSearchHistory;
+    private RvxSettingsSearchToolbar groupedToolbar;
 
     protected static final int MAX_SEARCH_RESULTS = 50; // Maximum number of search results displayed.
     private static final String GENERAL_SETTINGS_KEY = "revanced_preference_screen_general";
@@ -339,6 +342,11 @@ public abstract class BaseSearchViewController {
      * Sets up the toolbar menu for the search action.
      */
     protected void setupToolbarMenu() {
+        if (RvxSectionPreferenceCategory.isInstalled()) {
+            setupGroupedToolbar();
+            return;
+        }
+
         toolbar.inflateMenu(MENU_REVANCED_SEARCH_MENU);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == ID_ACTION_SEARCH && !isSearchActive) {
@@ -354,6 +362,43 @@ public abstract class BaseSearchViewController {
                 getString("revanced_settings_search_title"),
                 SettingsNamePatch.getSettingsName()
         ));
+    }
+
+    private void setupGroupedToolbar() {
+        String name = SettingsNamePatch.getSettingsName();
+        groupedToolbar = new RvxSettingsSearchToolbar(
+                toolbar, name, String.format(getString("revanced_settings_search_title"), name),
+                BaseThemeUtils.getAppForegroundColor(), createSearchIcon(), this::openSearch
+        );
+        addGroupedToolbarShortcuts();
+    }
+
+    /** Add shortcuts to the app's existing preference actions, not copies of the preferences. */
+    protected void addGroupedToolbarShortcuts() {
+    }
+
+    protected final void addGroupedToolbarShortcut(String key, String title, String drawableName) {
+        Drawable icon = ResourceUtils.getDrawable(drawableName).mutate();
+        icon.setTint(BaseThemeUtils.getAppForegroundColor());
+        MenuItem menuItem = toolbar.getMenu().add(getString(title)).setIcon(icon);
+        menuItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menuItem.setOnMenuItemClickListener(item -> {
+            PreferenceScreen root = fragment.getPreferenceScreenForSearch();
+            Preference preference = root == null ? null : root.findPreference(key);
+            if (preference == null) return false;
+
+            searchResultsAdapter.handlePreferenceClick(preference);
+            return true;
+        });
+    }
+
+    private void setToolbarSearching(boolean searching) {
+        if (groupedToolbar != null) {
+            groupedToolbar.setSearching(searching);
+        } else {
+            toolbar.getMenu().findItem(ID_ACTION_SEARCH).setVisible(!searching);
+            toolbar.setTitle(searching ? "" : originalTitle);
+        }
     }
 
     /**
@@ -525,6 +570,10 @@ public abstract class BaseSearchViewController {
             }
 
             // If the preference is a group, recurse into it.
+            if (preference instanceof RvxSectionPreferenceCategory section) {
+                collectSearchablePreferencesWithKeys(section, parentPath, parentKeys, includeDepth, currentDepth);
+                continue;
+            }
             if (preference instanceof PreferenceGroup subGroup) {
                 String newPath = parentPath;
                 List<String> newKeys = new ArrayList<>(parentKeys);
@@ -727,8 +776,7 @@ public abstract class BaseSearchViewController {
      */
     protected void openSearch() {
         isSearchActive = true;
-        toolbar.getMenu().findItem(ID_ACTION_SEARCH).setVisible(false);
-        toolbar.setTitle("");
+        setToolbarSearching(true);
         searchContainer.setVisibility(View.VISIBLE);
         searchView.requestFocus();
         // Configure soft input mode to adjust layout and show keyboard.
@@ -754,8 +802,7 @@ public abstract class BaseSearchViewController {
         filteredSearchItems.clear();
 
         searchContainer.setVisibility(View.GONE);
-        toolbar.getMenu().findItem(ID_ACTION_SEARCH).setVisible(true);
-        toolbar.setTitle(originalTitle);
+        setToolbarSearching(false);
         searchView.setQuery("", false);
         // Hide keyboard and reset soft input mode.
         inputMethodManager.hideSoftInputFromWindow(searchView.getWindowToken(), 0);

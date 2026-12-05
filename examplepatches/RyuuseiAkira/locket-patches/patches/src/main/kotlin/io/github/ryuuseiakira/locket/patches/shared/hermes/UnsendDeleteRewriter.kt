@@ -60,16 +60,17 @@ internal object UnsendDeleteRewriter {
     ): RelocationResult {
         val sites = ArrayList<AppliedSite>(7)
         val configKeyId = stringIds.getValue(mutation.configKey)
+        val skipConfirmKeyId = stringIds.getValue(mutation.skipConfirmKey)
 
         sites.addAll(patchDmUnsend24hCutoff(doc, stringIds, configKeyId, mutation.label))
-        sites.addAll(patchGroupChatUnsend(doc, stringIds, configKeyId, mutation.skipConfirmation, mutation.label))
+        sites.addAll(patchGroupChatUnsend(doc, stringIds, configKeyId, skipConfirmKeyId, mutation.label))
         sites.addAll(patchGroupDeleteSync(doc, stringIds, mutation.label))
         sites.addAll(patchHistoryCanDelete(doc, stringIds, configKeyId, mutation.label))
 
-        if (mutation.skipConfirmation) {
-            sites.addAll(patchDmSkipConfirmation(doc, stringIds, mutation.configKey, mutation.label))
-            sites.addAll(patchHistorySkipConfirmation(doc, stringIds, configKeyId, mutation.label))
-        }
+        // Always install runtime-guarded skip-confirmation hooks keyed on `skipConfirmKey` so users
+        // can toggle confirmation prompts in-app without repatching.
+        sites.addAll(patchDmSkipConfirmation(doc, stringIds, mutation.skipConfirmKey, mutation.label))
+        sites.addAll(patchHistorySkipConfirmation(doc, stringIds, skipConfirmKeyId, mutation.label))
 
         return RelocationResult(sites)
     }
@@ -206,7 +207,7 @@ internal object UnsendDeleteRewriter {
         doc: HbcDocument,
         stringIds: Map<String, Int>,
         configKeyId: Int,
-        skipConfirmation: Boolean,
+        skipConfirmKeyId: Int,
         label: String,
     ): List<AppliedSite> {
         val groupConvFn = RNFBConfigGuardRewriter.findUniqueTarget(
@@ -378,7 +379,7 @@ internal object UnsendDeleteRewriter {
             groupIdSlot = groupIdSlot,
             modalSlot = modalSlot,
             i18nSlot = i18nSlot,
-            skipConfirmation = skipConfirmation,
+            skipConfirmKeyId = skipConfirmKeyId,
             label = label,
         )
 
@@ -432,7 +433,7 @@ internal object UnsendDeleteRewriter {
         groupIdSlot: Int,
         modalSlot: Int,
         i18nSlot: Int,
-        skipConfirmation: Boolean,
+        skipConfirmKeyId: Int,
         label: String,
     ): List<AppliedSite> {
         val fn = doc.readFunctionMeta(t0FnIdx)
@@ -522,54 +523,64 @@ internal object UnsendDeleteRewriter {
         asm.loadFromEnv(1, 3, authUserIdSlot)
         asm.jStrictNotEqual(0, 1, lblReport)
 
-        if (skipConfirmation) {
-            asm.jmp(lblDeleteNow)
-        } else {
-            // Open GroupConversation's native confirmation modal via env0[modalSlot]({ title, message, buttons }).
-            asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 4)
-            asm.getEnvironment(7, 1)
-            asm.loadFromEnv(7, 7, i18nSlot)
-            asm.getById(7, 7, tId) // r7 = i18n.t
+        val lblConfirmModal = asm.createLabel("confirmModal")
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = 0,
+            r1 = 1,
+            r2 = 2,
+            configKeyId = skipConfirmKeyId,
+            onTrue = lblDeleteNow,
+            onFalse = lblConfirmModal,
+        )
 
-            asm.newObject(6) // r6 = modalConfig
-            asm.loadConstString(0, confirmTitleId)
-            asm.call2(0, 7, 4, 0)
-            asm.putNewOwnById(6, 0, titleId)
+        asm.bind(lblConfirmModal)
+        // Open GroupConversation's native confirmation modal via env0[modalSlot]({ title, message, buttons }).
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 4)
+        asm.getEnvironment(7, 1)
+        asm.loadFromEnv(7, 7, i18nSlot)
+        asm.getById(7, 7, tId) // r7 = i18n.t
 
-            asm.loadConstString(0, confirmBodyId)
-            asm.call2(0, 7, 4, 0)
-            asm.putNewOwnById(6, 0, messageId)
+        asm.newObject(6) // r6 = modalConfig
+        asm.loadConstString(0, confirmTitleId)
+        asm.call2(0, 7, 4, 0)
+        asm.putNewOwnById(6, 0, titleId)
 
-            asm.newArray(8, 2) // r8 = buttons
+        asm.loadConstString(0, confirmBodyId)
+        asm.call2(0, 7, 4, 0)
+        asm.putNewOwnById(6, 0, messageId)
 
-            // buttons[0] = { text: t("cancel") }
-            asm.newObject(9)
-            asm.loadConstString(0, cancelId)
-            asm.call2(0, 7, 4, 0)
-            asm.putNewOwnById(9, 0, textId)
-            asm.putOwnByIndex(8, 9, 0)
+        asm.newArray(8, 2) // r8 = buttons
 
-            // buttons[1] = { text: t("unsend"), type: "destructive", onPress: _t0.bind(null, "unsend", msgId) }
-            asm.newObject(9)
-            asm.loadConstString(0, unsendId)
-            asm.call2(0, 7, 4, 0)
-            asm.putNewOwnById(9, 0, textId)
-            asm.loadConstString(0, destructiveId)
-            asm.putNewOwnById(9, 0, typeId)
+        // buttons[0] = { text: t("cancel") }
+        asm.newObject(9)
+        asm.loadConstString(0, cancelId)
+        asm.call2(0, 7, 4, 0)
+        asm.putNewOwnById(9, 0, textId)
+        asm.putOwnByIndex(8, 9, 0)
 
-            asm.createClosure(0, 3, t0FnIdx)
-            asm.getById(1, 0, bindId)
-            asm.loadConstOp(OP_LOAD_CONST_NULL, 2)
-            asm.loadConstString(7, unsendId)
-            asm.call4(0, 1, 0, 2, 7, 5) // r0 = _t0.bind(null, "unsend", msgId)
-            asm.putNewOwnById(9, 0, onPressId)
-            asm.putOwnByIndex(8, 9, 1)
+        // buttons[1] = { text: t("unsend"), type: "destructive", onPress: _t0.bind(null, "unsend", msgId) }
+        asm.newObject(9)
+        asm.loadConstString(0, unsendId)
+        asm.call2(0, 7, 4, 0)
+        asm.putNewOwnById(9, 0, textId)
+        asm.loadConstString(0, destructiveId)
+        asm.putNewOwnById(9, 0, typeId)
 
-            asm.putNewOwnById(6, 8, buttonsId)
-            asm.loadFromEnv(0, 3, modalSlot)
-            asm.call2(0, 0, 4, 6)
-            asm.jmp(lblReturnUndef)
-        }
+        asm.createClosure(0, 3, t0FnIdx)
+        asm.getById(1, 0, bindId)
+        asm.loadConstOp(OP_LOAD_CONST_NULL, 2)
+        asm.loadConstString(7, unsendId)
+        asm.call4(0, 1, 0, 2, 7, 5) // r0 = _t0.bind(null, "unsend", msgId)
+        asm.putNewOwnById(9, 0, onPressId)
+        asm.putOwnByIndex(8, 9, 1)
+
+        asm.putNewOwnById(6, 8, buttonsId)
+        asm.loadFromEnv(0, 3, modalSlot)
+        asm.call2(0, 0, 4, 6)
+        asm.jmp(lblReturnUndef)
 
         // Execute deleteMessage(msgId, groupId): expects r3 = env0, r5 = msgId.
         asm.bind(lblDeleteNow)

@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -54,13 +54,13 @@ public final class MuteMentionAll {
     private static final Map<Object, String> ROWS = Collections.synchronizedMap(new WeakHashMap<>());
 
     public static boolean isEnabledGlobally(Context context) {
-        return NezumiPrefs.bool(context, NezumiPrefs.MUTE_ALL_IN_MUTED_GROUPS, false);
+        return ZenPrefs.bool(context, ZenPrefs.MUTE_ALL_IN_MUTED_GROUPS, false);
     }
 
     public static void setEnabledGlobally(Context context, boolean enabled) {
         if (context == null) return;
-        NezumiPrefs.of(context).edit().putBoolean(NezumiPrefs.MUTE_ALL_IN_MUTED_GROUPS, enabled).apply();
-        NezumiLog.i(PATCH, TAG, "setting mute_mention_all_muted_groups=" + enabled);
+        ZenPrefs.of(context).edit().putBoolean(ZenPrefs.MUTE_ALL_IN_MUTED_GROUPS, enabled).apply();
+        ZenLog.i(PATCH, TAG, "setting mute_mention_all_muted_groups=" + enabled);
     }
 
     private static boolean isGroup(String uid) {
@@ -69,7 +69,7 @@ public final class MuteMentionAll {
 
     private static String overrideKey(String uid) {
         String account = ZaloEnv.currentAccount(PATCH);
-        return NezumiPrefs.MUTE_ALL_GROUP_OVERRIDE + (account == null ? "" : account) + ":" + uid;
+        return ZenPrefs.MUTE_ALL_GROUP_OVERRIDE + (account == null ? "" : account) + ":" + uid;
     }
 
     /**
@@ -81,9 +81,9 @@ public final class MuteMentionAll {
             if (!isGroup(uid)) return false;
             Context context = ZaloEnv.appContext(PATCH);
             if (context == null) return false;
-            return effective(NezumiPrefs.of(context), uid);
+            return effective(ZenPrefs.of(context), uid);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(PATCH, TAG, "group setting lookup failed", failure);
+            ZenLog.swallowedOnce(PATCH, TAG, "group setting lookup failed", failure);
             return false;
         }
     }
@@ -92,7 +92,7 @@ public final class MuteMentionAll {
         String override = prefs.getString(overrideKey(uid), null);
         if (BLOCK.equals(override)) return true;
         if (ALLOW.equals(override)) return false;
-        return prefs.getBoolean(NezumiPrefs.MUTE_ALL_IN_MUTED_GROUPS, false);
+        return prefs.getBoolean(ZenPrefs.MUTE_ALL_IN_MUTED_GROUPS, false);
     }
 
     /**
@@ -117,7 +117,7 @@ public final class MuteMentionAll {
             ROWS.put(row, uid);
             return row;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(PATCH, TAG, "unable to build group option row", failure);
+            ZenLog.swallowedOnce(PATCH, TAG, "unable to build group option row", failure);
             return null;
         }
     }
@@ -129,7 +129,7 @@ public final class MuteMentionAll {
             if (field.getType() != String.class) throw new NoSuchFieldException("f is not a String");
             field.set(row, subtitle);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(PATCH, TAG, "option subtitle unavailable (field f)", failure);
+            ZenLog.swallowedOnce(PATCH, TAG, "option subtitle unavailable (field f)", failure);
         }
     }
 
@@ -145,10 +145,10 @@ public final class MuteMentionAll {
         try {
             Context context = ZaloEnv.appContext(PATCH);
             if (context == null) return true;
-            SharedPreferences prefs = NezumiPrefs.of(context);
-            toggle(NezumiPrefs.of(context), uid);
+            SharedPreferences prefs = ZenPrefs.of(context);
+            toggle(ZenPrefs.of(context), uid);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.w(PATCH, TAG, "unable to update group setting", failure);
+            ZenLog.w(PATCH, TAG, "unable to update group setting", failure);
         }
         return true;
     }
@@ -157,7 +157,7 @@ public final class MuteMentionAll {
     private static void toggle(SharedPreferences prefs, String uid) {
         boolean block = !effective(prefs, uid);
         prefs.edit().putString(overrideKey(uid), block ? BLOCK : ALLOW).apply();
-        NezumiLog.i(PATCH, TAG, "group override set to " + (block ? BLOCK : ALLOW));
+        ZenLog.i(PATCH, TAG, "group override set to " + (block ? BLOCK : ALLOW));
     }
 
     // ---- v2 right menu (switch row built in smali; every helper runs off the main thread and never throws) ----
@@ -171,9 +171,9 @@ public final class MuteMentionAll {
             if (!isGroup(uid)) return;
             Context context = ZaloEnv.appContext(PATCH);
             if (context == null) return;
-            toggle(NezumiPrefs.of(context), uid);
+            toggle(ZenPrefs.of(context), uid);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.w(PATCH, TAG, "unable to update group setting", failure);
+            ZenLog.w(PATCH, TAG, "unable to update group setting", failure);
         }
     }
 
@@ -189,10 +189,10 @@ public final class MuteMentionAll {
             if (context == null) return 0;
             int resolved = findPassthroughString(context);
             passthroughRes = resolved;
-            if (resolved == 0) NezumiLog.w(PATCH, TAG, "no \"%s\" passthrough string; v2 menu row disabled");
+            if (resolved == 0) ZenLog.w(PATCH, TAG, "no \"%s\" passthrough string; v2 menu row disabled");
             return resolved;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(PATCH, TAG, "passthrough string lookup failed", failure);
+            ZenLog.swallowedOnce(PATCH, TAG, "passthrough string lookup failed", failure);
             return 0;
         }
     }
@@ -204,7 +204,7 @@ public final class MuteMentionAll {
                 int id = context.getResources().getIdentifier(name, "string", pkg);
                 if (id != 0 && "x".equals(context.getString(id, "x"))) return id;
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(PATCH, TAG, "passthrough string " + name + " unusable", failure);
+                ZenLog.swallowedOnce(PATCH, TAG, "passthrough string " + name + " unusable", failure);
             }
         }
         return 0;
@@ -230,7 +230,7 @@ public final class MuteMentionAll {
             if (icon == 0) icon = context.getResources().getIdentifier("zds_ic_notif_line_24", "drawable", pkg);
             return icon;
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(PATCH, TAG, "row icon lookup failed", failure);
+            ZenLog.swallowedOnce(PATCH, TAG, "row icon lookup failed", failure);
             return 0;
         }
     }
@@ -240,7 +240,7 @@ public final class MuteMentionAll {
             Context context = ZaloEnv.appContext(PATCH);
             return context != null && ZaloEnv.isVietnamese(PATCH, context);
         } catch (RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(PATCH, TAG, "language lookup failed", failure);
+            ZenLog.swallowedOnce(PATCH, TAG, "language lookup failed", failure);
             return false;
         }
     }

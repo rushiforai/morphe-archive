@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.PatchStatus
@@ -34,26 +35,30 @@ import dev.utaa.linimal.patches.util.instructionAddress
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
 
 private const val VIEW = "Landroid/view/View;"
-private const val GALLERY_BINDER = "Lhc8/s0;"
-private const val GALLERY_CLICK_CALLBACK = "Lhc8/m0;"
-private const val GALLERY_ACTION = "Lfc8/n\$a;"
-private const val LINE_AI_ENTRY_SOURCE = "Ljz1/a;"
+private const val GALLERY_BINDER = "Lv58/i0;"
+private const val GALLERY_CLICK_CALLBACK = "Lej6/h;"
+private const val GALLERY_ACTION = "Lt58/m\$a;"
+private const val LINE_AI_ENTRY_SOURCE = "Lx22/a;"
 private const val LINE_AI_GALLERY_SOURCE_VALUE = "chatroom_image_viewer"
 private const val LINE_AI_GALLERY_HOOK =
     "Ldev/utaa/linimal/extension/features/lineai/LineAiGalleryViewerHooks;->adjustVisibility(Z)Z"
+
+private const val TOOLTIP_ID_NAME = "chat_gallery_line_ai_edit_image_tooltip"
+private const val BUTTON_ID_NAME = "chat_gallery_line_ai_button"
+private const val RAW_ICON_NAME = "viewer_ic_line_ai"
 
 /**
  * LINE_AI_EDIT_IMAGE tooltip model. Together with the binder's button/raw resources this forms the gallery resource
  * tuple, while avoiding any alteration of generic media viewer controls.
  */
-private val lineAiGalleryViewerActionFingerprint = Fingerprint(
+private fun lineAiGalleryViewerActionFingerprint(tooltipId: Int) = Fingerprint(
     definingClass = GALLERY_ACTION,
     name = "<clinit>",
     returnType = VOID,
     parameters = emptyList(),
     filters = listOf(
         string("LINE_AI_EDIT_IMAGE"),
-        literal(0x7f0b05fa), // chat_gallery_line_ai_edit_image_tooltip
+        literal(tooltipId),
         fieldAccess(
             definingClass = GALLERY_ACTION,
             name = "LINE_AI_EDIT_IMAGE",
@@ -99,7 +104,7 @@ private val lineAiGalleryViewerEntrySourceFingerprint = Fingerprint(
  * The binder is selected by the button ID, raw icon, LINE_AI_EDIT_IMAGE action, and click callback sequence rather
  * than by the obfuscated binder method name. It is invoked by the page-rebound header availability stream.
  */
-private val lineAiGalleryViewerBinderFingerprint = Fingerprint(
+private fun lineAiGalleryViewerBinderFingerprint(buttonId: Int, rawIconId: Int) = Fingerprint(
     returnType = OBJECT,
     parameters = listOf(OBJECT),
     filters = listOf(
@@ -109,7 +114,7 @@ private val lineAiGalleryViewerBinderFingerprint = Fingerprint(
             returnType = BOOLEAN,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
-        literal(0x7f0b05f9), // chat_gallery_line_ai_button
+        literal(buttonId),
         methodCall(
             definingClass = VIEW,
             name = "setVisibility",
@@ -123,7 +128,7 @@ private val lineAiGalleryViewerBinderFingerprint = Fingerprint(
             type = GALLERY_ACTION,
             opcode = Opcode.SGET_OBJECT,
         ),
-        literal(0x7f1400b4), // viewer_ic_line_ai
+        literal(rawIconId),
         newInstance(GALLERY_CLICK_CALLBACK),
     ),
 )
@@ -135,7 +140,7 @@ private val lineAiGalleryViewerRebindFingerprint = Fingerprint(
         newInstance(GALLERY_BINDER),
         string("updateLineAiHeaderButton(Z)V"),
         methodCall(
-            parameters = listOf("Landroidx/lifecycle/u0;", "Landroidx/lifecycle/i1;"),
+            parameters = listOf("Landroidx/lifecycle/p0;", "Landroidx/lifecycle/c1;"),
             returnType = VOID,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
@@ -161,10 +166,18 @@ val lineAiGalleryViewerPatch = bytecodePatch(
     dependsOn(lineAiImageSideMenuPatch)
 
     execute {
-        val actionMatches = lineAiGalleryViewerActionFingerprint.matchAllOrNull().orEmpty()
+        val tooltipId = LinimalResourceIds.id(TOOLTIP_ID_NAME)
+        val buttonId = LinimalResourceIds.id(BUTTON_ID_NAME)
+        val rawIconId = LinimalResourceIds.raw(RAW_ICON_NAME)
+        if (tooltipId == null || buttonId == null || rawIconId == null) {
+            recordLineAiGalleryViewerUnapplied(0, "LineAiGalleryViewerResourceNotFound")
+            return@execute
+        }
+
+        val actionMatches = lineAiGalleryViewerActionFingerprint(tooltipId).matchAllOrNull().orEmpty()
         val clickMatches = lineAiGalleryViewerClickFingerprint.matchAllOrNull().orEmpty()
         val sourceMatches = lineAiGalleryViewerEntrySourceFingerprint.matchAllOrNull().orEmpty()
-        val binderMatches = lineAiGalleryViewerBinderFingerprint.matchAllOrNull().orEmpty()
+        val binderMatches = lineAiGalleryViewerBinderFingerprint(buttonId, rawIconId).matchAllOrNull().orEmpty()
         val rebindMatches = lineAiGalleryViewerRebindFingerprint.matchAllOrNull().orEmpty()
 
         val invalidCount = listOf(

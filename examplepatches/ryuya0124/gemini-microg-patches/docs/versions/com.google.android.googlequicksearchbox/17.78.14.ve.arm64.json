@@ -13,6 +13,55 @@
     "2026-11-26: both emulators reached Gemini sign-in; authenticated chat and Samsung Secure Folder remain unverified"
   ],
   "hooks": {
+    "GEMINI_TASK_SWITCH": {
+      "className": "Lbeos;",
+      "methodName": "af",
+      "methodDescriptor": "()V",
+      "fieldName": "j",
+      "fieldType": "Z",
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {
+        "controller": "Lbetl;"
+      },
+      "enabled": true,
+      "description": "Select the native Chat / Task switch renderer without changing account availability."
+    },
+    "CONVERSATION_UPDATE_WARNING": {
+      "className": "Lasyr;",
+      "methodName": "a",
+      "methodDescriptor": "(Ljava/lang/Object;)V",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Not intercepting onMessage of method %s due to non-proto message type!"
+      ],
+      "methodSignatures": [
+        "Lamva;-><init>(Lgjxy;)V"
+      ],
+      "expectedMatches": 1,
+      "integers": {
+        "historyPresence": 1,
+        "replyPresence": 512,
+        "replyThreadPresence": 1024
+      },
+      "values": {
+        "receiverParent": "Lhkur;",
+        "historyResponse": "Lgjzj;",
+        "replyResponse": "Lgjxy;",
+        "warningType": "Lgmrd;",
+        "presenceField": "b",
+        "historyWarningFields": "d",
+        "replyWarningFields": "p,q",
+        "warningTitle": "b",
+        "warningBody": "c",
+        "warningBehavior": "f"
+      },
+      "enabled": true,
+      "description": "Remove the recognized update notice from history and reply protobufs while preserving the response."
+    },
     "DEVICE_COMPLIANCE_FEATURE": {
       "className": "Ldydo;",
       "methodName": "c",

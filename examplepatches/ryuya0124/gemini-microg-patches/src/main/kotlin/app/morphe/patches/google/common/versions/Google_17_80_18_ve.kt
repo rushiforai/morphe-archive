@@ -1,0 +1,109 @@
+package app.morphe.patches.google.common.versions
+
+import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.common.TargetSpec
+import app.morphe.patches.google.conversation.conversationUpdateTarget
+
+private val previous = google177814.hooks
+
+val google178018Ve = google177814.copy(
+    versionName = "17.80.18.ve.arm64",
+    versionCode = "301844614",
+    inputSha256 = mapOf("google-base.apk" to "349ac65cbb9e1afbcb1645b5f401110c1773364eb5911e65f8308af7eaeffde3"),
+    validation = listOf(
+        "2026-12-05: Google-signed nodpi APK, SDK 30; DexKit and static DEX comparison to 17.78.14.ve.arm64",
+        "2026-12-05: 13 default patches and structural verification passed; API 31 and 37 reached Gemini sign-in"
+    ),
+    hooks = previous + mapOf(
+        HookId.GEMINI_TASK_SWITCH to TargetSpec(
+            className = "Lbfdr;", methodName = "aq", methodDescriptor = "()V",
+            fieldName = "i", fieldType = "Z", values = mapOf("controller" to "Lbfip;"),
+            description = "Select the native Chat / Task switch renderer without changing account availability."
+        ),
+        HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
+            "Latef;", "Lhtvi;", "Lgsyd;", "Lgsws;", "Lgvrn;",
+            listOf("Lamst;"), warningFields = listOf("c", "d", "h")
+        ),
+        HookId.DEVICE_COMPLIANCE_FEATURE to previous.getValue(HookId.DEVICE_COMPLIANCE_FEATURE).copy(className = "Lehba;"),
+        HookId.DEVICE_COMPLIANCE_REDIRECT to previous.getValue(HookId.DEVICE_COMPLIANCE_REDIRECT).copy(className = "Lehay;"),
+        HookId.WORK_PROFILE_BYPASS to previous.getValue(HookId.WORK_PROFILE_BYPASS).copy(
+            className = "Lahtq;", methodName = "b",
+            methodDescriptor = "(Lcom/google/apps/tiktok/account/AccountId;Lhvxd;)Ljava/lang/Object;",
+            integers = mapOf("lookback" to 64, "branchIndex" to 86, "branchRegister" to 11,
+                "branchTargetCodeUnit" to 337, "observedRegisters" to 13),
+            values = mapOf("branchConditionReference" to "Lahtq\$f;->kg()Z"),
+            description = "The work-profile redirect checks kg() again at the shared fresh and resumed path."
+        ),
+        HookId.WORK_PROFILE_ELIGIBILITY to previous.getValue(HookId.WORK_PROFILE_ELIGIBILITY).copy(
+            className = "Lappw;", methodDescriptor = "(Lhvxd;)Ljava/lang/Object;"
+        ),
+        HookId.MICROG_RUNTIME_PERMISSIONS to previous.getValue(HookId.MICROG_RUNTIME_PERMISSIONS).copy(
+            integers = mapOf(
+                "minRegisters" to 5, "maxRegisters" to 5, "observedRegisters" to 5,
+                "activityAlias" to 3, "thisParameterOffset" to 2,
+                "scratchArray" to 0, "scratchIndex" to 1, "scratchString" to 2
+            ),
+            description = "Insert after the wrapper clears o:Z following the delegate g, while v3 still contains MainActivity."
+        ),
+        HookId.PROCESS_NAME_REDIRECT to previous.getValue(HookId.PROCESS_NAME_REDIRECT).copy(className = "Lexfq;"),
+        HookId.MAIN_PROCESS_CHECK to previous.getValue(HookId.MAIN_PROCESS_CHECK).copy(
+            className = "Lexfm;",
+            description = "The anchor is in exfm.a; exfm.b compares the provider's result against the main process name."
+        ),
+        HookId.GMS_SIGNATURE_BYPASS to previous.getValue(HookId.GMS_SIGNATURE_BYPASS).copy(className = "Ldthn;"),
+        HookId.GMS_CERTIFICATE_VERIFIER to previous.getValue(HookId.GMS_CERTIFICATE_VERIFIER).copy(className = "Ldtho;"),
+        HookId.GEMINI_HAPTICS to previous.getValue(HookId.GEMINI_HAPTICS).copy(
+            className = "Lchxf;", methodName = "m",
+            methodDescriptor = "(Laxdi;Landroidx/preference/PreferenceScreen;Lhvxd;)Ljava/lang/Object;",
+            methodSignatures = listOf(
+                "Lbwtl;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbwtm;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbwst;->a(Lbwsl;)V",
+                "Lbwwh;->onScroll(Landroid/view/MotionEvent;Landroid/view/MotionEvent;FF)Z",
+                "Lbwwj;->c(Landroid/view/View;Z)V",
+                "Lccrj;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbxda;->onScroll(Landroid/view/MotionEvent;Landroid/view/MotionEvent;FF)Z",
+                "Lbras;->i(Lbrbj;Landroid/graphics/Point;Lhvzl;Lazhp;Lbjmx;)Z",
+                "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/ui/extensions/mediagen/editor/ui/views/EditorCanvasView;->g(Lcom/google/android/apps/search/assistant/surfaces/voice/robin/ui/extensions/mediagen/editor/ui/views/EditorCanvasView;)Lhvud;",
+                "Lclnv;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lclnx;->f()V",
+                "Lclnx;->g()V",
+                "Lccnv;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lccnz;->invoke()Ljava/lang/Object;",
+                "Lccoh;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lccoo;->invoke()Ljava/lang/Object;",
+                "Lccpm;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lccpo;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lccpp;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lccpy;->invoke()Ljava/lang/Object;",
+                "Lbyfn;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbygi;->invoke()Ljava/lang/Object;",
+                "Lbygx;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbygz;->invoke()Ljava/lang/Object;",
+                "Lbyhb;->invoke()Ljava/lang/Object;",
+                "Lbyhk;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbyif;->a(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lcnkw;->invoke()Ljava/lang/Object;"
+            )
+        ),
+        HookId.GEMINI_HAPTICS_VIBRATOR to previous.getValue(HookId.GEMINI_HAPTICS_VIBRATOR).copy(
+            methodSignatures = listOf(
+                "Laucl;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbowd;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lbowb;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+                "Lavvl;->b(Lavvb;Lhvxd;)Ljava/lang/Object;"
+            ),
+            values = mapOf("vibrateReference" to
+                "Lavj\$\$ExternalSyntheticApiModelOutline0;->m(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V")
+        ),
+        HookId.GEMINI_HAPTICS_SETTINGS_LIST to previous.getValue(HookId.GEMINI_HAPTICS_SETTINGS_LIST).copy(
+            methodSignatures = listOf(
+                "Lchxf;->k(Landroidx/preference/PreferenceGroup;Lhvxd;)Ljava/lang/Object;",
+                "Lciah;->I(Landroidx/preference/PreferenceGroup;Lhvxd;)Ljava/lang/Object;"
+            ),
+            values = previous.getValue(HookId.GEMINI_HAPTICS_SETTINGS_LIST).values + mapOf(
+                "composeGroup" to "chyf", "listenerDescriptor" to "Lrnr;"
+            )
+        )
+    )
+)

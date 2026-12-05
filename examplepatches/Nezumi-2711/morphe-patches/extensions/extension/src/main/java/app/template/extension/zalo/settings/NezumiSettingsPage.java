@@ -33,6 +33,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.call.CallRecorder;
 import app.template.extension.zalo.call.RecordingFolder;
+import app.template.extension.zalo.chat.MessageInputLines;
 import app.template.extension.zalo.chat.MuteMentionAll;
 import app.template.extension.zalo.chat.OnlineStatus;
 import app.template.extension.zalo.messages.MessagesTab;
@@ -44,6 +45,7 @@ import app.template.extension.zalo.navigation.LiquidGlassNav;
 import app.template.extension.zalo.shared.Browser;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.sound.CustomSounds;
+import app.template.extension.zalo.ui.ZaloForm;
 import app.template.extension.zalo.ui.ZaloUi;
 import app.template.extension.zalo.update.UpdateChecker;
 import app.template.extension.zalo.vault.ZVaultSettings;
@@ -102,6 +104,8 @@ public final class NezumiSettingsPage {
 
     static final int FEATURE_ACCENT_COLOR = 1 << 24;
 
+    static final int FEATURE_MESSAGE_INPUT_LINES = 1 << 25;
+
     static void attach(View root, View anchor, int feature) {
         if (root == null || anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) anchor.getParent();
@@ -147,7 +151,8 @@ public final class NezumiSettingsPage {
         int features = state.features;
         boolean hasChatFeatures = (features & (FEATURE_ONLINE_STATUS | FEATURE_REACTION |
             FEATURE_TYPING | FEATURE_READ_RECEIPTS | FEATURE_DELIVERY_RECEIPTS |
-            FEATURE_RECALLED_MESSAGES | FEATURE_CONVERSATION_PROTECTION | FEATURE_RICH_TEXT)) != 0;
+            FEATURE_RECALLED_MESSAGES | FEATURE_CONVERSATION_PROTECTION | FEATURE_RICH_TEXT |
+            FEATURE_MESSAGE_INPUT_LINES)) != 0;
         String reactionLabel = vietnamese ? "Mở khóa biểu tượng cảm xúc" : "Unlock reaction icons";
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
@@ -268,6 +273,13 @@ public final class NezumiSettingsPage {
                 prefs.getBoolean(NezumiPrefs.RICH_TEXT, true), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.RICH_TEXT, checked).apply());
             ZaloUi.setRowNote(ZaloUi.rowTitle(richText), richTextLabel, richTextNote, darkMode);
+        }
+        if ((features & FEATURE_MESSAGE_INPUT_LINES) != 0) {
+            try {
+                addMessageInputLinesRow(list, context, prefs, darkMode, vietnamese);
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.e(Patch.MESSAGE_INPUT_LINES, "NezumiSettingsPage", "message input lines row failed", failure);
+            }
         }
         if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng" : "Navigation", darkMode);
@@ -757,6 +769,31 @@ public final class NezumiSettingsPage {
         // First render: plain visibility, the page is not attached yet so nothing animates.
         boolean recording = prefs.getBoolean(NezumiPrefs.CALL_RECORDING, true) || autoRecord;
         for (View option : options) option.setVisibility(recording ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * "Message input lines": 1-25 lines before the chat input scrolls (larger values are clamped to 25),
+     * 0 for as tall as the space up to the header. Read when the input changes state, so a change shows
+     * the next time a chat's input grows.
+     */
+    private static void addMessageInputLinesRow(LinearLayout list, Context context, SharedPreferences prefs,
+            boolean darkMode, boolean vietnamese) {
+        String label = vietnamese ? "Số dòng ô nhập tin nhắn" : "Message input lines";
+        String fill = vietnamese ? "0 = cao tối đa" : "0 = as tall as possible";
+        ZaloForm.numberRow(list, context, darkMode, vietnamese, prefs, NezumiPrefs.MESSAGE_INPUT_LINES, label, "full_view",
+            vietnamese
+                ? "Số dòng ô nhập hiện trước khi cuộn, từ 1 đến " + MessageInputLines.MAX_LINES
+                    + ". Nhập 0 để ô nhập cao tối đa, tới thanh tiêu đề. Mặc định " + MessageInputLines.DEFAULT_LINES + "."
+                : "Lines the input shows before it scrolls, 1 to " + MessageInputLines.MAX_LINES
+                    + ". Enter 0 to let it grow up to the chat header. Default " + MessageInputLines.DEFAULT_LINES + ".",
+            vietnamese ? "Số dòng" : "Lines",
+            value -> {
+                int lines = MessageInputLines.clamp(value);
+                if (lines == MessageInputLines.FILL) return vietnamese ? "Cao tối đa (0)" : "As tall as possible (0)";
+                return lines + (vietnamese ? " dòng · " : (lines == 1 ? " line · " : " lines · ")) + fill;
+            },
+            MessageInputLines.DEFAULT_LINES, MessageInputLines.FILL, MessageInputLines.MAX_LINES, true,
+            Patch.MESSAGE_INPUT_LINES, "NezumiSettingsPage");
     }
 
     private static View addLiquidGlassCustomizeRow(LinearLayout group, Context context, boolean darkMode, boolean vietnamese) {

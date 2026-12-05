@@ -94,6 +94,7 @@ public class LiquidGlassView extends FrameLayout {
         return sampleBelowSource ? Math.max(0f, offset) : offset;
     }
     private boolean dynamicBackground;
+    private boolean nativeTabBar;
     private boolean pressEffect = true;
 
     private float cornerRadius = 999f;
@@ -178,7 +179,15 @@ public class LiquidGlassView extends FrameLayout {
         invalidate();
     }
 
-    /** Redraws whenever the window draws, so content moving under the glass is followed. */
+    public void useNativeTabBackground(boolean nativeBackground) {
+        nativeTabBar = nativeBackground;
+        setDynamicBackground(!nativeBackground);
+        setClipToOutline(!nativeBackground);
+        setBackground(nativeBackground ? null : outlineBackground);
+        updateClipPath();
+        invalidate();
+    }
+
     public void setDynamicBackground(boolean enabled) {
         dynamicBackground = enabled;
         if (enabled) invalidate();
@@ -295,7 +304,7 @@ public class LiquidGlassView extends FrameLayout {
 
     private void updateClipPath() {
         clipPath.reset();
-        if (getWidth() <= 0 || getHeight() <= 0) return;
+        if (nativeTabBar || getWidth() <= 0 || getHeight() <= 0) return;
         rect.set(0f, 0f, getWidth(), getHeight());
         float radius = effectiveRadius();
         clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
@@ -328,7 +337,7 @@ public class LiquidGlassView extends FrameLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (getWidth() <= 0 || getHeight() <= 0) return;
+        if (nativeTabBar || getWidth() <= 0 || getHeight() <= 0) return;
         if (!blurOnly && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && tryDrawLens(canvas)) {
             if (lensHairline) drawHairline(canvas);
             return;

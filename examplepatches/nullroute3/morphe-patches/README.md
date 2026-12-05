@@ -21,17 +21,17 @@ Morphe Manager reads the source from the public repository URL above.
 Download `patches-<version>.mpp` from the [releases](https://github.com/nullroute3/morphe-patches/releases) and run:
 
 ```sh
-java -jar morphe-desktop-all.jar patch --patches patches-<version>.mpp input.apks
+java -jar morphe-desktop-all.jar patch --patches patches-<version>.mpp input.apkm
 ```
 
-Morphe Desktop needs JDK 21. The `.apks` split bundle is merged automatically, so pass the
-bundle rather than `base.apk`. The output is signed with the Morphe test key; uninstall the
-original app first, because the signature differs.
+Morphe Desktop needs JDK 21 and merges `.apkm` and `.apks` split bundles automatically.
+For ABRP 8.0.1 (build 6122), pass the original APKMirror `.apkm`. The patched app uses a
+Morphe signing key, so Android requires a fresh install if the original app is installed.
 
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.1](https://github.com/nullroute3/morphe-patches/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v1.1.0](https://github.com/nullroute3/morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 A Better Route Planner&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -40,8 +40,8 @@ original app first, because the signature differs.
 
 **🎯 Supported versions:**
 
-| 7.1.13 |
-| :---: |
+| 7.1.13 | 8.0.1 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

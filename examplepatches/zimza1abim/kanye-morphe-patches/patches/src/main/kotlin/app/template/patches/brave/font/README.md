@@ -1,9 +1,12 @@
 # Brave webpage fonts
 
-Experimental ARM64 port for `com.brave.browser`, first checked against `1.97.57`
-(Chromium `155.0.8059.80`). Supported releases are the ones in the README version
-table. Version matching is unrestricted; structural Java checks and native runtime
-validation still apply. Releases outside that table have not been verified.
+Experimental ARM64 port for `com.brave.browser` and `com.brave.browser_nightly`.
+Stable was first checked against `1.97.57` (Chromium `155.0.8059.80`). Nightly
+`1.103.6` (Chromium `159.0.8154.59`) uses the same stage field: offset 24,
+`kSystemFonts` 4. Chromium 159 compares stages 4, 5 and 6 as separate pairs
+instead of one ascending chain; the locator accepts either shape. Version
+matching is unrestricted; structural Java checks and native runtime validation
+still apply. Releases outside the README version table have not been verified.
 
 Morphe entries:
 
@@ -35,12 +38,15 @@ page's font. `build-arm64.sh titanium` rebuilds the Titanium engine with its
 original 2.3.3 locator; without `FONTISM_SELECT_HAN` and with version `2.3.3`
 it reproduces the original engine byte for byte.
 
-`fallback_locator.h` recognizes the iterator and hint arguments, the stage
-field load, three consecutive stage comparisons and their conditional
-destinations, the hint-list read in the system stage and the terminal state
-store in the first-candidate stage. Register choices, offsets, enum values
-and branch targets are decoded, not hard-coded APK addresses. The former
-Titanium TLS/canary prologue is not required by Brave's compiler output.
+`fallback_locator.h` recognizes the iterator and hint arguments and the stage
+field load. Chromium 158 and earlier then need three consecutive stage
+comparisons, their conditional destinations, the hint-list read in the system
+stage and the terminal state store. Chromium 159 compares
+`kSystemFonts` (4), `kFirstCandidateForNotdefGlyph` (5) and `kOutOfLuck` (6)
+as separate pairs and stores each of those three values back into the same
+word field. The older shape is tried first. Register choices and the field
+offset are decoded, not hard-coded APK addresses. The former Titanium
+TLS/canary prologue is not required by Brave's compiler output.
 
 The port routes native-only renderer selection through Chromium's existing
 Java service and keeps RELRO private in both producer and consumer paths.
@@ -72,9 +78,13 @@ clang -O2 scripts/brave/NativeLocatorCheck.c -o /tmp/brave-locator-check
 /tmp/brave-locator-check /absolute/path/to/brave/libchrome.so
 ```
 
-On the inspected APK this found exactly one candidate, with stage field 24
-and system stage 4. Breaking the saved hint argument or truncating input was
-rejected. Those reported values are test observations, not locator constants.
+On Brave Nightly 1.103.6, Brave 1.100.59 and Bare 2.0.10 this found exactly
+one candidate each, with stage field 24 and system stage 4. Nightly matched
+only the split-stage shape; the two stable builds matched only the consecutive
+shape. Breaking the saved hint argument or truncating input was rejected.
+Those reported values are test observations, not locator constants. Nightly
+is the `brave-nightly` compat target: its newest build is checked on
+Saturdays, and no Nightly version is pinned.
 
 `scripts/brave/smoke.init.gradle` adds the `:patches:braveSmoke` executable
 check. Supply absolute `-Dbrave.apk`, `-Dbrave.out`, and `-Dbrave.sdk` paths.

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.13.0** (`main`) · **37 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.13.3** (`main`) · **37 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -82,6 +82,6 @@
 | **Remove ads** | Blocks video ads, Shorts/feed sponsored cards, shopping panels, fullscreen ad dialogs, ad WebViews, brand/CTA overlays, and in-player app install promos while keeping all normal player and miniplayer controls intact. |
 | **SponsorBlock** | Automatically skips sponsored segments, self-promotions, and optional intro/outro sections using SponsorBlock, configurable in PatchLab settings. |
 | **Spoof video streams** | Spoofs player streaming requests via ANDROID_VR / IOS / VISIONOS clients and disables SABR/Onesie enforcement so non-root playback works reliably without Play Integrity tokens. |
-| **Stability and startup fixes** | Fixes ContentProvider null-map startup crashes, prevents Litho layout-loop crashes (2026 Recap and animated Shorts), skips the launch splash animation, and bypasses forced app updates. |
+| **Stability and startup fixes** | Fixes ContentProvider null-map startup crashes, prevents Litho layout-loop crashes (2026 Recap and animated Shorts), skips the launch splash animation, bypasses forced app updates, and fixes empty Elements video quality sheets. |
 
 ---

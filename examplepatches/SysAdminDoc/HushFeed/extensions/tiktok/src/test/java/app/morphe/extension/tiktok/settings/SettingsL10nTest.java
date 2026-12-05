@@ -72,7 +72,7 @@ public class SettingsL10nTest {
             "Your feed", "Conversations", "Saving and sharing", "Privacy and app", "Hushfeed",
             "About", "Your settings", "About Hushfeed", "Version, changes and licenses",
             "Budgets and reminders",
-            "Active", "Paused", "Restart pending", "Hushfeed is active", "Hushfeed is paused",
+            "Paused", "Restart pending", "Hushfeed is active", "Hushfeed is paused",
             "Pause Hushfeed's switches after TikTok restarts. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.",
             "Hushfeed's switches are paused. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay."
     };
@@ -4515,14 +4515,17 @@ public class SettingsL10nTest {
             // Navigation labels are built outside the leaf categories.
             for (String section : new String[]{"Feed filter", "Feed tabs", "Feed screen",
                     "Playback", "Screen time", "Comments", "Downloads", "Share sheet", "Inbox",
-                    "Privacy", "Region", "App", "Diagnostics", "Backup and restore", "Settings",
+                    "Privacy", "Region", "App", "Pause and diagnostics", "Backup and restore", "Settings",
+                    "Colors and language", "Content", "Media and storage", "Look",
+                    "Theme, animated text and language",
                     "Choose what reaches your feed", "Arrange your feed and bottom tabs",
                     "Captions, gestures and on-screen controls", "Quality, speed and auto-advance",
                     "Daily budgets, reminders and the hold", "Filters, translation and copy options",
                     "Quality, files, subtitles and hand-off", "People, shortcuts and sending controls",
                     "Choose which rows and controls appear", "Tracking, device access and links",
                     "Country and network preferences", "Layout, search, profile and system",
-                    "Logging, hook status and reports", "Save, restore, reset and undo your settings"}) {
+                    "Pause Hushfeed, logging, hook status and reports",
+                    "Save, restore, reset and undo your settings"}) {
                 strings.add(L10n.t(activity, section));
             }
             for (String text : QUIET_INDEX_COPY) strings.add(L10n.t(activity, text));

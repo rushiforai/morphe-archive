@@ -2365,9 +2365,6 @@ Takes the "Made with Edits" label out of the line under a post's author. The son
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on feed posts; use the text Instagram shows in this language (#771)
 Hide the line under names	Ẩn dòng dưới tên
 Takes the song, the place and the other labels off the line under the name on posts in your feed. Sponsored and Paid partnership stay. Posts already on screen change when they load again.	Bỏ bài hát, địa điểm và các nhãn khác khỏi dòng dưới tên trên bài viết trong bảng tin của bạn. "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại. Bài viết đang hiện trên màn hình sẽ đổi khi tải lại.
-# context: a switch under Hide the line under names in HushGram's Feed settings
-Keep the place	Giữ địa điểm
-Leaves the place on the line under names, on its own, so it stays put instead of taking turns with the song.	Chỉ để lại địa điểm trên dòng dưới tên, nên nó đứng yên thay vì luân phiên với bài hát.
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Ẩn dòng dưới tên trên reel
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Bỏ bài hát, địa điểm và các nhãn khác khỏi dòng dưới tên trên reel. "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại. Reel đang hiện trên màn hình sẽ đổi khi tải lại.
@@ -3553,3 +3550,61 @@ This page is already at its defaults.	Trang này đã ở mặc định.
 Restored. Your newer changes stay.	Đã khôi phục. Các thay đổi mới hơn của bạn vẫn giữ.
 # context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
 Read the warning from the top of these settings again	Đọc lại cảnh báo ở đầu phần cài đặt này
+# context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
+Stop Instagram's background helpers	Dừng các trình trợ giúp chạy nền của Instagram
+# context: Settings, Battery: the line under Stop Instagram's background helpers (#341). Android may close an app sooner when nothing keeps it running; the first open after a while away may take a little longer. Notifications are unaffected.
+Turns off two helpers Instagram uses to keep running after you leave it. Android can then close it sooner. Instagram may open a little slower after a while away, and notifications still arrive.	Tắt hai trình trợ giúp mà Instagram dùng để tiếp tục chạy sau khi bạn rời ứng dụng. Nhờ vậy Android có thể đóng nó sớm hơn. Instagram có thể mở chậm hơn một chút sau một thời gian không dùng, và thông báo vẫn đến bình thường.
+# context: Settings help sheet: the label under the second of two small phone pictures, the one with the setting turned on. Pairs with the existing Off.
+On	Bật
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Hình: %1$s, %2$s, rồi %3$s
+# context: Reels settings: a switch under Speed button on reels; the speed icon then shows the speed as text, such as 1.5x (#990)
+Show the speed on the button	Hiện tốc độ trên nút
+# context: Summary of Show the speed on the button; the dial is the speed icon's own picture
+The speed icon shows the speed the reel plays at, like 1x or 1.5x, in place of its dial.	Biểu tượng tốc độ hiện tốc độ reel đang phát, như 1x hoặc 1.5x, thay cho hình mặt đồng hồ.
+# context: Reels settings: a switch under Speed button on reels; a tap on the speed icon then goes to the next picked speed (#990)
+Tap to step through speeds	Chạm để chuyển lần lượt các tốc độ
+# context: Summary of Tap to step through speeds; below is the row Speeds to step through
+A tap on the speed icon goes to the next of the speeds you pick below. A long press opens every speed.	Chạm vào biểu tượng tốc độ để chuyển sang tốc độ kế tiếp trong các tốc độ bạn chọn bên dưới. Nhấn giữ để mở mọi tốc độ.
+# context: Reels settings: a row and its dialog title listing the speeds a tap on the speed icon goes through (#990)
+Speeds to step through	Các tốc độ để chuyển qua
+# context: Summary of Speeds to step through; %1$s is the picked speeds with commas between, such as 1x, 1.5x, 2x
+A tap goes through %1$s, then starts over.	Mỗi lần chạm sẽ chuyển qua %1$s, rồi bắt đầu lại.
+# context: Toast when someone unticks one of the last two speeds in Speeds to step through
+Keep at least two speeds.	Giữ ít nhất hai tốc độ.
+# context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
+Play and pause button on reels	Nút phát và tạm dừng trên reel
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Đặt biểu tượng tạm dừng bên cạnh reel. Chạm vào để tạm dừng reel hoặc phát lại. Khi bật Hiện lượt xem trên reel, lượt xem nằm ngay bên dưới.
+# context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
+Playback didn't change	Không đổi được trạng thái phát
+# context: Reels settings: a switch; while you hold a reel's edge and Instagram plays it at 2x, sliding up speeds it up to 3x and sliding back down slows it to 1.25x (#990)
+Slide to change the hold speed	Trượt để đổi tốc độ khi giữ
+# context: Summary of Slide to change the hold speed; holding the edge and sliding down to lock are worded as in Keep the reel speed's summary, and speeds are written as that language writes 1.5x elsewhere
+While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.	Khi bạn giữ mép reel ở 2x, trượt lên để phát nhanh hơn, tối đa 3x, rồi trượt xuống để phát chậm hơn, tối thiểu 1,25x. Trượt xuống trước để khóa 2x như trước. Thả tay để về tốc độ bình thường.
+# context: #771: a row under Hide the line under names (Feed and Reels settings) and the title of its list; it opens a list of what that line under a post's author loses
+What to hide under names	Ẩn gì dưới tên
+# context: #771: an item in the What to hide under names list: the song or audio shown under a post's author
+Song	Bài hát
+# context: #771: an item in the What to hide under names list: Instagram's suggestion lines under a post's author, like Suggested for you or Based on your activity
+Suggested for you and similar	Gợi ý cho bạn và tương tự
+# context: #771: an item in the What to hide under names list: every other label on the line under a post's author
+Other labels	Nhãn khác
+# context: #771: the What to hide under names row's summary with nothing ticked; "Sponsored" and "Paid partnership" are Instagram's own labels, written as Hide the line under names writes them
+Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Chưa chọn gì. Một nhãn sẽ ở lại một mình trên dòng, và "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại.
+# context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
+Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Bỏ: %1$s. Nhãn bạn để lại sẽ hiện một mình, và "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại.
+# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+Hide hashtags in captions	Ẩn hashtag trong chú thích
+# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Bỏ các #hashtag khỏi chú thích của bài viết trong bảng tin của bạn. Lượt nhắc và liên kết vẫn giữ lại, và khi sao chép hay chia sẻ bài viết vẫn có toàn bộ chú thích.
+# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Bỏ các #hashtag khỏi chú thích của reel. Lượt nhắc và liên kết vẫn giữ lại, và khi sao chép hay chia sẻ reel vẫn có toàn bộ chú thích.
+# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+Lines before "more"	Số dòng trước "xem thêm"
+# context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
+Turn on Expand captions on reels to use this choice.	Hãy bật Mở rộng chú thích trên reel để dùng lựa chọn này.
+# context: Feed settings: the Endless carousel switch, under Carousel arrows (#1009). On, a swipe past a carousel post's last page goes to its first page, and back from the first goes to the last.
+Endless carousel	Ảnh nhiều trang vô tận
+# context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
+Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Vuốt qua trang cuối của bài viết dạng băng chuyền để quay về trang đầu, hoặc vuốt lùi từ trang đầu để tới trang cuối.

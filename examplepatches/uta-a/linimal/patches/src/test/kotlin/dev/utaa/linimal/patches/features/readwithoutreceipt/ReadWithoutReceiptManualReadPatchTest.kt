@@ -12,7 +12,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,6 +101,36 @@ class ReadWithoutReceiptManualReadPatchTest {
             getter.accessFlags, null, null,
             ImmutableMethodImplementation(8, instructions.drop(1), emptyList(), emptyList()))
         assertFalse(isManualReadPointGetter(incomplete))
+    }
+
+    @Test
+    fun `getter contract accepts 26_19_2 int-prefixed list query with inlined iget-wide after List get`() {
+        val instructions = listOf(
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0,
+                ImmutableMethodReference("Ljava/lang/Long;", "parseLong", listOf(STRING), "J")),
+            ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 5, 0, 1, 2, 3, 4,
+                ImmutableMethodReference("Lrenamed/query;", "b", listOf("I", STRING, STRING, "J"), "Ljava/util/List;")),
+            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 0, 0, 0, 0, 0,
+                ImmutableMethodReference("Ljava/util/List;", "isEmpty", emptyList(), "Z")),
+            ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 2, 0, 1, 0, 0, 0,
+                ImmutableMethodReference("Ljava/util/List;", "get", listOf("I"), "Ljava/lang/Object;")),
+            ImmutableInstruction22c(Opcode.IGET_WIDE, 0, 0, ImmutableFieldReference("Lne8/b;", "b", "J")),
+            ImmutableInstruction11x(Opcode.RETURN_WIDE, 0),
+            ImmutableInstruction11x(Opcode.RETURN_WIDE, 0),
+        )
+        val getter = ImmutableMethod("Lrenamed/executor;", "a",
+            listOf(ImmutableMethodParameter(STRING, null, null)), "J",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+            ImmutableMethodImplementation(8, instructions, emptyList(), emptyList()))
+        assertTrue(isManualReadPointGetter(getter))
+
+        // iget-wide が List.get より前にある場合は拒否します。
+        val reordered = listOf(instructions[4]) + instructions.take(4) + instructions.takeLast(2)
+        val badGetter = ImmutableMethod("Lrenamed/executor;", "a",
+            listOf(ImmutableMethodParameter(STRING, null, null)), "J",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
+            ImmutableMethodImplementation(8, reordered, emptyList(), emptyList()))
+        assertFalse(isManualReadPointGetter(badGetter))
     }
 
     @Test

@@ -12,7 +12,8 @@
 # A patch bundle ships the committed dex, not the Java sources, so a source edit that never
 # reached src/main/extensions/ would otherwise stay invisible until a device run. The
 # Snippets & Scripts / Second Toolbar Row unit tests run first, so a broken entry point fails
-# here instead of on the keyboard.
+# here instead of on the keyboard. The modules lint only the NewApi check against minSdk 26, so
+# a call to an API newer than 26 fails here instead of on an old device.
 # Prerequisites: Java 21+, the Android SDK, and the app.morphe.patches Gradle plugin 2.1.2
 # available to Gradle (see extension/README.md).
 set -euo pipefail
@@ -60,6 +61,16 @@ echo "=== Testing Snippets & Scripts and Second Toolbar Row ==="
 
 echo "=== Testing Rambler Enhancements ==="
 "${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:rambler-enhancements:testDebugUnitTest --console=plain
+
+# The extension modules declare minSdk 26 and filter lint down to the NewApi check, but nothing
+# ran it: the dex still compiles there, so a call to an API newer than 26 would only fail on an
+# old device. Run it here so the floor is enforced, not just declared.
+echo "=== Checking API level floor (lint NewApi) ==="
+"${EXT_DIR}/gradlew" -p "${EXT_DIR}" \
+    :extensions:extension:lintDebug \
+    :extensions:rambler-enhancements:lintDebug \
+    :extensions:gintype:lintDebug \
+    --console=plain
 
 echo "=== Building Gboard extension dex ==="
 "${EXT_DIR}/gradlew" -p "${EXT_DIR}" :extensions:extension:syncExtension --console=plain

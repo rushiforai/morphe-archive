@@ -27,6 +27,11 @@ public class YouTubeMusicSearchViewController extends BaseSearchViewController {
     }
 
     @Override
+    protected void addGroupedToolbarShortcuts() {
+        addGroupedToolbarShortcut("revanced_app_info", "revanced_app_info_title", "revanced_settings_section_info");
+    }
+
+    @Override
     protected BaseSearchResultsAdapter createSearchResultsAdapter() {
         return new YouTubeMusicSearchResultsAdapter(activity, filteredSearchItems, fragment, this);
     }

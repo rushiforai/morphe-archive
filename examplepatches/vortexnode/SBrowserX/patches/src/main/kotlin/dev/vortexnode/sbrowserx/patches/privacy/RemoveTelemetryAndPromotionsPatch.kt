@@ -334,5 +334,146 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
                 return p0
             """.trimIndent(),
         )
+
+        // 19. Kill residual SILogClient network uploads (sia.internet.apps.samsung.com) & SILoggingScheduler
+        val siLogClientClass = "Lcom/sec/android/app/sbrowser/si_log/model/client/SILogClient;"
+        findMethodOrThrow(
+            classType = siLogClientClass,
+            methodName = "send",
+            returnType = "Ljava/lang/Object;",
+        ).addInstructions(
+            0,
+            """
+                sget-object v0, Lnc/C;->a:Lnc/C;
+                return-object v0
+            """.trimIndent(),
+        )
+        findMethodOrThrow(
+            classType = siLogClientClass,
+            methodName = "sendBatch",
+            returnType = "Ljava/lang/Object;",
+        ).addInstructions(
+            0,
+            """
+                sget-object v0, Lnc/C;->a:Lnc/C;
+                return-object v0
+            """.trimIndent(),
+        )
+
+        val siSchedulerClass = "Lcom/sec/android/app/sbrowser/si_log/scheduler/SILoggingScheduler;"
+        findMethodOrThrow(
+            classType = siSchedulerClass,
+            methodName = "triggerScheduledLogging",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/common/model/si_log/SchedulerParams;"),
+            returnType = "V",
+        ).returnVoidEarly()
+        findMethodOrThrow(
+            classType = siSchedulerClass,
+            methodName = "sendStatistics",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/common/model/si_log/SchedulerParams;"),
+            returnType = "V",
+        ).returnVoidEarly()
+        findMethodOrThrow(
+            classType = siSchedulerClass,
+            methodName = "sendSmartShoppingStatusLogging",
+            parameterTypes = listOf("Ljava/lang/String;", "Lcom/sec/android/app/sbrowser/si_log/SILog${'$'}ResultListener;"),
+            returnType = "V",
+        ).returnVoidEarly()
+
+        // 20. Disable QuickAccess#backgroundInfoUrl background fetch
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/quickaccess/model/QuickAccessBackgroundInfoClient;",
+            methodName = "fetchBackgroundInfo",
+            parameterTypes = listOf(
+                "Lcom/sec/android/app/sbrowser/common/model/global_config/FetchBuilder;",
+                "Lcom/sec/android/app/sbrowser/quickaccess/model/QuickAccessBackgroundInfoClient${'$'}RequestBackgroundInfoCallback;",
+            ),
+            returnType = "V",
+        ).returnVoidEarly()
+
+        // 21. Fix stock type mismatch spam ("Incorrect type to request read_highlights_aloud")
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/common/artificial_intelligence/ArtificialIntelligenceFeatureConfigUtils;",
+            methodName = "isReadArticlesAloudSupported",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(true)
+
+        // 22. Disable PrivacyPassServiceManager background service binding (com.samsung.android.privateaccesstokens)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/privacy_pass/PrivacyPassServiceManager;",
+            methodName = "initialize",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).returnVoidEarly()
+
+        // 23. Disable BixbyAppStateHelper per-tab/resume IPC updates
+        val bixbyHelperClass = "Lcom/sec/android/app/sbrowser/common/bixby/BixbyAppStateHelper;"
+        findMethodOrThrow(
+            classType = bixbyHelperClass,
+            methodName = "updateAppState",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/common/model/sbrowser_tab/SBrowserTabDelegate;"),
+            returnType = "V",
+        ).returnVoidEarly()
+        findMethodOrThrow(
+            classType = bixbyHelperClass,
+            methodName = "clearAppState",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).returnVoidEarly()
+
+        // 24. Disable ParentalControlDataSource ContentResolver queries (com.samsung.android.app.parentalcare.provider)
+        val parentalClass = "Lcom/sec/android/app/sbrowser/common/parental_control/ParentalControlDataSource;"
+        findMethodOrThrow(
+            classType = parentalClass,
+            methodName = "isSpcEnabled",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = parentalClass,
+            methodName = "hasPermission",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = parentalClass,
+            methodName = "isParentalCareInstalled",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = parentalClass,
+            methodName = "isMinorAccountInternational",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+
+        // 25. Disable Samsung Continuity / HandoffUtil background checks
+        val handoffClass = "Lcom/sec/android/app/sbrowser/handoff/HandoffUtil;"
+        findMethodOrThrow(
+            classType = handoffClass,
+            methodName = "isHandoffSupported",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = handoffClass,
+            methodName = "isAppDataProviderSupported",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = handoffClass,
+            methodName = "isContinuitySettingEnabled",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = handoffClass,
+            methodName = "isWebStateHandoffSupported",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
     }
 }

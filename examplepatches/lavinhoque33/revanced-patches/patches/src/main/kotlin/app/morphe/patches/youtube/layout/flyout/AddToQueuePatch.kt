@@ -6,6 +6,7 @@
  *
  * Modified by lavinhoque33, 2026-11-23.
  * Modified by lavinhoque33, 2026-11-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.flyout
@@ -23,6 +24,7 @@ import app.morphe.patches.youtube.general.downloads.downloadActionsPatch
 import app.morphe.patches.youtube.interaction.feedactions.feedVideoActionsHookPatch
 import app.morphe.patches.youtube.interaction.feedactions.hookThumbnailQueueAccessibility
 import app.morphe.patches.youtube.layout.playlistautoplay.navigationIntentHook
+import app.morphe.patches.youtube.layout.playlistautoplay.nextControlHook
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.commandrouter.commandRouterHookPatch
 import app.morphe.patches.youtube.utils.dismiss.dismissPlayerHookPatch
@@ -126,6 +128,11 @@ val addToQueuePatch = bytecodePatch(
         hookContextualMenuItemBuilder(getCharSequenceReference, enumIntField, enumMethod)
 
         navigationIntentHook(EXTENSION_LOCAL_QUEUE_CLASS, "shouldCancelNavigation")
+
+        // The player Next button of some builds plays the recommendation without a navigation request.
+        if (nextControlHook(EXTENSION_LOCAL_QUEUE_CLASS, "shouldCancelNextControl") == 0) {
+            printWarn("\"${ADD_TO_QUEUE.title}\": the Next button was not found, so it skips the local queue.")
+        }
 
         if (is_21_13_or_greater) {
             playerStatusOverrideHook(EXTENSION_LOCAL_QUEUE_CLASS, "shouldCancelEndOfVideo")

@@ -87,7 +87,7 @@ scen("miniplayer", "miniplayer_swipe_up_expand", (box, on) => {
   at(150, () => fingerTo(f, W * .5, H - 25)); at(400, () => fingerTo(f, W * .5, H * .3, 500));
   // the opened player is a whole watch page: title, channel row with Subscribe, action pills, the next videos
   // (Max, Nov 29: the space under the video was an empty grey block)
-  const pill = t => `<span style="flex:none;padding:2px 5px;border-radius:7px;background:#272727;font-size:5.5px">${t}</span>`;
+  const pill = t => `<span class="pl7" style="flex:none;padding:2.5px 5px;border-radius:7px;background:#272727;font-size:5.5px">${t}</span>`;
   m.insertAdjacentHTML("beforeend", `<div class="wp7" style="position:absolute;left:0;right:0;top:${W * 9 / 16}px;padding:4px 5px;display:flex;flex-direction:column;gap:4px;opacity:0;transition:opacity .35s var(--ease) .2s">`
     + `<div style="font-size:7px;font-weight:600;line-height:1.2">Lo-fi beats to build a cabin to</div><div style="font-size:5.5px;color:#aaa">1.2M views · 3 days ago</div>`
     + `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[2]};flex:none"></span><span style="font-size:6px;flex:1">Fjord Radio</span><span style="padding:2px 5px;border-radius:7px;background:#f1f1f1;color:#000;font-size:5.5px">Subscribe</span></div>`

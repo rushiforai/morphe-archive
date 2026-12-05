@@ -52,6 +52,24 @@ class ReadWithoutReceiptSendPatchTest {
     }
 
     @Test
+    fun `stateFlow third argument is accepted while java stdlib, int, and array types are rejected`() {
+        val stateFlowCall = ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 0, 1, 2, 3, 0,
+            ImmutableMethodReference("Lqueue;", "submit", listOf(REQUEST, "Lcallback;", "Llq8/d3;"), "V"))
+        assertEquals(
+            listOf(SendSubmissionSite(1, 1, "Llq8/d3;")),
+            readWithoutReceiptSendSites(method(listOf(stateFlowCall, ImmutableInstruction10x(Opcode.RETURN_VOID))), REQUEST),
+        )
+        for (rejectedType in listOf("Ljava/lang/String;", "Ljava/lang/Object;", "I", "[Z")) {
+            val badCall = ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 0, 1, 2, 3, 0,
+                ImmutableMethodReference("Lqueue;", "submit", listOf(REQUEST, "Lcallback;", rejectedType), "V"))
+            assertTrue(
+                readWithoutReceiptSendSites(method(listOf(badCall, ImmutableInstruction10x(Opcode.RETURN_VOID))), REQUEST).isEmpty(),
+                "expected $rejectedType to be rejected",
+            )
+        }
+    }
+
+    @Test
     fun `read observation preserves wide position and chatId even in high parameter registers`() {
         val method = ImmutableMethod("Lreader;", "markRead",
             listOf("J", "Ljava/lang/String;", "Z").map { ImmutableMethodParameter(it, null, null) },

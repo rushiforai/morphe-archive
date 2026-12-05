@@ -101,26 +101,33 @@ internal object MediaQualityRewriter {
             orig = videoCfgFn,
             configKey = mutation.configKey,
             siteLabel = "${mutation.label}:videoConfig",
+            minFrameSize = 5 + HbcOpcodes.CALL2_OUTGOING_SLOTS,
         ) { asm ->
-            // Build { default: { maximumDuration, size, fileType: "mp4" }, gold: { ... } }
+            // r1 holds cached RNFBConfigModule constants upon stub entry; stash in r3.
+            val videoResKeyId = stringIds.getValue(mutation.videoResolutionValueKey)
+            val maxDurKeyId = stringIds.getValue(mutation.maxDurationValueKey)
+            asm.mov(3, 1)
+            RNFBConfigGuardRewriter.emitReadConfigValue(asm, rConst = 3, rDst = 4, rTmp = 2, valueKeyId = maxDurKeyId) { dst ->
+                asm.loadConstInt(dst, mutation.maxDurationMs)
+            }
+            RNFBConfigGuardRewriter.emitReadConfigValue(asm, rConst = 3, rDst = 2, rTmp = 0, valueKeyId = videoResKeyId) { dst ->
+                asm.loadConstInt(dst, mutation.videoResolutionPx)
+            }
+
+            // Build { default: { maximumDuration: r4, size: r2, fileType: "mp4" }, gold: { ... } }
+            asm.loadConstString(3, mp4Id)
             asm.newObject(0)
 
             asm.newObject(1)
-            asm.loadConstInt(2, mutation.maxDurationMs)
-            asm.putNewOwnById(1, 2, maxDurationId)
-            asm.loadConstInt(2, mutation.videoResolutionPx)
+            asm.putNewOwnById(1, 4, maxDurationId)
             asm.putNewOwnById(1, 2, sizeId)
-            asm.loadConstString(2, mp4Id)
-            asm.putNewOwnById(1, 2, fileTypeId)
+            asm.putNewOwnById(1, 3, fileTypeId)
             asm.putNewOwnById(0, 1, defaultId)
 
             asm.newObject(1)
-            asm.loadConstInt(2, mutation.maxDurationMs)
-            asm.putNewOwnById(1, 2, maxDurationId)
-            asm.loadConstInt(2, mutation.videoResolutionPx)
+            asm.putNewOwnById(1, 4, maxDurationId)
             asm.putNewOwnById(1, 2, sizeId)
-            asm.loadConstString(2, mp4Id)
-            asm.putNewOwnById(1, 2, fileTypeId)
+            asm.putNewOwnById(1, 3, fileTypeId)
             asm.putNewOwnById(0, 1, goldId)
 
             asm.ret(0)

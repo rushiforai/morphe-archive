@@ -1,3 +1,39 @@
+## 1.7.2 (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **boldvoice:** bypass automatic paywalls and correct update receiver 08dfb8c
+* **boldvoice:** support version 5.4.0 with restored startup callbacks 6268e5f
+* **ticktick:** reject inputs missing native storage libraries 7a49b74
+* **ticktick:** support 8.3.2.0 a2e7d27
+
+## 1.7.2-dev.6 (2026-12-04)
+
+- **BoldVoice:** Include 5.4.0 (build 503, ARM64) support, startup callback restoration, and automatic paywall bypasses alongside 5.1.3 (build 470).
+- **TickTick:** Include 8.3.2.0 (build 8320) support and incomplete-input rejection.
+
+## 1.7.2-dev.5 (2026-12-03)
+
+- **TickTick:** Reject incomplete inputs missing the native MMKV storage library, with instructions to select the complete stock split bundle or full APK. An extracted base APK cannot produce a working installation.
+
+## 1.7.2-dev.4 (2026-12-03)
+
+- **TickTick:** Support 8.3.2.0 (build 8320) with all four patches. Retain 8.3.0.2 and 8.3.1.1 support.
+- **YouCaster:** Verify Pro patch compatibility with 1.11.0 (build 11100, ARM64), preserving native libraries and unrelated code.
+
+## 1.7.2-dev.3 (2026-12-03)
+
+- **BoldVoice:** Disable automatic subscription paywall redirects and the onboarding paywall, and bypass the separate sound-practice check in 5.1.3 (build 470) and 5.4.0 (build 503). Fix a 5.4.0 startup crash when Google configuration updates arrive. Server-controlled features retain their existing requirements.
+
+## 1.7.2-dev.2 (2026-12-02)
+
+- **BoldVoice:** Support version 5.4.0 (build 503, ARM64), restore startup callbacks and retain support for 5.1.3 (build 470). Server-controlled features retain their existing requirements.
+- **Quinn:** Retain support for 4.5.13 (build 901).
+
+## 1.7.2-dev.1 (2026-12-02)
+
+- **Quinn:** Support Quinn 4.5.13 (build 901).
+
 ## 1.7.1 (2026-12-02)
 
 ### 🐛 Bug Fixes

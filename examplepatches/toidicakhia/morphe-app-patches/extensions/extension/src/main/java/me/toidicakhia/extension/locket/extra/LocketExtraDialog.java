@@ -190,6 +190,16 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Camera", camera);
         }
 
+        if (LocketSettings.isUnsendMessagePatchApplied()) {
+            LinearLayout chat = rows.card();
+            rows.switchRow(chat, android.R.drawable.ic_menu_send, "Unsend message",
+                    "Shows Undo Send for your own chat messages within 24 hours. "
+                            + "Turn off to hide it. Applies after restart.",
+                    LocketSettings.isUnsendMessageEnabled(),
+                    enabled -> LocketSettings.setUnsendMessageEnabled(activity, enabled));
+            addSection(column, "Chat", chat);
+        }
+
         if (LocketSettings.isHistoryAdsPatchApplied()
                 || LocketSettings.isTelemetryPatchApplied()) {
             LinearLayout privacy = rows.card();

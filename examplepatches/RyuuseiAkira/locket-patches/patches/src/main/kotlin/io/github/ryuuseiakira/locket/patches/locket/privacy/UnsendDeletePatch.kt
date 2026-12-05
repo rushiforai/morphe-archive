@@ -10,6 +10,8 @@ import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuP
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIVACY
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
+import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
+import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
@@ -46,6 +48,9 @@ val unsendDeletePatch = patch(
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.UNSEND_DELETE)
 
+        val skipConfirm = skipConfirmation ?: false
+        applyPatchDefaultInMainApplication(PatchOptionId.UNSEND_SKIP_CONFIRMATION, skipConfirm.toString())
+
         queueBundleMutations(
             "Unsend & delete",
             HermesMutation.GuardWithRNFBConfig(
@@ -55,7 +60,7 @@ val unsendDeletePatch = patch(
             ),
             HermesMutation.UnlockUnsendAndDelete(
                 configKey = "android_unsend_message_enabled",
-                skipConfirmation = skipConfirmation ?: false,
+                skipConfirmation = skipConfirm,
             ),
         )
     }

@@ -20,14 +20,12 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.unsafeFeatureStatus
 import dev.utaa.linimal.patches.util.BOOLEAN
+import dev.utaa.linimal.patches.util.ComposeCoreRuntimeTypes
 import dev.utaa.linimal.patches.util.VOID
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 import dev.utaa.linimal.patches.util.composeSkipReachesGroupEnd
+import dev.utaa.linimal.patches.util.resolveComposeCoreRuntimeTypes
 
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
-private const val END_RESTART_GROUP_RESULT = "Lj3/p3;"
-private const val FEED_MODULE_STATE = "Lsg2/h;"
 private const val HOME_FEED_POST_CARD_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeFeedPostCardHooks;->shouldSuppress()Z"
 
@@ -40,42 +38,46 @@ private const val HOME_FEED_POST_CARD_HOOK =
  * ここから特定します。BigVisual だけは sealed 型の wrapper をそのまま受け取るので、wrapper 側の
  * marker を使います。</p>
  */
-private val HOME_FEED_POST_MODULE_PAYLOAD_MARKERS = listOf(
-    "GcsHomeFeedPost(postId=",
-    "GcsHomeFeedUnitSingle(id=",
-    "HomeFeedUnitBigVisual(homeFeedUnitBigVisual=",
-)
+private const val HOME_FEED_POST_MARKER = "GcsHomeFeedPost(postId="
+private const val HOME_FEED_UNIT_SINGLE_MARKER = "GcsHomeFeedUnitSingle(id="
+private const val HOME_FEED_BIG_VISUAL_MARKER = "HomeFeedUnitBigVisual(homeFeedUnitBigVisual="
+private const val HOME_FEED_MARKETING_SINGLE_MARKER =
+    "HomeFeedUnitMarketingSingle(homeFeedUnitMarketingSingle="
 
 /** card を描く module の数。1件でも解決できなければ一切注入しません。 */
-internal val HOME_FEED_POST_CARDS_TARGET_COUNT = HOME_FEED_POST_MODULE_PAYLOAD_MARKERS.size
+internal const val HOME_FEED_POST_CARDS_TARGET_COUNT = 3
 
 /**
  * module の restartable composable。難読化された class / method 名ではなく、その module の
  * view data を受け取る引数の並びと composer lifecycle の呼出しで一意に絞り込みます。
  */
-private fun moduleRendererFingerprint(payloadType: String) = Fingerprint(
+private fun moduleRendererFingerprint(
+    payloadType: String,
+    feedModuleState: String,
+    compose: ComposeCoreRuntimeTypes,
+) = Fingerprint(
     returnType = VOID,
-    custom = { method, _ -> isModuleRendererSignature(method, payloadType) },
+    custom = { method, _ -> isModuleRendererSignature(method, payloadType, feedModuleState, compose.composer) },
     filters = listOf(
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "A",
+            definingClass = compose.composerImpl,
+            name = compose.shouldExecuteMethod,
             parameters = listOf("I", BOOLEAN),
             returnType = BOOLEAN,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "l",
+            definingClass = compose.composerImpl,
+            name = compose.skipToGroupEndMethod,
             parameters = emptyList(),
             returnType = VOID,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
         methodCall(
-            definingClass = COMPOSER_IMPL,
-            name = "Z",
+            definingClass = compose.composerImpl,
+            name = compose.endRestartGroupMethod,
             parameters = emptyList(),
-            returnType = END_RESTART_GROUP_RESULT,
+            returnType = compose.endRestartGroupResult,
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
     ),
@@ -104,37 +106,98 @@ val homeFeedPostCardsPatch = bytecodePatch(
     dependsOn(agentIChatListSearchPatch)
 
     execute {
-        val payloadTypes = HOME_FEED_POST_MODULE_PAYLOAD_MARKERS.map { marker ->
+        val compose = resolveComposeCoreRuntimeTypes()
+        val feedModuleState = compose?.let { resolveHomeFeedModuleState(it) }
+        if (compose == null || feedModuleState == null) {
+            patchStatusCollector.record(
+                homeFeedPostCardsUnappliedRecord(0, "HomeFeedPostRuntimeTypesNotResolved"),
+            )
+            return@execute
+        }
+
+        fun resolvePayloadType(marker: String): String? =
             Fingerprint(strings = listOf(marker)).matchAllOrNull().orEmpty()
                 .map { it.originalClassDef.type }
                 .toSet()
                 .singleOrNull()
+
+        val postPayloadType = resolvePayloadType(HOME_FEED_POST_MARKER)
+        val unitSinglePayloadType = resolvePayloadType(HOME_FEED_UNIT_SINGLE_MARKER)
+        val bigVisualPayloadType = resolvePayloadType(HOME_FEED_BIG_VISUAL_MARKER)
+        val marketingSinglePayloadType = resolvePayloadType(HOME_FEED_MARKETING_SINGLE_MARKER)
+
+        // 26.16.0 では Post / UnitSingle / BigVisual の 3 Payload が各 1 renderer を持ちます。
+        // 26.19.2 では BigVisual が MarketingSingle に置き換わり、MarketingSingle の唯一のフィールドが
+        // GcsHomeFeedPost を保持し、GcsHomeFeedPost を引数に取る 2 つの独立した module renderer を持ちます（合計 3 renderer）。
+        val usesMarketingSingle = bigVisualPayloadType == null && marketingSinglePayloadType != null
+        val requiredPayloads = listOf(
+            postPayloadType,
+            unitSinglePayloadType,
+            if (usesMarketingSingle) marketingSinglePayloadType else bigVisualPayloadType,
+        )
+        val marketingWrapperMatchesPost = !usesMarketingSingle || run {
+            val wrappedType = classDefByOrNull(marketingSinglePayloadType)
+                ?.instanceFields
+                ?.singleOrNull()
+                ?.type
+                ?: return@run false
+            wrappedType == postPayloadType ||
+                classDefByOrNull(wrappedType)?.instanceFields?.any { it.type == postPayloadType } == true
         }
-        if (payloadTypes.any { it == null }) {
+        if (requiredPayloads.any { it == null } || !marketingWrapperMatchesPost) {
             patchStatusCollector.record(
                 homeFeedPostCardsUnappliedRecord(
-                    payloadTypes.count { it != null },
+                    requiredPayloads.count { it != null },
                     "HomeFeedPostPayloadTypeNotUnique",
                 ),
             )
             return@execute
         }
 
-        val renderers = payloadTypes.filterNotNull().map { payloadType ->
-            moduleRendererFingerprint(payloadType).matchAllOrNull().orEmpty()
+        val postRenderers = moduleRendererFingerprint(postPayloadType!!, feedModuleState, compose)
+            .matchAllOrNull()
+            .orEmpty()
+        val unitSingleRenderers = moduleRendererFingerprint(unitSinglePayloadType!!, feedModuleState, compose)
+            .matchAllOrNull()
+            .orEmpty()
+        val expectedPostRendererCount = if (usesMarketingSingle) 2 else 1
+        val extraRenderers = if (usesMarketingSingle) {
+            emptyList()
+        } else {
+            moduleRendererFingerprint(bigVisualPayloadType!!, feedModuleState, compose)
+                .matchAllOrNull()
+                .orEmpty()
         }
-        if (renderers.any { it.size != 1 }) {
-            patchStatusCollector.record(
-                homeFeedPostCardsUnappliedRecord(
-                    renderers.count { it.size == 1 },
-                    "HomeFeedPostRendererNotUnique",
-                ),
-            )
+
+        val allRenderers = postRenderers + unitSingleRenderers + extraRenderers
+        if (
+            postRenderers.size != expectedPostRendererCount ||
+            unitSingleRenderers.size != 1 ||
+            (!usesMarketingSingle && extraRenderers.size != 1) ||
+            allRenderers.distinctBy { "${it.originalClassDef.type}->${it.originalMethod.name}" }.size != HOME_FEED_POST_CARDS_TARGET_COUNT
+        ) {
+            if (allRenderers.size > HOME_FEED_POST_CARDS_TARGET_COUNT) {
+                patchStatusCollector.record(
+                    unsafeFeatureStatus(
+                        patchId = PatchId.HOME_FEED_POST_CARDS,
+                        expectedTargetCount = HOME_FEED_POST_CARDS_TARGET_COUNT,
+                        actualTargetCount = allRenderers.size,
+                        reason = "HomeFeedPostRendererNotUnique",
+                    ),
+                )
+            } else {
+                patchStatusCollector.record(
+                    homeFeedPostCardsUnappliedRecord(
+                        allRenderers.size.coerceAtMost(HOME_FEED_POST_CARDS_TARGET_COUNT - 1),
+                        "HomeFeedPostRendererNotUnique",
+                    ),
+                )
+            }
             return@execute
         }
 
-        val methods = renderers.map { it.single().method }
-        val gates = methods.map { homeFeedPostModuleGate(it) }
+        val methods = allRenderers.map { it.method }
+        val gates = methods.map { homeFeedPostModuleGate(it, compose) }
         if (gates.any { it == null }) {
             // cardinality は揃っていても注入位置の shape が崩れている場合は、1件も変更しません。
             patchStatusCollector.record(
@@ -190,13 +253,18 @@ internal fun homeFeedPostCardsUnappliedRecord(resolvedCount: Int, reason: String
 )
 
 /** `(id, view data, feed module state, Composer, $$changed)` の並びと view data の型を検証します。 */
-internal fun isModuleRendererSignature(method: Method, payloadType: String): Boolean {
+internal fun isModuleRendererSignature(
+    method: Method,
+    payloadType: String,
+    feedModuleState: String,
+    composerType: String,
+): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
     return parameters.size == 5 &&
         parameters[0] == "Ljava/lang/String;" &&
         parameters[1] == payloadType &&
-        parameters[2] == FEED_MODULE_STATE &&
-        parameters[3] == COMPOSER &&
+        parameters[2] == feedModuleState &&
+        parameters[3] == composerType &&
         parameters[4] == "I"
 }
 
@@ -205,11 +273,12 @@ internal data class HomeFeedPostModuleGate(
     val shouldExecuteRegister: Int,
 )
 
-private fun homeFeedPostModuleGate(method: Method): HomeFeedPostModuleGate? {
+private fun homeFeedPostModuleGate(method: Method, compose: ComposeCoreRuntimeTypes): HomeFeedPostModuleGate? {
     val implementation = method.implementation ?: return null
     return homeFeedPostModuleGateShape(
         instructions = implementation.instructions.toList(),
         hasTryBlocks = implementation.tryBlocks.isNotEmpty(),
+        compose = compose,
     )
 }
 
@@ -223,18 +292,31 @@ private fun homeFeedPostModuleGate(method: Method): HomeFeedPostModuleGate? {
 internal fun homeFeedPostModuleGateShape(
     instructions: List<Instruction>,
     hasTryBlocks: Boolean,
+    compose: ComposeCoreRuntimeTypes,
 ): HomeFeedPostModuleGate? {
     if (hasTryBlocks) {
         return null
     }
-    if (composerCallIndices(instructions, "l", VOID).size != 1) {
+    val skips = composerCallIndices(instructions, compose.composerImpl, compose.skipToGroupEndMethod, VOID)
+    if (skips.size != 1) {
         return null
     }
-    if (composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).size != 1) {
+    val ends = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.endRestartGroupMethod,
+        compose.endRestartGroupResult,
+    )
+    if (ends.size != 1) {
         return null
     }
 
-    val shouldExecuteIndex = composerCallIndices(instructions, "A", BOOLEAN).singleOrNull() ?: return null
+    val shouldExecuteIndex = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.shouldExecuteMethod,
+        BOOLEAN,
+    ).singleOrNull() ?: return null
     val resultMove = instructions.getOrNull(shouldExecuteIndex + 1) as? OneRegisterInstruction ?: return null
     val branchIndex = shouldExecuteIndex + 2
     val branch = instructions.getOrNull(branchIndex) as? OneRegisterInstruction ?: return null
@@ -255,8 +337,8 @@ internal fun homeFeedPostModuleGateShape(
             instructions,
             shouldExecuteIndex,
             branchIndex,
-            skipIndex = composerCallIndices(instructions, "l", VOID).single(),
-            endIndex = composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).single(),
+            skipIndex = skips.single(),
+            endIndex = ends.single(),
         )
     ) {
         return null
@@ -270,6 +352,7 @@ internal fun homeFeedPostModuleGateShape(
 
 private fun composerCallIndices(
     instructions: List<Instruction>,
+    composerImpl: String,
     name: String,
     returnType: String,
 ): List<Int> = instructions.indices.filter { index ->
@@ -278,7 +361,7 @@ private fun composerCallIndices(
         false
     } else {
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        reference?.definingClass == COMPOSER_IMPL &&
+        reference?.definingClass == composerImpl &&
             reference.name == name &&
             reference.returnType == returnType
     }

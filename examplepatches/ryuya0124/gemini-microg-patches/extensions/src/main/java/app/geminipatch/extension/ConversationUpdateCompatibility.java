@@ -5,69 +5,83 @@ import java.lang.reflect.Modifier;
 import java.util.Locale;
 import java.util.Objects;
 
-/**
- * Google 17.72.17.ve.arm64 only: drop the recognized "Conversation requires an update" punt from
- * history and reply responses. Any other warning, behavior or unexpected schema keeps the original.
- */
+/** Removes only the identified conversation-version warning from a copy of a native response. */
 public final class ConversationUpdateCompatibility {
-    private static final String TITLE = "conversation requires an update";
-    private static final String BODY = "this conversation was created with a newer version of gemini";
+    private static final String ENGLISH_TITLE = "conversation requires an update";
+    private static final String ENGLISH_BODY = "this conversation was created with a newer version of gemini";
+    private static final String JAPANESE_TITLE = "会話するには更新が必要です";
+    private static final String JAPANESE_BODY = "この会話は新しいバージョンのgeminiを使用して作成されました";
 
     private ConversationUpdateCompatibility() {}
 
-    public static Object filter(Object original) {
-        if (original == null || !original.getClass().getName().equals("gffq")) return original;
-        return filterPunt(original, "d", 1);
-    }
-
-    public static Object filterStream(Object original) {
-        if (original == null || !original.getClass().getName().equals("gfeh")) return original;
+    public static Object filter(Object original, String profile) {
+        if (original == null) return null;
+        String[] parts = profile.split(":", -1);
+        Class<?> type = original.getClass();
+        if (!type.getName().equals(parts[0])) return original;
         try {
-            Object value = original;
-            Class<?> type = original.getClass();
-            if ((type.getField("b").getInt(value) & 512) != 0 && type.getField("p").get(value) != null) value = filterPunt(value, "p", 512);
-            if ((type.getField("b").getInt(value) & 1024) != 0 && type.getField("q").get(value) != null) value = filterPunt(value, "q", 1024);
-            return value;
-        } catch (Throwable ignored) {
-            return original;
-        }
-    }
-
-    private static Object filterPunt(Object original, String field, int bit) {
-        try {
-            ClassLoader loader = original.getClass().getClassLoader();
-            Class<?> type = original.getClass();
-            Object punt = type.getField(field).get(original);
-            int mask = type.getField("b").getInt(original);
-            if ((mask & bit) == 0 || punt == null || !punt.getClass().getName().equals("ghto")) return original;
-            Class<?> puntType = punt.getClass();
-            if (puntType.getField("f").getInt(punt) != 1) return original;
-            String title = (String) puntType.getField("b").get(punt);
-            String body = (String) puntType.getField("c").get(punt);
-            if (title == null || body == null || title.length() > 4096 || body.length() > 4096) return original;
-            if (!title.trim().toLowerCase(Locale.ROOT).equals(TITLE) || !body.toLowerCase(Locale.ROOT).contains(BODY)) return original;
-
-            Class<?> lite = loader.loadClass("gtpr");
-            Class<?> builderType = loader.loadClass("gtpj");
-            Object builder = lite.getMethod("toBuilder").invoke(original);
-            builderType.getMethod("copyOnWrite").invoke(builder);
-            Field instance = builderType.getDeclaredField("instance");
-            instance.setAccessible(true);
-            Object mutable = instance.get(builder);
-            type.getField("b").setInt(mutable, mask & ~bit);
-            type.getField(field).set(mutable, null);
-            Object result = builderType.getMethod("build").invoke(builder);
-
-            // Only the warning may change; the received response itself stays untouched.
-            if (type.getField("b").getInt(original) != mask || type.getField(field).get(original) != punt
-                    || type.getField("b").getInt(result) != (mask & ~bit) || type.getField(field).get(result) != null) return original;
-            for (Field f : type.getFields()) {
-                if (Modifier.isStatic(f.getModifiers()) || f.getName().equals("b") || f.getName().equals(field)) continue;
-                if (!Objects.equals(f.get(original), f.get(result))) return original;
+            Field presence = type.getField(parts[2]);
+            Object response = original;
+            for (int i = 6; i < parts.length; i += 2) {
+                response = filterField(response, presence, type.getField(parts[i]), Integer.parseInt(parts[i + 1]), parts);
             }
-            return result;
-        } catch (Throwable ignored) {
+            return response;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return original;
         }
+    }
+
+    private static Object filterField(Object original, Field presence, Field warning, int bit, String[] parts)
+            throws ReflectiveOperationException {
+        int mask = presence.getInt(original);
+        if ((mask & bit) == 0) return original;
+        Object punt = warning.get(original);
+        if (punt == null || !punt.getClass().getName().equals(parts[1])) return original;
+        Class<?> type = punt.getClass();
+        if (type.getField(parts[5]).getInt(punt) != 1) return original;
+        String title = (String) type.getField(parts[3]).get(punt);
+        String body = (String) type.getField(parts[4]).get(punt);
+        if (!matchesUpdate(title, body)) return original;
+
+        Class<?> responseType = original.getClass();
+        Object builder = responseType.getMethod("toBuilder").invoke(original);
+        builder.getClass().getMethod("copyOnWrite").invoke(builder);
+        Object mutable = builderInstance(builder);
+        if (mutable == original || !responseType.isInstance(mutable)) return original;
+        presence.setInt(mutable, mask & ~bit);
+        warning.set(mutable, null);
+        Object result = builder.getClass().getMethod("build").invoke(builder);
+
+        if (presence.getInt(original) != mask || warning.get(original) != punt
+                || presence.getInt(result) != (mask & ~bit) || warning.get(result) != null) return original;
+        for (Field field : responseType.getFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || field.equals(presence) || field.equals(warning)) continue;
+            if (!Objects.equals(field.get(original), field.get(result))) return original;
+        }
+        return result;
+    }
+
+    private static Object builderInstance(Object builder) throws ReflectiveOperationException {
+        for (Class<?> type = builder.getClass(); type != null; type = type.getSuperclass()) {
+            Field instance;
+            try {
+                instance = type.getDeclaredField("instance");
+            } catch (NoSuchFieldException absent) {
+                continue;
+            }
+            instance.setAccessible(true);
+            return instance.get(builder);
+        }
+        throw new NoSuchFieldException("instance");
+    }
+
+    private static boolean matchesUpdate(String title, String body) {
+        if (title == null || body == null || title.length() > 4096 || body.length() > 4096) return false;
+        if (title.trim().toLowerCase(Locale.ROOT).equals(ENGLISH_TITLE)) {
+            return body.trim().toLowerCase(Locale.ROOT).startsWith(ENGLISH_BODY);
+        }
+        return title.trim().equals(JAPANESE_TITLE)
+                && body.replace(" ", "").replace("\u3000", "").replace("\n", "").replace("\r", "")
+                .toLowerCase(Locale.ROOT).startsWith(JAPANESE_BODY);
     }
 }

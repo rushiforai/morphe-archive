@@ -13,7 +13,7 @@ import app.polishapps.patches.inpost.shared.mutableMethod
 import app.polishapps.patches.inpost.shared.parameterTypeNames
 import app.polishapps.patches.inpost.shared.singleMethod
 import app.polishapps.patches.inpost.shared.strings
-import app.polishapps.patches.shared.Constants.COMPATIBILITY_ZABKA_4_51_2
+import app.polishapps.patches.shared.Constants.COMPATIBILITY_ZABKA_HOME
 import app.polishapps.patches.shared.forceInstanceOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -47,7 +47,7 @@ val hideHomeSectionsPatch = bytecodePatch(
         "autoplay/swipe banner carousels and the Instagram-style stories rows. Other home sections stay.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_ZABKA_4_51_2)
+    compatibleWith(COMPATIBILITY_ZABKA_HOME)
 
     execute {
         // 1. Hero banner carousel: HomeFeedHeader(title, backgroundImage, heroBanner?, loyaltyBar?). The

@@ -10,6 +10,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val HELPER_NAME = "getPaidLicense"
 
+/** PlusManager, the only source of truth for license state. */
+private const val PLUS_MANAGER_TYPE = "LK0/b;"
+
 /**
  * AdGuard - premium unlock.
  *
@@ -39,11 +42,14 @@ val adGuardPremiumPatch = bytecodePatch(
     execute {
         // Guard: if the helper already exists this APK has been patched before.
         // Re-applying would stack a second copy of every injected block (the
-        // dexlib2 API appends; it does not replace). Observed: setPlusState
-        // grew 22 -> 26 -> 30 units on a double patch. Functionally harmless
-        // but it makes the output depend on how many times it was run, so make
-        // the patch a no-op instead.
-        val alreadyPatched = GetPlusState.classDef.methods.any { it.name == HELPER_NAME }
+        // dexlib2 API appends; it does not replace), so make the patch a no-op.
+        //
+        // The lookup must NOT go through GetPlusState.classDef: resolving a fingerprint to a class
+        // binds that class for mutation, so even a read-only guard would make the patcher rewrite it
+        // and emit a fresh dex file. The result was a second run whose dex files differed from the
+        // first (classes4.dex lost the class, classes5.dex gained it) even though no code was added.
+        // `classDefByOrNull` is the read-only lookup used by the 1DM guards.
+        val alreadyPatched = classDefByOrNull(PLUS_MANAGER_TYPE)?.methods?.any { it.name == HELPER_NAME } == true
         if (alreadyPatched) return@execute
 
         val paidLicenseType = PaidLicenseCtor.classDef.type

@@ -1,3 +1,151 @@
+## [1.24.0](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.1...v1.24.0) (2026-12-04)
+
+### Kick
+
+#### ✨ New Features
+
+* add **System navigation bar** ([c5b1a4f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c5b1a4f569a59b64141a1bd834de60d2058e5e70))
+* add **Tabletop mode** for half-open foldables ([2ac8bf1](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2ac8bf1d02ad0b880ea8187d2fdfae2e3d88ce6f))
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.8 ([c95a865](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c95a86591235ff4c91ec341ec7bc92231a8112b2))
+
+#### 🐛 Bug Fixes
+
+* **Chat search**'s button is no longer hidden under the leaderboard ([1ac239b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1ac239b3e731e18d6ac487390318c8cb4747b8ca))
+* **Default video quality** keeps a quality picked in the player on mobile data ([f90275e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f90275e7dbf63a77a6c9dbd76ea82955a8397a09))
+* **Disable autoplay**'s description says once that it needs a restart ([94c8e0b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/94c8e0b9e073fde08e7f373a2db6b8f506a78fd0))
+* Kick's JavaScript settings load on Android 7 ([07de4af](https://github.com/jordanwoodson/lurk-morphe-patches/commit/07de4afeeb83ff3e1f0038ec09fb7cff1fe30c45))
+* make chat replay follow recorded streams ([53ae857](https://github.com/jordanwoodson/lurk-morphe-patches/commit/53ae85766d81375eaaefc8a4ef25309466d9579f))
+* **Mute live ads** covers a whole long ad and ends its break when switched off ([c71bd0d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c71bd0d3dbbd722af25c4ce1cf0c591e2a2f80ac))
+
+### Rumble
+
+#### ✨ New Features
+
+* add **Tabletop mode** for half-open foldables ([b50041e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b50041ec38ddb3aaae472abbb49a2662a45357c1))
+
+#### 🐛 Bug Fixes
+
+* Hide related videos also leaves out the "still looking" card on wide screens ([f3e7a3c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f3e7a3c4ef049300a517d2aa577571b3a04dbc2b))
+* Hide related videos no longer leaves Rumble's "still looking for related videos" card ([676cdfe](https://github.com/jordanwoodson/lurk-morphe-patches/commit/676cdfe9e664a936f0797e66b9fd80978f518b91))
+* On mobile data says what happens when every quality is above the limit ([548a904](https://github.com/jordanwoodson/lurk-morphe-patches/commit/548a9046673a8999e8cc5206b9e0b011395b4173))
+* Pause Lurk leaves the **startup tab** Rumble remembered ([4017b33](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4017b33126b824afb9943e819364fc84775ebcc4))
+* **Player gestures** gives the brightness back when the video leaves without a touch ([a6abb25](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a6abb25e63b8f3646d34f384f30824d36d47d9b8))
+* **Remote control** leaves OK, left and right to an open menu ([3f2dc69](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3f2dc692bf820b30651cf01547ab89979df70b55))
+* **Show video stats** appears when it is turned on over a paused video ([713adf2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/713adf29b73d9ac809b64958cafb2acb15efb0d5))
+* **Show video stats** shows latency only on a live stream ([9f848a9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9f848a998601c13a290c79a29bf9afb7948ace16))
+* **Show video stats** stops refreshing while Rumble is behind another app ([6309cef](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6309cef317ae2ff2a50a9bb4f86a6fb7f7d89b24))
+* **Tabletop mode** leaves Home and the mini player at full width ([ca283e5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/ca283e5b94a5ff455107f94332cc10f0dd7b68b0))
+* **Video info while paused** no longer covers the player's menu ([f65f86f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f65f86f60519a231d4a777d050d8263736cea352))
+
+### Twitch
+
+#### ✨ New Features
+
+* add **Hide follow and notification buttons** ([5653a44](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5653a448151c96ac2c05740d605d59d07c31fe53))
+* add **Hold for 2x speed** ([c85bd71](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c85bd713bb1c11446fa8ac1af5295dc03c4b93bc))
+* add **Tabletop mode** for half-open foldables ([b06fa42](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b06fa42eb29110705770b2f3e4e3e207165d4234))
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.3.0 ([09d353a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/09d353a1b16cb47aea50816010fd2035853ab226))
+
+#### 🐛 Bug Fixes
+
+* **Fill screen** no longer calls Android 9's cutout API on Android 8 ([24f596b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/24f596b9b3775fe734b665435f733da6ae28573c))
+* keep **Mute live ads** off the ad-free feed ([98c9da7](https://github.com/jordanwoodson/lurk-morphe-patches/commit/98c9da7a741a83461468fede6d5742a3a6ed88e1))
+* **Mute live ads** no longer lets one player's ad-free feed unmute another player's ad ([f295b78](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f295b78460520bc84a25fcc5f9f2a9b621b12c73))
+* **Mute live ads** takes its cues again when the backup feed is given up ([319c9f1](https://github.com/jordanwoodson/lurk-morphe-patches/commit/319c9f194287b28c073d963f4e0676821d467d7d))
+* **Show video stats** names its button for screen readers ([a57801e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a57801e39318272bedd202a68a6f6220c06b64a1))
+
+### Shared
+
+#### ✨ New Features
+
+* translate Lurk's settings, starting with Spanish ([5b3b6df](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5b3b6df076df231adf01027d6bc808a14bbfa1aa))
+
+#### 🐛 Bug Fixes
+
+* Lurk settings keeps a dialog's text through a turn and shows its switches in the light theme ([e202ca0](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e202ca01e5dfc05805bb52069986ba5af3672d72))
+* **Tabletop mode** lets go of an activity when it is destroyed ([a2a2eb5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a2a2eb50fcef2b31b3c19a69f2ad2e24ef10981b))
+* **Tabletop mode** starts from a settled landscape layout ([8b0a940](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8b0a940ad40bdc252b9a86aa87f26e4705846190))
+
+## [1.24.0-dev.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.1...v1.24.0-dev.1) (2026-12-04)
+
+### Kick
+
+#### ✨ New Features
+
+* add **System navigation bar** ([c5b1a4f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c5b1a4f569a59b64141a1bd834de60d2058e5e70))
+* add **Tabletop mode** for half-open foldables ([2ac8bf1](https://github.com/jordanwoodson/lurk-morphe-patches/commit/2ac8bf1d02ad0b880ea8187d2fdfae2e3d88ce6f))
+
+#### 🚀 Updated App Support
+
+* support Kick 40.35.8 ([c95a865](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c95a86591235ff4c91ec341ec7bc92231a8112b2))
+
+#### 🐛 Bug Fixes
+
+* **Chat search**'s button is no longer hidden under the leaderboard ([1ac239b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/1ac239b3e731e18d6ac487390318c8cb4747b8ca))
+* **Default video quality** keeps a quality picked in the player on mobile data ([f90275e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f90275e7dbf63a77a6c9dbd76ea82955a8397a09))
+* **Disable autoplay**'s description says once that it needs a restart ([94c8e0b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/94c8e0b9e073fde08e7f373a2db6b8f506a78fd0))
+* Kick's JavaScript settings load on Android 7 ([07de4af](https://github.com/jordanwoodson/lurk-morphe-patches/commit/07de4afeeb83ff3e1f0038ec09fb7cff1fe30c45))
+* make chat replay follow recorded streams ([53ae857](https://github.com/jordanwoodson/lurk-morphe-patches/commit/53ae85766d81375eaaefc8a4ef25309466d9579f))
+* **Mute live ads** covers a whole long ad and ends its break when switched off ([c71bd0d](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c71bd0d3dbbd722af25c4ce1cf0c591e2a2f80ac))
+
+### Rumble
+
+#### ✨ New Features
+
+* add **Tabletop mode** for half-open foldables ([b50041e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b50041ec38ddb3aaae472abbb49a2662a45357c1))
+
+#### 🐛 Bug Fixes
+
+* Hide related videos also leaves out the "still looking" card on wide screens ([f3e7a3c](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f3e7a3c4ef049300a517d2aa577571b3a04dbc2b))
+* Hide related videos no longer leaves Rumble's "still looking for related videos" card ([676cdfe](https://github.com/jordanwoodson/lurk-morphe-patches/commit/676cdfe9e664a936f0797e66b9fd80978f518b91))
+* On mobile data says what happens when every quality is above the limit ([548a904](https://github.com/jordanwoodson/lurk-morphe-patches/commit/548a9046673a8999e8cc5206b9e0b011395b4173))
+* Pause Lurk leaves the **startup tab** Rumble remembered ([4017b33](https://github.com/jordanwoodson/lurk-morphe-patches/commit/4017b33126b824afb9943e819364fc84775ebcc4))
+* **Player gestures** gives the brightness back when the video leaves without a touch ([a6abb25](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a6abb25e63b8f3646d34f384f30824d36d47d9b8))
+* **Remote control** leaves OK, left and right to an open menu ([3f2dc69](https://github.com/jordanwoodson/lurk-morphe-patches/commit/3f2dc692bf820b30651cf01547ab89979df70b55))
+* **Show video stats** appears when it is turned on over a paused video ([713adf2](https://github.com/jordanwoodson/lurk-morphe-patches/commit/713adf29b73d9ac809b64958cafb2acb15efb0d5))
+* **Show video stats** shows latency only on a live stream ([9f848a9](https://github.com/jordanwoodson/lurk-morphe-patches/commit/9f848a998601c13a290c79a29bf9afb7948ace16))
+* **Show video stats** stops refreshing while Rumble is behind another app ([6309cef](https://github.com/jordanwoodson/lurk-morphe-patches/commit/6309cef317ae2ff2a50a9bb4f86a6fb7f7d89b24))
+* **Tabletop mode** leaves Home and the mini player at full width ([ca283e5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/ca283e5b94a5ff455107f94332cc10f0dd7b68b0))
+* **Video info while paused** no longer covers the player's menu ([f65f86f](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f65f86f60519a231d4a777d050d8263736cea352))
+
+### Twitch
+
+#### ✨ New Features
+
+* add **Hide follow and notification buttons** ([5653a44](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5653a448151c96ac2c05740d605d59d07c31fe53))
+* add **Hold for 2x speed** ([c85bd71](https://github.com/jordanwoodson/lurk-morphe-patches/commit/c85bd713bb1c11446fa8ac1af5295dc03c4b93bc))
+* add **Tabletop mode** for half-open foldables ([b06fa42](https://github.com/jordanwoodson/lurk-morphe-patches/commit/b06fa42eb29110705770b2f3e4e3e207165d4234))
+
+#### 🚀 Updated App Support
+
+* support Twitch 32.3.0 ([09d353a](https://github.com/jordanwoodson/lurk-morphe-patches/commit/09d353a1b16cb47aea50816010fd2035853ab226))
+
+#### 🐛 Bug Fixes
+
+* **Fill screen** no longer calls Android 9's cutout API on Android 8 ([24f596b](https://github.com/jordanwoodson/lurk-morphe-patches/commit/24f596b9b3775fe734b665435f733da6ae28573c))
+* keep **Mute live ads** off the ad-free feed ([98c9da7](https://github.com/jordanwoodson/lurk-morphe-patches/commit/98c9da7a741a83461468fede6d5742a3a6ed88e1))
+* **Mute live ads** no longer lets one player's ad-free feed unmute another player's ad ([f295b78](https://github.com/jordanwoodson/lurk-morphe-patches/commit/f295b78460520bc84a25fcc5f9f2a9b621b12c73))
+* **Mute live ads** takes its cues again when the backup feed is given up ([319c9f1](https://github.com/jordanwoodson/lurk-morphe-patches/commit/319c9f194287b28c073d963f4e0676821d467d7d))
+* **Show video stats** names its button for screen readers ([a57801e](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a57801e39318272bedd202a68a6f6220c06b64a1))
+
+### Shared
+
+#### ✨ New Features
+
+* translate Lurk's settings, starting with Spanish ([5b3b6df](https://github.com/jordanwoodson/lurk-morphe-patches/commit/5b3b6df076df231adf01027d6bc808a14bbfa1aa))
+
+#### 🐛 Bug Fixes
+
+* Lurk settings keeps a dialog's text through a turn and shows its switches in the light theme ([e202ca0](https://github.com/jordanwoodson/lurk-morphe-patches/commit/e202ca01e5dfc05805bb52069986ba5af3672d72))
+* **Tabletop mode** lets go of an activity when it is destroyed ([a2a2eb5](https://github.com/jordanwoodson/lurk-morphe-patches/commit/a2a2eb50fcef2b31b3c19a69f2ad2e24ef10981b))
+* **Tabletop mode** starts from a settled landscape layout ([8b0a940](https://github.com/jordanwoodson/lurk-morphe-patches/commit/8b0a940ad40bdc252b9a86aa87f26e4705846190))
+
 ## [1.23.1](https://github.com/jordanwoodson/lurk-morphe-patches/compare/v1.23.0...v1.23.1) (2026-11-30)
 
 ### Shared

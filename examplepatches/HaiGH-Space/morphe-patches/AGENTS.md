@@ -15,7 +15,6 @@ Instructions and repository conventions for AI coding agents working in `HaiGH-S
 
   ```bash
   ./gradlew buildAndroid
-
   ```
 
 * **Output artifact:** `patches/build/libs/patches-*.mpp`
@@ -25,7 +24,6 @@ Instructions and repository conventions for AI coding agents working in `HaiGH-S
 
   ```bash
   ./gradlew generateSigningKey
-
   ```
 
 - Commit `morphe-signing.pub`.
@@ -35,7 +33,7 @@ Instructions and repository conventions for AI coding agents working in `HaiGH-S
 
 - `patches/build.gradle.kts` — Project `group` (line 1) and bundle `About` metadata (lines 6–11).
 - `patches/src/main/kotlin/com/nth/patches/` — Source code for patches and fingerprints, structured by Feature (App-first Clean Architecture):
-  - `<appName>/fingerprints/` — Target fingerprints matching DEX methods/classes. **Always keep fingerprints in separate files inside this package.** Never declare them inside patch files.
+  - `<appName>/fingerprints/` — Target fingerprints matching DEX methods/classes, grouped into shared feature files by feature (e.g., `WpsPremiumFingerprints.kt`). **Never declare fingerprints inside patch files.**
   - `<appName>/patches/` — Morphe patch definitions (`patch { ... }`) executing bytecode changes.
   - `<appName>/shared/` — App-specific constants (`Compatibility`, target versions, metadata).
   - `common/` — Cross-app utilities or shared compatibility constants (if applicable).
@@ -51,22 +49,32 @@ Instructions and repository conventions for AI coding agents working in `HaiGH-S
 1. **Clean Architecture (App-First)**:
    - Root package: `com.nth.patches.<appName>`.
    - Never use `template` package names.
-2. **Strict Fingerprint Separation**:
-   - Every `Fingerprint` must be defined as its own `object` in its own file under `<appName>/fingerprints/` (e.g., `NovaPrimeUnlockFingerprint.kt`).
+2. **Strict Fingerprint Isolation & Feature Grouping**:
+   - Always keep `Fingerprint` objects in dedicated files inside `<appName>/fingerprints/`. **Group related `Fingerprint` objects by feature into shared feature files** (e.g., `AdGuardVpnPremiumFingerprints.kt`, `WpsPremiumFingerprints.kt`), rather than creating a separate file for every single `Fingerprint` object.
    - Do **NOT** declare `Fingerprint` instances in the same file as `val *Patch = patch(...)`.
 3. **Patch Execution Isolation**:
    - Patches reside in `<appName>/patches/` (e.g., `NovaPrimeUnlockPatch.kt`) and import their corresponding fingerprints from `<appName>.fingerprints.*`.
 4. **Constants & Compatibility**:
    - App compatibility definitions reside in `<appName>/shared/` (e.g., `NovaConstants.kt`).
+5. **Anti-Hardcoding Guardrail (Fingerprints & Reflection)**:
+   - **No Hardcoded Obfuscated Symbols**: Never hardcode obfuscated class names (`a.b.c`), method names, or field names in patches, fingerprints, or extensions.
+   - **Dynamic Fingerprints**: Match target bytecode dynamically using `dex_descriptor`, string constants, access flags, and opcode position filters (`MatchBeforeWithin`, `MatchAfterLast`).
+   - **Dynamic Patch References**: Use `fingerprint.result?.classDef` and `fingerprint.result?.method` inside `patch { ... }` blocks to resolve target classes and methods dynamically.
+   - **Reflection in Extensions**: When Extension code in `extensions/` invokes obfuscated target app methods, accesses fields, or instantiates target classes, use Java/Kotlin Reflection (`Class.forName`, `getDeclaredMethod`, `getDeclaredField`) or dynamic parameter passing from patch hooks to withstand app updates.
 
 ## Git & Release Workflow
 
 1. **Branching:** Make all development commits on the `dev` branch. Do not commit directly to `main`.
-2. **Commit Convention:** Use Semantic Commits restricted to these 3 prefixes:
-
-- `feat: <summary>` — New patch or user-facing feature (triggers a pre-release on `dev`).
-- `fix: <summary>` — Bug or fingerprint fix (triggers a pre-release on `dev`).
-- `chore: <summary>` — Internal maintenance/tooling changes (does **not** trigger a pre-release or changelog entry).
+2. **Commit Convention:** Use Semantic Commits synchronized with `@semantic-release/commit-analyzer`.
+   - **Formatting Rule:** Always use the **full app name** (TitleCase/PascalCase, not abbreviated) as the scope, and **capitalize the first letter** of the summary (e.g., `feat(Duolingo): Add abc`, **not** `feat(duo): add abc`).
+   - **Supported Types & Release Rules:**
+     - `feat(<AppName>): <Summary>` — New patch or user-facing feature (`minor` release).
+     - `fix(<AppName>): <Summary>` — Bug or fingerprint fix (`patch` release).
+     - `bump(<AppName>): <Summary>` — Version/target bump (`patch` release).
+     - `perf(<AppName>): <Summary>` — Performance improvement (`patch` release).
+     - `build(Needs bump): <Summary>` — Build change requiring a bump (`patch` release).
+     - `BREAKING CHANGE` / `!` — Breaking change (`major` release).
+     - `chore` / `refactor` / `docs` — Maintenance, refactoring, or docs (no release).
 
 3. **Stable Releases:** Promote `dev` to `main` by **creating a Pull Request (PR) from `dev` to `main`** and merging it using a standard **merge commit only**. **Never** merge locally and push directly to `main`, and **never squash-merge** `dev` into `main`, as `semantic-release` depends on individual commit history.
 

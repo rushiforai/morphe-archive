@@ -7,19 +7,19 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_PLAYZ_TV
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.template.patches.shared.patching.alreadyPatched
+import app.template.patches.shared.patching.receiverRegisterOf
 
 /**
- * PlayZ TV 2.3.1 - pin categories to the top of the Category section, at runtime, from the app.
+ * PlayZ TV 2.5 - pin categories to the top of the Category section, at runtime, from the app.
  *
  * Issue #52, ported from Playfy TV. Every anchor below was read off THIS app's disassembly; the
  * notes say what was found, because two of PlayZ's shapes are different from the apps before it.
  *
- * Anchors, verified against PlayZ TV 2.3.1 (versionCode 8),
+ * Anchors, verified against PlayZ TV 2.5 (versionCode 9),
  * sha256 003c8b6e9afe4a3f17ab45112a99ad8d2bf715f1981a521c61dab5f453a1d827:
  *
  *   1. ProApplication.onCreate()V      -> init(Context) + useProfile(2)
@@ -42,45 +42,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  */
 private const val PINS = "app/template/extension/playfy/Pins"
 
-/**
- * Refuse to apply this patch to an APK that already carries it.
- *
- * Every hook below calls into `Pins`, a descriptor that cannot appear in one of these apps before
- * the patch has run. So one match is proof the work is already done - and because the patch writes
- * at a fixed offset in a fixed method, a second run would insert the same call again rather than
- * noticing. That double injection does not break the app (`init` is guarded, `useProfile` is
- * idempotent), but handing out a silently doubled APK is worse than refusing.
- *
- * Applying *different* patches to an already-patched APK is unaffected and stays supported.
- */
-private fun checkNotAlreadyPatched(method: com.android.tools.smali.dexlib2.iface.Method) {
-    val already = method.implementation?.instructions?.any { insn ->
-        (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
-            ?.reference
-            ?.let { it is com.android.tools.smali.dexlib2.iface.reference.MethodReference && it.definingClass == "L$PINS;" }
-            ?: false
-    } ?: false
-    check(!already) {
-        "This APK already has the category pinning patch applied. Patching it again would insert " +
-            "the same hooks a second time. Patch the stock APK instead, or apply a different patch."
-    }
-}
-
 private fun ReferenceInstruction.methodRef() = reference as? MethodReference
 private fun ReferenceInstruction.fieldRef() = reference as? FieldReference
-
-/**
- * The register holding the view a `setText` is called on.
- *
- * `invoke-virtual {vX, vY}, TextView->setText(CharSequence)` is a five-register instruction: vX is
- * the TextView (the receiver) and vY the text. Only the receiver is wanted, and only when the
- * instruction really is a five-register form; anything else is refused rather than guessed at.
- */
-private fun receiverRegisterOf(instruction: Instruction): Int? {
-    val five = instruction as? FiveRegisterInstruction ?: return null
-    if (five.registerCount < 1) return null
-    return five.registerC
-}
 
 /** Application entry point. One no-argument onCreate in ProApplication. */
 private object PlayZAppCreateFingerprint : Fingerprint(
@@ -91,21 +54,21 @@ private object PlayZAppCreateFingerprint : Fingerprint(
 )
 
 /**
- * `ic.b.<init>(Context,String,String)V` - the adapter base's constructor.
+ * `oc.b.<init>(Context,String,String)V` - the adapter base's constructor.
  *
  * The hook registers the adapter itself, where `this` IS the adapter. Both ic.d constructors chain
  * here, so the category adapter and the one beside it are both registered, and the hook that sorts
  * passes the adapter it was called on anyway.
  */
 private object PlayZAdapterInitFingerprint : Fingerprint(
-    definingClass = "Lic/b;",
+    definingClass = "Loc/b;",
     name = "<init>",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
 )
 
 /**
- * `ic.b.g(Ljava/util/List;)V` - the adapter's own setter.
+ * `oc.b.h(Ljava/util/List;)V` - the adapter's own setter.
  *
  * Every submit goes through here: the category constructor calls it, the filter calls it twice,
  * and the second adapter subclass calls it too. The body clears the field, copies the argument in,
@@ -113,24 +76,24 @@ private object PlayZAdapterInitFingerprint : Fingerprint(
  * field afterwards.
  */
 private object PlayZAdapterSetListFingerprint : Fingerprint(
-    definingClass = "Lic/b;",
-    name = "g",
+    definingClass = "Loc/b;",
+    name = "h",
     returnType = "V",
     parameters = listOf("Ljava/util/List;"),
 )
 
 /**
- * `ic.d.d(Lo4/z0;I)V` - the row bind of both adapter modes.
+ * `oc.d.e(Lt4/w0;I)V` - the row bind of both adapter modes.
  *
  * Pinned to the defining class on purpose: `d(ViewHolder,int)` exists on every adapter in the dex.
  * The two casts below are then used to prove which branch was reached, rather than trusting a
  * switch value.
  */
 private object PlayZCategoryBindFingerprint : Fingerprint(
-    definingClass = "Lic/d;",
-    name = "d",
+    definingClass = "Loc/d;",
+    name = "e",
     returnType = "V",
-    parameters = listOf("Lq4/z0;", "I"),
+    parameters = listOf("Lt4/w0;", "I"),
 )
 
 @Suppress("unused")
@@ -142,7 +105,7 @@ val pinCategoriesPatch = bytecodePatch(
         "down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one " +
         "place at a time. The order you choose is the order you get, and it survives a restart. " +
         "Nothing moves until you pin something.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLAYZ_TV)
     extendWith("extensions/playfy.mpe")
@@ -150,22 +113,15 @@ val pinCategoriesPatch = bytecodePatch(
     execute {
         check(
             packageMetadata.packageName == "com.playz.tv" &&
-                packageMetadata.versionName == "2.3.1" &&
-                packageMetadata.versionCode == "8"
+                packageMetadata.versionName == "2.5" &&
+                packageMetadata.versionCode == "9"
         ) { "Unsupported PlayZ TV build for the category pinning patch." }
 
-        // ---- 0. refuse a second application -----------------------------------------------
-        // This patch inserts at a fixed offset, so it cannot tell an unpatched method from one it
-        // has already patched: running it twice would inject PLAYZ twice into the same method and
-        // put two copies of the extension in the APK. Nothing breaks at runtime - `init` is
-        // guarded and `useProfile` is idempotent - but a silently doubled APK is not something to
-        // hand out. The hook call is the evidence: it only exists if this patch (or a bundle
-        // carrying it) has already run. Refuse loudly instead.
-        //
-        // Applying DIFFERENT patches to an already-patched APK is fine and stays supported; only
-        // re-applying THIS one is refused.
-        checkNotAlreadyPatched(PlayZAppCreateFingerprint.method)
-
+        // ---- 0. no-op on a second application ---------------------------------------------
+          // Re-running a bundle over its own output, and adding one patch to an already-patched
+          // APK, are both normal workflows: neither should abort over work that is already done.
+          // The hook call is the evidence that this patch has run here before.
+        if (alreadyPatched(PlayZAppCreateFingerprint.method, PINS)) return@execute
 
         // ---- 1. which app this is --------------------------------------------------------
         // One integer, never strings: ProApplication.onCreate runs in four registers, and the
@@ -205,19 +161,19 @@ val pinCategoriesPatch = bytecodePatch(
         val bind = PlayZCategoryBindFingerprint.method
         val row = bind.instructions.toList()
 
-        // The category branch is the one that casts the holder to Lic/c and its model to Lqc/b:
+        // The category branch is the one that casts the holder to Loc/c and its model to Lyc/b:
         // the other branch casts Lic/m and Lqc/f. Both casts must be present before this patch
         // writes anything, because the row hook is inside that branch and nowhere else.
         val holderIdx = row.indexOfFirst { i ->
             val t = (i as? ReferenceInstruction)?.reference?.toString()
-            t == "Lic/c;" && i.opcode == Opcode.CHECK_CAST
+            t == "Loc/c;" && i.opcode == Opcode.CHECK_CAST
         }
         val modelIdx = row.indexOfFirst { i ->
             val t = (i as? ReferenceInstruction)?.reference?.toString()
-            t == "Lqc/b;" && i.opcode == Opcode.CHECK_CAST
+            t == "Lyc/b;" && i.opcode == Opcode.CHECK_CAST
         }
         check(holderIdx >= 0 && modelIdx >= 0) {
-            "PlayZ's category bind branch (Lic/c + Lqc/b) was not found in Lic/d;->d; " +
+            "PlayZ's category bind branch (Loc/c + Lyc/b) was not found in Loc/d;->e; " +
                 "refusing to patch a screen this patch cannot name."
         }
 
@@ -231,7 +187,7 @@ val pinCategoriesPatch = bytecodePatch(
                 m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;")
         }
         check(setTextIdx != null) {
-            "Could not find the category title setText in Lic/d;->d; refusing to patch."
+            "Could not find the category title setText in Loc/d;->e; refusing to patch."
         }
         val titleRegNo = receiverRegisterOf(row[setTextIdx!!])
             ?: error("The title setText is not a five-register invoke; refusing to guess a view.")

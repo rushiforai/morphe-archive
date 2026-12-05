@@ -8,9 +8,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /** Hides and auto-mutes Official Account conversations in the Messages tab. */
@@ -23,15 +23,15 @@ public final class OfficialAccounts {
 
     public static void setOAMessagesHidden(Context context, boolean hidden) {
         if (context == null || isOAMessagesHidden(context) == hidden) return;
-        NezumiPrefs.of(context).edit()
-            .putBoolean(NezumiPrefs.HIDE_OA_MESSAGES, hidden).apply();
+        ZenPrefs.of(context).edit()
+            .putBoolean(ZenPrefs.HIDE_OA_MESSAGES, hidden).apply();
         refreshOAMessages();
     }
 
     public static void setOAMessagesMuted(Context context, boolean muted) {
         if (context == null || isOAMessagesMuted(context) == muted) return;
-        NezumiPrefs.of(context).edit()
-            .putBoolean(NezumiPrefs.MUTE_OA_MESSAGES, muted).apply();
+        ZenPrefs.of(context).edit()
+            .putBoolean(ZenPrefs.MUTE_OA_MESSAGES, muted).apply();
         refreshOAMessages();
     }
 
@@ -47,7 +47,7 @@ public final class OfficialAccounts {
         try {
             return Boolean.TRUE.equals(profile.getClass().getMethod("B2").invoke(profile));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "official flag unavailable (B2)", failure);
+            ZenLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "official flag unavailable (B2)", failure);
             return false;
         }
     }
@@ -56,7 +56,7 @@ public final class OfficialAccounts {
         try {
             return (String) conversation.getClass().getField("b").get(conversation);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation uid unavailable (field b)", failure);
+            ZenLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation uid unavailable (field b)", failure);
             return null;
         }
     }
@@ -74,19 +74,19 @@ public final class OfficialAccounts {
         try {
             cached = Class.forName("huj").getMethod("l", String.class).invoke(null, uid);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "profile cache lookup unavailable (huj.l)", failure);
+            ZenLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "profile cache lookup unavailable (huj.l)", failure);
         }
         if (hasOfficialFlag(cached)) return true;
         try {
             return hasOfficialFlag(conversation.getClass().getField("a").get(conversation));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation profile unavailable (field a)", failure);
+            ZenLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation profile unavailable (field a)", failure);
             return false;
         }
     }
 
     private static String oaKnownKey(String account) {
-        return NezumiPrefs.OA_KNOWN_UIDS + (account == null ? "" : account);
+        return ZenPrefs.OA_KNOWN_UIDS + (account == null ? "" : account);
     }
 
     public static List filterOfficialAccounts(List items) {
@@ -98,7 +98,7 @@ public final class OfficialAccounts {
         if (!mute) unmuteTrackedOfficialAccounts(context, account);
         if (!hide && !mute) return items;
         ArrayList filtered = hide ? new ArrayList(items.size()) : null;
-        SharedPreferences prefs = NezumiPrefs.of(context);
+        SharedPreferences prefs = ZenPrefs.of(context);
         Set<String> stored = prefs.getStringSet(oaKnownKey(account), null);
         Set<String> known = stored == null ? new HashSet<>() : new HashSet<>(stored);
         boolean learned = false;
@@ -113,7 +113,7 @@ public final class OfficialAccounts {
                     if (official && mute) muteOfficialAccount(context, account, conversation);
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-                NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation filtering failed for an item", failure);
+                ZenLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "conversation filtering failed for an item", failure);
             }
             if (hide && !official) filtered.add(item);
         }
@@ -132,17 +132,17 @@ public final class OfficialAccounts {
     }
 
     private static String oaMutedKey(String account) {
-        return NezumiPrefs.OA_MUTED_UIDS + account;
+        return ZenPrefs.OA_MUTED_UIDS + account;
     }
 
     private static Set<String> trackedOfficialAccounts(Context context, String account) {
-        Set<String> stored = NezumiPrefs.of(context)
+        Set<String> stored = ZenPrefs.of(context)
             .getStringSet(oaMutedKey(account), null);
         return stored == null ? new HashSet<>() : new HashSet<>(stored);
     }
 
     private static void storeTrackedOfficialAccounts(Context context, String account, Set<String> uids) {
-        SharedPreferences.Editor editor = NezumiPrefs.of(context).edit();
+        SharedPreferences.Editor editor = ZenPrefs.of(context).edit();
         if (uids.isEmpty()) editor.remove(oaMutedKey(account));
         else editor.putStringSet(oaMutedKey(account), uids);
         editor.apply();
@@ -158,7 +158,7 @@ public final class OfficialAccounts {
         try {
             uid = (String) conversation.getClass().getField("b").get(conversation);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "mute target uid unavailable (field b)", failure);
+            ZenLog.swallowedOnce(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "mute target uid unavailable (field b)", failure);
             return;
         }
         if (uid == null || uid.isEmpty()) return;
@@ -186,10 +186,10 @@ public final class OfficialAccounts {
                 ZaloEnv.collectNativeFlow(flow);
                 Set<String> tracked = trackedOfficialAccounts(context, account);
                 if (tracked.add(uid)) storeTrackedOfficialAccounts(context, account, tracked);
-                NezumiLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Permanent mute dispatched");
+                ZenLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Permanent mute dispatched");
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.w(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Automatic mute unavailable", failure);
+            ZenLog.w(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Automatic mute unavailable", failure);
         }
     }
 
@@ -216,19 +216,19 @@ public final class OfficialAccounts {
                     .newInstance(uid, 1, tracking);
                 Object flow = useCase.getClass().getMethod("p1", Object.class).invoke(useCase, event);
                 ZaloEnv.collectNativeFlow(flow);
-                NezumiLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Unmute dispatched");
+                ZenLog.i(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Unmute dispatched");
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.w(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Automatic unmute unavailable", failure);
+            ZenLog.w(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES, "OfficialAccounts", "Automatic unmute unavailable", failure);
         }
         if (changed) storeTrackedOfficialAccounts(context, account, tracked);
     }
 
     public static boolean isOAMessagesHidden(Context context) {
-        return NezumiPrefs.bool(context, NezumiPrefs.HIDE_OA_MESSAGES, true);
+        return ZenPrefs.bool(context, ZenPrefs.HIDE_OA_MESSAGES, true);
     }
 
     public static boolean isOAMessagesMuted(Context context) {
-        return NezumiPrefs.bool(context, NezumiPrefs.MUTE_OA_MESSAGES, true);
+        return ZenPrefs.bool(context, ZenPrefs.MUTE_OA_MESSAGES, true);
     }
 }

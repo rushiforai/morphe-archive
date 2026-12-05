@@ -11,6 +11,7 @@
 # if default_video_quality
 # Default video quality (not selected by default)
 KickPlayer.maxResolution
+KickPlayer.onVideoTracksRead
 
 # always
 # Lurk settings and the Hermes bundle loader
@@ -80,3 +81,12 @@ KickAds.onMediaTailorEvent
 KickAds.muteRequest
 KickAds.onPlayerLoad
 KickAds.onLoad
+
+# Tabletop mode
+KickFold.attach
+KickFold.motion
+KickFold.stacked
+KickFold.windowMetrics
+
+# System navigation bar: the activity window and each modal window
+KickSystemBars.navigationBar

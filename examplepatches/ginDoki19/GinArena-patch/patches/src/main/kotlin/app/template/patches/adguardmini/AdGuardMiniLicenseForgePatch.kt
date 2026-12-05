@@ -2,6 +2,10 @@ package app.template.patches.adguardmini
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.Opcode
 import app.template.patches.shared.Constants
 
 /**
@@ -35,6 +39,30 @@ import app.template.patches.shared.Constants
  * reshapes any target aborts the patch instead of half-applying.
  */
 @Suppress("unused")
+/** `LicenseKeyStatus` enum the guard inspects. */
+private const val LICENSE_KEY_STATUS_TYPE = "LB/b;"
+
+/** `LicenseKeyStatus.a(String)` - the factory this patch forges. */
+private const val LICENSE_KEY_STATUS_FACTORY_TYPE = "LB/b\$a;"
+private const val LICENSE_KEY_STATUS_FACTORY_METHOD = "a"
+
+/**
+ * True when this factory body already begins with `sget-object <status>->Valid; return-object`.
+ *
+ * Read-only on purpose: this is the re-patch marker, so it must not go through Fingerprint or any
+ * Mutable* type - either would bind the class and make the patcher rewrite it on every run.
+ */
+private fun Method.alreadyReturnsValid(statusType: String): Boolean {
+    val insns = implementation?.instructions?.toList() ?: return false
+    if (insns.size < 2) return false
+    val first = insns[0]
+    val field = (first as? ReferenceInstruction)?.reference as? FieldReference ?: return false
+    return first.opcode == Opcode.SGET_OBJECT &&
+        field.definingClass == statusType &&
+        field.name == "Valid" &&
+        insns[1].opcode == Opcode.RETURN_OBJECT
+}
+
 val adGuardMiniUnlockPatch = bytecodePatch(
     name = "Unlock AdGuard Mini Premium",
     description = "Unlocks the paid features by forging the locally-built license models " +
@@ -47,11 +75,18 @@ val adGuardMiniUnlockPatch = bytecodePatch(
 
     execute {
         // -- re-patch guard: dexlib2 appends, so a second run must be a no-op ----
-        val keyStatusType = LicenseKeyStatusEnum.classDef.type
+        // Read-only lookup by class name: resolving LicenseKeyStatusEnum.classDef binds that class for
+        // mutation, which makes the patcher rewrite it into a fresh dex even when the guard then
+        // returns early. Same failure the AdGuard premium patch had.
+        val keyStatusType = classDefByOrNull(LICENSE_KEY_STATUS_TYPE)?.type ?: LicenseKeyStatusEnum.classDef.type
         val validRef = "$keyStatusType->Valid:$keyStatusType"
-        if (LicenseKeyStatusFactory.methodOrNull
-                ?.hasForged(ForgeEdit.ReturnNow(ForgeValue.StaticField(validRef))) == true
-        ) {
+        // Read-only by class name: matching a Fingerprint binds its class for mutation, so a
+        // guard built on `matchOrNull()/methodOrNull` would itself force the patcher to rewrite that
+        // class into a fresh dex. The forged factory always begins `sget-object Valid; return-object`,
+        // which stock never does, so the body itself is the marker.
+        val forgedFactory = classDefByOrNull(LICENSE_KEY_STATUS_FACTORY_TYPE)?.methods
+            ?.firstOrNull { it.name == LICENSE_KEY_STATUS_FACTORY_METHOD && it.parameterTypes.size == 1 }
+        if (forgedFactory != null && forgedFactory.alreadyReturnsValid(LICENSE_KEY_STATUS_TYPE)) {
             return@execute
         }
 

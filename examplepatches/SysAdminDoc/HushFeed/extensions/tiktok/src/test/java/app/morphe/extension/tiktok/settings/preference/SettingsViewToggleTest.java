@@ -56,7 +56,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 /**
- * The row under the search switches the home page between pages folded under their rows and every
+ * The row after Report a problem switches the home page between pages folded under their rows and every
  * page open in one list, and the choice comes back on the next open, paused or not. The restart
  * bar and the search sit on the cards' 18 dp side line.
  */
@@ -220,12 +220,14 @@ public class SettingsViewToggleTest {
         }
     }
 
-    @Test public void theToggleSitsUnderTheSearchAndNamesTheViewATapGives() {
+    @Test public void theToggleFollowsReportAProblemAndNamesTheViewATapGives() {
         openHome();
         Preference toggle = keyed(SettingsViewTogglePreference.KEY);
-        int search = position(keyed("action_search_settings"));
-        assertEquals("the toggle isn't right under the search", search + 1, position(toggle));
-        assertTrue("the toggle isn't above the first page", position(toggle) < position(pages().get(0)));
+        assertEquals("the toggle isn't right under Report a problem",
+                position(keyed(TikTokPreferenceFragment.REPORT_PROBLEM_KEY)) + 1, position(toggle));
+        List<SettingsMenuPreference> pages = pages();
+        assertTrue("the toggle isn't under the categories",
+                position(toggle) > position(pages.get(pages.size() - 1)));
         assertEquals("Show all settings as a list", String.valueOf(toggle.getTitle()));
         assertNotNull("the toggle has no icon", toggle.getIcon());
         assertTrue("a tap switches in place", ((SettingsViewTogglePreference) toggle).actsOnTap());
@@ -238,7 +240,8 @@ public class SettingsViewToggleTest {
         assertTrue("the toggle isn't drawn as a page row", background instanceof InsetDrawable);
         InsetDrawable inset = (InsetDrawable) background;
         inset.setBounds(0, 0, row.getWidth(), row.getHeight());
-        assertEquals("the toggle isn't full bleed", -dp(1), inset.getDrawable().getBounds().left);
+        assertEquals("the toggle isn't a card on the cards' side margin", dp(ScreenColors.CARD_SIDE_DP),
+                inset.getDrawable().getBounds().left);
     }
 
     @Test public void aTapShowsEveryPageOpenAndATapBackFoldsThem() {
@@ -247,8 +250,11 @@ public class SettingsViewToggleTest {
 
         tap(keyed(SettingsViewTogglePreference.KEY));
         assertTrue("the list view wasn't saved", Settings.SETTINGS_AS_LIST.get());
-        assertEquals("Show settings by category",
+        assertEquals("Show categories as a grid",
                 String.valueOf(keyed(SettingsViewTogglePreference.KEY).getTitle()));
+        assertEquals("the way back to the categories isn't right under the search",
+                position(keyed("action_search_settings")) + 1,
+                position(keyed(SettingsViewTogglePreference.KEY)));
         assertEveryPageOpenInPlace();
 
         tap(keyed(SettingsViewTogglePreference.KEY));
@@ -264,7 +270,7 @@ public class SettingsViewToggleTest {
         pause.setAccessible(true);
         pause.invoke(null, HushfeedPause.Reason.SWITCH);
         openHome();
-        assertEquals("Show settings by category",
+        assertEquals("Show categories as a grid",
                 String.valueOf(keyed(SettingsViewTogglePreference.KEY).getTitle()));
         assertEveryPageOpenInPlace();
     }
@@ -289,7 +295,7 @@ public class SettingsViewToggleTest {
         assertTrue("ending the search changed the view", Settings.SETTINGS_AS_LIST.get());
     }
 
-    @Test public void theRestartBarIsAnOutlinedButtonOnTheEighteenDpLine() throws Exception {
+    @Test public void theRestartBarIsAGreenButtonOnTheEighteenDpLine() throws Exception {
         openHome();
         AbstractPreferenceFragment.restartPending.add(Settings.REGION_SPOOF.key);
         Method refresh = TikTokPreferenceFragment.class.getDeclaredMethod("refreshRestartPending");
@@ -302,34 +308,33 @@ public class SettingsViewToggleTest {
                 holder.getBackground() instanceof ColorDrawable);
         assertEquals(dp(18), holder.getPaddingStart());
         assertEquals(dp(18), holder.getPaddingEnd());
-        assertEquals(dp(8), holder.getPaddingTop());
-        assertEquals(dp(8), holder.getPaddingBottom());
 
         TextView bar = holder.findViewWithTag(RestartPendingPreference.ROW_TAG);
         assertNotNull("no restart bar", bar);
-        assertEquals("Restart TikTok to apply this change", bar.getText().toString());
+        assertEquals("Tap to apply changes", bar.getText().toString());
+        assertTrue("a screen reader isn't told what's owed",
+                String.valueOf(bar.getContentDescription()).endsWith("Restart TikTok to apply this change"));
         assertTrue("the bar is shorter than 56 dp", bar.getHeight() >= dp(56));
         assertEquals(dp(18), bar.getLeft());
         assertEquals(WIDTH - dp(18), bar.getRight());
-        ScreenColors colors = ScreenColors.current();
-        assertEquals(colors.title, bar.getCurrentTextColor());
+        assertEquals(Color.WHITE, bar.getCurrentTextColor());
         assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 15,
                 owner.get().getResources().getDisplayMetrics()), bar.getTextSize(), 0.01f);
         Drawable arrow = bar.getCompoundDrawablesRelative()[0];
-        assertNotNull("the bar has no restart arrow", arrow);
-        assertEquals(new Rect(0, 0, dp(24), dp(24)), arrow.getBounds());
+        assertNotNull("the bar has no restart glyph", arrow);
+        assertEquals(new Rect(0, 0, dp(30), dp(30)), arrow.getBounds());
+        assertNotNull("the bar has no chevron at its end", bar.getCompoundDrawablesRelative()[2]);
 
         assertTrue("the bar shows no press", bar.getBackground() instanceof RippleDrawable);
         Drawable surface = ((RippleDrawable) bar.getBackground()).getDrawable(0);
         assertTrue(surface instanceof GradientDrawable);
-        assertEquals(dp(SettingsUi.RADIUS_SETTINGS_CARD), ((GradientDrawable) surface).getCornerRadius(), 0.01f);
+        assertEquals(dp(14), ((GradientDrawable) surface).getCornerRadius(), 0.01f);
         Bitmap bitmap = Bitmap.createBitmap(200, 60, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(Color.BLACK);
         surface.setBounds(0, 0, 200, 60);
         surface.draw(canvas);
-        assertNear("the bar's edge isn't the heading colour", colors.heading, bitmap.getPixel(100, 0));
-        assertNear("the bar isn't filled with the card colour", colors.card, bitmap.getPixel(100, 30));
+        assertNear("the bar isn't green", 0xFF2E7D32, bitmap.getPixel(100, 30));
         bitmap.recycle();
     }
 

@@ -24,6 +24,9 @@ import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gbo
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsPointerOwnerPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.learntypedwords.gboardLearnTypedWordsBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
@@ -128,6 +131,16 @@ internal object GboardContributionWiring {
         "hide_long_press_accents" to listOf(
             unit("hide_long_press_accents.soft_key") {
                 arrayOf(gboardHideLongPressAccentsSoftKeyPatch)
+            },
+        ),
+        "vietnamese_tone_style" to listOf(
+            unit("vietnamese_tone_style.input_connection") {
+                arrayOf(gboardVietnameseToneBytecodePatch, gboardVietnameseToneFeatureMarkerPatch)
+            },
+        ),
+        "learn_typed_words" to listOf(
+            unit("learn_typed_words.bytecode") {
+                arrayOf(gboardLearnTypedWordsBytecodePatch)
             },
         ),
         "g_logo_on_spacebar" to listOf(

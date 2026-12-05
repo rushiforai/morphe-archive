@@ -75,8 +75,10 @@ scen("nav", "navigation_bar_animations", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg2 = box.querySelector(".pg2"); const W = dev.clientWidth, H = dev.clientHeight;
   const bar = [...dev.querySelectorAll("div")].find(d => d.style.height === "16px" && d.style.bottom === "0px"), icons = bar ? [...bar.children] : [], home = icons[0], sh = icons[1];
   if (home) home.style.opacity = 1; if (sh) sh.style.opacity = .55;
-  at(150, () => fingerTo(f, W * .3, H - 8)); at(400, () => tapF(f));
+  // the hand lifts as it taps: the icon's pop happens where it was (the engine's tap check: the hand hid the pop)
+  at(150, () => fingerTo(f, W * .3, H - 6)); at(400, () => tapF(f));
   at(450, () => {
+    f.classList.remove("show");
     if (!sh) return;
     if (!on) { pg2.style.opacity = 1; home.style.opacity = .55; sh.style.opacity = 1; return; }
     pg2.style.transition = "opacity .3s var(--ease)"; pg2.style.opacity = 1;

@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.features.home.homeFeedLivePatch
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
@@ -30,9 +31,9 @@ import dev.utaa.linimal.patches.util.BOXED_BOOLEAN
 import dev.utaa.linimal.patches.util.OBJECT
 import dev.utaa.linimal.patches.util.boxedBooleanReturnGateShape
 
-private const val PREMIUM_SETTINGS_ITEM_LAYOUT = 0x7f0e0546 // line_user_settings_premium_item
-private const val LYP_PREMIUM_TITLE = 0x7f151fd3 // line_settings_category_lyppfornonsubscriber
-private const val LINE_PREMIUM_TITLE = 0x7f151fd2 // line_settings_category_linepfornonsubscriber
+private const val PREMIUM_SETTINGS_ITEM_LAYOUT_NAME = "line_user_settings_premium_item"
+private const val LYP_PREMIUM_TITLE_NAME = "line_settings_category_lyppfornonsubscriber"
+private const val LINE_PREMIUM_TITLE_NAME = "line_settings_category_linepfornonsubscriber"
 private const val PREMIUM_SETTINGS_ROW_HOOK =
     "Ldev/utaa/linimal/extension/features/PremiumSettingsRowHooks;->adjustVisibility(Z)Z"
 private const val BOOLEAN_UNBOX = "$BOXED_BOOLEAN->booleanValue()$BOOLEAN"
@@ -45,32 +46,37 @@ private val premiumItemConstructorParameters = listOf(
     "Ljava/lang/Integer;",
     "I",
     "I",
-    "Lnt8/p;",
-    "Lnt8/l;",
-    "Lec5/g1\$b;",
-    "Lnt8/p;",
-    "Lnt8/p;",
+    "Lcn8/p;",
+    "Lcn8/l;",
+    "Lti5/g1\$b;",
+    "Lcn8/p;",
+    "Lcn8/p;",
+    "Lcn8/p;",
 )
 
 /**
  * Premium item model は layout resource と constructor signature で特定します。ここで得た type だけを
  * 次の catalog fingerprint に渡すため、難読化された model class 名を固定条件にしません。
  */
-private val premiumSettingsItemModelFingerprint = Fingerprint(
+private fun premiumSettingsItemModelFingerprint(itemLayoutId: Int) = Fingerprint(
     name = "<init>",
     returnType = "V",
     parameters = premiumItemConstructorParameters,
-    filters = listOf(literal(PREMIUM_SETTINGS_ITEM_LAYOUT)),
+    filters = listOf(literal(itemLayoutId)),
 )
 
 /** Main Settings catalog は2種の Premium title resource と導出済み item constructor で特定します。 */
-private fun premiumSettingsCatalogFingerprint(premiumItemType: String) = Fingerprint(
+private fun premiumSettingsCatalogFingerprint(
+    premiumItemType: String,
+    lypTitleId: Int,
+    lineTitleId: Int,
+) = Fingerprint(
     name = "<clinit>",
     accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
     returnType = "V",
     filters = listOf(
-        literal(LYP_PREMIUM_TITLE),
-        literal(LINE_PREMIUM_TITLE),
+        literal(lypTitleId),
+        literal(lineTitleId),
         methodCall(
             definingClass = premiumItemType,
             name = "<init>",
@@ -121,24 +127,42 @@ val premiumSettingsRowPatch = bytecodePatch(
     dependsOn(homeFeedLivePatch)
 
     execute {
-        val itemModelMatches = premiumSettingsItemModelFingerprint.matchAllOrNull().orEmpty()
+        val itemLayoutId = LinimalResourceIds.layout(PREMIUM_SETTINGS_ITEM_LAYOUT_NAME)
+        val lypTitleId = LinimalResourceIds.string(LYP_PREMIUM_TITLE_NAME)
+        val lineTitleId = LinimalResourceIds.string(LINE_PREMIUM_TITLE_NAME)
+        if (itemLayoutId == null || lypTitleId == null || lineTitleId == null) {
+            patchStatusCollector.record(
+                premiumSettingsRowUnappliedRecord(0, "PremiumSettingsResourceNotFound"),
+            )
+            return@execute
+        }
+
+        val itemModelMatches = premiumSettingsItemModelFingerprint(itemLayoutId).matchAllOrNull().orEmpty()
         if (itemModelMatches.size != 1) {
             patchStatusCollector.record(
-                premiumSettingsRowUnappliedRecord(0, "PremiumSettingsItemModelNotUnique"),
+                premiumSettingsRowUnappliedRecord(
+                    if (itemModelMatches.size > 1) PREMIUM_SETTINGS_ROW_TARGET_COUNT else 0,
+                    "PremiumSettingsItemModelNotUnique",
+                ),
             )
             return@execute
         }
         val premiumItemType = itemModelMatches.single().originalClassDef.type
 
-        val catalogMatches = premiumSettingsCatalogFingerprint(premiumItemType).matchAllOrNull().orEmpty()
+        val catalogMatches = premiumSettingsCatalogFingerprint(premiumItemType, lypTitleId, lineTitleId)
+            .matchAllOrNull()
+            .orEmpty()
         if (catalogMatches.size != 1) {
             patchStatusCollector.record(
-                premiumSettingsRowUnappliedRecord(0, "PremiumSettingsCatalogNotUnique"),
+                premiumSettingsRowUnappliedRecord(
+                    if (catalogMatches.size > 1) PREMIUM_SETTINGS_ROW_TARGET_COUNT else 0,
+                    "PremiumSettingsCatalogNotUnique",
+                ),
             )
             return@execute
         }
 
-        val variants = resolvePremiumSettingsVariants(catalogMatches.single(), premiumItemType)
+        val variants = resolvePremiumSettingsVariants(catalogMatches.single(), premiumItemType, lypTitleId, lineTitleId)
         if (variants == null) {
             patchStatusCollector.record(
                 premiumSettingsRowUnappliedRecord(0, "PremiumSettingsVariantsUnresolved"),
@@ -243,6 +267,8 @@ private data class PremiumSettingsVisibilityGate(
 private fun resolvePremiumSettingsVariants(
     catalogMatch: Match,
     premiumItemType: String,
+    lypTitleId: Int,
+    lineTitleId: Int,
 ): List<PremiumSettingsVariant>? {
     val instructions = catalogMatch.method.implementation?.instructions?.toList() ?: return null
     val constructorIndices = instructions.mapIndexedNotNull { index, instruction ->
@@ -256,7 +282,7 @@ private fun resolvePremiumSettingsVariants(
         val titleResources = instructions.subList(itemStart, constructorIndex + 1)
             .mapNotNull { instruction ->
                 (instruction as? NarrowLiteralInstruction)?.narrowLiteral
-                    ?.takeIf { it == LYP_PREMIUM_TITLE || it == LINE_PREMIUM_TITLE }
+                    ?.takeIf { it == lypTitleId || it == lineTitleId }
             }
             .distinct()
         val predicateType = finalVisibilityPredicateType(
@@ -274,7 +300,7 @@ private fun resolvePremiumSettingsVariants(
 
     return variants.takeIf { resolved ->
         resolved.size == PREMIUM_SETTINGS_ROW_TARGET_COUNT &&
-            resolved.map { it.titleResource }.toSet() == setOf(LYP_PREMIUM_TITLE, LINE_PREMIUM_TITLE)
+            resolved.map { it.titleResource }.toSet() == setOf(lypTitleId, lineTitleId)
     }
 }
 

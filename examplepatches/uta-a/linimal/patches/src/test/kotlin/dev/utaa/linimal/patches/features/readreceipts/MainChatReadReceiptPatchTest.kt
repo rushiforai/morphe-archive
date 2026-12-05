@@ -353,6 +353,36 @@ class MainChatReadReceiptPatchTest {
         assertFalse(prefixKeepsScratchRegister(listOf(prefix[1])))
     }
 
+    @Test
+    fun `outbound gate smali parameterizes this, chatId, and queue registers for registerCount 10 and 12`() {
+        fun sampleShape(registerCount: Int): OutboundGateShape {
+            val parameterStart = registerCount - 5
+            return OutboundGateShape(
+                insertionIndex = 6,
+                thisRegister = parameterStart,
+                chatIdRegister = parameterStart + 3,
+                queueRegister = parameterStart + 4,
+                queueField = field("Ltn3/e;", "d", "Ltn3/q;"),
+                queueInit = ImmutableMethodReference("Ltn3/q;", "a", emptyList(), "V"),
+                queueMapField = field("Ltn3/q;", "b", "Ljava/util/HashMap;"),
+                queueStoreField = field("Ltn3/q;", "c", "Ltn3/p;"),
+                storePreferencesField = field("Ltn3/p;", "a", "Landroid/content/SharedPreferences;"),
+            )
+        }
+
+        val smali10 = buildOutboundGateSmali(sampleShape(10))
+        assertTrue(smali10.contains("invoke-static { v8 }, "))
+        assertTrue(smali10.contains("move-result v9"))
+        assertTrue(smali10.contains("iget-object v9, v5, Ltn3/e;->d:Ltn3/q;"))
+        assertTrue(smali10.contains("monitor-exit v9"))
+
+        val smali12 = buildOutboundGateSmali(sampleShape(12))
+        assertTrue(smali12.contains("invoke-static { v10 }, "))
+        assertTrue(smali12.contains("move-result v11"))
+        assertTrue(smali12.contains("iget-object v11, v7, Ltn3/e;->d:Ltn3/q;"))
+        assertTrue(smali12.contains("monitor-exit v11"))
+    }
+
     /** 実装が組み立てるのと同じ並び。scratch へ chatId を読み、直後に prepare へ渡します。 */
     private fun prefixInstructionsForTest(): List<Instruction> = listOf(
         ImmutableInstruction22c(

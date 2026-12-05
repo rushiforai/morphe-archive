@@ -18,7 +18,7 @@ import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 public final class ZaloMicroGSupport {
@@ -33,9 +33,9 @@ public final class ZaloMicroGSupport {
             PackageInfo info = activity.getPackageManager().getPackageInfo(PACKAGE, 0);
             if (info.applicationInfo != null && info.applicationInfo.enabled) return true;
         } catch (PackageManager.NameNotFoundException missing) {
-            NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG (" + PACKAGE + ") not installed");
+            ZenLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG (" + PACKAGE + ") not installed");
         } catch (RuntimeException failure) {
-            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG lookup failed, assuming installed", failure);
+            ZenLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG lookup failed, assuming installed", failure);
             return true;
         }
         if (!activity.isFinishing() && !activity.isDestroyed()) {
@@ -49,12 +49,12 @@ public final class ZaloMicroGSupport {
                             activity.startActivity(new Intent(Intent.ACTION_VIEW,
                                 Uri.parse("https://morphe.software/microg")));
                         } catch (ActivityNotFoundException failure) {
-                            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "no browser for the microG page", failure);
+                            ZenLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "no browser for the microG page", failure);
                         }
                     })
                     .show();
             } catch (RuntimeException failure) {
-                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG dialog failed", failure);
+                ZenLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG dialog failed", failure);
             }
         }
         return false;
@@ -70,7 +70,7 @@ public final class ZaloMicroGSupport {
                 java.lang.reflect.Method refresh = target.getClass().getMethod("R6", String.class);
                 refresh.invoke(target, accountName);
             } catch (ReflectiveOperationException | RuntimeException failure) {
-                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "account list refresh unavailable (R6)", failure);
+                ZenLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "account list refresh unavailable (R6)", failure);
             }
         }, 250);
     }

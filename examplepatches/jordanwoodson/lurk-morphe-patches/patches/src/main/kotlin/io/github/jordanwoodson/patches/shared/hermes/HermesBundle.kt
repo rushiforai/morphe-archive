@@ -1,6 +1,7 @@
 package io.github.jordanwoodson.patches.shared.hermes
 
 import app.morphe.patcher.patch.PatchException
+import io.github.jordanwoodson.patches.shared.hermes.HermesOp.CALL3
 import io.github.jordanwoodson.patches.shared.hermes.HermesOp.CALL4
 import io.github.jordanwoodson.patches.shared.hermes.HermesOp.CREATE_CLOSURE
 import io.github.jordanwoodson.patches.shared.hermes.HermesOp.CREATE_CLOSURE_LONG_INDEX
@@ -273,9 +274,10 @@ internal open class HermesBundle(
     /**
      * The number a Metro module registers under, found from export names its factory writes, never from
      * an ID in the patch. A registration is `__d(factory, id, dependencies)` in the bundle's `global`
-     * function with exact register flow. The factory must write every name in [exports] as a property
-     * (PutById); unless [direct], loading the name as a string constant counts too, for exports set
-     * through a helper.
+     * function with exact register flow, or `__d(factory, id)` where the bundler leaves out the
+     * dependencies of a module that has none. The factory must write every name in [exports] as a
+     * property (PutById); unless [direct], loading the name as a string constant counts too, for exports
+     * set through a helper.
      */
     fun metroModule(exports: List<String>, direct: Boolean): Int {
         ensure(exports.isNotEmpty(), "empty Metro signature")
@@ -283,19 +285,20 @@ internal open class HermesBundle(
         val define = stringId("__d")
         val global = instructions(function("global"))
         val candidates = mutableListOf<Int>()
-        for (index in 0 until global.size - 4) {
+        for (index in 0 until global.size - 3) {
             val load = global[index]
             if (load.propertyId() != define) continue
             val id = global[index + 1]
-            val deps = global[index + 2]
-            val closure = global[index + 3]
-            val call = global[index + 4]
-            if (id.op !in setOf(LOAD_CONST_UINT8, LOAD_CONST_INT) ||
-                deps.op !in setOf(NEW_ARRAY_WITH_BUFFER, NEW_ARRAY_WITH_BUFFER_LONG, NEW_ARRAY) ||
-                closure.op != CREATE_CLOSURE || call.op != CALL4) continue
-            // __d(factory, numericId, dependencies): require exact register flow.
-            if (call.u8(2) != load.u8(1) || call.u8(4) != closure.u8(1) ||
-                call.u8(5) != id.u8(1) || call.u8(6) != deps.u8(1)) continue
+            if (id.op !in setOf(LOAD_CONST_UINT8, LOAD_CONST_INT)) continue
+            val deps = global[index + 2].takeIf {
+                it.op in setOf(NEW_ARRAY_WITH_BUFFER, NEW_ARRAY_WITH_BUFFER_LONG, NEW_ARRAY)
+            }
+            val closure = global[index + if (deps == null) 2 else 3]
+            val call = global.getOrNull(index + if (deps == null) 3 else 4) ?: continue
+            if (closure.op != CREATE_CLOSURE || call.op != if (deps == null) CALL3 else CALL4) continue
+            // __d(factory, numericId, dependencies) or __d(factory, numericId): require exact register flow.
+            if (call.u8(2) != load.u8(1) || call.u8(4) != closure.u8(1) || call.u8(5) != id.u8(1) ||
+                (deps != null && call.u8(6) != deps.u8(1))) continue
             val factory = functions.getOrNull(closure.u16(3)) ?: continue
             val body = instructions(factory)
             if (exportIds.all { expected -> body.any { instruction ->

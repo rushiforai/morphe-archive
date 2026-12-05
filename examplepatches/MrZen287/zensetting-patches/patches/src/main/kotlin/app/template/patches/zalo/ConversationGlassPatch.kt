@@ -28,6 +28,18 @@ val conversationGlassPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        val menuClass = "Lcom/zing/zalo/ui/chat/contextmenu/ConversationContextMenuView;"
+        val layout = mutableClassDefBy(menuClass).methods.single {
+            it.name == "d7" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        }
+        val layoutBody = checkNotNull(layout.implementation).instructions
+        val previewPosition = layoutBody.indices.single {
+            (layoutBody[it] as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference.toString() == "${menuClass}->O6(${menuClass}Z)V"
+        }
+        layout.addInstructions(previewPosition,
+            "invoke-static {v0}, Lapp/template/extension/zalo/navigation/ConversationGlass;->fitFoldPreview(Ljava/lang/Object;)V")
+
         val method = ConversationPopup.matchAll(1..1).single().method
         val code = checkNotNull(method.implementation).instructions.toList()
         val index = code.indices.single { code[it].opcode == Opcode.RETURN_OBJECT }

@@ -38,7 +38,7 @@ import android.view.View;
 
 import java.util.Arrays;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -271,7 +271,7 @@ final class GlassLensRenderer {
                 shader = runtimeShader;
             } catch (RuntimeException failure) {
                 shaderBroken = true;
-                NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, "GlassLensRenderer",
+                ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, "GlassLensRenderer",
                     "lens shader compile failed, using blur only", failure);
                 return false;
             }
@@ -290,7 +290,7 @@ final class GlassLensRenderer {
                 renderNode.setRenderEffect(buildEffect(runtimeShader, params, margin, width, height));
             } catch (RuntimeException failure) {
                 shaderBroken = true;
-                NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, "GlassLensRenderer",
+                ZenLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, "GlassLensRenderer",
                     "lens effect build failed, using blur only", failure);
                 return false;
             }

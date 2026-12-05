@@ -1,3 +1,34 @@
+## [2.5.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.4.0...v2.5.0) (2026-12-05)
+
+### ✨ New Features
+
+* **gms:** change default patched package name to app.birdytv.android.youtube.tv and update README for v2.5.0 ([1a8528a](https://github.com/BIRDY141/Birdy-Patches/commit/1a8528af983fd1bf41156b561384cb7711985bed))
+
+## [2.1.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.14...v2.1.0) (2026-12-05)
+
+### ✨ New Features
+
+* **captions:** native timedtext auto-translate interceptor via NetBridge with sentence-aware translation ([67e7706](https://github.com/BIRDY141/Birdy-Patches/commit/67e7706ddbcacf9762e736068de9121009138873))
+* **compatibility:** add YouTube for Android TV 8.03.302 target support ([961f766](https://github.com/BIRDY141/Birdy-Patches/commit/961f766b842032a15a41700078417fad48485b55))
+* **player:** add native +100% Volume Boost, cycling Sleep Timer, hide end-screens, and hide watermark ([99afe0b](https://github.com/BIRDY141/Birdy-Patches/commit/99afe0bbb9d9991a48452b3d6e60f30e1cc7ea98))
+* **settings:** grey out disabled sub-options, remove prompt_all, default DeArrow/Shorts off, and complete EN/ES/AR/FR locales ([5d29a65](https://github.com/BIRDY141/Birdy-Patches/commit/5d29a65c79be74806ef7831f7bf569adcf7401d1))
+* **settings:** reorganize Video, Shorts, Player Controls, and DeArrow tabs with section headers ([30814d8](https://github.com/BIRDY141/Birdy-Patches/commit/30814d84ecd4a6cecad3663343ec4de17d31472c))
+* **sponsorblock:** attach timeline colors directly via CSS and mount skip popup inside video player ([687503a](https://github.com/BIRDY141/Birdy-Patches/commit/687503afffb9a0fe1d48ab390edb01815147541b))
+* **video:** add Background Play toggle in BirdyTV Video settings ([7966822](https://github.com/BIRDY141/Birdy-Patches/commit/7966822270e39a025c60da5dc0b676ced1800ff2))
+* **video:** add custom seek step interval (5s / 10s / 15s / 30s) ([f112fe7](https://github.com/BIRDY141/Birdy-Patches/commit/f112fe7f48402e70921bcf71566445600cc782ac))
+* **video:** add Disable HDR, VP9/AVC codec preference, 65 auto-translate languages, and fix video-language captions ([b47e370](https://github.com/BIRDY141/Birdy-Patches/commit/b47e37098b1ea82138be0554808075b390e6a766))
+
+### 🐛 Bug Fixes
+
+* **ads:** block Shorts adClientParams entries and skip Sponsored Shorts overlays ([38513b5](https://github.com/BIRDY141/Birdy-Patches/commit/38513b5152e3cc8e35bbfee940fd4be8c444aa05))
+* **boot:** keep RECEIVE_BOOT_COMPLETED so leaving the app does not crash ([dd1713d](https://github.com/BIRDY141/Birdy-Patches/commit/dd1713df47be70dedff0541cbb8d9c0f708dac21))
+
+## [2.0.14](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.13...v2.0.14) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **settings:** size the hub sidebar in rem so it keeps its width on YouTube TV ([#3](https://github.com/BIRDY141/Birdy-Patches/issues/3)) ([44d2357](https://github.com/BIRDY141/Birdy-Patches/commit/44d23571cff9a31019deaa9ceb039da5140f1cb8))
+
 ## [2.0.13](https://github.com/BIRDY141/Birdy-Patches/compare/v2.0.12...v2.0.13) (2026-11-28)
 
 ### 🐛 Bug Fixes

@@ -76,14 +76,36 @@ internal fun isManualReadPointGetter(method: Method): Boolean {
         AccessFlags.STATIC.isSet(method.accessFlags)) return false
     val instructions = method.implementation?.instructions?.toList() ?: return false
     val calls = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-    fun has(owner: String, name: String, parameters: List<String>, result: String) = calls.any {
-        it.definingClass == owner && it.name == name && it.parameterTypes == parameters && it.returnType == result
+    fun indexOfCall(owner: String, name: String, parameters: List<String>, result: String): Int =
+        instructions.indexOfFirst { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@indexOfFirst false
+            ref.definingClass == owner && ref.name == name && ref.parameterTypes == parameters && ref.returnType == result
+        }
+    val parseLongIndex = indexOfCall("Ljava/lang/Long;", "parseLong", listOf(STRING), "J")
+    val isEmptyIndex = indexOfCall("Ljava/util/List;", "isEmpty", emptyList(), "Z")
+    val listGetIndex = indexOfCall("Ljava/util/List;", "get", listOf("I"), "Ljava/lang/Object;")
+    val listQueryIndices = instructions.indices.filter { index ->
+        val ref = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
+        (ref.parameterTypes == listOf("J", STRING, STRING) || ref.parameterTypes == listOf("I", STRING, STRING, "J")) &&
+            ref.returnType == "Ljava/util/List;"
     }
-    return has("Ljava/lang/Long;", "parseLong", listOf(STRING), "J") &&
-        has("Ljava/util/List;", "isEmpty", emptyList(), "Z") &&
-        has("Ljava/util/List;", "get", listOf("I"), "Ljava/lang/Object;") &&
-        calls.count { it.parameterTypes == listOf("J", STRING, STRING) && it.returnType == "Ljava/util/List;" } == 1 &&
-        calls.count { it.parameterTypes.isEmpty() && it.returnType == "J" } == 1 &&
+    if (parseLongIndex < 0 || listQueryIndices.size != 1 || isEmptyIndex < 0 || listGetIndex < 0) {
+        return false
+    }
+    val listQueryIndex = listQueryIndices.single()
+    if (!(parseLongIndex < listQueryIndex && listQueryIndex < isEmptyIndex && isEmptyIndex < listGetIndex)) {
+        return false
+    }
+    val hasLongGetterCall = calls.count { it.parameterTypes.isEmpty() && it.returnType == "J" } == 1
+    // 26.19.2 では行オブジェクトの long getter がインライン化されて List.get(0) の後に iget-wide で読まれます。
+    val hasLongFieldReadAfterGet = (listGetIndex + 1 until instructions.size).count { index ->
+        val instruction = instructions[index]
+        val field = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference
+        instruction.opcode == Opcode.IGET_WIDE &&
+            field?.type == "J" &&
+            !field.definingClass.startsWith("Ljava/")
+    } == 1
+    return (hasLongGetterCall || hasLongFieldReadAfterGet) &&
         instructions.count { it.opcode == Opcode.RETURN_WIDE } == 2
 }
 

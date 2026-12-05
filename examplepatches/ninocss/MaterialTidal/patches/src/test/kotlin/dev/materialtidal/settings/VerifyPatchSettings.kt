@@ -36,29 +36,55 @@ private fun testConfigDefaultsAndRuntimeOverrides(loader: ClassLoader) {
     check((cfgCls.getMethod("getPlayerColorStyle").invoke(null) as Int) == 0)
     check((cfgCls.getMethod("getHomeCoverCornerRadiusInt").invoke(null) as Int) == 20)
     check((cfgCls.getMethod("getHomeShortcutCornerRadiusInt").invoke(null) as Int) == 20)
+    check((cfgCls.getMethod("getHomeStylePreset").invoke(null) as Int) == 0)
+    check((cfgCls.getMethod("getHomeHeaderStyle").invoke(null) as Int) == 0)
+    check((cfgCls.getMethod("getHomeAmbientGlow").invoke(null) as Int) == 0)
+    check((cfgCls.getMethod("getHomeArtistShape").invoke(null) as Int) == 0)
+    check((cfgCls.getMethod("getEffectiveHomeHeaderStyle").invoke(null) as Int) == 1)
+    check((cfgCls.getMethod("getEffectiveHomeAmbientGlow").invoke(null) as Int) == 1)
+    check((cfgCls.getMethod("getEffectiveHomeArtistShape").invoke(null) as Int) == 1)
     check(!(cfgCls.getMethod("isPlayerWaveformSeekbarEnabled").invoke(null) as Boolean))
     check(!(cfgCls.getMethod("isSyllableLyricsEnabled").invoke(null) as Boolean))
 
-    // Override AMOLED & Theme Mode & Monet Style
+    // Override AMOLED & Theme Mode & Monet Style & Home presets
     val optAmoled = prefsCls.getField("OPT_AMOLED_PURE_BLACK").getInt(null)
     val optThemeMode = prefsCls.getField("OPT_THEME_MODE").getInt(null)
     val optMonet = prefsCls.getField("OPT_MONET_PALETTE_STYLE").getInt(null)
     val optHomeRadius = prefsCls.getField("OPT_HOME_COVER_RADIUS_DP").getInt(null)
+    val optHomePreset = prefsCls.getField("OPT_HOME_STYLE_PRESET").getInt(null)
+    val optHomeHeader = prefsCls.getField("OPT_HOME_HEADER_STYLE").getInt(null)
+    val optHomeGlow = prefsCls.getField("OPT_HOME_AMBIENT_GLOW").getInt(null)
+    val optHomeArtist = prefsCls.getField("OPT_HOME_ARTIST_SHAPE").getInt(null)
 
     setBool.invoke(null, optAmoled, true)
     setInt.invoke(null, optThemeMode, 2)
     setInt.invoke(null, optMonet, 1)
     setInt.invoke(null, optHomeRadius, 14)
+    setInt.invoke(null, optHomePreset, 1)
 
     check(cfgCls.getMethod("isAmoledPureBlack").invoke(null) as Boolean) { "AMOLED override not reflected" }
     check((cfgCls.getMethod("getThemeMode").invoke(null) as Int) == 2) { "Theme mode override not reflected" }
     check((cfgCls.getMethod("getMonetPaletteStyle").invoke(null) as Int) == 1) { "Monet style override not reflected" }
     check((cfgCls.getMethod("getHomeCoverCornerRadiusInt").invoke(null) as Int) == 14) { "Home cover radius override not reflected" }
     check((cfgCls.getMethod("getHomeShortcutCornerRadiusInt").invoke(null) as Int) == 14) { "Home shortcut radius override not reflected" }
+    check((cfgCls.getMethod("getHomeStylePreset").invoke(null) as Int) == 1) { "Home preset override not reflected" }
+    check((cfgCls.getMethod("getEffectiveHomeHeaderStyle").invoke(null) as Int) == 2) { "Clean preset should resolve AUTO header to ORIGINAL" }
+    check((cfgCls.getMethod("getEffectiveHomeAmbientGlow").invoke(null) as Int) == 3) { "AMOLED pure black must force glow OFF" }
+    check((cfgCls.getMethod("getEffectiveHomeArtistShape").invoke(null) as Int) == 3) { "Clean preset should resolve AUTO artist shape to CIRCLE_RING" }
+
+    // Clear AMOLED -> Clean preset AUTO glow should resolve to SUBTLE (2); explicit overrides take precedence
+    clearOpt.invoke(null, optAmoled)
+    check((cfgCls.getMethod("getEffectiveHomeAmbientGlow").invoke(null) as Int) == 2) { "Clean preset should resolve AUTO glow to SUBTLE" }
+    setInt.invoke(null, optHomeHeader, 3)
+    setInt.invoke(null, optHomeGlow, 1)
+    setInt.invoke(null, optHomeArtist, 2)
+    check((cfgCls.getMethod("getEffectiveHomeHeaderStyle").invoke(null) as Int) == 3)
+    check((cfgCls.getMethod("getEffectiveHomeAmbientGlow").invoke(null) as Int) == 1)
+    check((cfgCls.getMethod("getEffectiveHomeArtistShape").invoke(null) as Int) == 2)
 
     // Clear individual option
-    clearOpt.invoke(null, optAmoled)
-    check(!(cfgCls.getMethod("isAmoledPureBlack").invoke(null) as Boolean)) { "Cleared AMOLED option should fall back to default" }
+    clearOpt.invoke(null, optHomePreset)
+    check((cfgCls.getMethod("getHomeStylePreset").invoke(null) as Int) == 0) { "Cleared home preset should fall back to default" }
     check((cfgCls.getMethod("getThemeMode").invoke(null) as Int) == 2) { "Other options should remain set after clearOption" }
 
     resetAll.invoke(null)

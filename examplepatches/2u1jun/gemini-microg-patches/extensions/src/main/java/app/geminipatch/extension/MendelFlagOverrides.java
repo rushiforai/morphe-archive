@@ -39,12 +39,12 @@ public final class MendelFlagOverrides {
             case "45823444": // TOOL_STATUS_UPDATES_IN_THINKING_PANEL (Lanqh.cm)
 
             // Zero-state Chat / Task mode toggle ("채팅 / 작업") & Task convergence
-            case "45872294": // Lbeib.e & Lanqh.bs (MULTI_MODE_PICKER / converged toggle)
+            case "45872294": // Lbeib.e & Lanqh.n (ENABLE_CONVERGED_HILLCLIMB / converged toggle)
             case "45865635": // Lbeid.b & Lbeib.d (Chat/Task mode state switching)
             case "45872439": // Lbeid.q (Chat/Task controller switch reset)
             case "45885175": // Lbdrw.p (Chat/Task toggle visibility/keyboard handling)
             case "45840608": // Lbdrw.q (Chat/Task toggle editor focus check)
-            case "45815656": // Lxif.ie -> ThreadsIaViewModelV3.r ("전체" filter), Lanqh.n (ENABLE_CONVERGED_HILLCLIMB), Laoem.h
+            case "45815656": // Lxif.ie -> ThreadsIaViewModelV3.r ("전체" filter), Lanqh.br (REMY_AGENT / REMY_CHAT_CONVERGENCE), Laoem.h
 
             // Input bar "@" connectors ghost text ("더 많은 기능을 보려면 @을 입력하세요.")
             case "45835592": // Lbdme.aa -> Lbdme.aO()

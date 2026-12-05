@@ -110,6 +110,7 @@ public class DownloadSettingsTest {
         Settings.FULL_SCREEN_BUTTON_ON_REELS.resetToDefault();
         Settings.MUTE_BUTTON_ON_REELS.resetToDefault();
         Settings.MUTE_BUTTON_IN_CLEAR_MODE.resetToDefault();
+        Settings.PLAY_PAUSE_BUTTON_ON_REELS.resetToDefault();
         Settings.HIDDEN_SOUNDS.resetToDefault();
         Settings.HOLD_TO_DOWNLOAD.resetToDefault();
         Settings.HOLD_FINGERS.resetToDefault();
@@ -351,7 +352,30 @@ public class DownloadSettingsTest {
             assertFalse("it starts off", ((SwitchPreference) full).isChecked());
             List<Preference> rows = rowsOf(page);
             assertEquals(indexOfKey(rows, Settings.TEXT_BUTTON_ON_REELS.key) + 1, indexOfKey(rows, Settings.SPEED_BUTTON_ON_REELS.key));
-            assertEquals(indexOfKey(rows, Settings.SPEED_BUTTON_ON_REELS.key) + 1, indexOfKey(rows, Settings.FULL_SCREEN_BUTTON_ON_REELS.key));
+            // #990: the speed icon's own rows sit under it, before Full screen.
+            int speedAt = indexOfKey(rows, Settings.SPEED_BUTTON_ON_REELS.key);
+            assertEquals(speedAt + 1, indexOfKey(rows, Settings.SPEED_ON_BUTTON.key));
+            assertEquals(speedAt + 2, indexOfKey(rows, Settings.SPEED_BUTTON_STEPS.key));
+            assertEquals(speedAt + 3, indexOfKey(rows, Settings.SPEED_STEP_LIST.key));
+            assertEquals(speedAt + 4, indexOfKey(rows, Settings.FULL_SCREEN_BUTTON_ON_REELS.key));
+            Preference shows = reels.findPreference(Settings.SPEED_ON_BUTTON.key);
+            Preference steps = reels.findPreference(Settings.SPEED_BUTTON_STEPS.key);
+            Preference list = reels.findPreference(Settings.SPEED_STEP_LIST.key);
+            assertEquals("Show the speed on the button", String.valueOf(shows.getTitle()));
+            assertEquals("Tap to step through speeds", String.valueOf(steps.getTitle()));
+            assertEquals("Speeds to step through", String.valueOf(list.getTitle()));
+            assertEquals("A tap goes through 1x, 1.5x, 2x, then starts over.", String.valueOf(list.getSummary())
+                    .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+            assertFalse("both start off", ((SwitchPreference) shows).isChecked() || ((SwitchPreference) steps).isChecked());
+            assertFalse("they wait for the speed button", shows.isEnabled() || steps.isEnabled() || list.isEnabled());
+            ((SwitchPreference) speed).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(shows.isEnabled() && steps.isEnabled());
+            assertFalse("the list waits for Tap to step through speeds", list.isEnabled());
+            ((SwitchPreference) steps).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(list.isEnabled());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SPEED_STEP_LIST.key));
             ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
             ShadowLooper.idleMainLooper();
             assertTrue("neither waits for Download on reels", speed.isEnabled() && full.isEnabled());
@@ -404,6 +428,16 @@ public class DownloadSettingsTest {
             assertTrue(clear.isEnabled());
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_ON_REELS.key));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_IN_CLEAR_MODE.key));
+            // The play and pause button (#990) comes right after them, through the same tap patch.
+            Preference play = reels.findPreference(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key);
+            assertTrue("the play button isn't under Reels", play instanceof SwitchPreference);
+            assertEquals("Play and pause button on reels", String.valueOf(play.getTitle()));
+            assertTrue(String.valueOf(play.getSummary()).contains("pause icon"));
+            assertTrue(String.valueOf(play.getSummary()).contains("Show view counts on reels"));
+            assertFalse("it starts off", ((SwitchPreference) play).isChecked());
+            assertTrue("it has its own switch", play.isEnabled());
+            assertEquals(indexOfKey(rows, Settings.MUTE_BUTTON_IN_CLEAR_MODE.key) + 1, indexOfKey(rows, Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.KEEP_REEL_SPEED);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -412,6 +446,8 @@ public class DownloadSettingsTest {
             assertEquals(-1, indexOfKey(rows, Settings.MUTE_BUTTON_IN_CLEAR_MODE.key));
             assertFalse(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_ON_REELS.key));
             assertFalse(ConfigurationBackup.eligible().containsKey(Settings.MUTE_BUTTON_IN_CLEAR_MODE.key));
+            assertEquals("no play button without it either", -1, indexOfKey(rows, Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.PLAY_PAUSE_BUTTON_ON_REELS.key));
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_TAP_AND_VOLUME);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {

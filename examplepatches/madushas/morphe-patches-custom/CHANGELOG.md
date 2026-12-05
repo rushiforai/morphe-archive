@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/madushas/morphe-patches-custom/compare/v1.0.0...v1.0.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **MyDialog:** log caught launch exceptions before finishing ([2379294](https://github.com/madushas/morphe-patches-custom/commit/2379294e1c6220fa30f016af9d0e0b880781185b))
+
 ## 1.0.0 (2026-12-04)
 
 ### ✨ New Features

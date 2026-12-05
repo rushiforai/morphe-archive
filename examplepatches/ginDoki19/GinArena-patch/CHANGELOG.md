@@ -1,3 +1,129 @@
+## [2.18.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.17.0...v2.18.0) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **1dm:** no-op the three patches that broke a second run ([1d14730](https://github.com/ginDoki19/GinArena-patch/commit/1d1473063d7776b094381e442578e776182e3b57))
+* blank PlayZ's token registration too, so its dex half stands alone ([2dcf040](https://github.com/ginDoki19/GinArena-patch/commit/2dcf0408c71ab1003fb76fab188ace717fe0e459))
+* **cricz:** stop the category list hook being planted twice ([9bfab4c](https://github.com/ginDoki19/GinArena-patch/commit/9bfab4c6a41acbdbd5c78c1e0c8502b5403e9290))
+* make every patch a no-op when it has already been applied ([03f70dc](https://github.com/ginDoki19/GinArena-patch/commit/03f70dc4a410b417dbbf495588f1f543dfebe6d8))
+* make every patch idempotent across all apps ([3ae3b39](https://github.com/ginDoki19/GinArena-patch/commit/3ae3b39edbd614d2e3b0493b0bc0eb1acb2c67a0))
+* **mxplayer:** make every card idempotent on its own output ([1b549e6](https://github.com/ginDoki19/GinArena-patch/commit/1b549e66121518d8644b0a6e9cea6617ab502af0))
+* **mxplayer:** stop calling document() from bytecode patches ([8858a47](https://github.com/ginDoki19/GinArena-patch/commit/8858a47e0a2a0b31eb8e73fe50ff8a389f4922e0))
+* **playz:** decide liveness on the pressed row, not just the redraw ([f48c653](https://github.com/ginDoki19/GinArena-patch/commit/f48c6537aa8699974f0497341e261e04846f4134))
+* **playz:** don't hardcode ProApplication->S, it changed type in 2.5 ([01b6f39](https://github.com/ginDoki19/GinArena-patch/commit/01b6f39d5621b0bcca57519ff306065868d79b77))
+* **playz:** kill the marquee at its real source, and turn pinning on ([46c2d94](https://github.com/ginDoki19/GinArena-patch/commit/46c2d944622ff2364b8fd925076c80fea3ebf3e2))
+* **playz:** make every re-apply refusal say what went wrong ([439a1e7](https://github.com/ginDoki19/GinArena-patch/commit/439a1e75f7aab397ba9d1df2c8bed41720d86282))
+* **playz:** redraw the category screen that owns the pressed row, not the last one seen ([d10fdbb](https://github.com/ginDoki19/GinArena-patch/commit/d10fdbb2f3cc620f3ba8f9e21aaf8f137f0275a8))
+* **playz:** resolve the Context before the frame reuses those registers ([5ef382b](https://github.com/ginDoki19/GinArena-patch/commit/5ef382bf028d80556475636586f54a2ae204f64f))
+* **playz:** stop the idempotency guard from skipping the anti-tamper patch ([c129b1e](https://github.com/ginDoki19/GinArena-patch/commit/c129b1e2f3fd12caa4a46465a44446a538775075))
+* **playz:** the pin profile still named 2.3.1's classes ([984d3a3](https://github.com/ginDoki19/GinArena-patch/commit/984d3a343fd577fe3f177e53ce7002faf3e7b61d))
+* regenerate README for the renamed patches ([81df82f](https://github.com/ginDoki19/GinArena-patch/commit/81df82f1668f7976e971d97a2eb07431e5bbe8b9))
+
+### ✨ New Features
+
+* mark the six TV apps as TV form factor, so the README says so ([7ae83c3](https://github.com/ginDoki19/GinArena-patch/commit/7ae83c329e1cddd4ed9ba924172f25a76420bd0c))
+* normalise patch names across the six TV apps ([9e3fb75](https://github.com/ginDoki19/GinArena-patch/commit/9e3fb75d8da7090e93b37b6a2c3806984ed137c7))
+* pin categories on by default for every TV app, and doc fixes ([61ee7bf](https://github.com/ginDoki19/GinArena-patch/commit/61ee7bf238e2a045702d8c13b9e9c637f50cb9f7))
+* **playz:** support PlayZ 2.5 (build 9) and drop 2.3.1 ([e7b0a9d](https://github.com/ginDoki19/GinArena-patch/commit/e7b0a9d68a9b0c06cf40257e059cb0baa3a95919))
+* remove PlayZ and CrexiFy push, and Playfy's promo marquee ([2f0dae8](https://github.com/ginDoki19/GinArena-patch/commit/2f0dae847f1de19e7ad8c9462e90e01d06064408))
+
+## [2.18.0-dev.14](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.13...v2.18.0-dev.14) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* blank PlayZ's token registration too, so its dex half stands alone ([2dcf040](https://github.com/ginDoki19/GinArena-patch/commit/2dcf0408c71ab1003fb76fab188ace717fe0e459))
+
+### ✨ New Features
+
+* remove PlayZ and CrexiFy push, and Playfy's promo marquee ([2f0dae8](https://github.com/ginDoki19/GinArena-patch/commit/2f0dae847f1de19e7ad8c9462e90e01d06064408))
+
+## [2.18.0-dev.13](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.12...v2.18.0-dev.13) (2026-12-04)
+
+### ✨ New Features
+
+* mark the six TV apps as TV form factor, so the README says so ([7ae83c3](https://github.com/ginDoki19/GinArena-patch/commit/7ae83c329e1cddd4ed9ba924172f25a76420bd0c))
+
+## [2.18.0-dev.12](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.11...v2.18.0-dev.12) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **cricz:** stop the category list hook being planted twice ([9bfab4c](https://github.com/ginDoki19/GinArena-patch/commit/9bfab4c6a41acbdbd5c78c1e0c8502b5403e9290))
+* **playz:** decide liveness on the pressed row, not just the redraw ([f48c653](https://github.com/ginDoki19/GinArena-patch/commit/f48c6537aa8699974f0497341e261e04846f4134))
+
+### ✨ New Features
+
+* pin categories on by default for every TV app, and doc fixes ([61ee7bf](https://github.com/ginDoki19/GinArena-patch/commit/61ee7bf238e2a045702d8c13b9e9c637f50cb9f7))
+
+## [2.18.0-dev.11](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.10...v2.18.0-dev.11) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **playz:** redraw the category screen that owns the pressed row, not the last one seen ([d10fdbb](https://github.com/ginDoki19/GinArena-patch/commit/d10fdbb2f3cc620f3ba8f9e21aaf8f137f0275a8))
+
+## [2.18.0-dev.10](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.9...v2.18.0-dev.10) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **playz:** kill the marquee at its real source, and turn pinning on ([46c2d94](https://github.com/ginDoki19/GinArena-patch/commit/46c2d944622ff2364b8fd925076c80fea3ebf3e2))
+* **playz:** resolve the Context before the frame reuses those registers ([5ef382b](https://github.com/ginDoki19/GinArena-patch/commit/5ef382bf028d80556475636586f54a2ae204f64f))
+* **playz:** the pin profile still named 2.3.1's classes ([984d3a3](https://github.com/ginDoki19/GinArena-patch/commit/984d3a343fd577fe3f177e53ce7002faf3e7b61d))
+
+## [2.18.0-dev.9](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.8...v2.18.0-dev.9) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **playz:** don't hardcode ProApplication->S, it changed type in 2.5 ([01b6f39](https://github.com/ginDoki19/GinArena-patch/commit/01b6f39d5621b0bcca57519ff306065868d79b77))
+
+## [2.18.0-dev.8](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.7...v2.18.0-dev.8) (2026-12-04)
+
+### ✨ New Features
+
+* **playz:** support PlayZ 2.5 (build 9) and drop 2.3.1 ([e7b0a9d](https://github.com/ginDoki19/GinArena-patch/commit/e7b0a9d68a9b0c06cf40257e059cb0baa3a95919))
+
+## [2.18.0-dev.7](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.6...v2.18.0-dev.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **playz:** stop the idempotency guard from skipping the anti-tamper patch ([c129b1e](https://github.com/ginDoki19/GinArena-patch/commit/c129b1e2f3fd12caa4a46465a44446a538775075))
+
+## [2.18.0-dev.6](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.5...v2.18.0-dev.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* make every patch idempotent across all apps ([3ae3b39](https://github.com/ginDoki19/GinArena-patch/commit/3ae3b39edbd614d2e3b0493b0bc0eb1acb2c67a0))
+
+## [2.18.0-dev.5](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.4...v2.18.0-dev.5) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **mxplayer:** make every card idempotent on its own output ([1b549e6](https://github.com/ginDoki19/GinArena-patch/commit/1b549e66121518d8644b0a6e9cea6617ab502af0))
+* **mxplayer:** stop calling document() from bytecode patches ([8858a47](https://github.com/ginDoki19/GinArena-patch/commit/8858a47e0a2a0b31eb8e73fe50ff8a389f4922e0))
+
+## [2.18.0-dev.4](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.3...v2.18.0-dev.4) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **1dm:** no-op the three patches that broke a second run ([1d14730](https://github.com/ginDoki19/GinArena-patch/commit/1d1473063d7776b094381e442578e776182e3b57))
+
+## [2.18.0-dev.3](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.2...v2.18.0-dev.3) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* make every patch a no-op when it has already been applied ([03f70dc](https://github.com/ginDoki19/GinArena-patch/commit/03f70dc4a410b417dbbf495588f1f543dfebe6d8))
+* **playz:** make every re-apply refusal say what went wrong ([439a1e7](https://github.com/ginDoki19/GinArena-patch/commit/439a1e75f7aab397ba9d1df2c8bed41720d86282))
+
+## [2.18.0-dev.2](https://github.com/ginDoki19/GinArena-patch/compare/v2.18.0-dev.1...v2.18.0-dev.2) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* regenerate README for the renamed patches ([81df82f](https://github.com/ginDoki19/GinArena-patch/commit/81df82f1668f7976e971d97a2eb07431e5bbe8b9))
+
+## [2.18.0-dev.1](https://github.com/ginDoki19/GinArena-patch/compare/v2.17.0...v2.18.0-dev.1) (2026-12-03)
+
+### ✨ New Features
+
+* normalise patch names across the six TV apps ([9e3fb75](https://github.com/ginDoki19/GinArena-patch/commit/9e3fb75d8da7090e93b37b6a2c3806984ed137c7))
+
 ## [2.17.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.16.0...v2.17.0) (2026-12-03)
 
 ### 🐛 Bug Fixes

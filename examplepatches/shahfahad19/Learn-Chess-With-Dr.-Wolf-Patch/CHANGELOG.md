@@ -1,3 +1,58 @@
+## [1.2.8](https://github.com/shahfahad19/morphe-patches/compare/v1.2.7...v1.2.8) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* gradle ([eba49aa](https://github.com/shahfahad19/morphe-patches/commit/eba49aa572c33e48a6794fa00fe31ac1f4c1c267))
+
+## [1.2.7](https://github.com/shahfahad19/morphe-patches/compare/v1.2.6...v1.2.7) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* clean up UPTCL Fingerprints and AutoRewardsPatch ([6027c7b](https://github.com/shahfahad19/morphe-patches/commit/6027c7b303ea0f5aba951f08969d957390759b82))
+
+## [1.2.6](https://github.com/shahfahad19/morphe-patches/compare/v1.2.5...v1.2.6) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* remove strict accessFlags from UPTCL coroutine fingerprints ([5240fdd](https://github.com/shahfahad19/morphe-patches/commit/5240fddd809d7b71b845c1ed5e61bd2c907cc539))
+
+## [1.2.5](https://github.com/shahfahad19/morphe-patches/compare/v1.2.4...v1.2.5) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* remove trailing semicolon from inner-class prefixes in UPTCL fingerprints and patch ([fdb0f99](https://github.com/shahfahad19/morphe-patches/commit/fdb0f9929f0e3dcc8c1a6daea727fdd785c8a5c6))
+
+## [1.2.4](https://github.com/shahfahad19/morphe-patches/compare/v1.2.3...v1.2.4) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* match dailyRewardsListCoroutineFingerprint by Flow continuation call ([3901095](https://github.com/shahfahad19/morphe-patches/commit/3901095954bd3e1f0ffc03b6c906619cd027fa61))
+
+## [1.2.3](https://github.com/shahfahad19/morphe-patches/compare/v1.2.2...v1.2.3) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* refine dailyRewardsListCoroutineFingerprint matching for UPTCL 11.0.41 ([9838886](https://github.com/shahfahad19/morphe-patches/commit/9838886e40fc5f691267dfa6953c4090e1d51107))
+* remove return@custom in dailyRewardsListCoroutineFingerprint ([f6bca83](https://github.com/shahfahad19/morphe-patches/commit/f6bca83f1328540177ffe6fe0f2ee2c7b1534ffb))
+
+## [1.2.2](https://github.com/shahfahad19/morphe-patches/compare/v1.2.1...v1.2.2) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* use v0 instead of p0 in UserActivity.onCreate hook ([91196ee](https://github.com/shahfahad19/morphe-patches/commit/91196eea61eaaf3cfbc1f448aeaacba7b24949a4))
+
+## [1.2.1](https://github.com/shahfahad19/morphe-patches/compare/v1.2.0...v1.2.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* allow UserActivity.onCreate hook without invoke-super check ([44020d3](https://github.com/shahfahad19/morphe-patches/commit/44020d339f12573ee08693a5a3a1039dc3a2bd5f))
+
+## [1.2.0](https://github.com/shahfahad19/morphe-patches/compare/v1.1.2...v1.2.0) (2026-12-05)
+
+### ✨ New Features
+
+* Added UPTCL patch ([3109903](https://github.com/shahfahad19/morphe-patches/commit/31099032b0e6728ca3fe4fc3cb99560231454665))
+
 ## [1.1.2](https://github.com/shahfahad19/morphe-patches/compare/v1.1.1...v1.1.2) (2026-12-04)
 
 ### 🐛 Bug Fixes

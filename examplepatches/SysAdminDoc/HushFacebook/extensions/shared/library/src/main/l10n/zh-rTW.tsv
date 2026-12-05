@@ -298,6 +298,8 @@ Pressing Back on a scrolled Home no longer jumps to the top and reloads the feed
 Press Back again to go to the top	再按一次返回鍵回到頂端
 Hide the Back reminder	隱藏返回鍵提醒
 Back keeps your place without saying "Press Back again to go to the top".	返回鍵保留你的位置，不再顯示「再按一次返回鍵回到頂端」。
+Back on Home leaves Facebook	在首頁按返回鍵離開 Facebook
+Pressing Back on Home sends Facebook to the background, like the Home button, so the feed doesn't jump to the top or reload. It's where you left it when you come back.	在首頁按返回鍵會像主畫面鍵一樣把 Facebook 移到背景，動態消息不會跳到頂端或重新載入。回來時它還在你離開的位置。
 A finished story stays on screen until you tap or swipe. Turn this off for Facebook's timing.	限時動態播放完畢後會停留在畫面上，直到你點按或滑動。停用後恢復 Facebook 原有的切換時間。
 View stories anonymously	匿名觀看限時動態
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	不向 Facebook 回報你看過哪些限時動態，因此你不會出現在觀看名單上。回覆或留下心情仍會顯示你的身分。完整看過的限時動態只會在這支手機上標示為已觀看，直到對方發布新的限時動態。
@@ -3482,3 +3484,49 @@ Feed picture removed.	已移除動態消息背景圖片.
 Couldn't remove the feed picture. Try again.	無法移除動態消息背景圖片。請再試一次.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	提供該圖片的應用程式回應過慢，Hushfacebook 已停止等待。動態消息後方的圖片未變更.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	動態和貼文
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	聯絡人和聊天
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	外觀和版面
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	隱私和 Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger 和更簡潔的聊天列表
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	選單項目和遊戲廣告
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Meta AI 按鈕和應用程式推廣
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	搜尋紀錄和結果篩選
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	廣告商品和搜尋規則
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	要封鎖的類型和勿擾時段
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	連結開啟位置和分享面板
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	已讀回條和 Facebook 的追蹤
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	更新提示和新版本
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	Facebook 和此畫面的外觀
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	所選修補程式一律會做的事
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	設定備份和錯誤回報
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	版本號和授權
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	設定畫面
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	以圖塊顯示各區段
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	將各區段顯示為兩欄圖塊，而不是逐列顯示。點一下圖塊，即可在圖塊下方開啟該區段.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	說明收在資訊按鈕後
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 i 即可查看它的作用.
+# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
+Meta can see this. Using it can get your account suspended.	Meta 看得到這項操作。使用它可能導致你的帳號遭到停權.

@@ -16,6 +16,11 @@ public final class YanosikPatch {
         return createPremiumState("z8f", "ebf");
     }
 
+    /** Active premium state for Yanosik 26.11.0. */
+    public static Object premiumStateV2611() {
+        return createPremiumState("d4g", "d6g");
+    }
+
     /**
      * Builds an active premium entitlement state for the Yanosik subscription flow.
      *

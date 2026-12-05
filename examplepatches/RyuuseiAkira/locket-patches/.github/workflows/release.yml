@@ -35,12 +35,27 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Pre-warm Gradle plugins from GitHub Packages with retry so transient registry
+      # 5xx/429 blips do not fail semantic-release's unretried verifyConditions check.
+      - name: Pre-warm Gradle plugins
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew help --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle plugin resolution failed (attempt $attempt/3), retrying in 10s..."
+            sleep 10
+          done
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
         uses: cycjimmy/semantic-release-action@v8
         id: release
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 

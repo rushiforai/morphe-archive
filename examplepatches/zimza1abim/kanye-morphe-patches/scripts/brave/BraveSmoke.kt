@@ -33,7 +33,10 @@ fun main(args: Array<String>) = runBlocking {
             it.isFile && it.extension == "xml" && it.readText().contains("brave_custom_font")
         }.toList()
         check(menus.size == 1) { "Expected one Brave custom font preference" }
-        check(menus.single().readText().contains("android:targetPackage=\"com.brave.browser\""))
+        val packageName = Regex("package=\"(com\\.brave\\.browser(?:_nightly)?)\"").find(manifest)
+            ?.groupValues?.get(1)
+        check(packageName != null) { "Brave manifest package was not com.brave.browser or com.brave.browser_nightly" }
+        check(menus.single().readText().contains("android:targetPackage=\"$packageName\""))
         check(File(root, "root/lib/arm64-v8a/libfontism_brave_233.so").isFile)
         check(File(root, "uncompressed-files.json").readText().contains("libfontism_brave_233.so"))
         println("BRAVE_SMOKE_OK dex=${result.dexFiles?.size}")

@@ -7,11 +7,21 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val TAB_ME = "Lcom/zing/zalo/ui/maintab/me/TabMeView;"
+
+private val zenSettingsGearResource = resourcePatch {
+    execute {
+        val target = get("res/drawable/zen_settings_gear.xml")
+        target.parentFile.mkdirs()
+        checkNotNull(object {}.javaClass.classLoader.getResourceAsStream("zalo/zen_settings_gear.xml"))
+            .use { source -> target.outputStream().use { source.copyTo(it) } }
+    }
+}
 
 private object PersonalViewFingerprint : Fingerprint(
     name = "n5", definingClass = TAB_ME, returnType = "Landroid/view/View;",
@@ -40,6 +50,7 @@ val hidePersonalPromotionsPatch = bytecodePatch(
         targets = listOf(AppTarget(version = "26.11.01")),
     ))
 
+    dependsOn(zenSettingsGearResource)
     extendWith("extensions/extension.mpe")
     execute {
         val viewMethod = PersonalViewFingerprint.matchAll(1..1).single().method
@@ -49,9 +60,32 @@ val hidePersonalPromotionsPatch = bytecodePatch(
         for (viewReturn in exitIndices.asReversed()) {
             val viewRegister = (returns[viewReturn] as OneRegisterInstruction).registerA
             viewMethod.replaceInstruction(viewReturn,
-                "invoke-static/range {v$viewRegister .. v$viewRegister}, Lapp/template/extension/zalo/settings/NezumiSettingsPage;->attachPersonal(Landroid/view/View;)V")
+                "invoke-static/range {v$viewRegister .. v$viewRegister}, Lapp/template/extension/zalo/settings/ZenSettingsPage;->attachPersonal(Landroid/view/View;)V")
             viewMethod.addInstructionsWithLabels(viewReturn + 1, "return-object v$viewRegister")
         }
+        // Render the editable Personal rows through Zalo's local adapter.
+        val dynamicPersonal = mutableClassDefBy(TAB_ME).methods.single {
+            it.name == "i7" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        }
+        val dynamicBody = checkNotNull(dynamicPersonal.implementation).instructions.toList()
+        check(dynamicBody.last().opcode == Opcode.RETURN)
+        val enabledReturn = dynamicBody.indices.single {
+            dynamicBody[it].opcode == Opcode.RETURN &&
+                (dynamicBody[it] as OneRegisterInstruction).registerA == 2
+        }
+        dynamicPersonal.replaceInstruction(enabledReturn, "return v1")
+
+        val personalClick = mutableClassDefBy("Lf0i;").methods.single {
+            it.name == "d0" && it.parameterTypes == listOf("Lqdn;") && it.returnType == "V"
+        }
+        val nativeClick = checkNotNull(personalClick.implementation).instructions.first()
+        personalClick.addInstructionsWithLabels(0, """
+            invoke-static/range {p0 .. p1}, Lapp/template/extension/zalo/settings/ZenSettingsPage;->handlePersonalSettingsRow(Ljava/lang/Object;Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :native_personal_click
+            return-void
+        """.trimIndent(), app.morphe.patcher.util.smali.ExternalLabel("native_personal_click", nativeClick))
+
         check(PersonalRowsFingerprint.matchAll(1..1).size == 1)
         val method = PersonalRowsFingerprint.method
         val implementation = checkNotNull(method.implementation)
@@ -124,6 +158,8 @@ val hidePersonalPromotionsPatch = bytecodePatch(
             invoke-virtual {v3, v4}, Ljava/util/ArrayList;->remove(I)Ljava/lang/Object;
             goto :row
             :done
+            move-object/from16 v4, v22
+            invoke-static {v3, v4}, Lapp/template/extension/zalo/settings/ZenSettingsPage;->insertPersonalSettingsRows(Ljava/util/ArrayList;Ljava/lang/Object;)V
             return-object v3
         """.trimIndent())
     }

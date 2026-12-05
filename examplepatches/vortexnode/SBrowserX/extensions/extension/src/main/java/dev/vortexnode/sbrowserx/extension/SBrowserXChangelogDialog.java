@@ -26,8 +26,8 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.4.7";
-    private static final String ACK_KEY_VERSION = "1.4.7-release";
+    public static final String CURRENT_VERSION = "1.5.0";
+    private static final String ACK_KEY_VERSION = "1.5.0-release";
     private static volatile boolean sShowing = false;
 
     private SBrowserXChangelogDialog() {}
@@ -66,6 +66,11 @@ public final class SBrowserXChangelogDialog {
             final int historyBg = night ? 0x2AEAB308 : 0x14D97706;
             final int historyBorder = night ? 0x70FBBF24 : 0x50D97706;
             final int historyHeader = night ? 0xFFFBBF24 : 0xFFD97706;
+
+            // Card (Closed issues): Soft teal/cyan (distinct from red/green/blue/amber/purple)
+            final int issuesBg = night ? 0x3014B8A6 : 0x160D9488;
+            final int issuesBorder = night ? 0x7A2DD4BF : 0x550D9488;
+            final int issuesHeader = night ? 0xFF2DD4BF : 0xFF0D9488;
             final int textPrimary = night ? 0xFFF8FAFC : 0xFF111827;
             final int textSecondary = night ? 0xFFD8DEE9 : 0xFF374151;
 
@@ -83,6 +88,8 @@ public final class SBrowserXChangelogDialog {
             String removedBody = L[8];
             String cbText = L[9];
             String scrollHint = L[10];
+            String hIssues = L.length >= 13 ? L[11] : null;
+            String issuesBody = L.length >= 13 ? L[12] : null;
 
             // Full-screen blurred backdrop (One UI Quick Settings shade look)
             FrameLayout backdrop = new FrameLayout(act);
@@ -135,13 +142,9 @@ public final class SBrowserXChangelogDialog {
             cards.setOrientation(LinearLayout.VERTICAL);
 
             int cardStroke = Math.max(2, dp(d, 1));
-            String[] card1Media = freshInstall ? null : (night
-                    ? new String[] { "folder_open_dark", "folder_menu_dark" }
-                    : new String[] { "folder_open_light", "folder_menu_light" });
-            String[] card2Media = freshInstall ? null : (night
-                    ? new String[] { "color_picker_dark", "longpress_dark" }
-                    : new String[] { "color_picker_light", "longpress_light" });
-            String[] card3Media = freshInstall ? null : new String[] { "shortcut_edit_dark", "shortcut_edit_light" };
+            String[] card1Media = null;
+            String[] card2Media = new String[] { "oneglass_icon" };
+            String[] card3Media = null;
 
             if (hPromo != null && !hPromo.isEmpty() && promoBody != null && !promoBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, promoBg, promoBorder,
@@ -162,6 +165,10 @@ public final class SBrowserXChangelogDialog {
                     cards.addView(buildHistoryAccordionCard(act, d, historyBg, historyBorder,
                             historyHeader, textPrimary, textSecondary, night, historyTitle, historyEntries, cardStroke));
                 }
+            }
+            if (!freshInstall && hIssues != null && !hIssues.isEmpty() && issuesBody != null && !issuesBody.isEmpty()) {
+                cards.addView(buildSectionCard(act, d, issuesBg, issuesBorder,
+                        issuesHeader, textPrimary, hIssues, issuesBody, cardStroke));
             }
             if (hRemoved != null && !hRemoved.isEmpty() && removedBody != null && !removedBody.isEmpty()) {
                 cards.addView(buildSectionCard(act, d, removedBg, removedBorder,
@@ -344,46 +351,64 @@ public final class SBrowserXChangelogDialog {
         card.addView(tvB);
 
         if (mediaKeys != null && mediaKeys.length > 0) {
-            LinearLayout mediaRow = new LinearLayout(act);
-            mediaRow.setOrientation(LinearLayout.HORIZONTAL);
-            mediaRow.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            mrLp.topMargin = dp(d, 12);
-            mediaRow.setLayoutParams(mrLp);
-
-            int addedImgs = 0;
-            int imgBorder = night ? 0x38FFFFFF : 0x28000000;
+            Bitmap[] bmps = new Bitmap[mediaKeys.length];
+            int validCount = 0;
+            boolean allWide = true;
             for (int i = 0; i < mediaKeys.length; i++) {
-                final Bitmap bmp = SBrowserXChangelogMedia.decode(mediaKeys[i]);
-                if (bmp == null) continue;
-
-                FrameLayout imgBox = new FrameLayout(act);
-                GradientDrawable ibBg = new GradientDrawable();
-                ibBg.setCornerRadius(dp(d, 14));
-                ibBg.setColor(night ? 0x33000000 : 0x14000000);
-                ibBg.setStroke(Math.max(1, dp(d, 1)), imgBorder);
-                imgBox.setBackground(ibBg);
-                imgBox.setClipToOutline(true);
-                imgBox.setPadding(dp(d, 1), dp(d, 1), dp(d, 1), dp(d, 1));
-
-                ImageView iv = new ImageView(act);
-                iv.setImageBitmap(bmp);
-                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                iv.setAdjustViewBounds(true);
-                imgBox.addView(iv, new FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-
-                imgBox.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
-
-                LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                if (addedImgs > 0) boxLp.leftMargin = dp(d, 8);
-                mediaRow.addView(imgBox, boxLp);
-                addedImgs++;
+                bmps[i] = SBrowserXChangelogMedia.decode(mediaKeys[i]);
+                if (bmps[i] != null) {
+                    validCount++;
+                    if (bmps[i].getWidth() <= bmps[i].getHeight() * 2) {
+                        allWide = false;
+                    }
+                }
             }
-            if (addedImgs > 0) {
-                card.addView(mediaRow);
+            if (validCount > 0) {
+                LinearLayout mediaRow = new LinearLayout(act);
+                mediaRow.setOrientation(allWide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+                mediaRow.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                mrLp.topMargin = dp(d, 12);
+                mediaRow.setLayoutParams(mrLp);
+
+                int addedImgs = 0;
+                int imgBorder = night ? 0x38FFFFFF : 0x28000000;
+                for (int i = 0; i < bmps.length; i++) {
+                    final Bitmap bmp = bmps[i];
+                    if (bmp == null) continue;
+
+                    FrameLayout imgBox = new FrameLayout(act);
+                    GradientDrawable ibBg = new GradientDrawable();
+                    ibBg.setCornerRadius(dp(d, 14));
+                    ibBg.setColor(night ? 0x33000000 : 0x14000000);
+                    ibBg.setStroke(Math.max(1, dp(d, 1)), imgBorder);
+                    imgBox.setBackground(ibBg);
+                    imgBox.setClipToOutline(true);
+                    imgBox.setPadding(dp(d, 1), dp(d, 1), dp(d, 1), dp(d, 1));
+
+                    ImageView iv = new ImageView(act);
+                    iv.setImageBitmap(bmp);
+                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    iv.setAdjustViewBounds(true);
+                    imgBox.addView(iv, new FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+
+                    imgBox.setOnClickListener(v -> showZoomedPreview(act, bmp, d));
+
+                    LinearLayout.LayoutParams boxLp = allWide
+                            ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                            : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                    if (addedImgs > 0) {
+                        if (allWide) boxLp.topMargin = dp(d, 8);
+                        else boxLp.leftMargin = dp(d, 8);
+                    }
+                    mediaRow.addView(imgBox, boxLp);
+                    addedImgs++;
+                }
+                if (addedImgs > 0) {
+                    card.addView(mediaRow);
+                }
             }
         }
         return card;

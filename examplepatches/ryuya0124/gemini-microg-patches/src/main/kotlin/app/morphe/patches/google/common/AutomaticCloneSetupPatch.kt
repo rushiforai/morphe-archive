@@ -13,6 +13,21 @@ private fun ManifestElement.authorities(): String = android("authorities").also 
     check(it.isNotEmpty() || !hasAndroid("authorities")) { "Provider authority resources need decoded resources" }
 }
 
+internal const val ROBIN_FILE_PROVIDER =
+    "com.google.android.apps.search.assistant.surfaces.voice.robin.fileprovider.RobinFileProvider"
+
+internal fun cloneProviderAuthority(value: String, original: String): String =
+    value.split(';').joinToString(";") { authority ->
+        val clone = "$original.morphe"
+        when {
+            authority.startsWith("@string/") -> authority
+            authority.startsWith('@') -> error("Unsupported provider authority resource: $authority")
+            authority.startsWith("$original.") -> clone + authority.removePrefix(original)
+            authority.isBlank() -> error("Empty provider authority")
+            else -> "${clone}_$authority"
+        }
+    }
+
 private data class ProviderDeclaration(val component: String, val authorities: String)
 private data class CloneManifestInput(
     val originalPackage: String,
@@ -64,15 +79,6 @@ val automaticCloneSetupPatch = rawResourcePatch(
         val snapshot = checkNotNull(input)
         val original = snapshot.originalPackage
         val clone = "$original.morphe"
-        fun authority(value: String): String = value.split(';').joinToString(";") {
-            when {
-                it.startsWith("@string/") -> it
-                it.startsWith('@') -> error("Unsupported provider authority resource: $it")
-                it.startsWith("$original.") -> clone + it.removePrefix(original)
-                it.isBlank() -> error("Empty provider authority")
-                else -> "${clone}_$it"
-            }
-        }
         editManifest { doc ->
             val current = doc.root.attribute("package")
             check(current == original || current == clone) {
@@ -92,7 +98,7 @@ val automaticCloneSetupPatch = rawResourcePatch(
             check(providers.size == snapshot.providers.size) { "Provider declarations changed unexpectedly" }
             for ((element, before) in providers.zip(snapshot.providers)) {
                 check(element.android("name") == before.component)
-                element.setAndroid("authorities", authority(before.authorities))
+                element.setAndroid("authorities", cloneProviderAuthority(before.authorities, original))
             }
         }
         // Compiling decoded resources renames the table package with the manifest; raw resources do not.
@@ -102,7 +108,7 @@ val automaticCloneSetupPatch = rawResourcePatch(
             document("res/values/strings.xml").use { doc ->
                 for (element in doc.elements("string")) {
                     snapshot.authorityStrings[element.getAttribute("name")]?.let {
-                        element.textContent = authority(it)
+                        element.textContent = cloneProviderAuthority(it, original)
                     }
                 }
             }

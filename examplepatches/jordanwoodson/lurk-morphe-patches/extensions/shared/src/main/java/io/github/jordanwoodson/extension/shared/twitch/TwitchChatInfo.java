@@ -46,6 +46,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -256,50 +257,61 @@ public final class TwitchChatInfo {
                 twitch = TWITCH_BADGES.get(url);
             }
             if (twitch != null) {
-                return new Info(badgeTitle(twitch[0], twitch[1]), "Twitch " + twitch[2] + " badge",
-                        badgeDetail(twitch[0], twitch[1]), url);
+                String kind = "channel".equals(twitch[2]) ? Strings.t("Twitch channel badge")
+                        : "global".equals(twitch[2]) ? Strings.t("Twitch global badge") : Strings.t("Twitch badge");
+                return new Info(badgeTitle(twitch[0], twitch[1]), kind, badgeDetail(twitch[0], twitch[1]), url);
             }
-            return new Info(badgeTitle(name, ""), url.startsWith(TWITCH_BADGE_URL) ? "Twitch badge" : "Badge", null, url);
+            return new Info(badgeTitle(name, ""),
+                    url.startsWith(TWITCH_BADGE_URL) ? Strings.t("Twitch badge") : Strings.t("Badge"), null, url);
         }
         String[] provider = TwitchEmotes.describe(url);
         if (provider != null) {
-            String kind = provider[0] + (provider[1] != null ? " " + provider[1] : "") + " emote";
-            return new Info(name, kind, provider[2] != null ? "by " + provider[2] : null, url);
+            String kind = "channel".equals(provider[1]) ? Strings.format("%s channel emote", provider[0])
+                    : "global".equals(provider[1]) ? Strings.format("%s global emote", provider[0])
+                    : Strings.format("%s emote", provider[0]);
+            return new Info(name, kind, provider[2] != null ? Strings.format("by %s", provider[2]) : null, url);
         }
-        return new Info(name, url.startsWith(TWITCH_EMOTE_URL) ? "Twitch emote" : "Emote", null, url);
+        return new Info(name, url.startsWith(TWITCH_EMOTE_URL) ? Strings.t("Twitch emote") : Strings.t("Emote"), null, url);
     }
 
     /** A readable title for Twitch badge set {@code set} at {@code version}, like Twitch's own where it's known. */
     static String badgeTitle(String set, String version) {
         int number = number(version);
         switch (set) {
-            case "broadcaster": return "Broadcaster";
-            case "moderator": return "Moderator";
-            case "lead_moderator": return "Lead Moderator";
-            case "vip": return "VIP";
-            case "staff": return "Staff";
-            case "admin": return "Admin";
-            case "global_mod": return "Global Moderator";
-            case "partner": return "Verified";
-            case "premium": return "Prime Gaming";
-            case "turbo": return "Turbo";
-            case "founder": return "Founder";
-            case "artist-badge": return "Artist";
-            case "no_audio": return "Watching without audio";
-            case "no_video": return "Listening only";
+            case "broadcaster": return Strings.t("Broadcaster");
+            case "moderator": return Strings.t("Moderator");
+            case "lead_moderator": return Strings.t("Lead Moderator");
+            case "vip": return Strings.t("VIP");
+            case "staff": return Strings.t("Staff");
+            case "admin": return Strings.t("Admin");
+            case "global_mod": return Strings.t("Global Moderator");
+            case "partner": return Strings.t("Verified");
+            case "premium": return Strings.t("Prime Gaming");
+            case "turbo": return Strings.t("Turbo");
+            case "founder": return Strings.t("Founder");
+            case "artist-badge": return Strings.t("Artist");
+            case "no_audio": return Strings.t("Watching without audio");
+            case "no_video": return Strings.t("Listening only");
             case "subscriber": {
-                if (number < 0) return "Subscriber";
+                if (number < 0) return Strings.t("Subscriber");
                 int tier = number / 1000;
                 int months = number % 1000;
-                String prefix = tier >= 2 ? "Tier " + tier + " " : "";
-                if (months == 0) return prefix + "Subscriber";
-                if (months % 12 == 0) return prefix + (months / 12) + "-Year Subscriber";
-                return prefix + months + "-Month Subscriber";
+                // Whole sentences per case, so a language can order the tier and the time its own way.
+                if (months == 0) {
+                    return tier >= 2 ? Strings.format("Tier %d Subscriber", tier) : Strings.t("Subscriber");
+                }
+                if (months % 12 == 0) {
+                    return tier >= 2 ? Strings.format("Tier %1$d %2$d-Year Subscriber", tier, months / 12)
+                            : Strings.format("%d-Year Subscriber", months / 12);
+                }
+                return tier >= 2 ? Strings.format("Tier %1$d %2$d-Month Subscriber", tier, months)
+                        : Strings.format("%d-Month Subscriber", months);
             }
-            case "bits": return number > 0 ? "cheer " + number : "Bits";
-            case "bits-leader": return number > 0 ? "Bits Leader " + number : "Bits Leader";
-            case "sub-gifter": return number > 0 ? number + " Gift Subs" : "Sub Gifter";
-            case "sub-gift-leader": return number > 0 ? "Gifter Leader " + number : "Gifter Leader";
+            case "bits": return number > 0 ? Strings.format("cheer %d", number) : Strings.t("Bits");
+            case "bits-leader": return number > 0 ? Strings.format("Bits Leader %d", number) : Strings.t("Bits Leader");
+            case "sub-gifter": return number > 0 ? Strings.format("%d Gift Subs", number) : Strings.t("Sub Gifter");
+            case "sub-gift-leader":
+                return number > 0 ? Strings.format("Gifter Leader %d", number) : Strings.t("Gifter Leader");
             default: {
                 StringBuilder title = new StringBuilder();
                 for (String word : set.split("[-_]")) {
@@ -322,7 +334,7 @@ public final class TwitchChatInfo {
             case "sub-gift-leader":
                 return null;
             default:
-                return version.isEmpty() || "0".equals(version) || "1".equals(version) ? null : "Version " + version;
+                return version.isEmpty() || "0".equals(version) || "1".equals(version) ? null : Strings.format("Version %s", version);
         }
     }
 
@@ -436,7 +448,7 @@ public final class TwitchChatInfo {
         sheet.addView(divider, dividerParams);
 
         Dialog dialog = new Dialog(activity);
-        TextView copy = text(activity, "Copy name", 17, colors.text);
+        TextView copy = text(activity, Strings.t("Copy name"), 17, colors.text);
         copy.setGravity(Gravity.CENTER_VERTICAL);
         copy.setMinHeight(dp(activity, 56));
         copy.setPadding(dp(activity, 20), 0, dp(activity, 20), 0);
@@ -456,7 +468,8 @@ public final class TwitchChatInfo {
         // Favorite emotes (issue 112): the picker's long press, for a third-party emote, from its sheet.
         if (TwitchEmoteFavorites.offered(info.image)) {
             boolean favorite = TwitchEmoteFavorites.isFavorite(info.image);
-            TextView toggle = text(activity, favorite ? "Remove from favorites" : "Add to favorites", 17, colors.text);
+            TextView toggle = text(activity, favorite ? Strings.t("Remove from favorites") : Strings.t("Add to favorites"),
+                    17, colors.text);
             toggle.setGravity(Gravity.CENTER_VERTICAL);
             toggle.setMinHeight(dp(activity, 56));
             toggle.setPadding(dp(activity, 20), 0, dp(activity, 20), 0);
@@ -519,7 +532,7 @@ public final class TwitchChatInfo {
             if (clipboard == null) return;
             clipboard.setPrimaryClip(ClipData.newPlainText(name, name));
             // Android 13 and later show their own confirmation.
-            if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "Copied " + name, Toast.LENGTH_SHORT).show();
+            if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, Strings.format("Copied %s", name), Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) {
             Logger.d("chat info: copy failed: " + e);
         }

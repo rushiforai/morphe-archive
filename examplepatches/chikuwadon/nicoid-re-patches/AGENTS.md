@@ -1,3 +1,40 @@
+# 開発開始時の参照順序（必読）
+
+- 対象は nicoid v6.49 用 Morphe パッチ。最初に対象ブランチの HEAD、作業ツリー、`gradle.properties` の version を確認する。通常の開発は dev、正式版の確認は main / 対象タグを使用する。古いローカルコピーやチャットの版番号を信用しない。
+- このファイルを入口とし、現在の状態・下記の参照先・依頼内容から作業範囲を決める。過去の全チャット、CHANGELOG全体、全 revision、全ログは初期入力にしない。未確定事項は該当する Issue、差分、検証記録、直近の会話だけを確認する。
+- ソースの正本は対象版のビルドが実際に使用する入力。仕様はユーザーの最新指示、既存の公開仕様、テスト・実装で確認し、相違があれば勝手に仕様を変更せず報告する。古い README にある「検証待ち」は当時の状態であり最新状態ではない。
+- まず `git status -sb`、`git log -1 --oneline`、`git diff --stat`、`git ls-files` の対象パス、`git grep -n` の対象識別子を使う。大きなファイルは該当箇所と呼び出し元・関連テストを読む。生成物や ZIP は一覧・ハッシュを先に確認し、必要なメンバーだけ展開する。取得結果を SHA/パスで再利用し、同じ内容を再取得しない（更新・競合・不足時は再確認）。
+- 上記は情報探索の初期範囲であり、調査・テストの上限ではない。不具合、セキュリティ、品質監査、リリース、依存関係変更では必要な範囲まで拡大し、回帰検証を省略しない。
+
+## 現在の開発基準と参照マップ
+
+2026-12-05 時点の基準は正式 v2.4.0。dev は同版のビルドツール検証を含むため main と完全一致とは限らない。版番号・実際の差分・CI は毎回 HEAD で確認する。正式版は承認された RC からの昇格。dev の直近ツール更新コミット d425162 は Private patch build と CodeQL 成功（以降の変更には結果を流用しない）。
+
+| 対象 | 最初に確認する正本・入口 |
+| --- | --- |
+| パッチ適用、互換性、DEX/リソース統合 | `patches/src/main/kotlin/app/nicoid/patches/NicoidModPatch.kt`、同ディレクトリの補助 Kotlin、`patches/src/main/java/app/nicoid/patches/` |
+| ビルド、依存関係 | `gradle.properties`、`settings.gradle.kts`、`patches/build.gradle.kts`、`gradle/`、`.github/RELEASE_TOOLCHAIN_COMPATIBILITY.md` |
+| 累積実装の基底 | `porting/revisions/v2.3.0-release/README.md` → 同ディレクトリの `gradle/stage.sh`、`tools/stage.py`、固定入力・累積 ZIP |
+| v2.4.0 の追加実装・再現 | `porting/revisions/v2.4.0-release/README.md`、`.github/scripts/prepare-v2.4.0-mpp.sh`、`v2.4.0-rc.1` → `v2.3.3-dev.53/build_candidate.sh` → 必要な先行 overlay・テスト |
+| 再生、コメント、一覧、UI、通信 | 対象版の stage/overlay とパッチの呼び出し経路を追い、最後に適用される実装を特定。例：v2.3.3-dev.24 は一覧復元、dev.38/40 は Back、dev.45 は品質監査、dev.52 は描画、dev.53 は最終調整の入口 |
+| 検証 | `porting/tests/`、対象 revision のテスト、`.github/scripts/verify_android_mpp.py`、`verify_runtime_inventory.py`、対象版の release contract、`.github/workflows/` |
+| 公開仕様・変更履歴 | README の関連節、対象版の `.github/release-notes/`、CHANGELOG の対象版、関連 Issue |
+| セキュリティ・リリース | `.github/ACTIONS_SECURITY.md`、`.github/DEPENDENCY_SECURITY.md`、`.github/RELEASE_TOOLCHAIN_COMPATIBILITY.md`、`.releaserc`、対象 workflow |
+
+## ビルド入力と履歴の区別
+
+- 現行 Gradle は累積ペイロード経路を使用する。ベース→順序付き overlay→DEX/リソース→MPP→対象 APK へのパッチ適用→実機確認を区別する。元 APK やテスト用 stub、JVM メタデータ JAR は配布 MPP と同一ではない。
+- v2.4.0 正式版は承認済み RC のハッシュを固定して昇格する方式。RC は dev.53 を基準にする。dev の現行 CI は公開済み MPP の照合と最新ソース/ツールの検証を分ける。artifact 消失時は正式版昇格を勝手に迂回しない。再構成が必要なら固定入力と検証済み手順で確認する。
+- `porting/revisions/` は履歴専用ではない。旧版名でも累積入力、復元用の固定資材、recovery Gradle、回帰テスト、再現性の基礎を含む。版名・重複・古さだけで削除・移動・検索対象から永久除外しない。現在のビルドで使用しないと確認しても、過去版再現用に維持する。
+- `porting/original-to-mod.patch`、古い Java/Smali スナップショット、`porting/quality-audit/README.md` 等は起点または当時の資料。参照先が現在の出力に結び付くかは対象版の設定で確認する。ファイル名が同じでも最終 overlay を確認する。
+
+## 状態管理と引き継ぎ
+
+- 状態は既存の対象 revision README、関連 Issue、ツール互換性資料、CI と Git 履歴で管理する。この入口には最新基準・参照マップ・重要な未解決条件だけを残し、変更のたびに該当行を置換する。履歴一覧やログ全文を追記しない（目安はこの入口全体で 120 行以内、必要な規則は削らない）。
+- 最新基準の未解決条件：正式 v2.4.0 の再昇格には承認済み RC 入力が必要。semantic-release 26 の検証・採用状況は互換性資料を参照し、未承認候補を有効化しない。公開残件は Issue 一覧を正本とする（2026-12-05 時点の open: #185、#188、#189。実装済み／未検証／未対応は個別に照合し、open を未実装と断定しない）。その他の不具合は関連 open Issue と対象 revision の最新検証状態で判断する。
+- 作業終了時は変更した仕様・実装の正本、対象版/コミット、実行した検証と結果、未実施の検証、残件と次の作業を既存資料へ反映する。公開資料に記載できない内部情報は公開リポジトリ外で管理する。CI・静的検証・実機結果を混同しない。
+- 新規チャットではこの入口と現在の HEAD を確認し、引き継ぐ作業に関連した資料だけ追加で読む。根拠が不足する場合は必要な範囲の旧記録を参照する。
+
 # UI変更時のテーマ適用
 
 - 新規画面・ダイアログ・表示部品を追加する場合は、まず `porting/original-to-mod.patch` の `MyThemeMaterialYou`、`DynamicTheme.apply` と `DynamicTheme` の既存補助メソッドを確認する。
@@ -6,12 +43,12 @@
 - 新規 UI は Material You のオン・オフ、および明暗の双方で色とコントラストを確認する。
 
 - ダイアログは `UiDialogs.builder(context)` で生成し、ポップアップには `UiTheme191.context(context)` を使う。独自入力部品は `nicoid-managed-input` として既定の下線・余白の上書きを避ける。
-- ダイアログ・入力フォーム・操作一覧は `UiDialogs` の共通配色を使う。標準テーマ由来の紫色を入力文字・ヒント・下線・カーソル・ボタン・スライダーに残さず、実際の Activity のテーマ色を適用する。
+- ダイアログ・入力フォーム・操作一覧は `UiDialogs` の共通配色を使う。標準テーマ由来の紫・ピンク・マゼンタ色を入力文字・ヒント・下線・カーソル・ボタン・スライダーに残さず、実際の Activity のテーマ色を適用する。
 
 # 更新内容の記載
 
 - README は利用方法・機能説明を中心にし、Issue 番号やリンク、バグ修正履歴は記載しない。
-- リリース本文と CHANGELOG は英語で記載し、対応した Issue は文末の ` (#xx)` にリンクを付ける。
+- リリース本文と CHANGELOG は英語で記載し、対応した Issue は文末の ` (#xx)` にリンクを付ける。✨ New Features → 🐛 Bug Fixes → 🔧 Improvements の順で、利用者向けの内容のみ、項目末尾に句点を付けず記載する。
 
 # 公開文面
 
@@ -37,7 +74,7 @@
 
 - 正式版の公開、dev公開、既存リリースの再公開・本文変更は、必ずユーザーから明示的に許可されたときだけ行う。通常のビルド、デバッグ、main/devへの変更を公開許可と解釈しない。
 - 公開済みのリリースタグは移動・強制更新・削除しない。既存リリースのMPPやZIP/tar.gzを上書きしない。修正は新しいバージョンとして検証し、承認を得て配布する。
-- v1.10.1の実装基準は porting/revisions/v1.10.1 内の復元Smaliソースであり、以前のJavaスナップショットは履歴資料である。古いJavaだけを編集しても配布ペイロードに反映されないため、ビルド入力の所有関係を必ず確認する。
+- v1.10.1を再現する場合の実装基準は porting/revisions/v1.10.1 内の復元Smaliソースであり、以前のJavaスナップショットは履歴資料である。現行版は上記の累積経路を使用する。古いJavaだけを編集しても配布ペイロードに反映されないため、ビルド入力の所有関係を必ず確認する。
 - 公開済みv1.10.1のソースフォルダーは変更しない。新しい実装は次版用に分離し、差分のビルド・回帰検証を行う。
 - main/devは直近の正式版と整合させ、パッチバージョン、patches-list.json、patches-bundle.jsonと生成されたMPPを照合する。
 - リリースのActions実行は手動かつ明示的な確認入力を必須とする。通常のpushでは検証のみ行う。

@@ -98,7 +98,12 @@ public final class FlutterSemantics implements AutoCloseable {
         }
         return false;
     }
-    public List<Node> snapshot()throws Exception{
+    public View hostView()throws Exception{
+        return provider==null?null:(View)field(provider,"a");
+    }
+    public List<Node> snapshot()throws Exception{return snapshot(false);}
+    public List<Node> snapshotActiveRoute()throws Exception{return snapshot(true);}
+    private List<Node> snapshot(boolean activeRoute)throws Exception{
         List<Node> out=new ArrayList<>();
         if(provider==null||root==null||!root.isAttachedToWindow())return out;
         Object map=field(provider,"g");
@@ -106,13 +111,23 @@ public final class FlutterSemantics implements AutoCloseable {
         Map<?,?> nodes=(Map<?,?>)map;
         Object tree=nodes.get(0);
         if(tree==null||nodes.size()>8192)return out;
+        Object route=null;
+        if(activeRoute){
+            // The Flutter bridge updates this ordered route stack after each semantics frame.
+            Object stack=field(provider,"p");
+            if(!(stack instanceof List)||((List<?>)stack).isEmpty())return out;
+            List<?> ids=(List<?>)stack;
+            route=nodes.get(ids.get(ids.size()-1));
+            if(route==null||!visible(route,tree))return out;
+        }
         View v=(View)field(provider,"a");
         int[] pos=new int[2],rootPos=new int[2];
         v.getLocationOnScreen(pos);root.getLocationOnScreen(rootPos);
         Rect screen=new Rect();root.getGlobalVisibleRect(screen);
         for(Map.Entry<?,?> entry:nodes.entrySet()){
             Object n=entry.getValue();
-            if(!(entry.getKey() instanceof Number)||n==null||!visible(n,tree))continue;
+            if(!(entry.getKey() instanceof Number)||n==null||!visible(n,tree)||
+                    (activeRoute&&!visible(n,route)))continue;
             Rect raw=(Rect)field(n,"b0");
             if(raw==null||raw.isEmpty())continue;
             Rect r=new Rect(raw);r.offset(pos[0],pos[1]);

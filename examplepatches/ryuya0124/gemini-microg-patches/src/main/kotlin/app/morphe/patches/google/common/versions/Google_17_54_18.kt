@@ -2,6 +2,7 @@ package app.morphe.patches.google.common.versions
 
 import app.morphe.patches.google.common.AppVersionProfile
 import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.conversation.conversationUpdateTarget
 import app.morphe.patches.google.common.TargetSpec
 
 /** Verified against these exact inputs. Retain this file when adding another version. */
@@ -20,6 +21,16 @@ val google175418 = AppVersionProfile(
         "MainActivity branches and appk.k single-instruction replacement verified"
     ),
     hooks = mapOf(
+        HookId.GEMINI_TASK_SWITCH to TargetSpec(
+            className = "Lazxz;", methodName = "onViewCreated",
+            methodDescriptor = "(Landroid/view/View;Landroid/os/Bundle;)V", fieldName = "d", fieldType = "Z",
+            values = mapOf("controller" to "Lbadl;", "layout" to "legacy"),
+            description = "Select native rendering for the Chat / Task switch."
+        ),
+        HookId.CONVERSATION_UPDATE_WARNING to conversationUpdateTarget(
+            "Lascj;", "Lgrhc;", "Lfrai;", "Lfqyy;", "Lftgt;",
+            listOf("Lants;", "Lanvl;")
+        ),
         HookId.DEVICE_COMPLIANCE_FEATURE to TargetSpec(
             className = "Ldkwy;", methodName = "a", methodDescriptor = "(Lgtks;Lgtks;)V",
             anchorStrings = listOf("Checking for device compliance...", "Feature is disabled!"), expectedMatches = 1,

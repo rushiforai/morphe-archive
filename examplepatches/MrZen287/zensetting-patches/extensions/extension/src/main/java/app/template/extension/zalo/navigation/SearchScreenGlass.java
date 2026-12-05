@@ -6,14 +6,14 @@ import android.view.ViewTreeObserver;
 import android.widget.EditText;
 import android.widget.RelativeLayout;
 
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.ui.ZaloUi;
 
 public final class SearchScreenGlass {
     private SearchScreenGlass() {}
 
     public static void attach(View root) {
-        if (root == null || !NezumiPrefs.glassEnabled(root.getContext(), NezumiPrefs.LIQUID_GLASS_MESSAGES)) return;
+        if (root == null || !ZenPrefs.glassEnabled(root.getContext(), ZenPrefs.LIQUID_GLASS_MESSAGES)) return;
         View header = ChatScreenGlass.find(root, "zds_action_bar");
         View legacy = ChatScreenGlass.find(root, "search_content");
         boolean v3 = legacy == null;

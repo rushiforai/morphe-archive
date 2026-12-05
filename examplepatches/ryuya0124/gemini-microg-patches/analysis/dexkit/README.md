@@ -1,6 +1,6 @@
 # DexKitによるホスト側のフック探索
 
-DexKit 2.3.0（commit `c9cd12a14b75409bebd2f73e4dfc5ff575df3eb8`）を固定して、難読化されたメソッド候補を探索します。MPPや端末アプリには含めません。Morpheが行うパッチ適用の前に、保守者が実行する解析ツールです。
+DexKit 2.3.1（commit `57701b7fb0c1d2c20e71c0e8d93ffadac393f145`）を固定して、難読化されたメソッド候補を探索します。MPPや端末アプリには含めません。Morpheが行うパッチ適用の前に、保守者が実行する解析ツールです。
 
 ## 準備
 
@@ -12,7 +12,7 @@ scripts/setup-dexkit.sh
 scripts/discover-hooks.sh inputs/google-base.apk
 ```
 
-初回は固定コミットのDexKitを `tools/dexkit-src` に取得し、JVM用JARとホスト用native libraryをビルドします。Gradleは `--configure-on-demand` でDexKitモジュールだけを構築します。Androidプロジェクト全体を構築すると不要なNDKの取得が始まるため避けます。FlatBuffers 23.5.26は取得時にSHA-256を照合します。
+初回は固定コミットのDexKitを `tools/dexkit-src-2.3.1` に取得し、JVM用JARとホスト用native libraryをビルドします。Gradleは `--configure-on-demand` でDexKitモジュールだけを構築します。Androidプロジェクト全体を構築すると不要なNDKの取得が始まるため避けます。FlatBuffers 23.5.26は取得時にSHA-256を照合します。
 
 ## 自動化する範囲
 
@@ -45,4 +45,4 @@ APK、ルール、探索コード、DexKitコミット、native library、DexKit
 
 新版はtrampolineのログに最も近いIF_EQZが別のnullable Boolean判定になっています。候補メソッドを見つけるだけでは不十分で、AND_INT_2ADDR直後の本来のプロファイル条件を選ぶ必要があります。詳細は `docs/hook-analysis.md` を参照してください。
 
-依存元: [DexKit](https://github.com/LuckyPray/DexKit/tree/c9cd12a14b75409bebd2f73e4dfc5ff575df3eb8)、[公式デスクトップ手順](https://github.com/LuckyPray/DexKit/blob/c9cd12a14b75409bebd2f73e4dfc5ff575df3eb8/doc-source/src/en/guide/run-on-desktop.md)。上流のライセンスは上流ソースを参照してください。
+依存元: [DexKit](https://github.com/LuckyPray/DexKit/tree/57701b7fb0c1d2c20e71c0e8d93ffadac393f145)、[公式デスクトップ手順](https://github.com/LuckyPray/DexKit/blob/57701b7fb0c1d2c20e71c0e8d93ffadac393f145/doc-source/src/en/guide/run-on-desktop.md)。上流のライセンスは上流ソースを参照してください。

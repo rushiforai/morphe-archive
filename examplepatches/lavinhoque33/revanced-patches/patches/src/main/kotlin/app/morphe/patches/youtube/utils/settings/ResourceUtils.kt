@@ -1,8 +1,13 @@
 package app.morphe.patches.youtube.utils.settings
 
 import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_ENTRY_KEY
+import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_SECTION_KEY
+import app.morphe.patches.shared.misc.settings.preferenceChild
+import app.morphe.patches.shared.misc.settings.preferenceChildren
 import app.morphe.patches.youtube.utils.compatibility.Constants.YOUTUBE_PACKAGE_NAME
 import app.morphe.patches.youtube.utils.patch.PatchList
+import app.morphe.util.Utils.printWarn
 import app.morphe.util.doRecursively
 import app.morphe.util.findElementByAttributeValueOrThrow
 import app.morphe.util.inputStreamFromBundledResourceOrThrow
@@ -19,9 +24,12 @@ internal object ResourceUtils {
     private lateinit var context: ResourcePatchContext
     private lateinit var rvxSettingFile: File
 
+    var useSettingsSections = false
+
     fun setContext(context: ResourcePatchContext) {
         this.context = context
         this.rvxSettingFile = context[RVX_PREFERENCE_PATH]
+        useSettingsSections = false
         PatchList.entries.forEach { it.included = false }
     }
 
@@ -136,6 +144,33 @@ internal object ResourceUtils {
                 )
                 category.appendChild(preference)
             }
+        }
+    }
+
+    fun groupCairoSettingsEntry() = context.apply {
+        if (!get(YOUTUBE_CAIRO_SETTINGS_PATH).exists()) return@apply
+
+        document(YOUTUBE_CAIRO_SETTINGS_PATH).use { document ->
+            val root = document.documentElement
+            val entry = root.preferenceChild(YOUTUBE_SETTINGS_ENTRY_KEY) ?: return@use
+            val category = root.preferenceChildren().firstOrNull { it.tagName == "PreferenceCategory" }
+            val layout = category?.getAttribute("android:layout")
+            if (layout.isNullOrEmpty()) {
+                printWarn("Settings sections: Cairo has no category layout; keeping the native RVX entry unchanged.")
+                return@use
+            }
+
+            val heading = document.createElement("PreferenceCategory").apply {
+                setAttribute("android:key", YOUTUBE_SETTINGS_SECTION_KEY)
+                setAttribute("android:title", "@string/revanced_settings_title")
+                setAttribute("android:layout", layout)
+                setAttribute("android:persistent", "false")
+                setAttribute("app:iconSpaceReserved", "false")
+            }
+            root.insertBefore(heading, entry)
+            heading.appendChild(entry)
+            entry.setAttribute("android:title", "@string/settings")
+            entry.setAttribute("android:persistent", "false")
         }
     }
 

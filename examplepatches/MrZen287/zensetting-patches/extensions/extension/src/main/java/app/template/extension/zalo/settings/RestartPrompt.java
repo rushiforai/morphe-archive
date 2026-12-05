@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
@@ -89,13 +89,13 @@ public final class RestartPrompt {
         Intent launch = starter.getPackageManager().getLaunchIntentForPackage(starter.getPackageName());
         ComponentName component = launch == null ? null : launch.getComponent();
         if (component == null) {
-            NezumiLog.e(Patch.CORE, TAG, "no launcher activity for " + starter.getPackageName() + ", not restarting");
+            ZenLog.e(Patch.CORE, TAG, "no launcher activity for " + starter.getPackageName() + ", not restarting");
             return;
         }
         // apply() writes in the background; an empty commit() waits for those writes first.
-        NezumiPrefs.of(starter).edit().commit();
-        NezumiLog.i(Patch.CORE, TAG, "restart requested by user");
-        NezumiLog.flushPending();
+        ZenPrefs.of(starter).edit().commit();
+        ZenLog.i(Patch.CORE, TAG, "restart requested by user");
+        ZenLog.flushPending();
         starter.startActivity(Intent.makeRestartActivityTask(component));
         if (activity != null) activity.finishAffinity();
         android.os.Process.killProcess(android.os.Process.myPid());

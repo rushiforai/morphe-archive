@@ -19,6 +19,7 @@ final class LocketTheme {
 
     static final int COLOR_BACKDROP = 0x99000000;          // BLACK60
     static final int COLOR_SHEET_BG = 0xFF171717;          // BOTTOM_SHEET_SURFACE
+    static final int COLOR_SUBCARD_BG = 0xFF1B1A1D;        // RECESSED NESTED TRAY SURFACE
     static final int COLOR_CARD_BG = 0xFF242326;           // CARD / DARK_GRAY
     static final int COLOR_GOLD = 0xFFFFB800;              // YELLOW / GOLD_PRIMARY
     static final int COLOR_GOLD_LIGHT = 0xFFFFE399;        // GOLD_HIGHLIGHT_START
@@ -70,6 +71,30 @@ final class LocketTheme {
         bg.setColor(COLOR_CARD_BG);
         bg.setCornerRadius(dp(20));
         bg.setStroke(dp(1), COLOR_WHITE_06);
+        return bg;
+    }
+
+    GradientDrawable buildSubCardBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(COLOR_SUBCARD_BG);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), COLOR_WHITE_06);
+        return bg;
+    }
+
+    GradientDrawable buildSummaryStripBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(COLOR_SUBCARD_BG);
+        bg.setCornerRadius(dp(11));
+        bg.setStroke(dp(1), COLOR_WHITE_08);
+        return bg;
+    }
+
+    GradientDrawable buildValueChipBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(COLOR_WHITE_08);
+        bg.setCornerRadius(dp(9));
+        bg.setStroke(dp(1), COLOR_WHITE_08);
         return bg;
     }
 

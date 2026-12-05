@@ -26,6 +26,8 @@ The `17.78.14.ve.arm64` nodpi APK also reached Gemini sign-in on API 31 with the
 
 `17.78.15.sa.arm64` was tested as an update from `17.78.14.ve.arm64` on both emulator configurations above. [Verification and exact input](testing/google-17.78.15-sa.md)
 
+The development bundle adds Google `17.80.18.ve.arm64` (standalone nodpi APK, API 30) and Gemini `1.0.1029085851` (recorded API 28 and 32 bases). [Exact variants and verification](testing/apps-2026-12-05.md)
+
 ## Morphe Manager configuration
 
 Use the current stable patch bundle with **Morphe Manager 2.7.1 or newer** and the matching original APKs. The official patches bundle is optional for normal patching. [Add the source from GitHub, GitLab, or Forgejo](../README.md#installation)
@@ -67,7 +69,7 @@ Choose **Continue** in the account-access explanation to open Android's permissi
 
 Keep this source's default **Compatible Play Store Update Blocking** selected. If you want update blocking, also select the official Morphe **Disable Play Store updates** patch for the desired app; it remains optional and is not enabled by this source. In Manager's Expert selection, keep the source defaults and add that one universal patch. Official Clone app, installer spoofing and signature spoofing are not required.
 
-Use v0.3.5 on both Google and Gemini when combining update blocking. Earlier universal behavior could make Gemini read Google's maximum version code as Gemini's original code and display a false **Update your Google app** screen. Repatch original APKs using the same signing key. When updating an existing maximum-code installation, keep its update-blocking selection; a normal lower-code APK is rejected as a downgrade.
+Use the same bundle version (v0.3.5 or newer) on both Google and Gemini when combining update blocking. Earlier universal behavior could make Gemini read Google's maximum version code as Gemini's original code and display a false **Update your Google app** screen. Repatch original APKs using the same signing key. When updating an existing maximum-code installation, keep its update-blocking selection; a normal lower-code APK is rejected as a downgrade.
 
 The `.morphe` clones are separate packages from the official Store apps. The update-blocking patch does not change the original packages' updates. A genuine missing/outdated Google-clone warning still requires installing or repatching the supported clone as described above; its native Store link may have no listing for the clone. See the [signed-in Play Store investigation](testing/issue-8-play-store.md).
 

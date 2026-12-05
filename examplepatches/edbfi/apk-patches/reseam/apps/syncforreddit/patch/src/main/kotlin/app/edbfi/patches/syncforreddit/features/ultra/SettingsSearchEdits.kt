@@ -17,7 +17,8 @@ private const val STRING_UTILS = "org.apache.commons.lang3.StringUtils"
 
 /**
  * Rows of the cloud backup, Restore comment and purchase that Search lists once Ultra is on, though no screen shows
- * them: the cloud shortcut, the Manage card, the signup card and Restore removed comments.
+ * them: the cloud shortcut, the Manage card, the signup card and Restore removed comments. Morphe lists the same keys
+ * in its extension's `SettingsSearch.java`: change both.
  */
 private val retiredRows = listOf("ultra_cloud", "ultra_manage_preference", "ultra_signup_preference", "ultra_removed")
 private const val CLOUD_BACKUP_ROWS = "ultra_backup_"

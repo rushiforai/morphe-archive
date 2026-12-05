@@ -32,6 +32,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.LurkHttp;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -154,7 +155,7 @@ final class TwitchSevenTvBadges {
     /** Emote and badge info: { "7TV badge", title } for a 7TV badge image URL, or null. */
     static String[] describe(String url) {
         for (TwitchBadges.Badge badge : BADGES.values()) {
-            if (badge.url.equals(url)) return new String[]{"7TV badge", badge.title};
+            if (badge.url.equals(url)) return new String[]{Strings.format("%s badge", "7TV"), badge.title};
         }
         return null;
     }

@@ -14,9 +14,8 @@ object Constants {
         // Original signing cert (apksigner "certificate SHA-256 digest"). bin/apk-add pins it.
         signatures = setOf("eca34178cd915ce443fa1d3900ae6a3b3a3b6532488543d22a39ecb844872b5d"),
         targets = listOf(
-            // apks/rumble/3.24.0 (versionCode 930), APKMirror's universal APKM. Targeted on 2026-11-28 although
-            // bin/manager-link rumble 3.24.0 doesn't pass yet (Morphe's API sends Manager to apkcube.com): it is the
-            // version every patch and probe was run on, and the README says to take the file from APKMirror's page.
+            // apks/rumble/3.24.0 (versionCode 930), APKMirror's universal APKM; bin/manager-link rumble 3.24.0
+            // passes as of 2026-12-03.
             AppTarget(version = "3.24.0"),
         ),
     )

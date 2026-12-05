@@ -33,26 +33,40 @@ private const val PUZZLE_OUTLINE =
 private val watchEntryResources = resourcePatch {
     execute {
         val names = setOf("usershome_menu_item_android_watch", "settings_watch")
+        // Truecaller ships its values only as a compiled table: res/values*/strings.xml is not a file in the APK, so
+        // opening it (document() decodes it from resources.arsc on first use) is the only way to reach the strings.
+        // A directory whose table cannot be decoded is skipped; nothing was renamed if every one of them is.
         val valueDirectories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }
-            ?: emptyArray()
+            ?: throw PatchException("Truecaller: res directory missing")
+
+        var renamed = 0
         for (directory in valueDirectories) {
-            if (!directory.resolve("strings.xml").exists()) continue
-            document("res/${directory.name}/strings.xml").use { document ->
-                val strings = document.getElementsByTagName("string")
-                for (index in 0 until strings.length) {
-                    val string = strings.item(index) as? Element ?: continue
-                    if (string.getAttribute("name") in names) string.textContent = "Loki Patches"
+            try {
+                document("res/${directory.name}/strings.xml").use { document ->
+                    val strings = document.getElementsByTagName("string")
+                    for (index in 0 until strings.length) {
+                        val string = strings.item(index) as? Element ?: continue
+                        if (string.getAttribute("name") in names) {
+                            string.textContent = "Loki Patches"
+                            renamed++
+                        }
+                    }
                 }
+            } catch (_: Exception) {
+                // No values table for this configuration.
             }
         }
+        if (renamed == 0) throw PatchException("Truecaller: watch strings not found in ${valueDirectories.size} tables")
 
-        if (get("res/drawable/ic_outline_watch_24dp.xml").exists()) {
+        try {
             document("res/drawable/ic_outline_watch_24dp.xml").use { document ->
                 val paths = document.getElementsByTagName("path")
                 for (index in 0 until paths.length) {
                     (paths.item(index) as? Element)?.setAttribute("android:pathData", PUZZLE_OUTLINE)
                 }
             }
+        } catch (_: Exception) {
+            // Truecaller's watch icon is drawn from a compiled drawable on some builds; the label still changes.
         }
     }
 }

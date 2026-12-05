@@ -18,13 +18,16 @@ internal val hidePlayerAppLogoPatch = resourcePatch {
                 .filter { it.tagName == "ImageView" && it.getAttributeNS(ns, "src") == "@drawable/placholder" }
             check(targets.size == 1) { "Expected one player app logo, found ${targets.size}." }
             val logo = targets.single()
+            // `visibility` is the attribute this patch writes, so a non-empty value means it has
+            // already run here. Re-patching an output to add another patch is a supported
+            // workflow; it must not abort on work that is already done.
+            if (logo.getAttributeNS(ns, "visibility").isNotEmpty()) return@use
             val gravity = logo.getAttributeNS(ns, "layout_gravity").split('|').toSet()
             check(gravity.containsAll(setOf("end", "bottom")) &&
                 logo.getAttributeNS(ns, "layout_width") == "@dimen/_15sdp" &&
                 logo.getAttributeNS(ns, "layout_height") == "@dimen/_15sdp" &&
                 logo.getAttributeNS(ns, "layout_margin") == "@dimen/_5sdp" &&
-                logo.getAttributeNS(ns, "id").isEmpty() &&
-                logo.getAttributeNS(ns, "visibility").isEmpty()) {
+                logo.getAttributeNS(ns, "id").isEmpty()) {
                 "Unexpected player app logo structure; refusing to modify it."
             }
             logo.setAttributeNS(ns, "android:visibility", "gone")

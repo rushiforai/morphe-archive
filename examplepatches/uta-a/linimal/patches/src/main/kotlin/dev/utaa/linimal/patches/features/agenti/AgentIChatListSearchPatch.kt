@@ -25,8 +25,7 @@ import dev.utaa.linimal.patches.util.BOOLEAN
 import dev.utaa.linimal.patches.util.OBJECT
 import dev.utaa.linimal.patches.util.VOID
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
-
-private const val FUNCTION3 = "Lnt8/q;"
+import dev.utaa.linimal.patches.util.resolveComposeRuntimeTypes
 
 /** 検索バー composable の引数の並び。AI ボタンの表示 boolean と、その直後の icon variant boolean。 */
 private const val SEARCH_BAR_PARAMETER_COUNT = 10
@@ -40,7 +39,7 @@ private const val CHAT_LIST_SEARCH_HOOK =
  * (`onClickSearchBar` / `onClickSearchBarQrScanner` / `onClickSearchBarAiButton`) を主条件にするため、
  * 難読化されたクラス名・メソッド名には依存しません。
  */
-private val chatListSearchBarHeaderFingerprint = Fingerprint(
+private fun chatListSearchBarHeaderFingerprint(function3Type: String) = Fingerprint(
     returnType = OBJECT,
     parameters = listOf(OBJECT, OBJECT, OBJECT),
     filters = listOf(
@@ -48,7 +47,7 @@ private val chatListSearchBarHeaderFingerprint = Fingerprint(
         string("onClickSearchBarQrScanner()V"),
         string("onClickSearchBarAiButton()V"),
     ),
-    custom = { _, classDef -> classDef.interfaces.contains(FUNCTION3) },
+    custom = { _, classDef -> classDef.interfaces.contains(function3Type) },
 )
 
 /**
@@ -73,7 +72,15 @@ val agentIChatListSearchPatch = bytecodePatch(
     dependsOn(lineAiGalleryViewerPatch)
 
     execute {
-        val headerMatches = chatListSearchBarHeaderFingerprint.matchAllOrNull().orEmpty()
+        val compose = resolveComposeRuntimeTypes()
+        if (compose == null) {
+            patchStatusCollector.record(
+                agentIChatListSearchUnappliedRecord(0, "AgentIChatListSearchRuntimeTypesNotResolved"),
+            )
+            return@execute
+        }
+
+        val headerMatches = chatListSearchBarHeaderFingerprint(compose.function3).matchAllOrNull().orEmpty()
         if (headerMatches.size != 1) {
             patchStatusCollector.record(
                 agentIChatListSearchUnappliedRecord(

@@ -48,3 +48,73 @@ internal class RemoteFlagFingerprint(key: String) :
         strings = listOf(key),
         custom = declaredIn("RemoteConfigHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
     )
+
+/**
+ * `SearchPreferencesFragment`'s check of a row's key before Settings Search lists it: with Ultra, every key but the
+ * `ultra_disabled` promotions.
+ */
+internal object SearchableKeyFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;"),
+    strings = listOf("ultra_", "ultra_disabled"),
+    custom = declaredIn("SearchPreferencesFragment.java") { it.hasFlags(AccessFlags.PRIVATE) },
+)
+
+/** Settings Search's reader of one settings screen, which checks each row of the screen and of its categories with [searchable]. */
+internal class SearchIndexFingerprint(searchable: MethodReference) :
+    Fingerprint(
+        returnType = "V",
+        parameters = listOf("I", "Ljava/util/ArrayList;"),
+        custom = declaredIn("SearchPreferencesFragment.java") { method ->
+            method.implementation?.instructions?.any { isCallTo(it.getReference<MethodReference>(), searchable) } == true
+        },
+    )
+
+/** The two TranslationHelper methods that end a comment's or a post's translation with Sync's "Translated by Google" badge. */
+internal object TranslationAttributionFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    strings = listOf("[Translated by Google](translate)"),
+    custom = declaredIn("TranslationHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
+)
+
+/**
+ * `CustomBottomSheetDialogFragment.isLive()`, renamed by R8 (`e4`): whether the sheet's dialog shows and it has an
+ * activity. Every Sync sheet extends that class; nothing else of it asks whether a dialog shows.
+ */
+internal object SheetIsLiveFingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf(),
+    custom = declaredIn("CustomBottomSheetDialogFragment.java") { method ->
+        method.hasFlags(AccessFlags.PUBLIC) && !method.hasFlags(AccessFlags.STATIC) &&
+            method.implementation?.instructions?.any {
+                val reference = it.getReference<MethodReference>()
+                reference?.definingClass == "Landroid/app/Dialog;" && reference.name == "isShowing"
+            } == true
+    },
+)
+
+/** Extract text's sheet recognizing the text of the image Glide loaded: a private method taking the bitmap. */
+internal object RecognizeBitmapFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Bitmap;"),
+    custom = declaredIn(EXTRACT_TEXT_SOURCE) { it.hasFlags(AccessFlags.PRIVATE) && !it.hasFlags(AccessFlags.STATIC) },
+)
+
+/** Glide's `BaseTarget.onLoadFailed(Drawable)`, renamed by R8 (`f`), which does nothing unless a target overrides it. */
+internal object GlideLoadFailedFingerprint : Fingerprint(
+    name = "f",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/drawable/Drawable;"),
+    custom = declaredIn("BaseTarget.java") { it.hasFlags(AccessFlags.PUBLIC) && !it.hasFlags(AccessFlags.STATIC) },
+)
+
+/** `Fragment.getView()`, renamed by R8 (`q1`): the only public getter that returns the fragment's view field. */
+internal object FragmentViewFingerprint : Fingerprint(
+    definingClass = "Landroidx/fragment/app/Fragment;",
+    returnType = "Landroid/view/View;",
+    parameters = listOf(),
+    custom = { method, _ ->
+        method.hasFlags(AccessFlags.PUBLIC) && !method.hasFlags(AccessFlags.STATIC) &&
+            method.implementation?.instructions?.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT)
+    },
+)

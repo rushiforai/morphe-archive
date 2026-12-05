@@ -67,6 +67,39 @@ val muteStitchedAdsPatch = bytecodePatch(
             ${invokeStatic("$ADS->onNativeLoad(Ljava/lang/Object;)V", 0)}
         """)
 
+        // Every player Twitch has, native or React Native, is this one IVS class. The URL it loads names a live
+        // stream's channel, which ties a break to the stream Avoid stitched ads moved, so one player's switch
+        // leaves another player's break alone. A prepared source carries its URL; a clip names no channel.
+        val ivs = mutableClassDefBy(IVS_CORE_PLAYER)
+        fun ivsLoad(name: String, vararg parameters: String) = ivs.methods.singleOrNull {
+            it.name == name && it.implementation != null &&
+                it.parameterTypes.map(CharSequence::toString) == parameters.toList()
+        } ?: throw PatchException("Twitch: IVS player has no $name(${parameters.joinToString("")})")
+        if (classDefBy(IVS_LOAD_OPTIONS).methods.none {
+                it.name == "getUri" && it.returnType == "Landroid/net/Uri;" && it.parameterTypes.isEmpty()
+            }) throw PatchException("Twitch: IVS load options no longer give their URL")
+        ivsLoad("load", IVS_LOAD_OPTIONS).apply {
+            requireLocals(1)
+            val p = lowParameters(0, 1, firstLocal = 1)
+            addInstructions(0, """
+                ${p.prologue}
+                invoke-virtual { v${p[1]} }, $IVS_LOAD_OPTIONS->getUri()Landroid/net/Uri;
+                move-result-object v0
+                ${invokeStatic("$ADS->onPlayerLoad(Ljava/lang/Object;Landroid/net/Uri;)V", p[0], 0)}
+            """)
+        }
+        listOf(
+            ivsLoad("loadSource", IVS_SOURCE),
+            ivsLoad("loadSource", IVS_SOURCE, IVS_SESSION_CONFIG),
+            ivsLoad("loadClipManifest", "Ljava/lang/String;"),
+        ).forEach { method ->
+            val p = method.lowParameters(0, 1, firstLocal = 0)
+            method.addInstructions(0, """
+                ${p.prologue}
+                ${invokeStatic("$ADS->onPlayerSource(Ljava/lang/Object;Ljava/lang/Object;)V", p[0], p[1])}
+            """)
+        }
+
         // Native cover: the full-size root of Twitch's stitched-ad overlay, while it shows an ad.
         val overlay = StitchedAdOverlayFingerprint.twitchMatch("native stitched-ad overlay").method
         val adPlaying = StitchedAdPlayingFingerprint.twitchMatch("native stitched-ad playing state").originalClassDef.type

@@ -1,5 +1,5 @@
 // extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketPatchesLogger.java
-// Java / Android API 26+ / Async persistent ring-buffer logger, crash recorder, and non-blocking log exporter
+// Java / Android API 26+ / Async persistent ring-buffer logger, crash recorder, and live LogMode controller
 
 package io.github.ryuuseiakira.locket.extension;
 
@@ -37,22 +37,61 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Non-blocking diagnostic logger for Locket Patches.
+ * Non-blocking diagnostic logger for Locket Patches with live {@link LogMode} control:
  *
- * <p>Records lifecycle, toggle, bridge, and uncaught-exception events to Android {@link Log},
- * an in-memory ring buffer, and an app-private rotating log file ({@code locket_patches.log}) via
- * a single-thread background executor. Uncaught exceptions flush synchronously before delegating
- * to the prior handler so crash traces are never lost.
+ * <ul>
+ *   <li>{@link LogMode#OFF}: zero Logcat output, zero disk I/O, crash recorder bypassed, and any
+ *       existing saved log file is immediately deleted.</li>
+ *   <li>{@link LogMode#STANDARD}: records info/warn/error events and uncaught crashes (400-line
+ *       memory ring, 128 KB rotating file, 250 logcat lines on export).</li>
+ *   <li>{@link LogMode#DETAILED}: adds verbose {@code [D/...]} hook, bridge, intent, and Media3
+ *       video traces (1000-line memory ring, 512 KB rotating file, 1000 logcat lines on export,
+ *       plus per-feature hook hit counters).</li>
+ * </ul>
  */
 @SuppressWarnings("unused")
 public final class LocketPatchesLogger {
 
+    public enum LogMode {
+        OFF("off", "Off", "Disable all bug logs, Logcat output, and crash recording"),
+        STANDARD("standard", "Standard", "Record errors, warnings, and session events (Default)"),
+        DETAILED("detailed", "Detailed", "Verbose hook, runtime bridge, intent, and video traces");
+
+        public final String id;
+        public final String label;
+        public final String description;
+
+        LogMode(String id, String label, String description) {
+            this.id = id;
+            this.label = label;
+            this.description = description;
+        }
+
+        public static LogMode fromId(String id) {
+            if (id == null) {
+                return STANDARD;
+            }
+            String normalized = id.trim().toLowerCase(Locale.US);
+            for (LogMode mode : values()) {
+                if (mode.id.equals(normalized)) {
+                    return mode;
+                }
+            }
+            return STANDARD;
+        }
+    }
+
     private static final String LOGCAT_TAG = "LocketPatches";
     private static final String LOG_DIR_NAME = "locket_patches";
     private static final String LOG_FILE_NAME = "locket_patches.log";
-    private static final int MAX_MEMORY_LINES = 400;
-    private static final long MAX_FILE_BYTES = 128L * 1024L;
-    private static final int MAX_LOGCAT_CHARS = 48 * 1024;
+    private static final int STANDARD_MEMORY_LINES = 400;
+    private static final int DETAILED_MEMORY_LINES = 1000;
+    private static final long STANDARD_FILE_BYTES = 128L * 1024L;
+    private static final long DETAILED_FILE_BYTES = 512L * 1024L;
+    private static final int STANDARD_LOGCAT_LINES = 250;
+    private static final int DETAILED_LOGCAT_LINES = 1000;
+    private static final int STANDARD_LOGCAT_CHARS = 48 * 1024;
+    private static final int DETAILED_LOGCAT_CHARS = 128 * 1024;
     private static final int MAX_SHARE_TEXT_CHARS = 32 * 1024;
     private static final int HEADER_RESERVE_CHARS = 6 * 1024;
 
@@ -65,7 +104,7 @@ public final class LocketPatchesLogger {
 
     private static final Object RING_LOCK = new Object();
     private static final Object FILE_LOCK = new Object();
-    private static final ArrayDeque<String> RING = new ArrayDeque<>(MAX_MEMORY_LINES);
+    private static final ArrayDeque<String> RING = new ArrayDeque<>(STANDARD_MEMORY_LINES);
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "LocketPatches-LogIO");
@@ -76,8 +115,23 @@ public final class LocketPatchesLogger {
     private static volatile Context appContext;
     private static volatile File logFile;
     private static volatile boolean initialized;
+    private static volatile boolean crashRecorderInstalled;
+    private static volatile boolean sessionHeaderLogged;
+    private static volatile LogMode currentMode = LogMode.STANDARD;
 
     private LocketPatchesLogger() {
+    }
+
+    public static LogMode getMode() {
+        return currentMode;
+    }
+
+    public static boolean isEnabled() {
+        return currentMode != LogMode.OFF;
+    }
+
+    public static boolean isDetailed() {
+        return currentMode == LogMode.DETAILED;
     }
 
     public static void init(Context context) {
@@ -87,22 +141,18 @@ public final class LocketPatchesLogger {
         Context app = context.getApplicationContext();
         appContext = app != null ? app : context;
 
+        LogMode mode = LocketPatchesSettings.getLogMode();
+        currentMode = mode;
+
         synchronized (RING_LOCK) {
-            if (initialized) {
+            if (!initialized) {
+                initialized = true;
+            }
+            if (mode == LogMode.OFF) {
+                // Do not create directories, files, or crash hooks when logging is disabled.
                 return;
             }
-            initialized = true;
-            try {
-                File dir = new File(appContext.getFilesDir(), LOG_DIR_NAME);
-                if (!dir.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    dir.mkdirs();
-                }
-                logFile = new File(dir, LOG_FILE_NAME);
-            } catch (RuntimeException ignored) {
-                logFile = null;
-            }
-            installCrashRecorderLocked();
+            ensureFileAndCrashRecorderLocked();
         }
 
         final File initFile = logFile;
@@ -114,21 +164,90 @@ public final class LocketPatchesLogger {
             });
         }
 
+        logSessionHeaderOnce(mode);
+    }
+
+    /**
+     * Switches logging mode live without requiring an app restart. Switching to {@link LogMode#OFF}
+     * clears the in-memory ring buffer and deletes any persisted log file immediately.
+     */
+    public static void applyMode(LogMode newMode) {
+        LogMode target = newMode != null ? newMode : LogMode.STANDARD;
+        LogMode previous = currentMode;
+        currentMode = target;
+
+        if (target == LogMode.OFF) {
+            wipeLogsInternal(null, false);
+            return;
+        }
+
+        synchronized (RING_LOCK) {
+            ensureFileAndCrashRecorderLocked();
+        }
+        if (previous == LogMode.OFF) {
+            sessionHeaderLogged = false;
+            logSessionHeaderOnce(target);
+        }
+        if (previous != target) {
+            info("Logger", "Logging mode changed: " + previous.id + " -> " + target.id);
+        }
+    }
+
+    private static void logSessionHeaderOnce(LogMode mode) {
+        if (sessionHeaderLogged || appContext == null || mode == LogMode.OFF) {
+            return;
+        }
+        sessionHeaderLogged = true;
         info("Init", "Session started: Locket Patches v" + BuildConfig.BUNDLE_VERSION
                 + " on Locket " + LocketPatchesSettings.getLocketVersion(appContext)
                 + " (Android " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT
-                + ", " + Build.MANUFACTURER + " " + Build.MODEL + ")");
+                + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", logMode=" + mode.id + ")");
+    }
+
+    private static void ensureFileAndCrashRecorderLocked() {
+        if (logFile == null && appContext != null) {
+            try {
+                File dir = new File(appContext.getFilesDir(), LOG_DIR_NAME);
+                if (!dir.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    dir.mkdirs();
+                }
+                logFile = new File(dir, LOG_FILE_NAME);
+            } catch (RuntimeException ignored) {
+                logFile = null;
+            }
+        }
+        if (!crashRecorderInstalled) {
+            crashRecorderInstalled = true;
+            installCrashRecorderLocked();
+        }
+    }
+
+    public static void debug(String component, String message) {
+        if (currentMode != LogMode.DETAILED) {
+            return;
+        }
+        record("D", component, message, null, false);
     }
 
     public static void info(String component, String message) {
+        if (currentMode == LogMode.OFF) {
+            return;
+        }
         record("I", component, message, null, false);
     }
 
     public static void warn(String component, String message) {
+        if (currentMode == LogMode.OFF) {
+            return;
+        }
         record("W", component, message, null, false);
     }
 
     public static void error(String component, String message, Throwable throwable) {
+        if (currentMode == LogMode.OFF) {
+            return;
+        }
         record("E", component, message, throwable, false);
     }
 
@@ -139,6 +258,14 @@ public final class LocketPatchesLogger {
             Throwable throwable,
             boolean syncDisk
     ) {
+        final LogMode mode = currentMode;
+        if (mode == LogMode.OFF) {
+            return;
+        }
+        if ("D".equals(level) && mode != LogMode.DETAILED) {
+            return;
+        }
+
         String ts = formatTimestamp(System.currentTimeMillis());
         StringBuilder entry = new StringBuilder(128);
         entry.append(ts).append(" [").append(level).append('/').append(component).append("] ").append(message);
@@ -156,13 +283,17 @@ public final class LocketPatchesLogger {
             case "W":
                 Log.w(LOGCAT_TAG, "[" + component + "] " + message, throwable);
                 break;
+            case "D":
+                Log.d(LOGCAT_TAG, "[" + component + "] " + message);
+                break;
             default:
                 Log.i(LOGCAT_TAG, "[" + component + "] " + message);
                 break;
         }
 
+        int maxLines = mode == LogMode.DETAILED ? DETAILED_MEMORY_LINES : STANDARD_MEMORY_LINES;
         synchronized (RING_LOCK) {
-            if (RING.size() >= MAX_MEMORY_LINES) {
+            while (RING.size() >= maxLines) {
                 RING.removeFirst();
             }
             RING.addLast(line);
@@ -174,6 +305,9 @@ public final class LocketPatchesLogger {
             }
         } else {
             IO_EXECUTOR.execute(() -> {
+                if (currentMode == LogMode.OFF) {
+                    return;
+                }
                 synchronized (FILE_LOCK) {
                     appendToFileLocked(line);
                 }
@@ -182,11 +316,14 @@ public final class LocketPatchesLogger {
     }
 
     public static long getSavedLogBytes() {
-        File target = logFile;
+        File target = resolveExistingLogFile();
         return (target != null && target.exists()) ? target.length() : 0L;
     }
 
     public static String formatSavedLogSize() {
+        if (currentMode == LogMode.OFF) {
+            return "Logging disabled";
+        }
         long bytes = getSavedLogBytes();
         if (bytes <= 0L) {
             return "Empty";
@@ -201,9 +338,18 @@ public final class LocketPatchesLogger {
         StringBuilder sb = new StringBuilder(8192);
         sb.append("=== LOCKET PATCHES DIAGNOSTIC REPORT ===\n");
         sb.append("Generated: ").append(formatTimestamp(System.currentTimeMillis())).append('\n');
+        sb.append("Log mode: ").append(currentMode.id).append('\n');
         sb.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(" (").append(Build.DEVICE).append(")\n");
         sb.append(LocketPatchesSettings.buildDebugSummary(context)).append("\n\n");
+
+        if (currentMode == LogMode.DETAILED) {
+            String hookSummary = LocketPatchesSettings.buildHookStatsSummary();
+            if (!hookSummary.isEmpty()) {
+                sb.append("=== LIVE HOOK HIT COUNTS ===\n");
+                sb.append(hookSummary).append("\n\n");
+            }
+        }
 
         sb.append("=== PERSISTENT EXTENSION LOG ===\n");
         String fileLog = readPersistentLog();
@@ -241,7 +387,11 @@ public final class LocketPatchesLogger {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        info("Export", "Building diagnostic log report");
+        if (currentMode == LogMode.OFF) {
+            Toast.makeText(activity, "Diagnostic logging is turned off", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        info("Export", "Building diagnostic log report (mode=" + currentMode.id + ")");
         final Context app = activity.getApplicationContext();
 
         IO_EXECUTOR.execute(() -> {
@@ -296,22 +446,55 @@ public final class LocketPatchesLogger {
     }
 
     public static void clearLogs(Runnable onComplete) {
+        wipeLogsInternal(onComplete, true);
+    }
+
+    private static void wipeLogsInternal(Runnable onComplete, boolean logAfterClear) {
         synchronized (RING_LOCK) {
             RING.clear();
         }
         IO_EXECUTOR.execute(() -> {
             synchronized (FILE_LOCK) {
-                File target = logFile;
+                File target = resolveExistingLogFile();
                 if (target != null && target.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     target.delete();
                 }
+                if (currentMode == LogMode.OFF && target != null) {
+                    File parent = target.getParentFile();
+                    if (parent != null && parent.isDirectory()) {
+                        String[] children = parent.list();
+                        if (children != null && children.length == 0) {
+                            //noinspection ResultOfMethodCallIgnored
+                            parent.delete();
+                        }
+                    }
+                    logFile = null;
+                }
             }
-            info("Logger", "Cleared saved logs");
+            if (logAfterClear && currentMode != LogMode.OFF) {
+                info("Logger", "Cleared saved logs");
+            }
             if (onComplete != null) {
                 onComplete.run();
             }
         });
+    }
+
+    private static File resolveExistingLogFile() {
+        File target = logFile;
+        if (target != null) {
+            return target;
+        }
+        Context ctx = appContext;
+        if (ctx == null) {
+            return null;
+        }
+        try {
+            return new File(new File(ctx.getFilesDir(), LOG_DIR_NAME), LOG_FILE_NAME);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     /** Preserves the top diagnostic summary header while trimming the oldest middle log lines. */
@@ -412,10 +595,12 @@ public final class LocketPatchesLogger {
     private static void installCrashRecorderLocked() {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            try {
-                record("E", "Crash", "Uncaught exception on thread " + thread.getName(), throwable, true);
-            } catch (Throwable ignored) {
-                // Never mask the original crash.
+            if (currentMode != LogMode.OFF) {
+                try {
+                    record("E", "Crash", "Uncaught exception on thread " + thread.getName(), throwable, true);
+                } catch (Throwable ignored) {
+                    // Never mask the original crash.
+                }
             }
             if (previous != null) {
                 previous.uncaughtException(thread, throwable);
@@ -423,12 +608,24 @@ public final class LocketPatchesLogger {
         });
     }
 
+    private static long maxFileBytes() {
+        return currentMode == LogMode.DETAILED ? DETAILED_FILE_BYTES : STANDARD_FILE_BYTES;
+    }
+
     private static void appendToFileLocked(String line) {
+        if (currentMode == LogMode.OFF) {
+            return;
+        }
         File target = logFile;
         if (target == null) {
             return;
         }
         try {
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                parent.mkdirs();
+            }
             trimFileIfNeededLocked(target);
             try (FileOutputStream fos = new FileOutputStream(target, true)) {
                 fos.write((line + '\n').getBytes(StandardCharsets.UTF_8));
@@ -439,12 +636,13 @@ public final class LocketPatchesLogger {
     }
 
     private static void trimFileIfNeededLocked(File target) {
-        if (target == null || !target.exists() || target.length() <= MAX_FILE_BYTES) {
+        long limit = maxFileBytes();
+        if (target == null || !target.exists() || target.length() <= limit) {
             return;
         }
         try {
             byte[] all = readBytes(target);
-            int keep = (int) (MAX_FILE_BYTES / 2);
+            int keep = (int) (limit / 2);
             int start = Math.max(0, all.length - keep);
             while (start < all.length && all[start] != '\n') {
                 start++;
@@ -461,7 +659,7 @@ public final class LocketPatchesLogger {
     }
 
     private static String readPersistentLog() {
-        File target = logFile;
+        File target = resolveExistingLogFile();
         if (target == null || !target.exists()) {
             return "";
         }
@@ -475,7 +673,7 @@ public final class LocketPatchesLogger {
     }
 
     private static byte[] readBytes(File file) throws IOException {
-        int len = (int) Math.min(file.length(), MAX_FILE_BYTES * 2);
+        int len = (int) Math.min(file.length(), maxFileBytes() * 2);
         byte[] buf = new byte[len];
         int read = 0;
         try (FileInputStream fis = new FileInputStream(file)) {
@@ -496,17 +694,19 @@ public final class LocketPatchesLogger {
     }
 
     private static String captureRecentLogcat() {
+        int maxLines = currentMode == LogMode.DETAILED ? DETAILED_LOGCAT_LINES : STANDARD_LOGCAT_LINES;
+        int maxChars = currentMode == LogMode.DETAILED ? DETAILED_LOGCAT_CHARS : STANDARD_LOGCAT_CHARS;
         java.lang.Process process = null;
         try {
             process = new ProcessBuilder(
-                    "logcat", "-d", "-v", "time", "--pid=" + Process.myPid(), "-t", "250"
+                    "logcat", "-d", "-v", "time", "--pid=" + Process.myPid(), "-t", Integer.toString(maxLines)
             ).redirectErrorStream(true).start();
-            ArrayDeque<String> tailLines = new ArrayDeque<>(256);
+            ArrayDeque<String> tailLines = new ArrayDeque<>(maxLines + 8);
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    if (tailLines.size() >= 256) {
+                    if (tailLines.size() >= maxLines) {
                         tailLines.removeFirst();
                     }
                     tailLines.addLast(line);
@@ -516,8 +716,8 @@ public final class LocketPatchesLogger {
             for (String line : tailLines) {
                 out.append(line).append('\n');
             }
-            if (out.length() > MAX_LOGCAT_CHARS) {
-                return out.substring(out.length() - MAX_LOGCAT_CHARS);
+            if (out.length() > maxChars) {
+                return out.substring(out.length() - maxChars);
             }
             return out.toString();
         } catch (IOException | RuntimeException ex) {

@@ -13,6 +13,57 @@
     "MainActivity branches and appk.k single-instruction replacement verified"
   ],
   "hooks": {
+    "GEMINI_TASK_SWITCH": {
+      "className": "Lazxz;",
+      "methodName": "onViewCreated",
+      "methodDescriptor": "(Landroid/view/View;Landroid/os/Bundle;)V",
+      "fieldName": "d",
+      "fieldType": "Z",
+      "anchorStrings": [],
+      "methodSignatures": [],
+      "expectedMatches": null,
+      "integers": {},
+      "values": {
+        "controller": "Lbadl;",
+        "layout": "legacy"
+      },
+      "enabled": true,
+      "description": "Select native rendering for the Chat / Task switch."
+    },
+    "CONVERSATION_UPDATE_WARNING": {
+      "className": "Lascj;",
+      "methodName": "a",
+      "methodDescriptor": "(Ljava/lang/Object;)V",
+      "fieldName": null,
+      "fieldType": null,
+      "anchorStrings": [
+        "Not intercepting onMessage of method %s due to non-proto message type!"
+      ],
+      "methodSignatures": [
+        "Lants;-><init>(Lfqyy;)V",
+        "Lanvl;-><init>(Lfqyy;)V"
+      ],
+      "expectedMatches": 2,
+      "integers": {
+        "historyPresence": 1,
+        "replyPresence": 512,
+        "replyThreadPresence": 1024
+      },
+      "values": {
+        "receiverParent": "Lgrhc;",
+        "historyResponse": "Lfrai;",
+        "replyResponse": "Lfqyy;",
+        "warningType": "Lftgt;",
+        "presenceField": "b",
+        "historyWarningFields": "d",
+        "replyWarningFields": "p,q",
+        "warningTitle": "b",
+        "warningBody": "c",
+        "warningBehavior": "f"
+      },
+      "enabled": true,
+      "description": "Remove the recognized update notice from history and reply protobufs while preserving the response."
+    },
     "DEVICE_COMPLIANCE_FEATURE": {
       "className": "Ldkwy;",
       "methodName": "a",

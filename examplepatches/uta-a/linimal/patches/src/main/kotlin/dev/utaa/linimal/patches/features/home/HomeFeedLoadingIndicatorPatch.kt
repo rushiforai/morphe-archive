@@ -7,13 +7,11 @@ import app.morphe.patcher.patch.ApkArchitecture
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Annotation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.PatchStatus
@@ -21,15 +19,14 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.unsafeFeatureStatus
 import dev.utaa.linimal.patches.util.BOOLEAN
+import dev.utaa.linimal.patches.util.ComposeRuntimeTypes
 import dev.utaa.linimal.patches.util.INT
 import dev.utaa.linimal.patches.util.VOID
+import dev.utaa.linimal.patches.util.hasDebugMetadata
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 import dev.utaa.linimal.patches.util.composeSkipReachesGroupEnd
+import dev.utaa.linimal.patches.util.resolveComposeRuntimeTypes
 
-private const val DEBUG_METADATA = "Ldt8/f;"
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
-private const val END_RESTART_GROUP_RESULT = "Lj3/p3;"
 private const val HOME_FEED_LOADING_INDICATOR_HOOK =
     "Ldev/utaa/linimal/extension/features/HomeFeedLoadingIndicatorHooks;->shouldSuppress()Z"
 
@@ -46,8 +43,6 @@ private const val GCS_PAGE_UI_CLASS_PREFIX = "com.linecorp.line.gcs.page.ui."
  */
 private const val LDS_SPINNER_ANGLES_MARKER = "LdsSpinnerAngles(arcStartAngleDegrees="
 
-private const val MODIFIER = "Lb4/j;"
-
 /** spinner composable の引数の数。`(size, Modifier, Boolean, Composer, $$changed, $$default)`。 */
 private const val LDS_SPINNER_PARAMETER_COUNT = 6
 
@@ -55,33 +50,24 @@ private const val LDS_SPINNER_PARAMETER_COUNT = 6
 internal const val HOME_FEED_LOADING_INDICATOR_TARGET_COUNT = 1
 
 private val gcsPageUiMetadataFingerprint = Fingerprint(
-    custom = { _, classDef -> classDef.annotations.any(::isGcsPageUiMetadata) },
+    custom = { _, classDef ->
+        hasDebugMetadata(classDef, classNameStartsWith = GCS_PAGE_UI_CLASS_PREFIX)
+    },
 )
 
 private val ldsSpinnerAnglesFingerprint = Fingerprint(strings = listOf(LDS_SPINNER_ANGLES_MARKER))
-
-/** DebugMetadata の元 class 名が、GCS ページの UI のものかどうか。 */
-private fun isGcsPageUiMetadata(annotation: Annotation): Boolean {
-    if (annotation.type != DEBUG_METADATA) {
-        return false
-    }
-    val className = annotation.elements
-        .firstOrNull { it.name == "c" }
-        ?.let { (it.value as? StringEncodedValue)?.value }
-    return className?.startsWith(GCS_PAGE_UI_CLASS_PREFIX) == true
-}
 
 /**
  * LDS spinner 本体かどうか。`(size, Modifier, Boolean, Composer, int, int)` を返り値 void で取ります。
  * size の型は難読化されるため、位置と他の引数の型だけで判定します。
  */
-internal fun isLdsSpinnerSignature(method: Method): Boolean {
+internal fun isLdsSpinnerSignature(method: Method, modifierType: String, composerType: String): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
     return method.returnType == VOID &&
         parameters.size == LDS_SPINNER_PARAMETER_COUNT &&
-        parameters[1] == MODIFIER &&
+        parameters[1] == modifierType &&
         parameters[2] == BOOLEAN &&
-        parameters[3] == COMPOSER &&
+        parameters[3] == composerType &&
         parameters[4] == INT &&
         parameters[5] == INT
 }
@@ -121,6 +107,14 @@ val homeFeedLoadingIndicatorPatch = bytecodePatch(
     dependsOn(homeRecentHistoryPatch)
 
     execute {
+        val compose = resolveComposeRuntimeTypes()
+        if (compose == null) {
+            patchStatusCollector.record(
+                homeFeedLoadingIndicatorUnappliedRecord(0, "HomeFeedLoadingIndicatorRuntimeTypesNotResolved"),
+            )
+            return@execute
+        }
+
         val spinnerPackages = homeFeedLoadingIndicatorPackagePrefixes(
             ldsSpinnerAnglesFingerprint.matchAllOrNull().orEmpty().map { it.originalClassDef.type }.toSet(),
         )
@@ -138,7 +132,8 @@ val homeFeedLoadingIndicatorPatch = bytecodePatch(
         val spinnerFingerprint = Fingerprint(
             returnType = VOID,
             custom = { method, classDef ->
-                classDef.type.startsWith(spinnerPackage) && isLdsSpinnerSignature(method)
+                classDef.type.startsWith(spinnerPackage) &&
+                    isLdsSpinnerSignature(method, compose.modifier, compose.composer)
             },
         )
         val spinners = spinnerFingerprint.matchAllOrNull().orEmpty()
@@ -168,7 +163,9 @@ val homeFeedLoadingIndicatorPatch = bytecodePatch(
 
         val candidateFingerprint = Fingerprint(
             returnType = VOID,
-            custom = { method, _ -> isLoadingIndicatorRendererSignature(method) },
+            custom = { method, _ ->
+                isLoadingIndicatorRendererSignature(method, compose.modifier, compose.composer)
+            },
             filters = listOf(
                 methodCall(
                     definingClass = spinner.definingClass,
@@ -207,7 +204,7 @@ val homeFeedLoadingIndicatorPatch = bytecodePatch(
         }
 
         val method = renderers.single().method
-        val gate = homeFeedLoadingIndicatorGate(method)
+        val gate = homeFeedLoadingIndicatorGate(method, compose)
         if (gate == null) {
             // cardinality は揃っていても注入位置の shape が崩れている場合は、何も変更しません。
             patchStatusCollector.record(
@@ -273,9 +270,13 @@ internal fun homeFeedLoadingIndicatorPackagePrefixes(sourceTypes: Set<String>): 
  * renderer の引数の並び。読み込み表示の composable は view data を持たず、Modifier と Composer と
  * `$$changed` だけを取ります。
  */
-internal fun isLoadingIndicatorRendererSignature(method: Method): Boolean {
+internal fun isLoadingIndicatorRendererSignature(
+    method: Method,
+    modifierType: String,
+    composerType: String,
+): Boolean {
     val parameters = method.parameterTypes.map { it.toString() }
-    return parameters == listOf(MODIFIER, COMPOSER, INT)
+    return parameters == listOf(modifierType, composerType, INT)
 }
 
 /**
@@ -308,11 +309,15 @@ internal data class HomeFeedLoadingIndicatorGate(
     val shouldExecuteRegister: Int,
 )
 
-private fun homeFeedLoadingIndicatorGate(method: Method): HomeFeedLoadingIndicatorGate? {
+private fun homeFeedLoadingIndicatorGate(
+    method: Method,
+    compose: ComposeRuntimeTypes,
+): HomeFeedLoadingIndicatorGate? {
     val implementation = method.implementation ?: return null
     return homeFeedLoadingIndicatorGateShape(
         instructions = implementation.instructions.toList(),
         hasTryBlocks = implementation.tryBlocks.isNotEmpty(),
+        compose = compose,
     )
 }
 
@@ -326,18 +331,31 @@ private fun homeFeedLoadingIndicatorGate(method: Method): HomeFeedLoadingIndicat
 internal fun homeFeedLoadingIndicatorGateShape(
     instructions: List<Instruction>,
     hasTryBlocks: Boolean,
+    compose: ComposeRuntimeTypes,
 ): HomeFeedLoadingIndicatorGate? {
     if (hasTryBlocks) {
         return null
     }
-    if (composerCallIndices(instructions, "l", VOID).size != 1) {
+    val skips = composerCallIndices(instructions, compose.composerImpl, compose.skipToGroupEndMethod, VOID)
+    if (skips.size != 1) {
         return null
     }
-    if (composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).size != 1) {
+    val ends = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.endRestartGroupMethod,
+        compose.endRestartGroupResult,
+    )
+    if (ends.size != 1) {
         return null
     }
 
-    val shouldExecuteIndex = composerCallIndices(instructions, "A", BOOLEAN).singleOrNull() ?: return null
+    val shouldExecuteIndex = composerCallIndices(
+        instructions,
+        compose.composerImpl,
+        compose.shouldExecuteMethod,
+        BOOLEAN,
+    ).singleOrNull() ?: return null
     val resultMove = instructions.getOrNull(shouldExecuteIndex + 1) as? OneRegisterInstruction ?: return null
     val branchIndex = shouldExecuteIndex + 2
     val branch = instructions.getOrNull(branchIndex) as? OneRegisterInstruction ?: return null
@@ -358,8 +376,8 @@ internal fun homeFeedLoadingIndicatorGateShape(
             instructions,
             shouldExecuteIndex,
             branchIndex,
-            skipIndex = composerCallIndices(instructions, "l", VOID).single(),
-            endIndex = composerCallIndices(instructions, "Z", END_RESTART_GROUP_RESULT).single(),
+            skipIndex = skips.single(),
+            endIndex = ends.single(),
         )
     ) {
         return null
@@ -373,6 +391,7 @@ internal fun homeFeedLoadingIndicatorGateShape(
 
 private fun composerCallIndices(
     instructions: List<Instruction>,
+    composerImpl: String,
     name: String,
     returnType: String,
 ): List<Int> = instructions.indices.filter { index ->
@@ -381,7 +400,7 @@ private fun composerCallIndices(
         false
     } else {
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        reference?.definingClass == COMPOSER_IMPL &&
+        reference?.definingClass == composerImpl &&
             reference.name == name &&
             reference.returnType == returnType
     }

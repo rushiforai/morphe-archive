@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /** Player view settings for Rumble. With a setting off, each hook returns Rumble's own value. */
@@ -162,7 +163,7 @@ public final class RumblePlayer {
         }
         try {
             Context context = Settings.appContext();
-            if (context != null) Toast.makeText(context, "Reloading", Toast.LENGTH_SHORT).show();
+            if (context != null) Toast.makeText(context, Strings.t("Reloading"), Toast.LENGTH_SHORT).show();
             reloadPlayer(player);
             Logger.d("refresh: reloaded");
         } catch (RuntimeException e) {

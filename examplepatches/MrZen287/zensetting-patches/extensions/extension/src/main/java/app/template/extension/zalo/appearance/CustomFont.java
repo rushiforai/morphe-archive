@@ -22,9 +22,9 @@ import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
-import app.template.extension.zalo.settings.NezumiPrefs;
+import app.template.extension.zalo.settings.ZenPrefs;
 import app.template.extension.zalo.settings.RestartPrompt;
 
 public final class CustomFont extends Fragment {
@@ -39,16 +39,16 @@ public final class CustomFont extends Fragment {
     private Runnable onChanged;
 
     public static Typeface getTypeface(Context context, int fontStyle) {
-        if (app.template.extension.zalo.settings.NezumiPrefs.stockAppearance(context)) return null;
+        if (app.template.extension.zalo.settings.ZenPrefs.stockAppearance(context)) return null;
         if (context == null) return null;
-        String path = NezumiPrefs.of(context).getString(FONT, null);
+        String path = ZenPrefs.of(context).getString(FONT, null);
         if (path == null) return null;
         synchronized (CustomFont.class) {
             if (!path.equals(cachedPath)) {
                 try {
                     cachedFont = Typeface.createFromFile(new File(context.getFilesDir(), path));
                 } catch (RuntimeException failure) {
-                    NezumiLog.swallowedOnce(Patch.CUSTOM_FONT, TAG, "custom font file failed to load", failure);
+                    ZenLog.swallowedOnce(Patch.CUSTOM_FONT, TAG, "custom font file failed to load", failure);
                     cachedFont = null;
                 }
                 cachedPath = path;
@@ -72,9 +72,9 @@ public final class CustomFont extends Fragment {
     }
 
     public static void diagnoseRichItem(Context context, Typeface original, Typeface requested, Typeface actual) {
-        boolean selected = context != null && NezumiPrefs.of(context).contains(FONT);
+        boolean selected = context != null && ZenPrefs.of(context).contains(FONT);
         boolean loaded = getTypeface(context, 0) != null;
-        NezumiLog.i(Patch.CUSTOM_FONT, TAG, "rich-item selected=" + selected + " loaded=" + loaded
+        ZenLog.i(Patch.CUSTOM_FONT, TAG, "rich-item selected=" + selected + " loaded=" + loaded
                 + " changed=" + (requested != original) + " applied=" + (actual == requested));
     }
 
@@ -125,7 +125,7 @@ public final class CustomFont extends Fragment {
     }
 
     public static boolean isSelected(Context context) {
-        return NezumiPrefs.of(context).contains(FONT);
+        return ZenPrefs.of(context).contains(FONT);
     }
 
     /**
@@ -133,7 +133,7 @@ public final class CustomFont extends Fragment {
      * set up once per process, so a different font needs a restart. Safe to call more than once.
      */
     public static void trackForRestart(Context context) {
-        if (context != null) RestartPrompt.track(FONT, NezumiPrefs.of(context).getString(FONT, null));
+        if (context != null) RestartPrompt.track(FONT, ZenPrefs.of(context).getString(FONT, null));
     }
 
     public static void enableSelectedFont(Context context, AtomicBoolean fontEnabled) {
@@ -147,7 +147,7 @@ public final class CustomFont extends Fragment {
     }
 
     public static void reset(Context context) {
-        SharedPreferences prefs = NezumiPrefs.of(context);
+        SharedPreferences prefs = ZenPrefs.of(context);
         String previous = prefs.getString(FONT, null);
         prefs.edit().remove(FONT).apply();
         RestartPrompt.changed(FONT, null);
@@ -183,7 +183,7 @@ public final class CustomFont extends Fragment {
         try {
             startActivityForResult(intent, PICK_FONT);
         } catch (ActivityNotFoundException failure) {
-            NezumiLog.w(Patch.CUSTOM_FONT, TAG, "no document picker for fonts", failure);
+            ZenLog.w(Patch.CUSTOM_FONT, TAG, "no document picker for fonts", failure);
             Toast.makeText(getActivity(), "Cannot open font picker.", Toast.LENGTH_SHORT).show();
             getFragmentManager().beginTransaction().remove(this).commit();
         }
@@ -197,7 +197,7 @@ public final class CustomFont extends Fragment {
                 save(getActivity(), data.getData());
                 if (onChanged != null) onChanged.run();
             } catch (Exception failure) {
-                NezumiLog.w(Patch.CUSTOM_FONT, TAG, "font import failed", failure);
+                ZenLog.w(Patch.CUSTOM_FONT, TAG, "font import failed", failure);
                 Toast.makeText(getActivity(), "Could not load this font.", Toast.LENGTH_SHORT).show();
             }
         }
@@ -214,7 +214,7 @@ public final class CustomFont extends Fragment {
                 throw new IllegalArgumentException("Unsupported font type");
             }
         }
-        File file = File.createTempFile("nezumi-font-", ".tmp", context.getFilesDir());
+        File file = File.createTempFile("zen-font-", ".tmp", context.getFilesDir());
         try {
             try (InputStream input = context.getContentResolver().openInputStream(uri);
                  FileOutputStream output = new FileOutputStream(file)) {
@@ -229,7 +229,7 @@ public final class CustomFont extends Fragment {
                 }
             }
             Typeface.createFromFile(file);
-            SharedPreferences prefs = NezumiPrefs.of(context);
+            SharedPreferences prefs = ZenPrefs.of(context);
             String previous = prefs.getString(FONT, null);
             if (!prefs.edit().putString(FONT, file.getName()).commit()) throw new IllegalStateException("Font not saved");
             RestartPrompt.changed(FONT, file.getName());

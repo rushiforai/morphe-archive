@@ -221,6 +221,6 @@ val callBackgroundPatch = bytecodePatch(
             registerHooks(PatchId.AMOLED_DARK_THEME, it.method)
         }
 
-        attachNezumiSettings("attachCallBackground")
+        attachZenSettings("attachCallBackground")
     }
 }

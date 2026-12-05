@@ -79,7 +79,12 @@ public final class PatchSettingsPrefs {
     public static final int OPT_LINN_AUTO_WAKE = 48;
     public static final int OPT_LINN_MANUAL_IP = 49;
 
-    public static final int OPT_COUNT = 50;
+    public static final int OPT_HOME_STYLE_PRESET = 50;
+    public static final int OPT_HOME_HEADER_STYLE = 51;
+    public static final int OPT_HOME_AMBIENT_GLOW = 52;
+    public static final int OPT_HOME_ARTIST_SHAPE = 53;
+
+    public static final int OPT_COUNT = 54;
 
     private static final int TYPE_NONE = 0;
     private static final int TYPE_BOOL = 1;
@@ -139,6 +144,10 @@ public final class PatchSettingsPrefs {
             "linn_stream_mode",
             "linn_auto_wake",
             "linn_manual_ip",
+            "home_style_preset",
+            "home_header_style",
+            "home_ambient_glow",
+            "home_artist_shape",
     };
 
     private static final int[] KEY_TYPES = new int[]{
@@ -192,6 +201,10 @@ public final class PatchSettingsPrefs {
             TYPE_INT,    // 47 linn_stream_mode
             TYPE_BOOL,   // 48 linn_auto_wake
             TYPE_STRING, // 49 linn_manual_ip
+            TYPE_INT,    // 50 home_style_preset
+            TYPE_INT,    // 51 home_header_style
+            TYPE_INT,    // 52 home_ambient_glow
+            TYPE_INT,    // 53 home_artist_shape
     };
 
     private static final class OverrideSnapshot {
@@ -424,6 +437,10 @@ public final class PatchSettingsPrefs {
             if (TrackSwipeConfig.getSwipeThresholdDp() != TrackSwipeConfig.defaultSwipeThresholdDp()) count++;
         }
         if (MaterialYouConfig.isExpressiveHomePatchInstalled()) {
+            if (MaterialYouConfig.getHomeStylePreset() != MaterialYouConfig.defaultHomeStylePreset()) count++;
+            if (MaterialYouConfig.getHomeHeaderStyle() != MaterialYouConfig.defaultHomeHeaderStyle()) count++;
+            if (MaterialYouConfig.getHomeAmbientGlow() != MaterialYouConfig.defaultHomeAmbientGlow()) count++;
+            if (MaterialYouConfig.getHomeArtistShape() != MaterialYouConfig.defaultHomeArtistShape()) count++;
             if (MaterialYouConfig.getHomeCoverCornerRadiusInt() != MaterialYouConfig.defaultHomeCoverCornerRadiusInt()) count++;
             if (MaterialYouConfig.isHomePullToRefreshEnabled() != MaterialYouConfig.defaultHomePullToRefreshEnabled()) count++;
             if (MaterialYouConfig.isHideHomeHeadlinersBanner() != MaterialYouConfig.defaultHideHomeHeadlinersBanner()) count++;

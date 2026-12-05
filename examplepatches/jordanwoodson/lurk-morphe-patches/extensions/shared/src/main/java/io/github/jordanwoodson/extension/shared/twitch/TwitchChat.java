@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /** Hooks for the Twitch chat patches. */
@@ -74,7 +75,7 @@ public final class TwitchChat {
 
     /** Injection point: the text of the chat input's log-in restriction, which anonymous chat reuses. */
     public static String loginLabel(String stock) {
-        return anonymous() ? "Guest chat: read only" : stock;
+        return anonymous() ? Strings.t("Guest chat: read only") : stock;
     }
 
     /** Injection point: the failure a chat message send returns instead of reaching GraphQL, or null to send. */

@@ -66,10 +66,10 @@ val bypassConversationProtectionPatch = bytecodePatch(
             move-result-object v0
             invoke-static {v0}, $CHAT_OPTIONS->isConversationProtectionBypassed(Landroid/content/Context;)Z
             move-result v0
-            if-eqz v0, :nezumi_original_protection
+            if-eqz v0, :zen_original_protection
             const/4 v0, 0x0
             return v0
-        """.trimIndent(), ExternalLabel("nezumi_original_protection", protectedFirst))
+        """.trimIndent(), ExternalLabel("zen_original_protection", protectedFirst))
 
         val flowMethod = ConversationProtectedFlowFingerprint.method
         check(flowMethod.implementation!!.registerCount >= 2)
@@ -79,14 +79,14 @@ val bypassConversationProtectionPatch = bytecodePatch(
             move-result-object v0
             invoke-static {v0}, $CHAT_OPTIONS->isConversationProtectionBypassed(Landroid/content/Context;)Z
             move-result v0
-            if-eqz v0, :nezumi_original_protection_flow
+            if-eqz v0, :zen_original_protection_flow
             new-instance v0, Lkotlinx/coroutines/flow/FlowKt__BuildersKt${'$'}flowOf${'$'}${'$'}inlined${'$'}unsafeFlow${'$'}2;
             sget-object v1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
             invoke-direct {v0, v1}, Lkotlinx/coroutines/flow/FlowKt__BuildersKt${'$'}flowOf${'$'}${'$'}inlined${'$'}unsafeFlow${'$'}2;-><init>(Ljava/lang/Object;)V
             return-object v0
-        """.trimIndent(), ExternalLabel("nezumi_original_protection_flow", flowFirst))
+        """.trimIndent(), ExternalLabel("zen_original_protection_flow", flowFirst))
 
         registerHooks(PatchId.BYPASS_CONVERSATION_PROTECTION, protectedMethod, flowMethod)
-        attachNezumiSettings("attachConversationProtection")
+        attachZenSettings("attachConversationProtection")
     }
 }

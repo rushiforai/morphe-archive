@@ -117,3 +117,107 @@ internal object MerchModuleRowFingerprint : Fingerprint(
         string("com.tidal.android.dynamicpages.ui.composables.merch.MerchModuleRow (MerchModuleRow.kt:42)"),
     ),
 )
+
+internal object HomeAppBarTitleLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.AppBarWithActions.<anonymous> (AppBar.kt:56)"),
+    ),
+)
+
+internal object HomeAppBarIconFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.AppBarIcon (AppBar.kt:82)"),
+    ),
+)
+
+internal object ViewAllLabelLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.headers.ViewAllLabel.<anonymous> (ModuleHeaderRows.kt:218)"),
+    ),
+)
+
+internal object QuickPlayIconButtonFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.QuickPlayIconButton (QuickPlayIconButton.kt:40)"),
+    ),
+)
+
+internal object QuickPlayIconImageLambdaFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.ComposableSingletons\$QuickPlayIconButtonKt.lambda\$-438582622.<anonymous> (QuickPlayIconButton.kt:46)"),
+    ),
+)
+
+internal object MixCardItemFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.dynamicpages.ui.composables.mixcarousellist.MixCardItem (MixCardItem.kt:50)"),
+    ),
+)
+
+internal object VerticalListCardFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.dynamicpages.ui.composables.verticallistcard.VerticalListCard (VerticalListCard.kt:91)"),
+    ),
+)
+
+internal object CircleArtworkFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.CircleArtwork (CircleArtwork.kt:14)"),
+    ),
+)
+
+internal object GridCardCircleArtworkModifierFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.circleArtworkModifier (GridCardItem.kt:196)"),
+    ),
+)
+
+internal object GridCardSquareArtworkModifierFingerprint : Fingerprint(
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.squareArtworkModifier (GridCardItem.kt:182)"),
+    ),
+)
+
+internal object InitialsCircleArtworkFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.InitialsCircleArtwork (InitialsCircleArtwork.kt:27)"),
+    ),
+)
+
+internal object VideoArtworkBoxFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(
+        string("com.tidal.android.catalogue.ui.composables.VideoArtworkBox (GridCardItem.kt:225)"),
+    ),
+)
+
+internal object ShortcutArtistItemFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutListContentArtistItem.<anonymous> (ShortcutListModule.kt:235)"),
+    ),
+)
+
+internal object ShortcutPlayableItemBorderFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutListPlayableContentItem.<anonymous> (ShortcutListModule.kt:328)"),
+    ),
+)
+
+internal object ShortcutDeeplinkItemFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("com.tidal.android.feature.home.ui.composables.shortcutlist.ShortcutListDeeplinkContentItem.<anonymous> (ShortcutListModule.kt:395)"),
+    ),
+)

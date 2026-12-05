@@ -64,7 +64,7 @@ public class AttributionTest {
             frame("app.template.extension.zalo.media.PostPhotoSave$1", "run"),
             frame("com.zing.zalo.Other", "x"));
         assertEquals(Arrays.asList("keep-recalled-messages", "hide-text-typing", "core", "save-media"),
-            Attribution.nezumiOwners(frames));
+            Attribution.zenOwners(frames));
     }
 
     @Test
@@ -73,7 +73,7 @@ public class AttributionTest {
         List<Attribution.Frame> frames = Arrays.asList(
             frame("app.template.extension.zalo.chat.RecalledMessages", "hasRecallLabel"),
             frame("com.zing.zalo.ui.chat.chatrow.ChatRow", "E"));
-        assertEquals(" [patched-by: keep-recalled-messages] [nezumi: keep-recalled-messages]", attribution.labels(frames));
+        assertEquals(" [patched-by: keep-recalled-messages] [zen: keep-recalled-messages]", attribution.labels(frames));
         assertEquals("", attribution.labels(Collections.singletonList(frame("java.lang.Thread", "run"))));
     }
 
@@ -104,7 +104,7 @@ public class AttributionTest {
         List<Attribution.Frame> frames = Attribution.framesOf(main);
         assertEquals(2, frames.size());
         assertEquals("E", frames.get(0).methodName);
-        assertEquals(" [patched-by: keep-recalled-messages] [nezumi: keep-recalled-messages]",
+        assertEquals(" [patched-by: keep-recalled-messages] [zen: keep-recalled-messages]",
             Attribution.parse(REGISTRY).labels(frames));
 
         List<Attribution.Frame> native_ = Attribution.framesOf(

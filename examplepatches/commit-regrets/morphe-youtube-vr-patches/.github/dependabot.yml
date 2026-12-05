@@ -24,6 +24,27 @@ updates:
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
 
+  # Security updates only honour an entry that names no `target-branch`, so the entry above
+  # is invisible to them. This one exists for the two dependencies that can never be updated
+  # from here: `tar` and `glob` occur only inside the npm CLI, which @semantic-release/npm
+  # bundles into its own tarball, so no version, range or override in package.json reaches
+  # them (measured 2026-12-04: five override shapes, including an unscoped one, all left them
+  # untouched). A batch of tar advisories on 2026-12-02 therefore ended every Dependabot
+  # security job in "Dependabot encountered an error performing the update" (glob did the
+  # same on 2026-12-01), with nothing this repository can do about it. The plugin that ships
+  # that CLI is not in .releaserc.js, so none of it ever runs here.
+  #
+  # The limit of 0 is what keeps this from doubling the version updates: the entry above
+  # still owns those, against develop.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "tar"
+      - dependency-name: "glob"
+
   - package-ecosystem: gradle
     labels: []
     directory: /

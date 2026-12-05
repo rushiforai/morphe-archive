@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-03T06:24:14",
-  "description": "## [0.3.16](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.3.15...v0.3.16) (2026-12-03)\n\n### 🚀 Updated App Support\n\n* support Orca 0.0.73\n\n\n",
-  "download_url": "https://github.com/zimza1abim/kanye-morphe-patches/releases/download/v0.3.16/patches-0.3.16.mpp",
+  "created_at": "2026-12-05T06:16:12",
+  "description": "## [0.4.3](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.4.2...v0.4.3) (2026-12-05)\n\n### 🚀 Updated App Support\n\n* morphe-patcher 2.8.2 and patches plugin 2.1.2\n\n\n",
+  "download_url": "https://github.com/zimza1abim/kanye-morphe-patches/releases/download/v0.4.3/patches-0.4.3.mpp",
   "signature_download_url": "",
-  "version": "0.3.16",
+  "version": "0.4.3",
   "public_key": "9Yt2+vsECbAZcF9+N7nm446RsMM40WTDQq0kg4RiK30="
 }

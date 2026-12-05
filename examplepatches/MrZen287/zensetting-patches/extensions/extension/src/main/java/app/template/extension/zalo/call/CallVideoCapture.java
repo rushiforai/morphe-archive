@@ -31,7 +31,7 @@ import java.nio.ByteBuffer;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -95,7 +95,7 @@ public final class CallVideoCapture {
             if (VIEWS[slot].get() != view) VIEWS[slot] = new WeakReference<>(view);
             LAST_FRAME_NS[slot] = System.nanoTime();
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "render hook failed", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "render hook failed", failure);
         }
     }
 
@@ -211,10 +211,10 @@ public final class CallVideoCapture {
         }
         surface = input;
         muxer = output;
-        renderThread = new HandlerThread("NezumiCallVideoRender");
+        renderThread = new HandlerThread("ZenCallVideoRender");
         renderThread.start();
         render = new Handler(renderThread.getLooper());
-        drainThread = new Thread(this::drain, "NezumiCallVideoDrain");
+        drainThread = new Thread(this::drain, "ZenCallVideoDrain");
         drainThread.start();
 
         borderPaint.setStyle(Paint.Style.STROKE);
@@ -245,7 +245,7 @@ public final class CallVideoCapture {
                 codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
                 return size;
             } catch (RuntimeException failure) {
-                NezumiLog.w(Patch.CALL_RECORDING, TAG, "encoder refused " + size[0] + "x" + size[1], failure);
+                ZenLog.w(Patch.CALL_RECORDING, TAG, "encoder refused " + size[0] + "x" + size[1], failure);
                 try {
                     codec.reset();
                 } catch (RuntimeException ignored) {
@@ -261,11 +261,11 @@ public final class CallVideoCapture {
         int[] chosen = QUALITIES[quality >= 0 && quality < QUALITIES.length ? quality : DEFAULT_QUALITY];
         File file = null;
         try {
-            File dir = new File(context.getCacheDir(), "nezumi_call_rec");
+            File dir = new File(context.getCacheDir(), "zen_call_rec");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cache dir");
             file = File.createTempFile("video_", ".mp4", dir);
             CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, chosen, file);
-            NezumiLog.i(Patch.CALL_RECORDING, TAG, "video start " + capture.width + "x" + capture.height
+            ZenLog.i(Patch.CALL_RECORDING, TAG, "video start " + capture.width + "x" + capture.height
                 + " @" + chosen[2] + "fps " + chosen[3] / 1000 + "kbps");
             MAIN.post(() -> {
                 capture.nextTickAt = SystemClock.uptimeMillis();
@@ -273,7 +273,7 @@ public final class CallVideoCapture {
             });
             return capture;
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "video encoder setup failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "video encoder setup failed", failure);
             if (file != null) //noinspection ResultOfMethodCallIgnored
                 file.delete();
             return null;
@@ -298,7 +298,7 @@ public final class CallVideoCapture {
             renderBusy = true;
             render.post(this::drawFrame);
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "frame tick failed", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "frame tick failed", failure);
         }
     }
 
@@ -307,7 +307,7 @@ public final class CallVideoCapture {
         if (foreground && timeline.isPaused()) {
             timeline.resume(now);
             MAIN.removeCallbacks(pauseToast);
-            NezumiLog.i(Patch.CALL_RECORDING, TAG, "resumed");
+            ZenLog.i(Patch.CALL_RECORDING, TAG, "resumed");
             if (pauseToastShown) {
                 pauseToastShown = false;
                 CallRecorder.toast("Tiếp tục ghi hình");
@@ -317,11 +317,11 @@ public final class CallVideoCapture {
                 request.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
                 codec.setParameters(request);
             } catch (RuntimeException failure) {
-                NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "sync frame request failed", failure);
+                ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "sync frame request failed", failure);
             }
         } else if (!foreground && !timeline.isPaused()) {
             timeline.pause(now);
-            NezumiLog.i(Patch.CALL_RECORDING, TAG, "paused");
+            ZenLog.i(Patch.CALL_RECORDING, TAG, "paused");
             MAIN.removeCallbacks(pauseToast);
             MAIN.postDelayed(pauseToast, PAUSE_TOAST_DELAY_MS);
         }
@@ -366,7 +366,7 @@ public final class CallVideoCapture {
         try {
             return view.getBitmap(bitmap) != null;
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "view copy failed", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "view copy failed", failure);
             return false;
         }
     }
@@ -407,7 +407,7 @@ public final class CallVideoCapture {
             }
             if (firstPostNs == 0) firstPostNs = System.nanoTime();
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "drawing a frame failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "drawing a frame failed", failure);
             failed = true;
         } finally {
             renderBusy = false;
@@ -462,7 +462,7 @@ public final class CallVideoCapture {
                 if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
             }
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "video encoder failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "video encoder failed", failure);
             failed = true;
         }
     }
@@ -503,7 +503,7 @@ public final class CallVideoCapture {
             try {
                 if (!failed) codec.signalEndOfInputStream();
             } catch (RuntimeException failure) {
-                NezumiLog.w(Patch.CALL_RECORDING, TAG, "end of stream failed", failure);
+                ZenLog.w(Patch.CALL_RECORDING, TAG, "end of stream failed", failure);
                 failed = true;
             } finally {
                 eosSignaled = true;
@@ -521,14 +521,14 @@ public final class CallVideoCapture {
             failed = true;
         }
         if (drainThread.isAlive()) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "drain thread did not finish");
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "drain thread did not finish");
             failed = true;
         }
         renderThread.quitSafely();
         try {
             codec.stop();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the video encoder failed", failure);
+            ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the video encoder failed", failure);
         }
         codec.release();
         surface.release();
@@ -539,14 +539,14 @@ public final class CallVideoCapture {
                 closed = true;
             }
         } catch (RuntimeException failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "closing the video file failed", failure);
+            ZenLog.e(Patch.CALL_RECORDING, TAG, "closing the video file failed", failure);
         }
         try {
             muxer.release();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "releasing the video muxer failed", failure);
+            ZenLog.swallowed(Patch.CALL_RECORDING, TAG, "releasing the video muxer failed", failure);
         }
-        NezumiLog.i(Patch.CALL_RECORDING, TAG, "video stop: " + frames + " frames" + (failed ? " (failed)" : ""));
+        ZenLog.i(Patch.CALL_RECORDING, TAG, "video stop: " + frames + " frames" + (failed ? " (failed)" : ""));
         if (!closed || frames == 0 || failed) {
             //noinspection ResultOfMethodCallIgnored
             file.delete();

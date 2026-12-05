@@ -119,7 +119,7 @@ final class ExportSummary {
         rows.addAll(new TreeSet<>(stats.keySet()));
 
         StringBuilder out = new StringBuilder();
-        out.append("===== Nezumi bug log summary =====\n");
+        out.append("===== Zen bug log summary =====\n");
         out.append("E/W: errors and warnings in all kept logs. hook: the patch's hook ran in the latest session\n");
         out.append("of any process (\"").append(NOT_SEEN).append("\" is not an error: the feature may simply not have been used).\n");
         out.append("n/a: the patch has no runtime hook.\n\n");
@@ -151,7 +151,7 @@ final class ExportSummary {
 
     /** The main process's latest session, else the newest of any process. */
     private static Session newestSession(Map<String, Session> latest) {
-        Session main = latest.get("nezumi");
+        Session main = latest.get("zen");
         if (main != null && !main.header.isEmpty()) return main;
         Session newest = null;
         for (Session session : latest.values()) {
@@ -181,7 +181,7 @@ final class ExportSummary {
         return result;
     }
 
-    /** {@code nezumi-push.1.log} to {@code nezumi-push}. */
+    /** {@code nezumi-push.1.log} to {@code zen-push}. */
     static String processOf(String fileName) {
         if (fileName.endsWith(".1.log")) return fileName.substring(0, fileName.length() - ".1.log".length());
         if (fileName.endsWith(".log")) return fileName.substring(0, fileName.length() - ".log".length());

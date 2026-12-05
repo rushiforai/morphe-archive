@@ -303,11 +303,11 @@ val richTextFormattingPatch = bytecodePatch(
         send.addInstructionsWithLabels(layoutIndex, """
             invoke-static {p1}, $RICH_TEXT_SEND->buildRtfContent(Ljava/lang/String;)Lorg/json/JSONObject;
             move-result-object v3
-            if-eqz v3, :nezumi_rtf_skip
+            if-eqz v3, :zen_rtf_skip
             new-instance v4, $textContent
             invoke-direct {v4, v3}, $textContent-><init>(Lorg/json/JSONObject;)V
             iput-object v4, v$messageRegister, $contentField
-        """.trimIndent(), ExternalLabel("nezumi_rtf_skip", send.getInstruction(layoutIndex)))
+        """.trimIndent(), ExternalLabel("zen_rtf_skip", send.getInstruction(layoutIndex)))
 
         // 5. Input bar constructor: create the toolbar row once every child view exists. Inserted
         //    before `iget-object vRow, vThis, ChatInputBar->(input row):FrameLayout` that feeds the first
@@ -405,20 +405,20 @@ val richTextFormattingPatch = bytecodePatch(
         // At entry no local is live yet, so v0/v1 are free. p0 is the message: the gate (isRichText) is
         // side-effect free and guarantees a non-null text content before its params are read.
         copy.addInstructionsWithLabels(0, """
-            if-eqz p0, :nezumi_copy_skip
+            if-eqz p0, :zen_copy_skip
             const/4 v0, 0x0
             invoke-virtual {p0}, $message->${gate.name}()Z
             move-result v1
-            if-eqz v1, :nezumi_copy_plain
+            if-eqz v1, :zen_copy_plain
             iget-object v0, p0, $contentField
             iget-object v0, v0, $paramsField
-            :nezumi_copy_plain
+            :zen_copy_plain
             iget-object v1, p0, $textField
             invoke-static {v1, v0}, $RICH_TEXT_CLIPBOARD->onMessageCopy(Ljava/lang/String;Ljava/lang/String;)V
-        """.trimIndent(), ExternalLabel("nezumi_copy_skip", copy.getInstruction(0)))
+        """.trimIndent(), ExternalLabel("zen_copy_skip", copy.getInstruction(0)))
 
         registerHooks(PatchId.RICH_TEXT_FORMATTING, flatten, send, init, rightFunctions, copy)
-        attachNezumiSettings("attachRichText")
+        attachZenSettings("attachRichText")
     }
 }
 

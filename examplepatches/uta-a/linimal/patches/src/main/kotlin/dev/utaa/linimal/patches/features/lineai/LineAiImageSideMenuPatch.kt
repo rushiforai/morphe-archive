@@ -18,7 +18,7 @@ import dev.utaa.linimal.patches.util.BOOLEAN
 import dev.utaa.linimal.patches.util.exceptionHandlerAddresses
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 
-private const val LINE_AI_ENTRY_SOURCE = "Ljz1/a;"
+private const val LINE_AI_ENTRY_SOURCE = "Lx22/a;"
 private const val LINE_AI_CONTEXT_HOOK =
     "Ldev/utaa/linimal/extension/features/lineai/LineAiMessageContextMenuHooks;->adjustAvailability(Z)Z"
 

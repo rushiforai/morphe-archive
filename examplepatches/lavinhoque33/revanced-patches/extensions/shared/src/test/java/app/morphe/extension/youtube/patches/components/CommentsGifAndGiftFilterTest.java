@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-12-03.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 package app.morphe.extension.youtube.patches.components;
 
@@ -13,6 +14,8 @@ import android.content.pm.PackageInfo;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -29,6 +32,7 @@ import app.morphe.extension.shared.patches.components.Filter;
 import app.morphe.extension.shared.patches.components.Filter.FilterContentType;
 import app.morphe.extension.shared.patches.components.LazyBufferFilter.Buffer;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -56,6 +60,7 @@ public class CommentsGifAndGiftFilterTest {
         Settings.HIDE_COMMENTS_GIFS_AND_IMAGES.save(false);
         Settings.HIDE_LIVE_CHAT_GIFT_ANIMATION_AND_CARDS.save(false);
         Settings.HIDE_LIVE_CHAT_GIFT_BUTTON.save(false);
+        BaseSettings.DEBUG.save(false);
 
         filter = new CommentsFilter();
     }
@@ -119,6 +124,27 @@ public class CommentsGifAndGiftFilterTest {
         CommentsFilter.hideLiveChatGiftButton(enabled);
         assertEquals(View.GONE, enabled.getVisibility());
         CommentsFilter.hideLiveChatGiftButton(null);
+    }
+
+    @Test
+    public void hidesTheInlineButtonsContainerEvenWhenTheAppShowsItAgain() {
+        Settings.HIDE_LIVE_CHAT_GIFT_BUTTON.save(true);
+        BaseSettings.DEBUG.save(true);
+        RelativeLayout inlineButtons = new RelativeLayout(RuntimeEnvironment.getApplication());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        params.setMarginEnd(14);
+        inlineButtons.setLayoutParams(params);
+
+        // The app shows the container right after it gets it to add a button, and gets it again for the next one.
+        CommentsFilter.hideLiveChatGiftButton(inlineButtons);
+        inlineButtons.setVisibility(View.VISIBLE);
+        CommentsFilter.hideLiveChatGiftButton(inlineButtons);
+
+        assertEquals(View.GONE, inlineButtons.getVisibility());
+        assertEquals(0, inlineButtons.getLayoutParams().width);
+        assertEquals(0, inlineButtons.getLayoutParams().height);
+        assertEquals(0, ((ViewGroup.MarginLayoutParams) inlineButtons.getLayoutParams()).getMarginEnd());
     }
 
     @Test

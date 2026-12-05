@@ -43,7 +43,6 @@ const TITLE_PREFIXES = { bug: 'bug', feature: 'feat', question: 'question' };
 const APP_SCOPES = {
   kakaotalk: 'KakaoTalk (카카오톡)',
   dcinside: 'DCInside (디시인사이드)',
-  chzzk: 'Chzzk (치지직)',
   soop: 'SOOP (숲, AfreecaTV)',
   navermap: 'NAVER Map (네이버 지도)',
   'samsung-keyboard': 'Samsung Keyboard (삼성 키보드)',

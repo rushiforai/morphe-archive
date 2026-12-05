@@ -21,7 +21,9 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.util.Log;
+import android.graphics.Rect;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroupOverlay;
@@ -63,6 +65,8 @@ import java.util.WeakHashMap;
  *   <li>{@code BasicMotionEventHandler.o(...)V} — intercepts release on {@code ✎} to open the
  *       Add-Symbol Editor Dialog without committing text, suppresses text output after a 2-second
  *       stationary hold-to-edit trigger, and commits multi-character custom snippets cleanly.</li>
+ *   <li>{@code SoftKeyboardView.dispatchTouchEvent(MotionEvent)Z} — detects an upward flick that
+ *       starts on the Enter key, cancels the stock Enter press, and commits {@code ?} instead.</li>
  * </ul>
  */
 public final class GboardCustomHoldPopupsRuntime {
@@ -307,21 +311,25 @@ public final class GboardCustomHoldPopupsRuntime {
                 GboardCustomHoldPopupsSettings.DEFAULT_ENABLED,
                 GboardCustomHoldPopupsSettings.DEFAULT_LOCK_KEYS,
                 GboardCustomHoldPopupsSettings.DEFAULT_HOLD_DURATION_MS,
+                GboardCustomHoldPopupsSettings.DEFAULT_ENTER_SWIPE_UP,
                 Collections.emptyMap());
 
         final boolean enabled;
         final boolean lockKeys;
         final int holdDurationMs;
+        final boolean enterSwipeUp;
         final Map<String, GboardCustomHoldPopupsSettings.KeyHoldRules> rules;
 
         SettingsSnapshot(
                 boolean enabled,
                 boolean lockKeys,
                 int holdDurationMs,
+                boolean enterSwipeUp,
                 Map<String, GboardCustomHoldPopupsSettings.KeyHoldRules> rules) {
             this.enabled = enabled;
             this.lockKeys = lockKeys;
             this.holdDurationMs = holdDurationMs;
+            this.enterSwipeUp = enterSwipeUp;
             this.rules = rules != null ? rules : Collections.emptyMap();
         }
     }
@@ -371,6 +379,7 @@ public final class GboardCustomHoldPopupsRuntime {
                 GboardCustomHoldPopupsSettings.readEnabled(prefs),
                 GboardCustomHoldPopupsSettings.readLockKeys(prefs),
                 GboardCustomHoldPopupsSettings.readHoldDurationMs(prefs),
+                GboardCustomHoldPopupsSettings.readEnterSwipeUp(prefs),
                 GboardCustomHoldPopupsSettings.readAllRules(prefs));
         settingsSnapshot = updated;
         lastSettingsReadMs = now;
@@ -569,6 +578,246 @@ public final class GboardCustomHoldPopupsRuntime {
             Log.w(TAG, "shouldInterceptKeyDataDispatch failed", t);
         }
         return false;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Swipe up on Enter -> "?"
+    // ---------------------------------------------------------------------------------------
+
+    private static final int KEYCODE_ENTER = 66;
+    /** Gboard's internal keycode for the Enter/Action key when an IME action (done/send/search/go/next) is active. */
+    private static final int KEYCODE_IME_ACTION = -10018;
+    private static final String IME_ACTION_KEY_VIEW_ID_NAME = "key_pos_ime_action";
+    private static volatile int cachedImeActionKeyViewId = -1;
+    /** Upward travel needed to trigger, as a fraction of the Enter key height. */
+    private static final float ENTER_SWIPE_KEY_HEIGHT_FRACTION = 0.35f;
+    private static final float ENTER_SWIPE_MIN_TRAVEL_DP = 14f;
+    /** Smaller travel accepted once the finger has already crossed the key's top edge. */
+    private static final float ENTER_SWIPE_EDGE_TRAVEL_DP = 6f;
+
+    private static final WeakIdentityMap<Object, Boolean> ENTER_KEY_DEF_CACHE =
+            new WeakIdentityMap<Object, Boolean>();
+
+    /** Touch state for the current Enter swipe candidate. Only touched on the UI thread. */
+    private static final class EnterSwipeState {
+        int pointerId = -1;
+        float downX;
+        float downY;
+        final Rect keyRect = new Rect();
+        float triggerTravelPx;
+        float edgeTravelPx;
+        View keyView;
+        /** After triggering, swallow the rest of the gesture until every finger is up. */
+        boolean consumingUntilUp;
+
+        void reset() {
+            pointerId = -1;
+            keyView = null;
+            consumingUntilUp = false;
+        }
+    }
+
+    private static final EnterSwipeState ENTER_SWIPE = new EnterSwipeState();
+
+    /**
+     * Hooked at entry of {@code SoftKeyboardView.dispatchTouchEvent(MotionEvent)Z}.
+     *
+     * @return the event Gboard should process (the original one, or a synthesized
+     *     {@code ACTION_CANCEL} when the swipe triggers), or {@code null} to consume the event so
+     *     {@code dispatchTouchEvent} returns {@code true} without dispatching it.
+     */
+    public static MotionEvent filterKeyboardTouchEvent(Object keyboardViewObj, MotionEvent event) {
+        if (event == null) return null;
+        EnterSwipeState st = ENTER_SWIPE;
+        try {
+            int action = event.getActionMasked();
+            if (st.consumingUntilUp) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    st.reset();
+                }
+                return null;
+            }
+
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                if (st.pointerId >= 0) {
+                    // A second finger joined while tracking: treat as normal typing.
+                    st.reset();
+                    return event;
+                }
+                if (action == MotionEvent.ACTION_DOWN && keyboardViewObj instanceof View) {
+                    beginEnterSwipeTracking((View) keyboardViewObj, event, st);
+                }
+                return event;
+            }
+
+            if (st.pointerId < 0) return event;
+
+            if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_POINTER_UP) {
+                // Released without a qualifying swipe: let Gboard handle Enter as usual.
+                st.reset();
+                return event;
+            }
+            if (action != MotionEvent.ACTION_MOVE) return event;
+
+            int idx = event.findPointerIndex(st.pointerId);
+            if (idx < 0 || event.getPointerCount() != 1) {
+                st.reset();
+                return event;
+            }
+            float x = event.getX(idx);
+            float y = event.getY(idx);
+            float dx = x - st.downX;
+            float dy = y - st.downY;
+            float upward = -dy;
+
+            if (x < st.keyRect.left || x > st.keyRect.right || y > st.keyRect.bottom) {
+                // Slid off sideways or downward: not our gesture.
+                st.reset();
+                return event;
+            }
+            boolean farEnough = upward >= st.triggerTravelPx
+                    || (y < st.keyRect.top && upward >= st.edgeTravelPx);
+            if (!farEnough || upward <= Math.abs(dx)) {
+                return event;
+            }
+
+            // Triggered. Commit "?" and cancel Gboard's pending Enter press so it never fires
+            // and the finger cannot slide onto the key above (usually Backspace).
+            View keyView = st.keyView;
+            st.consumingUntilUp = true;
+            st.pointerId = -1;
+            st.keyView = null;
+            Context ctx = keyView != null ? keyView.getContext() : cachedContext;
+            String text = GboardCustomHoldPopupsSettings.ENTER_SWIPE_UP_TEXT;
+            if (!commitTextDirectlyToInputConnection(null, ctx, text) && keyView != null) {
+                InputConnection ic =
+                        ThiccTopBarGboardReflector.resolveInputConnectionViaHierarchy(keyView);
+                if (ic != null) {
+                    ic.finishComposingText();
+                    ic.commitText(text, 1);
+                }
+            }
+            if (keyView != null) {
+                keyView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            }
+            MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            return cancel;
+        } catch (Throwable t) {
+            Log.w(TAG, "filterKeyboardTouchEvent failed", t);
+            st.reset();
+            return event;
+        }
+    }
+
+    private static void beginEnterSwipeTracking(View keyboardView, MotionEvent event, EnterSwipeState st) {
+        SettingsSnapshot snap = refreshSettingsIfNeeded(keyboardView.getContext(), false);
+        if (!snap.enterSwipeUp) return;
+        float x = event.getX(0);
+        float y = event.getY(0);
+        View enterKey = findEnterKeyViewAt(keyboardView, x, y, st.keyRect);
+        if (enterKey == null) return;
+        float density = keyboardView.getResources().getDisplayMetrics().density;
+        st.pointerId = event.getPointerId(0);
+        st.downX = x;
+        st.downY = y;
+        st.keyView = enterKey;
+        st.triggerTravelPx = Math.max(
+                ENTER_SWIPE_MIN_TRAVEL_DP * density,
+                st.keyRect.height() * ENTER_SWIPE_KEY_HEIGHT_FRACTION);
+        st.edgeTravelPx = ENTER_SWIPE_EDGE_TRAVEL_DP * density;
+    }
+
+    /**
+     * Finds the visible Enter {@code SoftKeyView} under ({@code x}, {@code y}) in
+     * {@code keyboardView} coordinates and writes its bounds (same coordinates) to {@code outRect}.
+     */
+    private static View findEnterKeyViewAt(View keyboardView, float x, float y, Rect outRect) {
+        int imeActionViewId = resolveImeActionKeyViewId(keyboardView.getContext());
+        List<Map.Entry<Object, Object>> snapshot;
+        synchronized (ACTIVE_SOFT_KEY_VIEWS) {
+            snapshot = new ArrayList<Map.Entry<Object, Object>>(ACTIVE_SOFT_KEY_VIEWS.entrySet());
+        }
+        Rect rect = new Rect();
+        for (Map.Entry<Object, Object> entry : snapshot) {
+            Object viewObj = entry.getKey();
+            if (!(viewObj instanceof View)) continue;
+            View view = (View) viewObj;
+            if (!view.isShown() || view.getWidth() <= 0 || view.getHeight() <= 0) continue;
+            if (!isDescendantOf(view, keyboardView)) continue;
+            rect.set(0, 0, view.getWidth(), view.getHeight());
+            try {
+                ((ViewGroup) keyboardView).offsetDescendantRectToMyCoords(view, rect);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (!rect.contains((int) x, (int) y)) continue;
+            Object def = entry.getValue();
+            if ((imeActionViewId != 0 && view.getId() == imeActionViewId)
+                    || (def != null && isEnterKeyDef(def))) {
+                outRect.set(rect);
+                return view;
+            }
+        }
+        return null;
+    }
+
+    private static int resolveImeActionKeyViewId(Context context) {
+        int cached = cachedImeActionKeyViewId;
+        if (cached >= 0) return cached;
+        if (context == null) return 0;
+        try {
+            int resId = context.getResources().getIdentifier(
+                    IME_ACTION_KEY_VIEW_ID_NAME, "id", context.getPackageName());
+            cachedImeActionKeyViewId = resId;
+            return resId;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static boolean isDescendantOf(View view, View ancestor) {
+        if (!(ancestor instanceof ViewGroup)) return false;
+        android.view.ViewParent parent = view.getParent();
+        while (parent != null) {
+            if (parent == ancestor) return true;
+            parent = parent.getParent();
+        }
+        return false;
+    }
+
+    /** True when the key's PRESS action emits {@code KEYCODE_ENTER} or an IME action. */
+    private static boolean isEnterKeyDef(Object softKeyDef) {
+        Boolean cached = ENTER_KEY_DEF_CACHE.get(softKeyDef);
+        if (cached != null) return cached;
+        boolean result = false;
+        try {
+            if (ensureReflectionInitialized(softKeyDef.getClass().getClassLoader(), softKeyDef)
+                    && keyDataCodeField != null) {
+                Object actionDefsObj = softKeyDefActionDefsField.get(softKeyDef);
+                if (actionDefsObj instanceof List) {
+                    for (Object ad : (List<?>) actionDefsObj) {
+                        if (ad == null || actionDefActionField.get(ad) != actionPressEnum) continue;
+                        Object kds = actionDefKeyDatasField.get(ad);
+                        if (!(kds instanceof List)) continue;
+                        for (Object kd : (List<?>) kds) {
+                            if (kd != null) {
+                                int code = keyDataCodeField.getInt(kd);
+                                if (code == KEYCODE_ENTER || code == KEYCODE_IME_ACTION) {
+                                    result = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            result = false;
+        }
+        ENTER_KEY_DEF_CACHE.put(softKeyDef, result);
+        return result;
     }
 
     private static void updateSelectedKeyDataAndScheduleTimer(

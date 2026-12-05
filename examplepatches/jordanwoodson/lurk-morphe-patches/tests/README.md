@@ -37,5 +37,6 @@ App-specific scripts also check decoded resources, settings and Hermes bytecode.
 - After adding or changing fingerprint strings, run `python3 tests/verify_fingerprint_strings.py --update` with the target APK stored. Commit the updated `tests/<app>/fingerprint-strings.json`.
 - After adding extension calls, update `tests/<app>/expected-hooks.txt` and run `bin/verify-hooks <app> <patched.apk>`.
 - To refresh the settings registries, run `python3 tests/shared/test_settings.py --update <patched.apk> ...` using builds with every settings patch included.
+- After adding or changing a text Lurk shows (a setting's title, summary or choice, or a `Strings.t`, `Strings.format` or `Strings.later` text in `extensions/`), run `python3 tests/shared/test_strings.py --update` and fill in the empty entries in `patches/src/main/resources/lurk/strings/`. See [Translations](../CONTRIBUTING.md#translations).
 
 [Build and emulator commands](../docs/development.md#testing)

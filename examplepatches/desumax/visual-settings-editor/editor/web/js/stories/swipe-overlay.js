@@ -2,7 +2,7 @@
 // Stories: the swipe controls' overlay style settings.
 import "./fullscreen.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ART, def } from "../core.js";
-import { scen, device, situation, at, fingerTo, miniVideo } from "./kit.js";
+import { SCN_HOLD, scen, device, situation, buzz, at, fingerTo, miniVideo } from "./kit.js";
 
 // ------------------------------------------------------------------ swipe controls: overlay style settings feed the swipe demo
 def("fullscreen", "style", "swipe_overlay_background_opacity swipe_overlay_progress_volume_color swipe_overlay_progress_brightness_color swipe_overlay_progress_speed_color swipe_text_overlay_size swipe_zone_width");
@@ -16,13 +16,25 @@ scen("fullscreen", "swipe_change_video", (box, on) => {
   at(800, () => { if (on) box.querySelector(".sv").style.transform = "translateX(-50%)"; else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">Nothing happens</div>`); });
   return on ? "Swipe sideways: next video" : "Swipe sideways: nothing (stock)";
 });
+// SwipeControls PressToSwipeController (Max, round 4: "I think is wrong, inspect morphe code"): with press to swipe on,
+// a swipe counts only after a long press opens a swipe session (onLongPress -> onEnterSwipeSession, a long-press buzz
+// when Enable haptic feedback is on); a plain swipe does nothing. Off (the classic controller): any swipe on the edge
+// changes the volume at once. Both phones get the same plain swipe first; On then presses, holds and swipes.
+SCN_HOLD.morphe_swipe_press_to_engage = 3400;
 scen("fullscreen", "swipe_press_to_engage", (box, on) => {
-  situation("Fullscreen, right edge");
-  box.innerHTML = device("land", miniVideo(6));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(100, () => { fingerTo(f, W * .82, H * .8); if (on) f.classList.add("hold"); });
-  at(on ? 900 : 300, () => { f.classList.remove("hold"); fingerTo(f, W * .82, H * .2, 800); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">🔊 Volume</div>`); });
-  return on ? "Hold first, then swipe: avoids accidental changes" : "Any swipe on the edge changes volume";
+  box.innerHTML = device("land", miniVideo(6) + `<div class="vl7 toastin" style="top:40%;translate:0 -50%;opacity:0;transition:opacity .2s">🔊 40%</div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vl = dev.querySelector(".vl7"); const W = dev.clientWidth, H = dev.clientHeight;
+  const level = (t0, ms) => { for (let i = 0; i <= 5; i++) at(t0 + ms * i / 5, () => { vl.style.opacity = 1; vl.textContent = `🔊 ${40 + 7 * i}%`; }); };
+  // a plain swipe up the right edge
+  at(100, () => fingerTo(f, W * .82, H * .8)); at(250, () => fingerTo(f, W * .82, H * .25, 450));
+  if (!on) { level(300, 400); at(1000, () => f.classList.remove("show")); return ""; }
+  at(750, () => f.classList.remove("show")); // ignored: nothing changes
+  // a press and hold first: the session opens (with the buzz), then the swipe counts
+  at(950, () => { fingerTo(f, W * .82, H * .8); f.classList.add("hold"); });
+  at(1350, () => buzz(dev, true)); // follows Swipe haptic feedback (kit.js HAPTIC_GATE)
+  at(1450, () => fingerTo(f, W * .82, H * .25, 450)); level(1500, 400);
+  at(2100, () => f.classList.remove("hold", "show"));
+  return "";
 });
 scen("fullscreen", "volume_boost", (box, on) => {
   situation("Swiping up at full volume");

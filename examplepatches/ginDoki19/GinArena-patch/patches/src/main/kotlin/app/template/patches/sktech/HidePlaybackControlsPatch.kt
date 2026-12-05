@@ -1,6 +1,7 @@
 package app.template.patches.sktech
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.patch.bytecodePatch
@@ -45,10 +46,14 @@ private val startupControllerPolicy = resourcePatch() {
         )
         found.first.use {
             val view = found.second
-            check(matchesRef(view.getAttributeNS(appNs, "controller_layout_id"), controllerLayoutRefs) &&
-                  view.getAttributeNS(appNs, "auto_show") == "true") {
-                "Unexpected main-player controller layout or auto_show; refusing to patch."
+            // `auto_show` is this patch's own output flag, so "already false" is the re-patch
+            // marker: a no-op rather than a refusal. Re-patching an output to add a different
+            // patch is a supported workflow, and the bundle re-runs every default patch on it.
+            // Only the layout is a genuine invariant worth refusing over.
+            check(matchesRef(view.getAttributeNS(appNs, "controller_layout_id"), controllerLayoutRefs)) {
+                "Unexpected main-player controller layout; refusing to patch."
             }
+            if (view.getAttributeNS(appNs, "auto_show") != "true") return@use
             view.setAttributeNS(appNs, "app:auto_show", "false")
         }
     }
@@ -62,26 +67,59 @@ private object MainPlayerHide : Fingerprint(
     definingClass = "Landroidx/media3/ui/PlayerView;", name = "b", returnType = "V", parameters = emptyList(),
 )
 
+/**
+ * Read-only handle on [MainPlayerHide]'s class, for the re-patch guard.
+ *
+ * The guard must run before any `Fingerprint.method` resolution, because resolving one marks the
+ * class mutable and the patcher then emits a fresh dex for it - the exact churn the guard exists to
+ * prevent.
+ */
+private const val PLAYER_VIEW_TYPE = "Landroidx/media3/ui/PlayerView;"
+
+/** Read-only handles on [FullscreenToggle]'s class, for the re-patch guard. */
+private const val PLAYER_ACTIVITY_TYPE = "Lcom/live/sktechtv/activities/PlayerActivity;"
+private const val TOGGLE_METHOD = "F"
+
 @Suppress("unused")
 val hidePlaybackControlsPatch = bytecodePatch(
-    name = "Keep playback controls hidden",
+    name = "Hide playback controls at stream open",
     description = "Controls stay hidden when a stream opens or the player switches to fullscreen. " +
-        "Still reachable by remote. Experimental: works, but untested on a device. Off by default.",
-    default = false,
+        "Still reachable by remote. Experimental: works, but untested on a device.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SK_TECH_TV)
     dependsOn(startupControllerPolicy)
     execute {
         check(packageMetadata.packageName == "com.live.sktechtv" && packageMetadata.versionName == "2.8" &&
               packageMetadata.versionCode == "18") { "Unsupported app/version for fullscreen controls patch." }
-        val hide = MainPlayerHide.method.instructions.toList()
+        // Read both methods by name before resolving anything: `Fingerprint.method` marks the class
+        // mutable, so the "already done" guard below would repackage dex on every rerun even when it
+        // answers yes. Only raw instructions are read here.
+        val hideMethod = classDefByOrNull(PLAYER_VIEW_TYPE)
+            ?.methods
+            ?.firstOrNull { it.name == "b" && it.returnType == "V" && it.parameterTypes.isEmpty() }
+            ?: throw PatchException("Could not find PlayerView.b() to hide playback controls.")
+        val hide: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction> =
+            hideMethod.implementation?.instructions?.toList()
+                ?: throw PatchException("PlayerView.b() has no body; refusing to patch.")
         val hideCall = (hide.getOrNull(2) as? ReferenceInstruction)?.reference as? MethodReference
         check(hide.size == 4 && hide[0].opcode == Opcode.IGET_OBJECT && hide[1].opcode == Opcode.IF_EQZ &&
               hide[2].opcode == Opcode.INVOKE_VIRTUAL && hideCall?.definingClass == "Lg4/r;" &&
               hideCall.name == "g" && hideCall.returnType == "V" && hideCall.parameterTypes.isEmpty() &&
               hide[3].opcode == Opcode.RETURN_VOID) { "Unexpected PlayerView hide implementation; refusing to patch." }
+        val toggleMethod = classDefByOrNull(PLAYER_ACTIVITY_TYPE)
+            ?.methods
+            ?.firstOrNull { it.name == TOGGLE_METHOD && it.returnType == "V" && it.parameterTypes.isEmpty() }
+            ?: throw PatchException("Could not find PlayerActivity.$TOGGLE_METHOD to patch.")
+        val insns = toggleMethod.implementation?.instructions?.toList() ?: emptyList()
+        // This patch is what puts PlayerView.b() calls in this method and stock has none, so finding
+        // one means the work is already done. No-op rather than abort: re-patching an output to add
+        // another patch is the normal workflow, and the bundle re-enables every default patch.
+        if (insns.any { (it as? ReferenceInstruction)?.reference.let { r ->
+                r is MethodReference && r.definingClass == "Landroidx/media3/ui/PlayerView;" && r.name == "b" } }) return@execute
+        // Guard passed: only now is it safe to resolve the Fingerprint, which marks the class mutable.
+        // On a rerun the guard above has already returned, so nothing gets bound.
         val toggle = FullscreenToggle.method
-        val insns = toggle.instructions.toList()
         // 2.8 added one `invoke-static` per branch (`sc.b.A` / `sc.b.p`, the TV/phone orientation
         // bookkeeping), which is why this method is 74 instructions now and was 72 in 2.7. The
         // structure below is what the patch actually depends on, so it is checked explicitly

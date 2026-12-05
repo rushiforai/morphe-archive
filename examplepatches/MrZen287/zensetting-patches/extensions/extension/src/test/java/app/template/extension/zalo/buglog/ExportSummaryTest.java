@@ -26,13 +26,13 @@ public class ExportSummaryTest {
         return time + " " + LogLine.body(level, patch, tag, "main", message, null) + "\n";
     }
 
-    private static final String OLD_SESSION = "===== Nezumi bug log =====\n"
+    private static final String OLD_SESSION = "===== Zen bug log =====\n"
         + header(100, "2026-11-27 09:00:00.000", "keep-recalled-messages [hook]", "save-media [hook]")
         + line("2026-11-27 09:00:01.000", 'I', "save-media", "Hook", "hook fired")
         + line("2026-11-27 09:00:02.000", 'E', "keep-recalled-messages", "RecalledMessages", "first failure")
         + "java.lang.IllegalStateException: boom\n\tat a.b.C.d(C.java:1)\n"
         + line("2026-11-27 09:00:03.000", 'E', "core", "CrashCapture",
-            "uncaught exception in thread \"main\" [patched-by: keep-recalled-messages] [nezumi: keep-recalled-messages]");
+            "uncaught exception in thread \"main\" [patched-by: keep-recalled-messages] [zen: keep-recalled-messages]");
 
     private static final String NEW_SESSION =
         header(200, "2026-11-27 10:00:00.000", "keep-recalled-messages [hook]", "save-media [hook]",
@@ -80,7 +80,7 @@ public class ExportSummaryTest {
     public void listsCrashesAndAnrsWithTheirLabels() {
         String summary = build();
         String crashes = summary.substring(summary.indexOf("Crashes and ANRs:"), summary.indexOf("Latest session:"));
-        assertTrue(crashes, crashes.contains("[nezumi] uncaught exception in thread \"main\" [patched-by: keep-recalled-messages]"));
+        assertTrue(crashes, crashes.contains("[zen] uncaught exception in thread \"main\" [patched-by: keep-recalled-messages]"));
         assertTrue(crashes, crashes.contains("ANR at 2026-11-27 09:30:00.000 [patched-by: save-media]"));
     }
 
@@ -136,7 +136,7 @@ public class ExportSummaryTest {
         String main = header(300, "2026-11-27 11:00:00.000", "keep-recalled-messages [hook]",
             "mark-as-read-from-notifications [hook]")
             + line("2026-11-27 11:00:01.000", 'I', "keep-recalled-messages", "Hook", "hook fired");
-        String push = "===== Nezumi bug log =====\n"
+        String push = "===== Zen bug log =====\n"
             + header(301, "2026-11-27 11:00:02.000", "keep-recalled-messages [hook]",
                 "mark-as-read-from-notifications [hook]")
             + line("2026-11-27 11:00:03.000", 'I', "mark-as-read-from-notifications", "Hook", "hook fired");

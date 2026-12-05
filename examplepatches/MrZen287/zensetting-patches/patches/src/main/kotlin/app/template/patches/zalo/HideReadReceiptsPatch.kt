@@ -70,31 +70,31 @@ val hideReadReceiptsPatch = bytecodePatch(
         check(seenAck.implementation!!.registerCount >= 8)
         val ackStart = seenAck.implementation!!.instructions.first()
         seenAck.addInstructionsWithLabels(0, """
-            if-eqz p2, :nezumi_original_ack
+            if-eqz p2, :zen_original_ack
             invoke-static {}, $MARK_AS_READ->isSeenBypass()Z
             move-result v0
-            if-nez v0, :nezumi_original_ack
+            if-nez v0, :zen_original_ack
             invoke-static {}, Lcom/zing/zalo/MainApplication;->getAppContext()Landroid/content/Context;
             move-result-object v0
             invoke-static {v0}, $CHAT_OPTIONS->isReadReceiptsHidden(Landroid/content/Context;)Z
             move-result v0
-            if-eqz v0, :nezumi_original_ack
+            if-eqz v0, :zen_original_ack
             const/16 v0, 0x6b
-            if-eq p3, v0, :nezumi_finish_seen
+            if-eq p3, v0, :zen_finish_seen
             const/16 v0, 0xcb
-            if-ne p3, v0, :nezumi_delivery_ack
-            :nezumi_finish_seen
-            if-eqz p5, :nezumi_seen_done
+            if-ne p3, v0, :zen_delivery_ack
+            :zen_finish_seen
+            if-eqz p5, :zen_seen_done
             new-instance v0, Lorg/json/JSONObject;
             invoke-direct {v0}, Lorg/json/JSONObject;-><init>()V
             invoke-virtual {p5, v0}, $callbackType->${callback.name}(Ljava/lang/Object;)V
-            :nezumi_seen_done
+            :zen_seen_done
             return-void
-            :nezumi_delivery_ack
+            :zen_delivery_ack
             const/16 p2, 0x0
-        """.trimIndent(), ExternalLabel("nezumi_original_ack", ackStart))
+        """.trimIndent(), ExternalLabel("zen_original_ack", ackStart))
 
-        attachNezumiSettings("attachReadReceipts")
+        attachZenSettings("attachReadReceipts")
 
         check(ChatDrawerButtonFingerprint.matchAll(1..1).size == 1)
         val drawerRefresh = ChatDrawerButtonFingerprint.method

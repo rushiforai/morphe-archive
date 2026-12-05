@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_VULCAN
 import app.polishapps.patches.shared.Constants.VULCAN_26_08_00
+import app.polishapps.patches.shared.Constants.VULCAN_26_09_00
 import app.polishapps.patches.shared.targetsFor
 import app.polishapps.patches.vulcan.containsSnapshotBuildId
 import app.polishapps.patches.vulcan.expectBytes
@@ -46,15 +47,32 @@ private data class DartTelemetryTargets(
     /** `add x2, NULL, #0x20` in `FirebaseCrashlytics.setCrashlyticsCollectionEnabled`. */
     val crashlyticsSetter: Long,
     val trackerSkipBranch: Long,
+    /** The `b.ne` found at [trackerSkipBranch]. */
+    val trackerSkipIfDisabled: ByteArray,
+    /** The same jump, unconditional. */
+    val trackerAlwaysSkip: ByteArray,
 )
 
 private val dartTargetsByVersion = mapOf(
     VULCAN_26_08_00 to DartTelemetryTargets(
         libPath = "lib/arm64-v8a/libapp.so",
-        snapshotBuildId = "d6031998d1b3bbfebf59cc9bbff9aee1",
+        snapshotBuildId = "46f40cc6f5777dd7a3243151dd563afa",
         analyticsSetter = 0x00877948,
         crashlyticsSetter = 0x00879fa0,
         trackerSkipBranch = 0x008b2a74,
+        // `b.ne 0x8b2b14` replaced by `b 0x8b2b14`.
+        trackerSkipIfDisabled = byteArrayOf(0x01, 0x05, 0x00, 0x54),
+        trackerAlwaysSkip = byteArrayOf(0x28, 0x00, 0x00, 0x14),
+    ),
+    VULCAN_26_09_00 to DartTelemetryTargets(
+        libPath = "lib/arm64-v8a/libapp.so",
+        snapshotBuildId = "dea2acbd149dea29c7d8f3b4f6039d4c",
+        analyticsSetter = 0x008be5b0,
+        crashlyticsSetter = 0x008c0c38,
+        trackerSkipBranch = 0x009da4c0,
+        // `b.ne 0x9da564` replaced by `b 0x9da564`.
+        trackerSkipIfDisabled = byteArrayOf(0x21, 0x05, 0x00, 0x54),
+        trackerAlwaysSkip = byteArrayOf(0x29, 0x00, 0x00, 0x14),
     ),
 )
 
@@ -67,12 +85,6 @@ private val CRASHLYTICS_SETTER_TRUE = byteArrayOf(
 private val DART_FALSE_INTO_X2 = byteArrayOf(
     0xc2.toByte(), 0xc2.toByte(), 0x00, 0x91.toByte(),
 )
-
-/** `b.ne 0x8b2b14`, the jump to the early-return path when analytics is off. */
-private val TRACKER_SKIP_BRANCH = byteArrayOf(0x01, 0x05, 0x00, 0x54)
-
-/** `b 0x8b2b14`, the same jump but unconditional. */
-private val TRACKER_ALWAYS_SKIP = byteArrayOf(0x28, 0x00, 0x00, 0x14)
 
 @Suppress("unused")
 val blockTelemetryPatch = resourcePatch(
@@ -120,8 +132,8 @@ val blockTelemetryPatch = resourcePatch(
         DART_FALSE_INTO_X2.copyInto(bytes, crashlyticsOffset)
 
         val trackerOffset = bytes.textFileOffset(targets.trackerSkipBranch).toInt()
-        bytes.expectBytes(trackerOffset, TRACKER_SKIP_BRANCH, "Tracker.traversal analytics branch")
-        TRACKER_ALWAYS_SKIP.copyInto(bytes, trackerOffset)
+        bytes.expectBytes(trackerOffset, targets.trackerSkipIfDisabled, "Tracker.traversal analytics branch")
+        targets.trackerAlwaysSkip.copyInto(bytes, trackerOffset)
 
         file.writeBytes(bytes)
     }

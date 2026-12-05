@@ -183,10 +183,18 @@ public class TwitchAsyncProbe {
             check(entered.await(2,TimeUnit.SECONDS), "main fetch not started");
             if(scenario.equals("stream-lock")){req.cancelled = true;consume.get(600,TimeUnit.MILLISECONDS);}
             set(known, "unanswered", 3);
+            // Mute live ads has to hear of the return at once: a cue for the break that now plays must not be
+            // taken for one read before the switch.
+            Class<?> state = Class.forName("io.github.jordanwoodson.extension.shared.twitch.TwitchBackupState");
+            Method changed = state.getDeclaredMethod("changed", String.class, boolean.class); changed.setAccessible(true);
+            Method serving = state.getDeclaredMethod("serving", String.class); serving.setAccessible(true);
+            changed.invoke(null, "a", true);
+            check((Boolean) serving.invoke(null, "a"), "a stream on its backup did not count as serving it");
             Future<?> request = callers.submit(() -> TwitchBackupStream.requestUrl(new Object(), "https://own/a.m3u8"));
             try { request.get(600,TimeUnit.MILLISECONDS); }
             catch (TimeoutException e) { throw new AssertionError("HTTP retained stream monitor and blocked requestUrl"); }
             Object expected=get(stream,"main");check(get(stream,"current")==expected,"unanswered backup did not return to main");
+            check(!(Boolean) serving.invoke(null, "a"), "the return from an unanswered backup was not told to Mute live ads");
             release.countDown();consume.get(1,TimeUnit.SECONDS);Thread.sleep(80);
             check(get(stream,"current")==expected,"late HTTP overwrote the newer source generation");
             check((Integer)get(stream,"mainFailures")==0&&(Long)get(stream,"freshAfter")==0L,

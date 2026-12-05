@@ -7,7 +7,7 @@
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 ![Morphe](https://img.shields.io/badge/for%20use%20with-Morphe-7C4DFF)
-![Apps](https://img.shields.io/badge/apps-8-orange)
+![Apps](https://img.shields.io/badge/apps-10-orange)
 
 <a href="https://morphe.software/add-source?github=zimza1abim/kanye-morphe-patches">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
@@ -28,7 +28,8 @@
 
 | | App | Package | Highlights |
 |:---:|---|---|---|
-| 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar |
+| 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons |
+| 🦁 | **Brave Nightly** | `com.brave.browser_nightly` | Custom webpage fonts · Auto-hiding address bar · Search engine icons |
 | 🌐 | **Bare Browser** | `org.barebrowser` | Custom webpage fonts · Auto-hiding address and bottom bars · Skip welcome screens |
 | 🛰️ | **Titanium Browser** | `io.github.jqssun.helium` | Custom webpage fonts · Auto-hiding address bar · No tab-close undo bar |
 | 📓 | **Notesnook** | `com.streetwriters.notesnook` | App-wide custom font |
@@ -43,6 +44,7 @@ Get the original APKs from each app's official GitHub releases.
 | App | Where | File |
 |---|---|---|
 | Brave | [brave/brave-browser](https://github.com/brave/brave-browser/releases) (`Release v…`) | `Bravearm64Universal.apk` |
+| Brave Nightly | [brave/brave-browser](https://github.com/brave/brave-browser/releases) (`Nightly v…`) | `Bravearm64Universal.apk` |
 | Bare | [BareBrowser/bare-browser](https://github.com/BareBrowser/bare-browser/releases) | `Bare-<version>-arm64-v8a.apk` |
 | Titanium | [jqssun/android-titanium-browser](https://github.com/jqssun/android-titanium-browser/releases) | `…-arm64-v8a.apk` |
 | Notesnook | [streetwriters/notesnook](https://github.com/streetwriters/notesnook/releases) (`Notesnook Android v…`) | `notesnook-arm64-v8a.apk` |
@@ -63,7 +65,7 @@ Get the original APKs from each app's official GitHub releases.
 
 <table>
 <tr>
-<th width="33%">🌍 Browsers (Brave · Bare · Titanium)</th>
+<th width="33%">🌍 Browsers (Brave · Brave Nightly · Bare · Titanium)</th>
 <th width="33%">📝 Notes (Notesnook · Joplin)</th>
 <th width="33%">🧩 Anytype · 🤖 OpenBot · 🐋 Orca</th>
 </tr>
@@ -99,7 +101,8 @@ Get the original APKs from each app's official GitHub releases.
 
 | Feature | Apps | What it does |
 |---|---|---|
-| Auto-hiding address bar | Brave · Bare · Titanium | The address bar hides while scrolling **even when an accessibility service that performs gestures is enabled**. Bare hides its bottom bar too. It still stays put on `chrome://` pages, while an input is focused, and on error pages. |
+| Auto-hiding address bar | Brave · Brave Nightly · Bare · Titanium | The address bar hides while scrolling **even when an accessibility service that performs gestures is enabled**. Bare hides its bottom bar too. It still stays put on `chrome://` pages, while an input is focused, and on error pages. |
+| Search engine icons | Brave · Brave Nightly | Shows the site icon in the address bar for search engines that have none, such as **Naver** and **Daum**. The icon is fetched once from the engine's site and kept on the device. |
 | Skip welcome screens | Bare | Stops the welcome and setup pages from appearing at startup. Existing settings are kept. |
 | No tab-close undo bar | Titanium | Removes the "Closed tab / Undo" bar shown after closing tabs. Closed tabs remain available in **Recent tabs**. |
 
@@ -132,7 +135,7 @@ flowchart LR
 
 | App | Location | Notes |
 |---|---|---|
-| Brave · Bare · Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
+| Brave · Brave Nightly · Bare · Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Notesnook | <kbd>Settings</kbd> → <kbd>Customization</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd><br>or long-press the app icon → <kbd>Font</kbd> | Tap <kbd>Restart</kbd> to redraw open screens |
 | Joplin | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | Blush Pink is in the theme list |
 | Anytype | <kbd>Settings</kbd> → <kbd>Application</kbd> → <kbd>Font</kbd> → <kbd>Choose custom font…</kbd> | TTF or OTF files |
@@ -179,7 +182,8 @@ Each listed version passed patching and verification. Other versions may fail to
 | Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.42` `158.0.8127.92` `158.0.8127.107` |
 | Bare Browser | `org.barebrowser` | `2.0.8` `2.0.9` `2.0.10` |
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` |
-| Brave Browser | `com.brave.browser` | `1.100.56` `1.100.58` `1.100.59` |
+| Brave Browser | `com.brave.browser` | `1.100.58` `1.100.59` `1.101.62` |
+| Brave Nightly | `com.brave.browser_nightly` | Any version |
 | Joplin | `net.cozic.joplin` | `3.7.10` `3.7.11` `3.7.12` |
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
 | OpenBot | `run.openbot.mobile` | `1.4.13` `1.4.14` `1.4.15` |
@@ -192,7 +196,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.3.16](../../releases/tag/v0.3.16)**&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
+> **[v0.4.3](../../releases/tag/v0.4.3)**&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -262,12 +266,12 @@ Each listed version passed patching and verification. Other versions may fail to
 </details>
 
 <details>
-<summary>📦 Brave Browser&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<summary>📦 Brave Browser&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 1.100.56 | 1.100.58 | 1.100.59 |
+| 1.100.58 | 1.100.59 | 1.101.62 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -275,6 +279,20 @@ Each listed version passed patching and verification. Other versions may fail to
 | [Brave auto-hide toolbar with accessibility services](#brave-auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
 | [Brave custom webpage fonts](#brave-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
 | [Brave font picker in settings](#brave-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |
+| [Brave search engine icons](#brave-search-engine-icons) | Shows site icons for search engines without one, such as Naver and Daum. |  |
+
+</details>
+
+<details>
+<summary>📦 Brave Nightly&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Brave auto-hide toolbar with accessibility services](#brave-auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
+| [Brave custom webpage fonts](#brave-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
+| [Brave font picker in settings](#brave-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |
+| [Brave search engine icons](#brave-search-engine-icons) | Shows site icons for search engines without one, such as Naver and Daum. |  |
 
 </details>
 

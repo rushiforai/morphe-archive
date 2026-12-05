@@ -7,7 +7,7 @@ import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, PREF, CAT, LS, store, desig
 import { fingerShow } from "./stories/kit.js";
 import { inVersion } from "./stories/version.js";
 import { sectionOf, placeLabel } from "./stories/members.js";
-import { renderBar, renderList, glideStop, toggleGlide, pickSnap, pickGlide, seg3, seg3Snap,
+import { renderBar, renderList, glideStop, toggleGlide, pickSnap, pickGlide, LIST_DESIGNS, seg3, seg3Snap,
   placeSeg3 } from "./list.js";
 import { LONG } from "./press.js";
 import { theme, UI_DESIGNS, uiOff, uiPick } from "./layout.js";
@@ -22,7 +22,7 @@ const TUT_PAGES = {
   change: { cap: "Hold it to change the setting", sub: "The toggle on its card works too. Here the button gets hidden" },
   find: { ms: 5200, cap: "Tap a hidden setting to find it", sub: "An outline shows where it was. Hold it, or use the toggle, to show it or hide it again" },
   tools: { ms: 10400, cap: "Search, reset and compare", sub: "Search finds any setting. Reset undoes your changes. Original shows stock YouTube, Morphe shows yours" },
-  custom: { ms: 12300, cap: "Make it yours", sub: "At the end of the screen menu: group screens into tabs, and pick how the editor and its list look" },
+  custom: { ms: 10350, cap: "Make it yours", sub: "At the end of the screen menu: group screens into tabs, and pick how the editor and its list look" },
   // the last page: pick a look right here; the whole editor, this tutorial included, changes as you tap (Max, Nov 23 PM)
   style: { ms: 600000, cap: "Pick your style", sub: "Tap to try each one. The editor changes as you tap, and you can change it again at the end of the screen menu" },
 };
@@ -33,7 +33,7 @@ const TUT_QUERY = "cast button";
 function tutRowHTML(d) {
   const sum = esc((PREF.morphe_hide_cast_button && PREF.morphe_hide_cast_button.summary) || "");
   const right = d === "clean" ? `<span class="lt7" id="tlSw" role="presentation" aria-checked="false" data-at="r" data-tone="pos"><i></i><span>Hide</span><span>Show</span></span>`
-    : d === "toggles" ? `<span class="sw" id="tlSw" role="presentation" aria-checked="false"></span>` : `<span class="state on" id="tlSw" aria-checked="false">Shown</span>`;
+    : `<span class="sw" id="tlSw" role="presentation" aria-checked="false"></span>`;
   return `<div class="tl-t">${d === "clean" ? "Cast button" : "Hide Cast button"}<small>${sum}</small></div>${right}<div class="tl-bar" id="tlBar"></div>`;
 }
 // small stand-ins for what the preview shows on a few screens, so picking a screen or tab visibly changes it
@@ -54,9 +54,9 @@ function runTutorial(startAt) {
         <div class="tseek"><div></div></div>${TUT_VIEWS}
         <div class="tpick" id="tPick"><div class="tpg" id="tPg">${pickGroups}</div>
           <div class="tpfoot"><div class="tprow">Group screens into tabs<span class="sw" id="tGsw" aria-checked="${grouped}"></span></div>
-            <div class="tprow">List design<span class="tseg3">${[["classic", "Morphe"], ["toggles", "Switches"], ["clean", "Clean"]].map(([d, n]) => `<b data-d="${d}" class="${d === design ? "on" : ""}">${n}</b>`).join("")}</span></div></div></div></div>
+            <div class="tprow">List design<span class="tseg3">${LIST_DESIGNS.map(([d, n]) => `<b data-d="${d}" class="${d === design ? "on" : ""}">${n}</b>`).join("")}</span></div></div></div></div>
       <div class="ttabs" id="tTabs">${playerTabs.map((n, i) => `<span class="${i ? "" : "on"}">${esc(n)}</span>`).join("")}</div>
-      <div class="tstyle" id="tStyle"><div class="tsrow"><span>UI design</span>${seg3("UI design", "tui", UI_DESIGNS, theme, uiOff())}</div><div class="tsrow"><span>List design</span>${seg3("List design", "tld", [["classic", "Morphe"], ["toggles", "Switches"], ["clean", "Clean"]], design)}</div></div>
+      <div class="tstyle" id="tStyle"><div class="tsrow"><span>UI design</span>${seg3("UI design", "tui", UI_DESIGNS, theme, uiOff())}</div><div class="tsrow"><span>List design</span>${seg3("List design", "tld", LIST_DESIGNS, design)}</div></div>
       <div class="tlist" id="tlist">${tutRowHTML(design)}</div>
       <div class="tres" id="tRes"><div class="tres-hint" id="tHint">Type to search all ${total} settings</div>
         <div class="tres-n">1 result</div><div class="tsres" id="tSres"><div class="ttl" id="tSttl"></div><div class="where">${castWhere}</div></div></div>
@@ -90,11 +90,10 @@ function runTutorial(startAt) {
   const putHidden = h => {
     sw.setAttribute("aria-checked", String(h)); // the description stays as in the list; only the toggle changes
     if (rowDesign === "clean") { sw.dataset.at = h ? "l" : "r"; sw.dataset.tone = h ? "neg" : "pos"; }
-    if (rowDesign === "classic") { sw.className = "state " + (h ? "off" : "on"); sw.textContent = h ? "Hidden" : "Shown"; }
   };
   // the switch and the two-way toggle glide like the ones in the list (toggleGlide)
   const setHidden = (h, still) => {
-    if (!still && rowDesign !== "classic") return toggleGlide(sw, sw.getAttribute("aria-checked") === "true", h, putHidden);
+    if (!still) return toggleGlide(sw, sw.getAttribute("aria-checked") === "true", h, putHidden);
     if (still) { glideStop(sw); sw.classList.add("still"); }
     putHidden(h);
     if (still) { void sw.offsetWidth; sw.classList.remove("still"); }
@@ -112,8 +111,7 @@ function runTutorial(startAt) {
   };
   const setGrouped = g => { const gs = $("tGsw"); toggleGlide(gs, gs.getAttribute("aria-checked") === "true", g, v => gs.setAttribute("aria-checked", String(v))); demo.classList.toggle("grouped", g); $("tPg").innerHTML = g ? pickGroups : pickScreens; $("tPg").classList.toggle("many", !g); };
   const setMode = orig => { toggleGlide($("tOrig").parentElement, $("tOrig").classList.contains("on"), orig, o => { $("tOrig").classList.toggle("on", o); $("tMorphe").classList.toggle("on", !o); }); stage.classList.toggle("stock", orig); };
-  const pageSub = id => id === "change" && design === "classic" ? "Here the button gets hidden"
-    : id === "find" && design === "classic" ? "An outline shows where it was. Hold it to show it or hide it again" : TUT_PAGES[id].sub;
+  const pageSub = id => TUT_PAGES[id].sub;
   // the caption area keeps the height of the tallest page, so the demo below never jumps
   { const cap = $("tcap"); let hMax = 0; pages.forEach((id, n) => { cap.innerHTML = `<b>${n + 1}</b>${TUT_PAGES[id].cap}<small>${pageSub(id)}</small>`; hMax = Math.max(hMax, cap.offsetHeight); }); cap.style.minHeight = hMax + "px"; }
   // the demo keeps its height while search folds the preview and the card away
@@ -171,13 +169,8 @@ function runTutorial(startAt) {
       cast.className = "tb off"; setHidden(true, true); move(row, 0, -40, 40);
       at2(60, () => move(row, 500, -40));
       at2(700, () => { tap(); row.classList.add("sel"); cast.className = "tb ghost"; });
-      if (rowDesign === "classic") {
-        at2(1500, () => move(row, 400, -40)); at2(2000, () => hold(false, () => { setHidden(false); cast.className = "tb sel reveal"; }));
-        at2(3300, () => move(row, 300, -30)); at2(3700, () => hold(false, () => { setHidden(true); cast.className = "tb ghost"; }));
-      } else {
-        at2(1500, () => move(showTarget(), 500)); at2(2200, () => { tap(); setHidden(false); cast.className = "tb sel reveal"; });
-        at2(3100, () => move(hideTarget(), 450)); at2(3700, () => { tap(); setHidden(true); cast.className = "tb ghost"; });
-      }
+      at2(1500, () => move(showTarget(), 500)); at2(2200, () => { tap(); setHidden(false); cast.className = "tb sel reveal"; });
+      at2(3100, () => move(hideTarget(), 450)); at2(3700, () => { tap(); setHidden(true); cast.className = "tb ghost"; });
       at2(4600, () => f.classList.remove("show"));
     }
     if (id === "tools") { // search for the Cast button and open it, a look at the reset prompt (nothing is reset), then Original / Morphe
@@ -220,12 +213,12 @@ function runTutorial(startAt) {
       at2(1650, () => move($("tGsw"), 600));
       at2(2475, () => { tap(); setGrouped(!grouped); });
       at2(3825, () => { tap(); setGrouped(grouped); });
-      const others = ["toggles", "classic", "clean"].filter(d => d !== design);
+      const others = LIST_DESIGNS.map(([d]) => d).filter(d => d !== design);
       [...others, design].forEach((d, i) => {
         at2(4950 + i * 1950, () => move(t.querySelector(`.tseg3 [data-d="${d}"]`), 420));
         at2(5700 + i * 1950, () => { tap(); setRowDesign(d); });
       });
-      at2(11250, () => { $("tPick").classList.remove("show"); f.classList.remove("show"); });
+      at2(9300, () => { $("tPick").classList.remove("show"); f.classList.remove("show"); });
     }
     // the page plays again from the start until Next is pressed
     at2(pageMs(), show);
@@ -239,7 +232,7 @@ function runTutorial(startAt) {
   });
   $("tStyle").addEventListener("click", e => {
     const u = e.target.closest("[data-tui]"), l = e.target.closest("[data-tld]");
-    if (u || l) seg3Snap($("tStyle"));
+    if (u || l) seg3Snap($("tStyle"), (u || l).closest(".seg3"));
     if (u && u.dataset.tui !== theme) uiPick(u.dataset.tui);
     if (l && l.dataset.tld !== design) { setDesign(l.dataset.tld); setRowDesign(design); renderBar(); renderList(); store.save(); }
     if (u || l) { t.querySelectorAll("#tStyle [role=radio]").forEach(b => b.setAttribute("aria-checked", String((b.dataset.tui || b.dataset.tld) === (b.dataset.tui ? theme : design)))); placeSeg3($("tStyle")); }

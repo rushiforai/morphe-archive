@@ -93,6 +93,34 @@ public final class AnchoredPopover {
         content.addView(row, new LinearLayout.LayoutParams(-1, dp(anchor.getContext(), heightDp)));
     }
 
+    public void addAction(String label, int iconId, boolean dark, Runnable action) {
+        Context context = content.getContext();
+        android.widget.Button button = new android.widget.Button(context, null, android.R.attr.borderlessButtonStyle);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setSingleLine(true);
+        button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        button.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        android.graphics.drawable.Drawable icon = context.getDrawable(iconId);
+        if (icon != null) {
+            icon = icon.mutate();
+            int size = dp(context, 20);
+            icon.setBounds(0, 0, size, size);
+            icon.setTint(dark ? android.graphics.Color.WHITE : 0xFF192532);
+            button.setCompoundDrawablesRelative(icon, null, null, null);
+            button.setCompoundDrawablePadding(dp(context, 9));
+        }
+        button.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+        int inset = dp(context, 16);
+        button.setPaddingRelative(inset, 0, inset, 0);
+        button.setTextColor(dark ? 0xFFF1F4FA : 0xFF192532);
+        content.addView(button, new android.widget.LinearLayout.LayoutParams(-1, dp(context, 46)));
+        button.setOnClickListener(view -> {
+            dismiss();
+            action.run();
+        });
+    }
+
     public void show(int widthDp) {
         Context context = anchor.getContext();
         Rect frame = new Rect();

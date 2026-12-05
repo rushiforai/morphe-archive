@@ -27,7 +27,7 @@ internal fun bindSduiHomeModels() {
         "ApiSDUIEntity\$Playlist" to setOf("urn", "playlistTitle", "playlistArtworkUrlTemplate", "playlistUser"),
         "ApiSDUIEntity\$User" to setOf("urn", "username", "avatarUrl", "userAvatarUrlTemplate"),
         "ApiSDUIEntity\$Repost" to setOf("target"),
-    ) + listOf("Carousel", "ContentWall", "Pair", "Suggestions", "UpdateCarousel", "RepostCarousel", "Gallery", "ListPreview").associate {
+    ) + listOf("Carousel", "ContentWall", "Pair", "Suggestions", "UpdateCarousel", "RepostCarousel", "Gallery", "ListPreview", "SimpleList").associate {
         "ApiSDUISection\$$it" to setOf("title", "subtitle", "results")
     } + mapOf(
         "ApiSDUISection\$Single" to setOf("title", "subtitle", "result"),

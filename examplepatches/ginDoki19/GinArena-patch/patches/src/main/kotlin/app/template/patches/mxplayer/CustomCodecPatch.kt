@@ -182,6 +182,9 @@ val customCodecPatch = bytecodePatch(
     dependsOn(mxIntegrityCorePatch, customCodecResourcePatch)
 
     execute {
+        // Same rerun rule as the other cards: skip only when this card itself already ran, so
+        // adding it to an already-patched APK still works.
+        if (mxAlreadyPatched) return@execute
         // 1. Disable `CustomCodecCheckerAsync.c()V` so MX Player does not scan `/sdcard/Download`
         //    on startup or prompt to re-import the same `.zip` file that is already bundled in `lib/`.
         val checkerClass = CustomCodecCheckerFingerprint.classDef
@@ -191,8 +194,8 @@ val customCodecPatch = bytecodePatch(
             "official" -> "Bundled custom codec (official v3.1.0)"
             "unverified" -> "Bundled custom codec (unverified)"
             else -> throw PatchException("Missing or invalid custom codec verification status.")
-        }
-
+          }
+  
         // 2. Update `Settings -> Decoder -> Custom codec` default summary in
         //    `DecoderPreferences$Fragment.onCreate(Bundle)V` (when no external file override is set)
         //    so the user immediately sees `"Bundled custom codec (v3.1.0)"` instead of

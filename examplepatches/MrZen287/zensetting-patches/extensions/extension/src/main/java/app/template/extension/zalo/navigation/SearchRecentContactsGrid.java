@@ -18,7 +18,7 @@ public final class SearchRecentContactsGrid {
     public static void install(View recycler, Object decoration, Object adapter) {
         ClassLoader loader = recycler.getClass().getClassLoader();
         try {
-            if (app.template.extension.zalo.settings.NezumiPrefs.stockAppearance(recycler.getContext())) {
+            if (app.template.extension.zalo.settings.ZenPrefs.stockAppearance(recycler.getContext())) {
                 restoreDecoration(recycler, decoration, loader);
                 return;
             }
@@ -43,11 +43,11 @@ public final class SearchRecentContactsGrid {
     }
 
     public static int contactLimit(int original) {
-        return app.template.extension.zalo.settings.NezumiPrefs.stockAppearance() ? original : MAX_CONTACTS;
+        return app.template.extension.zalo.settings.ZenPrefs.stockAppearance() ? original : MAX_CONTACTS;
     }
 
     public static List<?> firstTen(List<?> contacts) {
-        return app.template.extension.zalo.settings.NezumiPrefs.stockAppearance() || contacts.size() <= MAX_CONTACTS ? contacts : new ArrayList<>(contacts.subList(0, MAX_CONTACTS));
+        return app.template.extension.zalo.settings.ZenPrefs.stockAppearance() || contacts.size() <= MAX_CONTACTS ? contacts : new ArrayList<>(contacts.subList(0, MAX_CONTACTS));
     }
 
     public static void fitTile(Object adapter, View tile) {

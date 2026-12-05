@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.PatchStatus
@@ -27,13 +27,13 @@ import dev.utaa.linimal.patches.status.recordUnsafeFeatureStatus
 import dev.utaa.linimal.patches.util.BOOLEAN
 import dev.utaa.linimal.patches.util.BOXED_BOOLEAN
 import dev.utaa.linimal.patches.util.boxedBooleanReturnGateShape
+import dev.utaa.linimal.patches.util.hasDebugMetadata
 
-private const val SETTINGS_AGENT_I_TITLE = 0x7f152018
-private const val SETTINGS_LINE_AI_SERVICES_TITLE = 0x7f15201b
-private const val SETTINGS_ITEM = "Lec5/b0;"
-private const val SETTINGS_TARGET = "Lac5/s0;"
+private const val SETTINGS_AGENT_I_TITLE_NAME = "line_settings_title_agenti"
+private const val SETTINGS_LINE_AI_SERVICES_TITLE_NAME = "line_settings_title_lineaiservices"
+private const val SETTINGS_ITEM = "Lti5/b0;"
+private const val SETTINGS_TARGET = "Lpi5/n0;"
 private const val SETTINGS_TARGET_LINE_AI_SERVICE = "TARGET_LINE_AI_SERVICE"
-private const val DEBUG_METADATA = "Ldt8/f;"
 private const val MAIN_SETTINGS_CATEGORY_SOURCE = "LineUserMainSettingsCategory.kt"
 private const val SETTINGS_HOOK =
     "Ldev/utaa/linimal/extension/features/agenti/AgentISettingsHooks;->adjustVisibility(Z)Z"
@@ -44,13 +44,13 @@ private const val BOOLEAN_BOX = "$BOXED_BOOLEAN->valueOf($BOOLEAN)$BOXED_BOOLEAN
  * Main Settings static catalog の 2 variant entry。title resource と catalog item constructor を合わせ、
  * owner の難読化名は識別条件にしません。
  */
-private val settingsCatalogFingerprint = Fingerprint(
+private fun settingsCatalogFingerprint(agentITitleId: Int, lineAiServicesTitleId: Int) = Fingerprint(
     name = "<clinit>",
     accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
     returnType = "V",
     filters = listOf(
-        literal(SETTINGS_AGENT_I_TITLE),
-        literal(SETTINGS_LINE_AI_SERVICES_TITLE),
+        literal(agentITitleId),
+        literal(lineAiServicesTitleId),
         methodCall(
             definingClass = SETTINGS_ITEM,
             name = "<init>",
@@ -73,13 +73,13 @@ private val settingsAgentActionFingerprint = Fingerprint(
         ),
         methodCall(
             definingClass = "Lcom/linecorp/line/settings/main/LineUserMainSettingsFragment;",
-            name = "m4",
-            parameters = listOf("Lti8/c;"),
+            name = "Y3",
+            parameters = listOf("Lhc8/c;"),
             returnType = "V",
             opcode = Opcode.INVOKE_STATIC,
         ),
     ),
-    custom = { _, classDef -> classDef.interfaces.contains("Lnt8/l;") },
+    custom = { _, classDef -> classDef.interfaces.contains("Lcn8/l;") },
 )
 
 /**
@@ -92,15 +92,15 @@ private val settingsVisibilityPredicateFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/Object;"),
     filters = listOf(
         methodCall(
-            definingClass = "Lao0/f;",
+            definingClass = "Lcp0/g;",
             name = "isEnabled",
             returnType = "Z",
             opcode = Opcode.INVOKE_INTERFACE,
         ),
         methodCall(
-            definingClass = "Lfo0/s;",
+            definingClass = "Lgp0/r;",
             name = "a",
-            parameters = listOf("Lya5/t2;"),
+            parameters = listOf("Lnh5/o2;"),
             returnType = "Z",
             opcode = Opcode.INVOKE_STATIC,
         ),
@@ -135,7 +135,14 @@ val agentISettingsPatch = bytecodePatch(
     dependsOn(agentIWalletHeaderPatch)
 
     execute {
-        val catalogMatches = settingsCatalogFingerprint.matchAllOrNull().orEmpty()
+        val agentITitleId = LinimalResourceIds.string(SETTINGS_AGENT_I_TITLE_NAME)
+        val lineAiServicesTitleId = LinimalResourceIds.string(SETTINGS_LINE_AI_SERVICES_TITLE_NAME)
+        if (agentITitleId == null || lineAiServicesTitleId == null) {
+            recordSettingsUnapplied(0, "AgentISettingsResourceNotFound")
+            return@execute
+        }
+
+        val catalogMatches = settingsCatalogFingerprint(agentITitleId, lineAiServicesTitleId).matchAllOrNull().orEmpty()
         if (catalogMatches.size != 1) {
             recordSettingsUnapplied(catalogMatches.size, "AgentISettingsCatalogNotUnique")
             return@execute
@@ -157,6 +164,8 @@ val agentISettingsPatch = bytecodePatch(
             catalogMatches.single(),
             actionMatches,
             predicateMatches,
+            agentITitleId,
+            lineAiServicesTitleId,
         )
         if (variants == null || variants.size != 2) {
             patchStatusCollector.record(
@@ -231,6 +240,8 @@ private fun resolveSettingsVariants(
     catalogMatch: Match,
     actionMatches: List<Match>,
     predicateMatches: List<Match>,
+    agentITitleId: Int,
+    lineAiServicesTitleId: Int,
 ): List<SettingsVariant>? {
     val instructions = catalogMatch.method.implementation?.instructions?.toList() ?: return null
     val actionTypes = actionMatches.map { it.originalClassDef.type }.toSet()
@@ -253,7 +264,7 @@ private fun resolveSettingsVariants(
         val segment = instructions.subList(itemStart, constructorIndex + 1)
         val titles = segment.mapNotNull { instruction ->
             (instruction as? NarrowLiteralInstruction)?.narrowLiteral
-                ?.takeIf { it == SETTINGS_AGENT_I_TITLE || it == SETTINGS_LINE_AI_SERVICES_TITLE }
+                ?.takeIf { it == agentITitleId || it == lineAiServicesTitleId }
         }.distinct()
         val createdTypes = segment.mapNotNull { instruction ->
             if (instruction.opcode != Opcode.NEW_INSTANCE) {
@@ -271,14 +282,14 @@ private fun resolveSettingsVariants(
         val predicateMatch = predicatesByType.getValue(predicates.single()).singleOrNull() ?: return@mapNotNull null
         SettingsVariant(titles.single(), actions.single(), predicateMatch)
     }.filter { variant ->
-        variant.titleResource == SETTINGS_AGENT_I_TITLE || variant.titleResource == SETTINGS_LINE_AI_SERVICES_TITLE
+        variant.titleResource == agentITitleId || variant.titleResource == lineAiServicesTitleId
     }
 
     return variants.takeIf { resolved ->
         resolved.size == 2 &&
             resolved.map { it.titleResource }.toSet() == setOf(
-                SETTINGS_AGENT_I_TITLE,
-                SETTINGS_LINE_AI_SERVICES_TITLE,
+                agentITitleId,
+                lineAiServicesTitleId,
             ) &&
             resolved.map { it.actionType }.toSet() == actionTypes &&
             resolved.map { it.predicateMatch.originalClassDef.type }.toSet().size == 2
@@ -298,11 +309,8 @@ private fun visibilityGate(match: Match): VisibilityGate? {
     return VisibilityGate(match, shape.insertionIndex, shape.booleanRegister)
 }
 
-private fun isMainSettingsCategoryContinuation(classDef: ClassDef): Boolean = classDef.annotations.any { annotation ->
-    annotation.type == DEBUG_METADATA &&
-        (annotation.elements.firstOrNull { it.name == "f" }?.value as? StringEncodedValue)?.value ==
-            MAIN_SETTINGS_CATEGORY_SOURCE
-}
+private fun isMainSettingsCategoryContinuation(classDef: ClassDef): Boolean =
+    hasDebugMetadata(classDef, sourceFile = MAIN_SETTINGS_CATEGORY_SOURCE)
 
 private fun recordSettingsUnapplied(matchCount: Int, reason: String) {
     patchStatusCollector.record(agentISettingsUnappliedRecord(matchCount, reason))

@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.methodCall
 import app.badfella.patches.ticktick.shared.Constants.COMPATIBILITY_TICKTICK
+import app.badfella.patches.ticktick.shared.tickTickNativeLibrariesPatch
 
 // TickTickApplicationBase.attachBaseContext — earliest app lifecycle hook, runs
 // before Firebase initializes.
@@ -30,6 +31,7 @@ val restorePushPatch = bytecodePatch(
     description = "Restores Firebase certificate metadata on re-signed apps, with an Android 17 compatible token setup. Push delivery still requires device testing."
 ) {
     compatibleWith(COMPATIBILITY_TICKTICK)
+    dependsOn(tickTickNativeLibrariesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

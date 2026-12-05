@@ -79,7 +79,7 @@ private fun methodId(m: MethodReference): String =
 @Suppress("unused")
 val boldVoiceSubscriptionPatch = resourcePatch(
     name = "BoldVoice subscription features",
-    description = "Enables client-side subscriber lessons and features in BoldVoice 5.1.3 and bypasses PairIP licensing. Server-controlled features are unchanged.",
+    description = "Enables local subscriber features, bypasses PairIP licensing, and disables automatic subscription paywalls in BoldVoice 5.1.3 and 5.4.0. Server-controlled features are unchanged.",
 ) {
     compatibleWith(Compatibility(
         name = "BoldVoice",
@@ -91,6 +91,11 @@ val boldVoiceSubscriptionPatch = resourcePatch(
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 470),
                 description = "Version 5.1.3, build 470 (ARM64 split).",
             ),
+            AppTarget(
+                version = "5.4.0",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 503),
+                description = "Version 5.4.0, build 503 (ARM64 split).",
+            ),
         ),
     ))
     execute {
@@ -98,15 +103,14 @@ val boldVoiceSubscriptionPatch = resourcePatch(
         document("AndroidManifest.xml").use { doc ->
             versionCode = doc.documentElement.getAttributeNS(ANDROID, "versionCode").toIntOrNull() ?: -1
         }
-        check(versionCode == 470) {
-            "BoldVoice $versionCode has no devirtualization resources; only 5.1.3 build 470 is supported"
+        check(versionCode in setOf(470, 503)) {
+            "BoldVoice $versionCode has no devirtualization resources; only 5.1.3 (470) and 5.4.0 (503) are supported"
         }
         val voidTargets = VOID_TARGETS_LICENSE + VOID_TARGETS_PAIRIP_VM
-        // --- 1. Native libraries: restore pristine ARM64 libraries via BFP ---
+        // --- 1. Restore the exact pristine ARM64 native libraries ---
         val arm64Dir = get("lib/arm64-v8a")
-        if (arm64Dir.exists() && arm64Dir.isDirectory) {
-            restoreBoldVoiceNative(arm64Dir)
-        }
+        check(arm64Dir.isDirectory) { "BoldVoice requires the reviewed ARM64 split" }
+        restoreBoldVoiceNative(arm64Dir)
 
         // --- 2. Hermes bundle: unlock subscription gates ---
         val bundle = get("assets/index.android.bundle")
@@ -127,11 +131,12 @@ val boldVoiceSubscriptionPatch = resourcePatch(
         val extraClasses = mutableListOf<ClassDef>()
         val fieldValues = mutableMapOf<String, MutableMap<String, String>>()
 
-        // A. Load startup.dex from resource to restore the 5 startup lifecycle methods
+        // A. Load startup DEX from resource to restore the 5 startup lifecycle methods
+        val startupResource = if (versionCode == 470) "/boldvoice/startup.dex" else "/boldvoice/startup-503.dex"
         val startupTemp = Files.createTempFile("bv-startup", ".dex").toFile()
         try {
-            val startupStream = checkNotNull(object {}.javaClass.getResourceAsStream("/boldvoice/startup.dex")) {
-                "Missing /boldvoice/startup.dex resource"
+            val startupStream = checkNotNull(object {}.javaClass.getResourceAsStream(startupResource)) {
+                "Missing $startupResource resource"
             }
             startupTemp.writeBytes(startupStream.use { it.readBytes() })
             val startupDex = DexFileFactory.loadDexFile(startupTemp, null)
@@ -187,11 +192,12 @@ val boldVoiceSubscriptionPatch = resourcePatch(
             startupTemp.delete()
         }
 
-        // B. Load callbacks.dex from resource: extra class NotificationTask + 2 callback methods
+        // B. Restore callbacks and the notification helper for the reviewed build.
+        val callbacksResource = if (versionCode == 470) "/boldvoice/callbacks.dex" else "/boldvoice/callbacks-503.dex"
         val callbacksTemp = Files.createTempFile("bv-callbacks", ".dex").toFile()
         try {
-            val callbacksStream = checkNotNull(object {}.javaClass.getResourceAsStream("/boldvoice/callbacks.dex")) {
-                "Missing /boldvoice/callbacks.dex resource"
+            val callbacksStream = checkNotNull(object {}.javaClass.getResourceAsStream(callbacksResource)) {
+                "Missing $callbacksResource resource"
             }
             callbacksTemp.writeBytes(callbacksStream.use { it.readBytes() })
             val callbacksDex = DexFileFactory.loadDexFile(callbacksTemp, null)
@@ -202,35 +208,39 @@ val boldVoiceSubscriptionPatch = resourcePatch(
                 } else {
                     for (m in cls.methods) {
                         val target = methodId(m)
+                        check(target in allApkMethods) { "Original callback missing in APK: $target" }
                         methodRestorations[target] = checkNotNull(m.implementation) {
                             "Callback method missing implementation: $target"
                         }
                     }
                 }
             }
-            check(extraClasses.size == 1 && methodRestorations.size == 7) {
-                "Expected 1 extra class and 7 total method restorations, got ${extraClasses.size} and ${methodRestorations.size}"
+            val expectedRestorations = if (versionCode == 470) 7 else 8
+            check(extraClasses.size == 1 && methodRestorations.size == expectedRestorations) {
+                "Expected 1 extra class and $expectedRestorations method restorations, got ${extraClasses.size} and ${methodRestorations.size}"
             }
         } finally {
             callbacksTemp.delete()
         }
 
-        // C. Parse fields.tsv (1,417 hoisted static strings)
-        val fieldsStream = checkNotNull(object {}.javaClass.getResourceAsStream("/boldvoice/fields.tsv")) {
-            "Missing /boldvoice/fields.tsv resource"
+        // C. Parse hoisted static strings
+        val fieldsResource = if (versionCode == 470) "/boldvoice/fields.tsv" else "/boldvoice/fields-503.tsv"
+        val expectedFieldCount = if (versionCode == 470) 1417 else 1349
+        val fieldsStream = checkNotNull(object {}.javaClass.getResourceAsStream(fieldsResource)) {
+            "Missing $fieldsResource resource"
         }
         var totalFields = 0
         fieldsStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
             for (line in lines) {
                 if (line.isEmpty()) continue
                 val parts = line.split('\t', limit = 3)
-                check(parts.size == 3) { "Malformed line in fields.tsv: $line" }
+                check(parts.size == 3) { "Malformed line in $fieldsResource: $line" }
                 val decoded = String(Base64.getDecoder().decode(parts[2]), Charsets.UTF_8)
                 fieldValues.computeIfAbsent(parts[0]) { mutableMapOf() }[parts[1]] = decoded
                 totalFields++
             }
         }
-        check(totalFields == 1417) { "Expected 1417 hoisted fields, got $totalFields" }
+        check(totalFields == expectedFieldCount) { "Expected $expectedFieldCount hoisted fields, got $totalFields" }
 
         // D. Apply method restorations, string <clinit> injection, and PairIP neutralization
         var stringsInitialized = 0
@@ -309,7 +319,7 @@ val boldVoiceSubscriptionPatch = resourcePatch(
             }
         }
 
-        check(stringsInitialized == 1417) { "Expected 1417 strings initialized, got $stringsInitialized" }
+        check(stringsInitialized == expectedFieldCount) { "Expected $expectedFieldCount strings initialized, got $stringsInitialized" }
         check(voidMethodsNeutralized == voidTargets.size) {
             "Expected ${voidTargets.size} void methods neutralized, got $voidMethodsNeutralized"
         }
@@ -357,7 +367,7 @@ val boldVoiceSubscriptionPatch = resourcePatch(
 @Suppress("unused")
 val boldVoiceDisableUpgradeNudgesPatch = resourcePatch(
     name = "Disable upgrade nudges",
-    description = "Disables the BoldVoice in-app force-update screen in 5.1.3 so the current installed version keeps working.",
+    description = "Disables the BoldVoice in-app force-update screen in 5.1.3 and 5.4.0 so the current installed version keeps working.",
 ) {
     compatibleWith(Compatibility(
         name = "BoldVoice",
@@ -368,6 +378,11 @@ val boldVoiceDisableUpgradeNudgesPatch = resourcePatch(
                 version = "5.1.3",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 470),
                 description = "Version 5.1.3, build 470 (ARM64 split).",
+            ),
+            AppTarget(
+                version = "5.4.0",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 503),
+                description = "Version 5.4.0, build 503 (ARM64 split).",
             ),
         ),
     ))

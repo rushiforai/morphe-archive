@@ -2,7 +2,9 @@
  * Copyright (C) 2026 lavinhoque33
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/5730
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-17
  *
@@ -81,8 +83,37 @@ public final class VideoActionBarLayoutPatch {
             ByteTrieSearch.convertStringsToBytes(VIDEO_ACTION_BAR_TEMPLATE));
     private static final ByteTrieSearch videoMetadataSearch = new ByteTrieSearch(
             ByteTrieSearch.convertStringsToBytes("video_metadata.e"));
-    private static final int[] SUBTITLE_CHANNEL_NAME_PATH = {1, 168777401, 5, 377581260, 6, 1019, 17, 1017, 1};
+
+    /**
+     * Field path of the video metadata model below the player: element, element type, component type, model.
+     */
+    private static final int[] VIDEO_METADATA_MODEL_PATH = {1, 168777401, 5, 377581260};
+    /**
+     * Field path of the video metadata view model, relative to {@link #VIDEO_METADATA_MODEL_PATH}.
+     */
+    private static final int[] VIDEO_METADATA_VIEW_MODEL_PATH = {6, 1019};
+    /**
+     * Field path of the channel name below the title, relative to {@link #VIDEO_METADATA_VIEW_MODEL_PATH}:
+     * subtitle, subtitle model, channel name.
+     */
+    private static final int[] SUBTITLE_CHANNEL_NAME_PATH = {17, 1017, 1};
     private static final int TEXT_COMMAND_RUNS_FIELD = 5;
+    /**
+     * Experiments in the element context that make the title compact, relative to {@link #VIDEO_METADATA_MODEL_PATH}.
+     */
+    private static final int[] COMPACT_TITLE_EXPERIMENTS_PATH = {4, 1022, 13};
+    private static final int[] COMPACT_TITLE_EXPERIMENT_FIELDS = {450682, 490414};
+    /**
+     * Flags in the element context that make the title compact, relative to {@link #VIDEO_METADATA_MODEL_PATH}.
+     */
+    private static final int[] COMPACT_TITLE_FLAGS_PATH = {4, 351816585, 1};
+    private static final int[] COMPACT_TITLE_FLAG_FIELDS = {12, 19};
+    /**
+     * Style of the title, relative to {@link #VIDEO_METADATA_VIEW_MODEL_PATH}.
+     * A single line title uses another style than a title with multiple lines.
+     */
+    private static final int TITLE_STYLE_FIELD = 22;
+    private static final long TITLE_STYLE_MULTIPLE_LINES = 5;
 
     private static final class RuntimeLayout {
         static final VideoActionBarLayout LAYOUT = Settings.VIDEO_ACTION_BAR_LAYOUT.get().effective(
@@ -95,29 +126,72 @@ public final class VideoActionBarLayoutPatch {
         return RuntimeLayout.LAYOUT;
     }
 
-    /** Injection point. The entire subtitle below the watch title should open the description. */
-    public static byte[] removeSubtitleChannelCommand(byte[] bytes) {
-        if (bytes == null || !videoMetadataSearch.matches(bytes)) {
+    /**
+     * Injection point.
+     * <p>
+     * The entire subtitle below the watch title should open the description, so the command of the
+     * channel name is removed. Also shows the full title if {@link Settings#SHOW_FULL_VIDEO_TITLE} is enabled.
+     */
+    public static byte[] setVideoMetadata(byte[] bytes) {
+        if (!isVideoMetadata(bytes)) {
             return bytes;
         }
 
+        return rewriteVideoMetadata(bytes, Settings.SHOW_FULL_VIDEO_TITLE.get());
+    }
+
+    static boolean isVideoMetadata(byte[] bytes) {
+        return bytes != null && videoMetadataSearch.matches(bytes);
+    }
+
+    static byte[] rewriteVideoMetadata(byte[] bytes, boolean showFullTitle) {
         try {
             List<ProtoNode> element = ProtoNode.parse(bytes);
             if (element == null) return bytes;
 
-            List<ProtoNode> channelName = ProtoNode.message(element, SUBTITLE_CHANNEL_NAME_PATH);
-            ProtoNode commandRuns = ProtoNode.field(channelName, TEXT_COMMAND_RUNS_FIELD);
-            if (commandRuns == null) return bytes;
+            List<ProtoNode> metadataModel = ProtoNode.message(element, VIDEO_METADATA_MODEL_PATH);
+            List<ProtoNode> viewModel = ProtoNode.message(metadataModel, VIDEO_METADATA_VIEW_MODEL_PATH);
+            removeFields(ProtoNode.message(viewModel, SUBTITLE_CHANNEL_NAME_PATH), TEXT_COMMAND_RUNS_FIELD);
+            if (showFullTitle) {
+                showFullTitle(metadataModel, viewModel);
+            }
 
-            do {
-                commandRuns.remove();
-                commandRuns = ProtoNode.field(channelName, TEXT_COMMAND_RUNS_FIELD);
-            } while (commandRuns != null);
-
-            return ProtoNode.write(element);
+            return ProtoNode.isModified(element) ? ProtoNode.write(element) : bytes;
         } catch (Exception ex) {
-            Logger.printException(() -> "removeSubtitleChannelCommand failure", ex);
+            Logger.printException(() -> "setVideoMetadata failure", ex);
             return bytes;
+        }
+    }
+
+    /**
+     * Phones show the title on a single line. Removing the experiments and flags that make the title compact
+     * and using the style of a title with multiple lines shows the title with multiple lines,
+     * as the tablet layout does.
+     */
+    private static void showFullTitle(List<ProtoNode> metadataModel, List<ProtoNode> viewModel) {
+        removeFields(ProtoNode.message(metadataModel, COMPACT_TITLE_EXPERIMENTS_PATH),
+                COMPACT_TITLE_EXPERIMENT_FIELDS);
+        removeFields(ProtoNode.message(metadataModel, COMPACT_TITLE_FLAGS_PATH),
+                COMPACT_TITLE_FLAG_FIELDS);
+
+        ProtoNode titleStyle = ProtoNode.field(viewModel, TITLE_STYLE_FIELD);
+        if (titleStyle == null) return;
+
+        Long style = titleStyle.getVarint();
+        if (style != null && style != TITLE_STYLE_MULTIPLE_LINES) {
+            titleStyle.setVarint(TITLE_STYLE_MULTIPLE_LINES);
+        }
+    }
+
+    /**
+     * Removes every field with one of the field numbers from a message that is not the root message.
+     */
+    private static void removeFields(List<ProtoNode> message, int... fieldNumbers) {
+        for (int fieldNumber : fieldNumbers) {
+            ProtoNode field;
+            while ((field = ProtoNode.field(message, fieldNumber)) != null) {
+                field.remove();
+            }
         }
     }
 

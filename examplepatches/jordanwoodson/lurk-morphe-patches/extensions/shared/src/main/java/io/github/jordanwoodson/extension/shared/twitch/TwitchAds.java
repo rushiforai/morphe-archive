@@ -32,6 +32,7 @@ import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -39,6 +40,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -220,6 +222,8 @@ public final class TwitchAds {
     /** Ad breaks Lurk is handling, by IVS player. Touched on the main thread only. */
     private static final Map<Object, Break> breaks = new WeakHashMap<>();
     private static final Map<View, String> streamUrls = new WeakHashMap<>();
+    /** The live channel each IVS player last loaded; a player with anything else loaded isn't here. */
+    private static final Map<Object, String> channels = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<View, Drawable> coveredOverlays = new WeakHashMap<>();
     private static Method setMuted;
     private static Method isMuted;
@@ -288,6 +292,68 @@ public final class TwitchAds {
         if (cue != null) post(() -> handle(player, null, cue));
     }
 
+    /**
+     * Avoid stitched ads moved a channel's stream to its picture-by-picture stream or back. Either way no ad plays
+     * there now, so that channel's break ends: one muted for a cue the player read before the switch would
+     * otherwise wait for a stream-source cue that the other stream never sends, and stay muted until its timer.
+     * A player on another channel keeps its break; one whose channel isn't known is taken to be on this one.
+     */
+    static {
+        TwitchBackupState.listen(TwitchAds::onBackupChanged);
+    }
+
+    private static void onBackupChanged(String channel) {
+        post(() -> {
+            for (Object player : new ArrayList<>(breaks.keySet())) {
+                String theirs = channels.get(player);
+                if (theirs == null || theirs.equals(channel)) end(player);
+            }
+            for (Map.Entry<View, Drawable> covered : new ArrayList<>(coveredOverlays.entrySet())) {
+                covered.getKey().setBackground(covered.getValue());
+            }
+            coveredOverlays.clear();
+        });
+    }
+
+    /**
+     * Injection point: the IVS player loading a URL, from every player Twitch has. A live stream's URL names its
+     * channel, which is how a break is matched to the stream Avoid stitched ads moved.
+     */
+    public static void onPlayerLoad(Object player, Uri uri) {
+        if (player == null) return;
+        String channel = null;
+        try {
+            String path = uri == null ? null : uri.getEncodedPath();
+            Matcher live = path == null || !USHER_HOST.equalsIgnoreCase(uri.getHost()) ? null : LIVE_CHANNEL.matcher(path);
+            if (live != null && live.matches()) channel = live.group(1).toLowerCase(Locale.ROOT);
+        } catch (RuntimeException e) {
+            // Not a URL this can read: the player's channel stays unknown.
+        }
+        if (channel == null) {
+            channels.remove(player);
+        } else if (!channel.equals(channels.put(player, channel))) {
+            Logger.d("ads: a player loads " + channel);
+        }
+    }
+
+    /**
+     * Injection point: the IVS player loading a prepared source (React Native's players prepare theirs ahead) or
+     * a clip's manifest. A prepared source knows the URL it was made from; a clip has none.
+     */
+    public static void onPlayerSource(Object player, Object source) {
+        Uri uri = null;
+        try {
+            // IVS's one Source class; its getUri is public, the interface doesn't declare it.
+            if (source != null && !(source instanceof String)) {
+                Object value = source.getClass().getMethod("getUri").invoke(source);
+                if (value instanceof Uri) uri = (Uri) value;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // The player's channel stays unknown.
+        }
+        onPlayerLoad(player, uri);
+    }
+
     /** Injection point: the native player loading a stream. Whatever break was playing is over. */
     public static void onNativeLoad(Object player) {
         if (player != null) post(() -> end(player));
@@ -336,7 +402,9 @@ public final class TwitchAds {
      */
     public static void coverNativeAd(View overlay, boolean adPlaying) {
         if (overlay == null) return;
-        boolean cover = adPlaying && Settings.isEnabled(MUTE);
+        // Not over the picture-by-picture stream: Twitch shows its ad state for a cue read before the switch.
+        // The overlay doesn't say whose it is, so this asks about every player.
+        boolean cover = adPlaying && Settings.isEnabled(MUTE) && !TwitchBackupState.serving(null);
         if (cover && !coveredOverlays.containsKey(overlay)) {
             coveredOverlays.put(overlay, overlay.getBackground());
             overlay.setBackground(new AdCover(overlay));
@@ -351,6 +419,10 @@ public final class TwitchAds {
             return;
         }
         Break current = breaks.get(player);
+        if (current == null && TwitchBackupState.serving(channels.get(player))) {
+            Logger.d("ads: ad cue while the picture-by-picture stream plays, left alone");
+            return;
+        }
         if (current == null) {
             // Twitch mutes with the volume and never uses the player's mute, so this doesn't touch the
             // user's own mute. A player that is already muted is left to whoever muted it.
@@ -443,7 +515,7 @@ public final class TwitchAds {
             Rect bounds = getBounds();
             canvas.drawRect(bounds, fill);
             float baseline = bounds.exactCenterY() - (label.descent() + label.ascent()) / 2;
-            canvas.drawText("Ad", bounds.exactCenterX(), baseline, label);
+            canvas.drawText(Strings.t("Ad"), bounds.exactCenterX(), baseline, label);
         }
 
         @Override
@@ -508,34 +580,55 @@ public final class TwitchAds {
         if (typed.isEmpty() || typed.equals(patched)) return patched;
         String problem = proxyProblem(typed, patched);
         if (problem == null) return typed;
-        Logger.d("playlist proxy: the URL in Lurk settings " + problem + "; using the patch option's");
+        Logger.d("playlist proxy: the URL in Lurk settings can't be used (" + problem + "); using the patch option's");
         return patched;
+    }
+
+    /**
+     * The check of the Proxy URL setting, which Lurk settings asks before it saves what was typed: why this
+     * URL can't be used, or null. An empty one can: it means the patch option's.
+     */
+    public static String proxyUrlProblem(String typed) {
+        try {
+            String url = typed == null ? "" : typed.trim();
+            return url.isEmpty() ? null : proxyProblem(url, proxyTemplate());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /**
      * Why a proxy URL typed in Lurk settings can't be used, or null: the patch option's rules (one kind of
      * placeholder, {channel} only in the path or query, a host). It must be https://, or http:// to the patch
-     * option's host, the only one Twitch's HTTPS-only rule was opened for at patch time.
+     * option's host, the only one Twitch's HTTPS-only rule was opened for at patch time. The reason is a
+     * sentence for the settings dialog, in English.
      */
     static String proxyProblem(String proxy, String patched) {
-        if (proxy.contains("{url}") && proxy.contains("{channel}")) return "uses both {url} and {channel}";
+        if (proxy.contains("{url}") && proxy.contains("{channel}")) {
+            return Strings.later("Use either {url} or {channel}, not both.");
+        }
         int scheme = proxy.indexOf("://");
-        if (scheme <= 0) return "is not a URL";
+        if (scheme <= 0) return Strings.later("This is not a URL. It has to start with https://.");
         String rest = proxy.substring(scheme + 3);
         int end = 0;
         while (end < rest.length() && "/?#".indexOf(rest.charAt(end)) < 0) end++;
-        if (rest.substring(0, end).contains("{")) return "has a placeholder in its host";
+        if (rest.substring(0, end).contains("{")) {
+            return Strings.later("A placeholder can't be part of the host name.");
+        }
         int fragment = proxy.indexOf('#');
-        if (fragment >= 0 && proxy.indexOf("{channel}", fragment) >= 0) return "has {channel} after '#'";
+        if (fragment >= 0 && proxy.indexOf("{channel}", fragment) >= 0) {
+            return Strings.later("{channel} can't come after #.");
+        }
         String host = host(proxy);
-        if (host == null || host.isEmpty()) return "has no host";
+        if (host == null || host.isEmpty()) return Strings.later("This URL has no host name.");
         String type = proxy.substring(0, scheme).toLowerCase(Locale.ROOT);
         if (type.equals("https")) return null;
         if (type.equals("http")) {
             String allowed = patched == null ? null : host(patched);
-            return allowed != null && allowed.equalsIgnoreCase(host) ? null : "is http:// to a host the patch didn't allow";
+            return allowed != null && allowed.equalsIgnoreCase(host) ? null
+                    : Strings.later("http:// only works for the host the app was patched with. Use https://.");
         }
-        return "doesn't start with https://";
+        return Strings.later("The URL has to start with https://.");
     }
 
     private static String host(String proxy) {

@@ -13,6 +13,8 @@ dependencies {
     add("reseamExtensions", project(":shared:behaviour-imgur-api"))
     add("reseamExtensions", project(":shared:behaviour-redgifs-api"))
     add("reseamExtensions", project(":shared:behaviour-tenor-api"))
+    add("reseamExtensions", project(":shared:behaviour-web-previews"))
+    add("reseamExtensions", project(":shared:behaviour-mlkit-messages"))
 }
 
 // Patch-time Java from behaviour/patch/reddit/oauth, which Morphe's patches compile too. The rif module runs its tests.

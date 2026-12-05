@@ -80,7 +80,7 @@ val keepRecalledMessagesPatch = bytecodePatch(
             val originalStart = method.implementation!!.instructions.first()
             val targetId = if (eventType == 0) """
                 iget-object v0, p1, Lvv3;->H1:Lmgj;
-                if-eqz v0, :nezumi_skip_marker
+                if-eqz v0, :zen_skip_marker
                 iget-object v0, v0, Lmgj;->b:Ljava/lang/Object;
             """.trimIndent() else """
                 iget-object v0, p3, Lga7;->b:Lcom/zing/zalo/data/entity/chat/message/MessageId;
@@ -90,12 +90,12 @@ val keepRecalledMessagesPatch = bytecodePatch(
                 const/4 v1, $eventType
                 invoke-static {v0, v1}, $RECALLED_MESSAGES->shouldKeepIncomingRecall(Ljava/lang/String;I)Z
                 move-result v0
-                if-eqz v0, :nezumi_original_recall
+                if-eqz v0, :zen_original_recall
                 $targetId
                 invoke-static {v0}, $RECALLED_MESSAGES->markIncomingRecall(Ljava/lang/Object;)V
-                :nezumi_skip_marker
+                :zen_skip_marker
                 return-void
-            """.trimIndent(), ExternalLabel("nezumi_original_recall", originalStart))
+            """.trimIndent(), ExternalLabel("zen_original_recall", originalStart))
         }
 
         // Diagnostics only: SpecialMessageProcessor.b(vv3, Z) with Z=true (socket batch commands)
@@ -152,9 +152,9 @@ val keepRecalledMessagesPatch = bytecodePatch(
         timeVisible.addInstructionsWithLabels(2, """
             invoke-static {p0}, $RECALLED_MESSAGES->hasRecallLabel(Ljava/lang/Object;)Z
             move-result v1
-            if-eqz v1, :nezumi_original_time_visibility
+            if-eqz v1, :zen_original_time_visibility
             return v1
-        """.trimIndent(), ExternalLabel("nezumi_original_time_visibility", list[2]))
+        """.trimIndent(), ExternalLabel("zen_original_time_visibility", list[2]))
 
         val bind = row.methods.single {
             it.name == "p2" && it.parameterTypes == listOf(message, rowStyle) && it.returnType == "V"
@@ -164,6 +164,6 @@ val keepRecalledMessagesPatch = bytecodePatch(
         registerHooks(PatchId.KEEP_RECALLED_MESSAGES, undo, control, deleteBatch, *timeTextCallers.toTypedArray(),
             timeVisible, bind)
 
-        attachNezumiSettings("attachRecalledMessages")
+        attachZenSettings("attachRecalledMessages")
     }
 }

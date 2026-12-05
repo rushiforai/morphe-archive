@@ -5,6 +5,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -15,6 +16,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22b
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
@@ -454,6 +456,231 @@ class ReadWithoutReceiptPreviewMenuPatchTest {
         assertEquals(
             Opcode.INVOKE_STATIC_RANGE,
             checkNotNull(callerMethod().implementation).instructions.toList()[MENU_CALL_INDEX].opcode,
+        )
+    }
+
+    @Test
+    fun `the 26_19_2 caller taking menu items directly resolves the callback parameter`() {
+        val code = Code()
+        // registerCount = 12, params = (MENU_ITEMS=v6, PROMOTION=v7, FUNCTION0=v8, CALLBACK=v9, COMPOSER=v10, I=v11)
+        // invoke-static/range {v0..v5}: v0=MENU_ITEMS, v1=PROMOTION, v2=FUNCTION0, v3=CALLBACK, v4=COMPOSER_IMPL, v5=I
+        code += ImmutableInstruction31i(Opcode.CONST, 1, 0x1234)
+        code += invokeInterface(listOf(10, 1), methodRef(COMPOSER, "g", listOf("I"), COMPOSER_IMPL))
+        code += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 4)
+        code += ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 0, 6)
+        code += ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 7)
+        code += ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 2, 8)
+        code += ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 3, 9)
+        code += ImmutableInstruction11n(Opcode.CONST_4, 5, 0)
+        val callIndex = code.mark()
+        code += ImmutableInstruction3rc(
+            Opcode.INVOKE_STATIC_RANGE,
+            0,
+            6,
+            methodRef(MENU_OWNER, "a", listOf(MENU_ITEMS, PROMOTION, FUNCTION0, CALLBACK, COMPOSER, "I"), "V"),
+        )
+        code += ImmutableInstruction10x(Opcode.RETURN_VOID)
+        val caller = staticMethod(
+            owner = "Ly02/d0;",
+            name = "f",
+            parameters = listOf(MENU_ITEMS, PROMOTION, FUNCTION0, CALLBACK, COMPOSER, "I"),
+            registerCount = 12,
+            instructions = code.build(),
+        )
+
+        val shape = checkNotNull(previewMenuCallerShape(caller, menu))
+        assertEquals(callIndex, shape.insertionIndex)
+        assertEquals(CALLBACK, shape.itemType)
+        assertEquals(3, shape.itemRegister)
+        assertEquals(COMPOSER_IMPL, shape.composerType)
+        assertEquals(4, shape.composerRegister)
+        assertTrue(shape.isCallbackBased)
+    }
+
+    @Test
+    fun `callback chatId resolution uses public getBoundReceiver and emits no direct receiver field read`() {
+        val classes = callbackResolutionFixture()
+        val access = resolvePreviewChatIdAccess(CALLBACK, isCallbackBased = true, resolveClass = classes::get)
+        val via = assertNotNull(access as? PreviewChatIdAccess.ViaCallbackActivity)
+        assertEquals("Lkotlin/jvm/internal/f;", via.receiverGetter.definingClass)
+        assertEquals("getBoundReceiver", via.receiverGetter.name)
+        assertEquals("Lcom/linecorp/line/chat/ui/impl/preview/ChatHistoryPreviewActivity;", via.activityType)
+        assertEquals("s4", via.itemGetter.name)
+        assertEquals("a", via.chatIdField.name)
+
+        val smali = buildPreviewChatIdExtractSmali(CALLBACK, via)
+        assertTrue(smali.contains("invoke-virtual { p0 }, Lkotlin/jvm/internal/f;->getBoundReceiver()Ljava/lang/Object;"))
+        assertFalse(smali.contains("->receiver:"))
+    }
+
+    @Test
+    fun `callback chatId resolution walks superclass for getBoundReceiver and rejects non-public or ambiguous targets`() {
+        val base = "Lkotlin/jvm/internal/f;"
+        val sub = "Lkotlin/jvm/internal/m;"
+        val activity = "Lcom/linecorp/line/chat/ui/impl/preview/ChatHistoryPreviewActivity;"
+        val parcelable = "Lkk1/c;"
+
+        // superclass 経由の getBoundReceiver 解決
+        val inherited = callbackResolutionFixture(receiverDeclaringClass = sub).toMutableMap()
+        inherited[sub] = ImmutableClassDef(
+            sub, AccessFlags.PUBLIC.value, base, emptyList(), null, emptyList(), emptyList(), emptyList(),
+        )
+        assertNotNull(resolvePreviewChatIdAccess(CALLBACK, isCallbackBased = true, resolveClass = inherited::get))
+
+        // getBoundReceiver が存在しない場合は拒否
+        val missingGetter = callbackResolutionFixture(includeBoundReceiver = false)
+        assertNull(resolvePreviewChatIdAccess(CALLBACK, isCallbackBased = true, resolveClass = missingGetter::get))
+
+        // receiverOwner / activity / parcelable / chatIdField のいずれかが非 public なら拒否
+        assertNull(
+            resolvePreviewChatIdAccess(
+                CALLBACK, isCallbackBased = true,
+                resolveClass = callbackResolutionFixture(receiverOwnerPublic = false)::get,
+            ),
+        )
+        assertNull(
+            resolvePreviewChatIdAccess(
+                CALLBACK, isCallbackBased = true,
+                resolveClass = callbackResolutionFixture(activityPublic = false)::get,
+            ),
+        )
+        assertNull(
+            resolvePreviewChatIdAccess(
+                CALLBACK, isCallbackBased = true,
+                resolveClass = callbackResolutionFixture(parcelablePublic = false)::get,
+            ),
+        )
+        assertNull(
+            resolvePreviewChatIdAccess(
+                CALLBACK, isCallbackBased = true,
+                resolveClass = callbackResolutionFixture(chatIdFieldPublic = false)::get,
+            ),
+        )
+
+        // Parcelable getter が 2 件ある場合は曖昧なので拒否
+        val ambiguous = callbackResolutionFixture(extraParcelableGetter = true)
+        assertNull(resolvePreviewChatIdAccess(CALLBACK, isCallbackBased = true, resolveClass = ambiguous::get))
+
+        // DirectField 経路でも非 public クラス/フィールドは拒否
+        assertNull(
+            resolvePreviewChatIdAccess(
+                parcelable, isCallbackBased = false,
+                resolveClass = callbackResolutionFixture(chatIdFieldPublic = false)::get,
+            ),
+        )
+        assertNotNull(
+            resolvePreviewChatIdAccess(
+                parcelable, isCallbackBased = false,
+                resolveClass = callbackResolutionFixture()::get,
+            ) as? PreviewChatIdAccess.DirectField,
+        )
+    }
+
+    private fun callbackResolutionFixture(
+        receiverDeclaringClass: String = "Lkotlin/jvm/internal/f;",
+        includeBoundReceiver: Boolean = true,
+        receiverOwnerPublic: Boolean = true,
+        activityPublic: Boolean = true,
+        parcelablePublic: Boolean = true,
+        chatIdFieldPublic: Boolean = true,
+        extraParcelableGetter: Boolean = false,
+    ): Map<String, ImmutableClassDef> {
+        val base = "Lkotlin/jvm/internal/f;"
+        val activity = "Lcom/linecorp/line/chat/ui/impl/preview/ChatHistoryPreviewActivity;"
+        val parcelable = "Lkk1/c;"
+        val callbackInvoke = ImmutableMethod(
+            CALLBACK,
+            "invoke",
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+            "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            ImmutableMethodImplementation(
+                2,
+                listOf(
+                    ImmutableInstruction22c(
+                        Opcode.IGET_OBJECT,
+                        0,
+                        1,
+                        ImmutableFieldReference(receiverDeclaringClass, "receiver", "Ljava/lang/Object;"),
+                    ),
+                    ImmutableInstruction21c(Opcode.CHECK_CAST, 0, ImmutableTypeReference(activity)),
+                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+                ),
+                null,
+                null,
+            ),
+        )
+        val baseMethods = buildList {
+            if (includeBoundReceiver) {
+                add(
+                    ImmutableMethod(
+                        base,
+                        "getBoundReceiver",
+                        emptyList(),
+                        "Ljava/lang/Object;",
+                        AccessFlags.PUBLIC.value,
+                        null,
+                        null,
+                        ImmutableMethodImplementation(1, listOf(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null),
+                    ),
+                )
+            }
+        }
+        val activityMethods = buildList {
+            add(
+                ImmutableMethod(
+                    activity,
+                    "s4",
+                    emptyList(),
+                    parcelable,
+                    AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                    null,
+                    null,
+                    ImmutableMethodImplementation(1, listOf(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null),
+                ),
+            )
+            if (extraParcelableGetter) {
+                add(
+                    ImmutableMethod(
+                        activity,
+                        "t4",
+                        emptyList(),
+                        parcelable,
+                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                        null,
+                        null,
+                        ImmutableMethodImplementation(1, listOf(ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null),
+                    ),
+                )
+            }
+        }
+        return mapOf(
+            CALLBACK to ImmutableClassDef(
+                CALLBACK, AccessFlags.PUBLIC.value, receiverDeclaringClass, emptyList(), null, emptyList(), emptyList(),
+                listOf(callbackInvoke),
+            ),
+            base to ImmutableClassDef(
+                base, if (receiverOwnerPublic) AccessFlags.PUBLIC.value else 0, "Ljava/lang/Object;",
+                emptyList(), null, emptyList(), emptyList(), baseMethods,
+            ),
+            activity to ImmutableClassDef(
+                activity, if (activityPublic) AccessFlags.PUBLIC.value else 0, "Ljava/lang/Object;",
+                emptyList(), null, emptyList(), emptyList(), activityMethods,
+            ),
+            parcelable to ImmutableClassDef(
+                parcelable, if (parcelablePublic) AccessFlags.PUBLIC.value else 0, "Ljava/lang/Object;",
+                listOf("Landroid/os/Parcelable;"), null, emptyList(),
+                listOf(
+                    ImmutableField(
+                        parcelable, "a", "Ljava/lang/String;",
+                        if (chatIdFieldPublic) AccessFlags.PUBLIC.value or AccessFlags.FINAL.value else AccessFlags.PRIVATE.value,
+                        null, emptyList(), null,
+                    ),
+                ),
+                emptyList(),
+            ),
         )
     }
 }

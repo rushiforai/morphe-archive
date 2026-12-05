@@ -88,7 +88,7 @@ async function initPage(page, v) {
     try {
       localStorage.clear();
       localStorage.setItem(key + "-tutorial", "1"); ["tabs", "clean", "grouped"].forEach(x => localStorage.setItem(key + "-tut-" + x, "1"));
-      localStorage.setItem(key, JSON.stringify({ theme: "glass", design: v.design || "classic", grouped: true, lv: 2 }));
+      localStorage.setItem(key, JSON.stringify({ theme: "glass", design: v.design || "toggles", grouped: true, lv: 2 }));
       localStorage.setItem(key + "-glassforce", String(v.gt));
       localStorage.setItem(key + "-yttheme", v.yt);
     } catch (e) { /* no storage */ }

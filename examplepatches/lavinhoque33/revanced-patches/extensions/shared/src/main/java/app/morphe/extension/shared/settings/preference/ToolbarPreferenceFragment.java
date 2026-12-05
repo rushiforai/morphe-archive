@@ -5,6 +5,9 @@
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
+ * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-11.
  */
@@ -24,6 +27,7 @@ import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.preference.Preference;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.util.TypedValue;
 import android.view.ViewGroup;
@@ -152,12 +156,16 @@ public class ToolbarPreferenceFragment extends AbstractPreferenceFragment {
     protected void setPreferenceScreenToolbar(PreferenceScreen parentScreen) {
         Integer targetSDKVersion = PackageUtils.getTargetSDKVersion(getContext().getPackageName());
         boolean isEdgeToEdgeSupported = isSDKAbove(35) && targetSDKVersion != null && targetSDKVersion >= 35;
+        setPreferenceGroupToolbars(parentScreen, isEdgeToEdgeSupported);
+    }
 
-        for (int i = 0, count = parentScreen.getPreferenceCount(); i < count; i++) {
-            Preference childPreference = parentScreen.getPreference(i);
-            if (childPreference instanceof PreferenceScreen screen) {
-                // Recursively set sub preferences.
-                setPreferenceScreenToolbar(screen);
+    private void setPreferenceGroupToolbars(PreferenceGroup group, boolean isEdgeToEdgeSupported) {
+        for (int i = 0, count = group.getPreferenceCount(); i < count; i++) {
+            Preference childPreference = group.getPreference(i);
+            if (childPreference instanceof RvxSectionPreferenceCategory section) {
+                setPreferenceGroupToolbars(section, isEdgeToEdgeSupported);
+            } else if (childPreference instanceof PreferenceScreen screen) {
+                setPreferenceGroupToolbars(screen, isEdgeToEdgeSupported);
 
                 childPreference.setOnPreferenceClickListener(
                         childScreen -> {

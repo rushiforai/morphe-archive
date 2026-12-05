@@ -40,6 +40,7 @@ expected = sorted([
     "Hide Message icon",
     "Home in Android Auto",
     "Remove ads and upsells",
+    "Liquid glass tab bar",
     "Russian language",
     "Sleep timer in track menu",
 ])

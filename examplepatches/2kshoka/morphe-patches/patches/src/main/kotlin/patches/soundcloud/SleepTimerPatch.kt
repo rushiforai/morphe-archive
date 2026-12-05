@@ -10,10 +10,19 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.w3c.dom.Element
@@ -83,6 +92,165 @@ context(context: BytecodePatchContext)
 private fun exact(owner: String, name: String, result: String, vararg parameters: String) =
     Fingerprint(definingClass = "$ROOT$owner;", name = name, returnType = result,
         parameters = parameters.toList()).uniqueMatch().method
+
+private fun findScratchRegister4Bit(
+    instructions: List<Instruction>,
+    registerCount: Int,
+    accessFlags: Int,
+    tryBlocks: List<TryBlock<*>>,
+    startIndex: Int,
+    excluded: Set<Int>,
+): Int? {
+    val paramRegs = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    val localsCount = registerCount - paramRegs
+    val maxCandidate = minOf(16, localsCount)
+    if (maxCandidate <= 0) return null
+
+    val indexByAddress = HashMap<Int, Int>(instructions.size)
+    val addressByIndex = IntArray(instructions.size)
+    var addr = 0
+    for (i in instructions.indices) {
+        addressByIndex[i] = addr
+        indexByAddress[addr] = i
+        addr += instructions[i].codeUnits
+    }
+
+    val nonFallthroughOpcodes = setOf(
+        Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT,
+        Opcode.THROW, Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32,
+    )
+    val oneRegPureWriteOpcodes = setOf(
+        Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16,
+        Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16,
+        Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS,
+        Opcode.NEW_INSTANCE,
+        Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION,
+        Opcode.SGET, Opcode.SGET_WIDE, Opcode.SGET_OBJECT,
+        Opcode.SGET_BOOLEAN, Opcode.SGET_BYTE, Opcode.SGET_CHAR, Opcode.SGET_SHORT,
+    )
+    val twoRegPureWriteOpcodes = setOf(
+        Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
+        Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
+        Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+        Opcode.IGET, Opcode.IGET_WIDE, Opcode.IGET_OBJECT,
+        Opcode.IGET_BOOLEAN, Opcode.IGET_BYTE, Opcode.IGET_CHAR, Opcode.IGET_SHORT,
+        Opcode.INSTANCE_OF, Opcode.ARRAY_LENGTH, Opcode.NEW_ARRAY,
+    )
+
+    fun isWideOpcode(opcode: Opcode): Boolean =
+        opcode.name.contains("_WIDE") ||
+            opcode == Opcode.CMP_LONG ||
+            opcode == Opcode.CMPG_DOUBLE ||
+            opcode == Opcode.CMPL_DOUBLE
+
+    fun addReg(set: MutableSet<Int>, reg: Int, wide: Boolean) {
+        set.add(reg)
+        if (wide) set.add(reg + 1)
+    }
+
+    fun readsRegister(insn: Instruction, target: Int): Boolean {
+        val read = HashSet<Int>()
+        val wide = isWideOpcode(insn.opcode)
+        when (insn) {
+            is FiveRegisterInstruction -> {
+                val count = insn.registerCount
+                if (count >= 1) read.add(insn.registerC)
+                if (count >= 2) read.add(insn.registerD)
+                if (count >= 3) read.add(insn.registerE)
+                if (count >= 4) read.add(insn.registerF)
+                if (count >= 5) read.add(insn.registerG)
+            }
+            is RegisterRangeInstruction -> {
+                for (r in insn.startRegister until insn.startRegister + insn.registerCount) {
+                    read.add(r)
+                }
+            }
+            is ThreeRegisterInstruction -> {
+                if (insn.opcode.name.startsWith("APUT")) addReg(read, insn.registerA, wide)
+                addReg(read, insn.registerB, wide)
+                addReg(read, insn.registerC, wide)
+            }
+            is TwoRegisterInstruction -> {
+                if (insn.opcode !in twoRegPureWriteOpcodes) {
+                    addReg(read, insn.registerA, wide)
+                }
+                addReg(read, insn.registerB, wide)
+            }
+            is OneRegisterInstruction -> {
+                if (insn.opcode !in oneRegPureWriteOpcodes) {
+                    addReg(read, insn.registerA, wide)
+                }
+            }
+        }
+        return target in read
+    }
+
+    fun writesRegister(insn: Instruction, target: Int): Boolean {
+        val wide = isWideOpcode(insn.opcode)
+        val written = when {
+            insn is OneRegisterInstruction && insn.opcode in oneRegPureWriteOpcodes -> insn.registerA
+            insn is TwoRegisterInstruction && insn.opcode in twoRegPureWriteOpcodes -> insn.registerA
+            else -> return false
+        }
+        return target == written || (wide && target == written + 1)
+    }
+
+    fun successorsOf(idx: Int): List<Int> {
+        val insn = instructions[idx]
+        val result = ArrayList<Int>(4)
+        if (insn.opcode !in nonFallthroughOpcodes && idx + 1 < instructions.size) {
+            result.add(idx + 1)
+        }
+        val curAddr = addressByIndex[idx]
+        if (insn is OffsetInstruction) {
+            val targetIdx = indexByAddress[curAddr + insn.codeOffset]
+            if (targetIdx != null) {
+                if (insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH) {
+                    val payload = instructions[targetIdx] as? SwitchPayload
+                    payload?.switchElements?.forEach { elem ->
+                        indexByAddress[curAddr + elem.offset]?.let(result::add)
+                    }
+                } else {
+                    result.add(targetIdx)
+                }
+            }
+        }
+        for (tb in tryBlocks) {
+            if (curAddr >= tb.startCodeAddress && curAddr < tb.startCodeAddress + tb.codeUnitCount) {
+                for (eh in tb.exceptionHandlers) {
+                    indexByAddress[eh.handlerCodeAddress]?.let(result::add)
+                }
+            }
+        }
+        return result
+    }
+
+    for (candidate in (maxCandidate - 1) downTo 0) {
+        if (candidate in excluded) continue
+        val visited = BooleanArray(instructions.size)
+        val stack = ArrayDeque<Int>()
+        stack.addLast(startIndex)
+        var safe = true
+        while (stack.isNotEmpty()) {
+            val idx = stack.removeLast()
+            if (visited[idx]) continue
+            visited[idx] = true
+            val insn = instructions[idx]
+            if (readsRegister(insn, candidate)) {
+                safe = false
+                break
+            }
+            if (writesRegister(insn, candidate)) {
+                continue
+            }
+            for (next in successorsOf(idx)) {
+                if (!visited[next]) stack.addLast(next)
+            }
+        }
+        if (safe) return candidate
+    }
+    return null
+}
 
 /** <application android:name="..."> as a dotted class name, or null if the app has none. */
 private fun applicationClassOf(manifestFile: File): String? {
@@ -285,67 +453,96 @@ val sleepTimerMenuPatch = bytecodePatch(
         )
 
         // 3. Click handling.
-        // The clicked TrackMenuItem is stored in Lks/j;->b.
-        // Tag 4 dispatches to the TrackBottomSheetFragment menu handler.
+        // Tag 4 dispatches to the TrackBottomSheetFragment menu handler inside an invoke() lambda.
+        val hapticType = "Landroidx/compose/ui/hapticfeedback/HapticFeedback;"
+        val fragmentType = "${ROOT}features/bottomsheet/track/TrackBottomSheetFragment;"
 
-        val clickClass = mutableClassDefBy("Lks/j;")
-
-        val handler = clickClass.methods.singleOrNull {
-            it.name == "invoke" &&
-            it.parameterTypes.isEmpty() &&
-            it.returnType.toString() == OBJECT
-        } ?: throw PatchException(
-            "SoundCloud menu lambda Lks/j;->invoke()Ljava/lang/Object; not found"
-        )
-
-        val instructions = handler.instructions.toList()
-
-        fun castType(index: Int): String? {
-            val instruction = instructions[index]
+        fun castType(instruction: Instruction): String? {
             if (instruction.opcode != Opcode.CHECK_CAST) return null
             return ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type
         }
 
-        // Find the TrackMenuItem cast in the tag-4 branch.
-        
-        val hapticType = "Landroidx/compose/ui/hapticfeedback/HapticFeedback;"
-        val fragmentType = "${ROOT}features/bottomsheet/track/TrackBottomSheetFragment;"
+        val matches = mutableListOf<Pair<String, Int>>()
+        classDefForEach { classDef ->
+            for (method in classDef.methods) {
+                if (method.name != "invoke" ||
+                    method.parameterTypes.isNotEmpty() ||
+                    method.returnType != OBJECT
+                ) continue
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                for (i in 0 until insns.size - 4) {
+                    if (castType(insns[i]) == MENU_ITEM &&
+                        insns[i + 1].opcode == Opcode.IGET_OBJECT &&
+                        castType(insns[i + 2]) == hapticType &&
+                        insns[i + 3].opcode == Opcode.IGET_OBJECT &&
+                        castType(insns[i + 4]) == fragmentType
+                    ) {
+                        matches.add(classDef.type to i)
+                    }
+                }
+            }
+        }
 
-        val menuCastIndex = instructions.indices.filter { i ->
-            castType(i) == MENU_ITEM &&
-            i + 4 < instructions.size &&
-            instructions[i + 1].opcode == Opcode.IGET_OBJECT &&
-            castType(i + 2) == hapticType &&
-            instructions[i + 3].opcode == Opcode.IGET_OBJECT &&
-            castType(i + 4) == fragmentType
-        }.singleOrNull() ?: throw PatchException(
-            "Track menu handler branch in Lks/j;->invoke() not found or ambiguous"
+        val (clickClassType, menuCastIndex) = matches.singleOrNull()
+            ?: throw PatchException(
+                "Track menu handler branch not found or ambiguous (${matches.size} matches)"
+            )
+
+        val clickClass = mutableClassDefBy(clickClassType)
+        val handler = clickClass.methods.singleOrNull {
+            it.name == "invoke" &&
+                it.parameterTypes.isEmpty() &&
+                it.returnType == OBJECT
+        } ?: throw PatchException(
+            "SoundCloud menu lambda $clickClassType->invoke()Ljava/lang/Object; not found"
         )
 
+        val instructions = handler.instructions.toList()
         val fragmentCastIndex = menuCastIndex + 4
-        
 
         if (fragmentCastIndex + 1 >= instructions.size)
-            throw PatchException("Unexpected end of Lks/j;->invoke()")
+            throw PatchException("Unexpected end of $clickClassType->invoke()")
 
-        // v1 = TrackMenuItem, v0 = TrackBottomSheetFragment.
-        // :goto_12 dismisses the bottom sheet and returns Kotlin Unit.
+        val itemRegister = (instructions[menuCastIndex] as OneRegisterInstruction).registerA
+        val hapticRegister = (instructions[menuCastIndex + 2] as OneRegisterInstruction).registerA
+        val fragmentRegister = (instructions[fragmentCastIndex] as OneRegisterInstruction).registerA
+        if (itemRegister > 15 || fragmentRegister > 15)
+            throw PatchException("SoundCloud menu handler registers are out of 4-bit range")
+
+        val impl = handler.implementation
+            ?: throw PatchException("Missing implementation in $clickClassType->invoke()")
+        val scratchRegister = findScratchRegister4Bit(
+            instructions = instructions,
+            registerCount = impl.registerCount,
+            accessFlags = handler.accessFlags,
+            tryBlocks = impl.tryBlocks,
+            startIndex = fragmentCastIndex + 1,
+            excluded = setOf(itemRegister, hapticRegister, fragmentRegister),
+        ) ?: throw PatchException("No free 4-bit register found in $clickClassType->invoke()")
+
+        val unitField = instructions.firstNotNullOfOrNull { instruction ->
+            if (instruction.opcode == Opcode.SGET_OBJECT) {
+                val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                if (ref?.definingClass == "Lkotlin/Unit;" && ref.type == "Lkotlin/Unit;") {
+                    "${ref.definingClass}->${ref.name}:${ref.type}"
+                } else null
+            } else null
+        } ?: "Lkotlin/Unit;->a:Lkotlin/Unit;"
+
         handler.addInstructionsWithLabels(
-    fragmentCastIndex + 1,
-    """
-        instance-of v7, v1, $SLEEP_ITEM
-        if-eqz v7, :morphe_not_sleep_timer
-        invoke-static {}, $ENTRY->open()V
-        invoke-virtual {v0}, Lcom/google/android/material/bottomsheet/BottomSheetDialogFragment;->dismissAllowingStateLoss()V
-        sget-object v6, Lkotlin/Unit;->a:Lkotlin/Unit;
-        return-object v6
-    """,
-    ExternalLabel(
-        "morphe_not_sleep_timer",
-        handler.getInstruction(fragmentCastIndex + 1)
-    ),
-)
-        
-        
+            fragmentCastIndex + 1,
+            """
+                instance-of v$scratchRegister, v$itemRegister, $SLEEP_ITEM
+                if-eqz v$scratchRegister, :morphe_not_sleep_timer
+                invoke-static {}, $ENTRY->open()V
+                invoke-virtual {v$fragmentRegister}, Lcom/google/android/material/bottomsheet/BottomSheetDialogFragment;->dismissAllowingStateLoss()V
+                sget-object v$scratchRegister, $unitField
+                return-object v$scratchRegister
+            """,
+            ExternalLabel(
+                "morphe_not_sleep_timer",
+                handler.getInstruction(fragmentCastIndex + 1),
+            ),
+        )
     }
 }

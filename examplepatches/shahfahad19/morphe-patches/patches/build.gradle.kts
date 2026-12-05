@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
+
 group = "app.morphe"
 
 patches {

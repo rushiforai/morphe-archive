@@ -18,12 +18,18 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 import app.template.extension.zalo.navigation.AnchoredPopover;
 import app.template.extension.zalo.navigation.ConversationFolders;
+import app.template.extension.zalo.navigation.DialogDock;
+import app.template.extension.zalo.messages.FoldReturnSwipe;
+import app.template.extension.zalo.settings.ZenPrefs;
+import app.template.extension.zalo.navigation.HeaderAvatarGif;
+import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
+import app.template.extension.zalo.messages.FoldMessages;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -72,7 +78,7 @@ public final class RecordingLibrary {
                 if (activity != null && !activity.isFinishing()) open(activity, key);
             });
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "Cannot attach recording library", failure);
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "Cannot attach recording library", failure);
         }
     }
 
@@ -141,7 +147,7 @@ public final class RecordingLibrary {
             if (name != null && !name.trim().isEmpty()) editor.putString(key, name);
             editor.apply();
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "Cannot remember caller name", failure);
+            ZenLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "Cannot remember caller name", failure);
         }
     }
 
@@ -293,8 +299,10 @@ public final class RecordingLibrary {
         return key.isEmpty() ? name.replaceFirst("^ZC-[0-9a-fA-F-]{36}-", "") : name.substring(key.length());
     }
 
-    public static void openAll(Activity activity) {
-        if (Build.VERSION.SDK_INT >= 29 && !activity.isFinishing()) open(activity, "");
+    public static void openAll(Activity activity, Runnable onDockNavigation) {
+        if (Build.VERSION.SDK_INT >= 29 && !activity.isFinishing()) {
+            open(activity, "", DirectionFilter.ALL, onDockNavigation);
+        }
     }
 
     private enum DirectionFilter {
@@ -316,15 +324,21 @@ public final class RecordingLibrary {
     }
 
     private static void open(Activity activity, String key, DirectionFilter filter) {
+        open(activity, key, filter, () -> {});
+    }
+
+    private static void open(Activity activity, String key, DirectionFilter filter, Runnable onDockNavigation) {
         RecordingRetention.check(activity);
         IO.execute(() -> {
             try {
                 List<Recording> rows = query(activity, key);
                 activity.runOnUiThread(() -> {
-                    if (!activity.isFinishing() && !activity.isDestroyed()) show(activity, key, rows, filter);
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        show(activity, key, rows, filter, onDockNavigation);
+                    }
                 });
             } catch (RuntimeException failure) {
-                NezumiLog.w(Patch.CALL_RECORDING, TAG, "Cannot read recordings", failure);
+                ZenLog.w(Patch.CALL_RECORDING, TAG, "Cannot read recordings", failure);
                 activity.runOnUiThread(() -> Toast.makeText(activity, "Không đọc được bản ghi",
                     Toast.LENGTH_SHORT).show());
             }
@@ -508,14 +522,22 @@ public final class RecordingLibrary {
             + (unknown == 0 ? "" : " · " + unknown + " chưa rõ thời lượng");
     }
 
-    private static void show(Activity activity, String key, List<Recording> rows, DirectionFilter initialFilter) {
+    private static void show(Activity activity, String key, List<Recording> rows, DirectionFilter initialFilter,
+            Runnable onDockNavigation) {
         try {
             boolean dark = (activity.getResources().getConfiguration().uiMode & 0x30) == 0x20;
             int text = dark ? 0xFFE8EFFA : 0xFF14243C;
             int muted = dark ? 0xFFAABAD1 : 0xFF526782;
             int cardColor = dark ? 0xFF273448 : 0xFFF1F6FE;
-            android.app.Dialog page = new android.app.Dialog(activity);
             boolean fullScreen = key.isEmpty();
+            int pageTheme = dark ? android.R.style.Theme_Material_NoActionBar
+                : android.R.style.Theme_Material_Light_NoActionBar;
+            android.app.Dialog page = fullScreen ? new android.app.Dialog(activity, pageTheme)
+                : new android.app.Dialog(activity);
+            DialogDock dock = fullScreen ? DialogDock.create(activity, () -> {
+                onDockNavigation.run();
+                page.dismiss();
+            }) : null;
             List<Recording> visibleRows = new ArrayList<>();
             List<View> cards = new ArrayList<>();
             DirectionFilter[] currentFilter = {initialFilter};
@@ -525,14 +547,14 @@ public final class RecordingLibrary {
             LinearLayout panel = new LinearLayout(activity);
             panel.setOrientation(LinearLayout.VERTICAL);
             android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
-            int surfaceColor = dark ? 0xFF20262E : 0xFFFFFFFF;
+            int surfaceColor = fullScreen ? ZaloUi.surface(activity, dark) : (dark ? 0xFF20262E : 0xFFFFFFFF);
             surface.setColor(surfaceColor);
             surface.setCornerRadius(fullScreen ? 0 : dp(activity, 12));
             panel.setBackground(surface);
             panel.setClipToOutline(true);
             LinearLayout header = new LinearLayout(activity);
             header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            int headerColor = dark ? 0xFF173C65 : 0xFF0063D3;
+            int headerColor = fullScreen ? ZaloUi.foldHeaderColor(activity, dark) : ZaloUi.brandingColor(activity);
             header.setBackgroundColor(headerColor);
             int controlSize = dp(activity, 48);
             int avatarSize = 58;
@@ -543,6 +565,18 @@ public final class RecordingLibrary {
             title.setText("Danh sách ghi âm");
             title.setTextColor(0xFFFFFFFF);
             title.setTextSize(16);
+            if (fullScreen) {
+                View avatar = HeaderAvatarGif.createSettingsAvatar(activity, dp(activity, 44));
+                if (avatar != null) {
+                    LinearLayout.LayoutParams avatarPlacement = new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 44));
+                    avatarPlacement.setMarginEnd(dp(activity, 10));
+                    header.addView(avatar, avatarPlacement);
+                }
+                title.setTypeface(app.template.extension.zalo.appearance.CustomFont.forMessageModule(activity,
+                    android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)));
+                title.setSingleLine(true);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            }
             header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
             ImageButton share = new ImageButton(activity, null, android.R.attr.borderlessButtonStyle);
             share.setImageDrawable(recordingIcon(activity, "zds_ic_share_solid_24", android.R.drawable.ic_menu_share));
@@ -559,12 +593,16 @@ public final class RecordingLibrary {
                 library.setContentDescription("Mở danh sách ghi âm tổng");
                 library.setOnClickListener(view -> {
                     playback.close();
-                    openAll(activity);
+                    page.dismiss();
+                    openAll(activity, () -> {});
                 });
                 header.addView(library, new LinearLayout.LayoutParams(controlSize, controlSize));
             }
             header.addView(share, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
-            panel.addView(header);
+            int headerHeight = dp(activity, 48);
+            RecordingHeader libraryHeader = fullScreen ? new RecordingHeader(header, headerColor) : null;
+            View headerRow = libraryHeader == null ? header : libraryHeader;
+            panel.addView(headerRow, new LinearLayout.LayoutParams(-1, fullScreen ? headerHeight : -2));
 
             TextView count = ZaloUi.text(activity, "", dark);
             count.setTextColor(muted);
@@ -595,37 +633,60 @@ public final class RecordingLibrary {
             LinearLayout body = new LinearLayout(activity);
             LinearLayout detail = new LinearLayout(activity);
             detail.setOrientation(LinearLayout.VERTICAL);
+            detail.setClipChildren(true);
+            detail.setClipToPadding(true);
+            detail.setBackgroundColor(surfaceColor);
+            boolean[] split = {false};
+            String[] currentPeer = {null};
+            Runnable[] clearDetail = {() -> {}};
+            FoldMessages.EmptyArtwork artwork = fullScreen ? FoldMessages.createEmptyArtwork(detail) : null;
+            android.widget.FrameLayout underlay = new android.widget.FrameLayout(activity);
+            underlay.setBackgroundColor(surfaceColor);
+            if (artwork != null) underlay.addView(artwork, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            FoldReturnSwipe swipeDetail = fullScreen ? FoldReturnSwipe.detail(detail, underlay,
+                () -> split[0] && currentPeer[0] != null, () -> clearDetail[0].run()) : null;
+            View detailColumn = swipeDetail == null ? detail : swipeDetail;
             LinearLayout peers = new LinearLayout(activity);
             peers.setOrientation(LinearLayout.VERTICAL);
             peers.setVisibility(View.GONE);
-            body.addView(peers, new LinearLayout.LayoutParams(dp(activity, 299), -1));
+            int initialWidth = dp(activity, activity.getResources().getConfiguration().screenWidthDp);
+            LinearLayout.LayoutParams peerColumn = new LinearLayout.LayoutParams(
+                FoldMessages.listColumnWidth(body, initialWidth), -1);
+            body.addView(peers, peerColumn);
             View divider = new View(activity);
             divider.setBackgroundColor(dark ? 0xFF384658 : 0xFFDFE6EF);
             divider.setVisibility(View.GONE);
             body.addView(divider, new LinearLayout.LayoutParams(dp(activity, 1), -1));
-            body.addView(detail, new LinearLayout.LayoutParams(0, -1, 1));
+            body.addView(detailColumn, new LinearLayout.LayoutParams(0, -1, 1));
             panel.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
             TextView peerTitle = ZaloUi.text(activity, "", dark);
-            peerTitle.setTextColor(text);
-            peerTitle.setTextSize(17);
+            peerTitle.setTextColor(0xFFFFFFFF);
+            peerTitle.setTextSize(16);
+            peerTitle.setTypeface(app.template.extension.zalo.appearance.CustomFont.forMessageModule(activity,
+                android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, android.graphics.Typeface.BOLD)));
+            peerTitle.setSingleLine(true);
+            peerTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             peerTitle.setGravity(android.view.Gravity.CENTER_VERTICAL);
             peerTitle.setPaddingRelative(dp(activity, 16), 0, dp(activity, 12), 0);
             peerTitle.setVisibility(View.GONE);
             LinearLayout peerHeading = new LinearLayout(activity);
             peerHeading.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            peerHeading.setBackgroundColor(surfaceColor);
+            peerHeading.setBackgroundColor(headerColor);
             peerHeading.setPaddingRelative(dp(activity, 16), 0, rightControlInset, 0);
             android.widget.FrameLayout peerAvatar = new android.widget.FrameLayout(activity);
             peerHeading.addView(peerAvatar, new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 44)));
             peerTitle.setVisibility(View.VISIBLE);
             peerHeading.addView(peerTitle, new LinearLayout.LayoutParams(0, -1, 1));
-            peerHeading.setVisibility(View.GONE);
-            detail.addView(peerHeading, new LinearLayout.LayoutParams(-1, dp(activity, 52)));
+            RecordingHeader peerHeader = fullScreen ? new RecordingHeader(peerHeading, headerColor) : null;
+            View peerHeaderRow = peerHeader == null ? peerHeading : peerHeader;
+            peerHeaderRow.setVisibility(View.GONE);
+            detail.addView(peerHeaderRow, new LinearLayout.LayoutParams(-1, headerHeight));
             detail.addView(summary);
             android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
             LinearLayout list = new LinearLayout(activity);
             list.setOrientation(LinearLayout.VERTICAL);
             scroll.addView(list);
+            scroll.setClipToPadding(true);
             detail.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
             int red = dark ? 0xFFFFA8AD : 0xFFAA2532;
             LinearLayout actions = new LinearLayout(activity);
@@ -666,8 +727,6 @@ public final class RecordingLibrary {
                 String conversation = prefix(id);
                 if (!conversation.isEmpty()) labelColors.put(conversation, color);
             });
-            boolean[] split = {false};
-            String[] currentPeer = {null};
             java.util.Map<String, Recording> conversations = new java.util.LinkedHashMap<>();
             java.util.Map<String, CharSequence> captions = new java.util.HashMap<>();
             if (fullScreen) ConversationFolders.assignedCaptions(activity).forEach((id, label) -> {
@@ -984,7 +1043,8 @@ public final class RecordingLibrary {
                     groupHeader.setContentDescription(label + ", " + found + " bản ghi" + (expanded ? ", đang mở" : ", đang thu gọn"));
                 });
                 count.setText(split[0] ? "" : summaryText(visibleRows));
-                filter.setColorFilter(currentFilter[0] == DirectionFilter.ALL ? muted : dark ? 0xFF91C9FF : 0xFF155BC4);
+                filter.setColorFilter(split[0] ? (currentFilter[0] == DirectionFilter.ALL ? 0xFFFFFFFF : 0xFFD6EBFF)
+                    : currentFilter[0] == DirectionFilter.ALL ? muted : dark ? 0xFF91C9FF : 0xFF155BC4);
                 filter.setContentDescription("Lọc cuộc gọi · " + currentFilter[0].label);
                 share.setEnabled(!visibleRows.isEmpty());
                 share.setContentDescription(currentFilter[0] == DirectionFilter.ALL && query.isEmpty()
@@ -996,12 +1056,20 @@ public final class RecordingLibrary {
                 expandedGroup[0] = id.equals(expandedGroup[0]) ? null : id;
                 applyFilter.run();
             }));
+            android.widget.ScrollView peerScroll = fullScreen ? new android.widget.ScrollView(activity) : null;
             if (fullScreen) {
+                libraryHeader.follow(peerScroll);
+                peerHeader.follow(scroll);
                 android.widget.EditText peerSearch = new android.widget.EditText(activity);
                 peerSearch.setSingleLine();
                 peerSearch.setHint("Tìm tên hội thoại");
                 peerSearch.setTextColor(text);
                 peerSearch.setHintTextColor(muted);
+                peerSearch.setTextSize(14);
+                android.graphics.drawable.GradientDrawable searchBackground = new android.graphics.drawable.GradientDrawable();
+                searchBackground.setColor(ZaloUi.section(activity, dark));
+                searchBackground.setCornerRadius(dp(activity, 10));
+                peerSearch.setBackground(searchBackground);
                 Drawable searchIcon = recordingIcon(activity, "zds_ic_search_line_24", android.R.drawable.ic_menu_search);
                 searchIcon.setTint(muted);
                 int searchInset = (avatarSize - 24) / 2;
@@ -1011,9 +1079,13 @@ public final class RecordingLibrary {
                 peerSearch.setCompoundDrawablesRelative(searchIcon, null, null, null);
                 peerSearch.setCompoundDrawablePadding(dp(activity, 12));
                 peerSearch.setPaddingRelative(dp(activity, 12), 0, dp(activity, 8), 0);
-                peers.setPaddingRelative(dp(activity, 12), 0, dp(activity, 12), 0);
-                peers.addView(peerSearch, new LinearLayout.LayoutParams(-1, dp(activity, 52)));
-                android.widget.ScrollView peerScroll = new android.widget.ScrollView(activity);
+                LinearLayout.LayoutParams peerSearchPlacement = new LinearLayout.LayoutParams(-1, dp(activity, 40));
+                peerSearchPlacement.setMarginStart(dp(activity, 12));
+                peerSearchPlacement.setMarginEnd(dp(activity, 12));
+                peerSearchPlacement.topMargin = dp(activity, 8);
+                peerSearchPlacement.bottomMargin = dp(activity, 8);
+                peers.addView(peerSearch, peerSearchPlacement);
+                peerScroll.setPaddingRelative(dp(activity, 12), 0, dp(activity, 12), 0);
                 LinearLayout peerList = new LinearLayout(activity);
                 peerList.setOrientation(LinearLayout.VERTICAL);
                 peerScroll.addView(peerList);
@@ -1057,21 +1129,27 @@ public final class RecordingLibrary {
                             if (id.equals(currentPeer[0])) return;
                             playback.close();
                             exitSelection.run();
+                            boolean changed = !id.equals(currentPeer[0]);
                             currentPeer[0] = id;
+                            swipeDetail.setDetailVisible(true);
+                            if (changed) FoldReturnSwipe.slideIn(detail);
                             peerTitle.setText(caller);
                             bindCallerAvatar(peerAvatar, row, 44, text, cardColor);
-                            for (int n = 0; n < peerList.getChildCount(); n++) {
-                                View item = peerList.getChildAt(n);
-                                item.setSelected(item == choice);
-                                TextView itemLabel = (TextView) ((LinearLayout) item).getChildAt(1);
-                                itemLabel.setTextColor(item == choice ? (dark ? 0xFF91C9FF : 0xFF155BC4) : text);
-                            }
+                            selectRecordingPeer(peerList, choice, text, dark);
                             applyFilter.run();
                             scroll.scrollTo(0, 0);
                         });
                         choice.setMinimumHeight(dp(activity, 68));
                         peerList.addView(choice, new LinearLayout.LayoutParams(-1, -2));
                     });
+                };
+                clearDetail[0] = () -> {
+                    playback.close();
+                    if (actions.getVisibility() == View.VISIBLE) exitSelection.run();
+                    currentPeer[0] = null;
+                    visibleRows.clear();
+                    share.setEnabled(false);
+                    selectRecordingPeer(peerList, null, text, dark);
                 };
                 peerSearch.addTextChangedListener(new android.text.TextWatcher() {
                     @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
@@ -1089,16 +1167,27 @@ public final class RecordingLibrary {
                     search.setVisibility(wide ? View.GONE : View.VISIBLE);
                     peers.setVisibility(wide ? View.VISIBLE : View.GONE);
                     divider.setVisibility(wide ? View.VISIBLE : View.GONE);
-                    peerHeading.setVisibility(wide ? View.VISIBLE : View.GONE);
+                    peerHeaderRow.setVisibility(wide ? View.VISIBLE : View.GONE);
+                    libraryHeader.setFrosted(wide);
+                    peerHeader.setFrosted(wide);
+                    LinearLayout headerColumn = wide ? peers : panel;
+                    if (headerRow.getParent() != headerColumn) {
+                        ((ViewGroup) headerRow.getParent()).removeView(headerRow);
+                        headerColumn.addView(headerRow, 0, new LinearLayout.LayoutParams(-1, headerHeight));
+                    }
+                    if (dock != null) {
+                        if (dock.getParent() instanceof ViewGroup) ((ViewGroup) dock.getParent()).removeView(dock);
+                        (wide ? peers : panel).addView(dock, new LinearLayout.LayoutParams(-1, dock.getMinimumHeight()));
+                    }
                     ((ViewGroup) filter.getParent()).removeView(filter);
                     if (wide) peerHeading.addView(filter, new LinearLayout.LayoutParams(controlSize, controlSize));
                     else summary.addView(filter, 0, filterPlacement);
-                    share.setImageTintList(android.content.res.ColorStateList.valueOf(wide ? text : 0xFFFFFFFF));
                     ((ViewGroup) share.getParent()).removeView(share);
                     (wide ? peerHeading : header).addView(share, new LinearLayout.LayoutParams(controlSize, controlSize));
                     if (wide && currentPeer[0] == null && !conversations.isEmpty()) {
                         currentPeer[0] = conversations.keySet().iterator().next();
                     }
+                    swipeDetail.setDetailVisible(!wide || currentPeer[0] != null);
                     Recording current = conversations.get(currentPeer[0]);
                     peerTitle.setText(current == null ? "Không có bản ghi" : callerLabel(current));
                     bindCallerAvatar(peerAvatar, current, 44, text, cardColor);
@@ -1132,9 +1221,17 @@ public final class RecordingLibrary {
                     applyFilter.run();
                 };
                 int widthDp = activity.getResources().getConfiguration().screenWidthDp;
-                updateLayout.accept(widthDp >= 600);
+                updateLayout.accept(ZenPrefs.bool(activity, ZenPrefs.FOLD_MESSAGES, false) && widthDp >= 600);
+                body.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                    int width = FoldMessages.listColumnWidth(body, right - left);
+                    if (split[0] && peerColumn.width != width) {
+                        peerColumn.width = width;
+                        peers.setLayoutParams(peerColumn);
+                    }
+                });
                 panel.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                    updateLayout.accept(right - left >= dp(activity, 600)));
+                    updateLayout.accept(ZenPrefs.bool(activity, ZenPrefs.FOLD_MESSAGES, false)
+                        && right - left >= dp(activity, 600)));
             }
 
             applyFilter.run();
@@ -1173,18 +1270,62 @@ public final class RecordingLibrary {
                 }
             });
 
+            Runnable goBack = () -> {
+                if (actions.getVisibility() == View.VISIBLE) exitSelection.run();
+                else if (split[0] && currentPeer[0] != null) {
+                    detail.clearAnimation();
+                    if (app.template.extension.zalo.messages.ThanosEffect.isEnabled(activity)) {
+                        app.template.extension.zalo.messages.ThanosEffect.animateBackSurface(detail);
+                        swipeDetail.setDetailVisible(false);
+                        clearDetail[0].run();
+                    } else {
+                        swipeDetail.closeDetail();
+                    }
+                }
+                else {
+                    if (split[0]) {
+                        int dockId = activity.getResources().getIdentifier("sliding_tabs", "id", activity.getPackageName());
+                        FoldMessages.showMessagesHome(activity, page.findViewById(dockId));
+                        onDockNavigation.run();
+                    }
+                    page.dismiss();
+                }
+            };
             page.setOnKeyListener((dialog, keyCode, event) -> {
-                if (keyCode != android.view.KeyEvent.KEYCODE_BACK || actions.getVisibility() != View.VISIBLE) return false;
-                if (event.getAction() == android.view.KeyEvent.ACTION_UP && !event.isCanceled()) exitSelection.run();
+                if (keyCode != android.view.KeyEvent.KEYCODE_BACK
+                        || (actions.getVisibility() != View.VISIBLE && !split[0])) return false;
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP && !event.isCanceled()) goBack.run();
                 return true;
             });
 
             trash.setOnClickListener(view -> {
-                if (!selected.isEmpty()) confirmDelete(activity, key, new ArrayList<>(selected), page, currentFilter[0]);
+                if (!selected.isEmpty()) confirmDelete(activity, key, new ArrayList<>(selected), page,
+                    currentFilter[0], onDockNavigation);
             });
             android.view.Window window = page.getWindow();
             if (fullScreen) {
-                android.widget.FrameLayout screen = new android.widget.FrameLayout(activity);
+                boolean columnShadow = ZenPrefs.bool(activity, ZenPrefs.FOLD_COLUMN_SHADOW, true);
+                android.widget.FrameLayout screen = new android.widget.FrameLayout(activity) {
+                    private final android.graphics.drawable.GradientDrawable shadow = FoldMessages.createColumnShadow();
+
+                    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+                        super.dispatchDraw(canvas);
+                        if (!split[0]) return;
+                        int edge = getPaddingLeft() + detailColumn.getLeft();
+                        int exposed = swipeDetail.getExposedWidth();
+                        if (exposed > 0 && artwork != null && artwork.getWidth() > 0) {
+                            int save = canvas.save();
+                            canvas.clipRect(edge, 0, edge + exposed, getPaddingTop());
+                            artwork.drawAboveView(canvas, edge, getPaddingTop(), 255);
+                            canvas.restoreToCount(save);
+                        }
+                        if (columnShadow) {
+                            shadow.setBounds(edge, 0, Math.min(getWidth(), edge + dp(activity, 5)), getHeight());
+                            shadow.draw(canvas);
+                        }
+                    }
+                };
+                swipeDetail.setOnRevealChanged(screen::invalidate);
                 screen.setBackgroundColor(headerColor);
                 screen.addView(panel, new android.widget.FrameLayout.LayoutParams(-1, -1));
                 page.setContentView(screen);
@@ -1199,18 +1340,41 @@ public final class RecordingLibrary {
                             | android.view.WindowInsets.Type.displayCutout();
                         android.graphics.Insets safe = insets.getInsets(bars | android.view.WindowInsets.Type.ime());
                         view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                        if (artwork != null) artwork.setTopExtension(safe.top);
                         return android.view.WindowInsets.CONSUMED;
                     });
                 } else {
                     window.setStatusBarColor(headerColor);
                 }
-                window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(surfaceColor));
+                window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(headerColor));
                 window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                 window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
                 window.setWindowAnimations(0);
                 window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                boolean animate = android.animation.ValueAnimator.areAnimatorsEnabled();
+                if (animate) {
+                    scroll.setAlpha(.84f);
+                    peerScroll.setAlpha(.84f);
+                    peerScroll.setTranslationY(dp(activity, 12));
+                }
                 page.show();
+                if (Build.VERSION.SDK_INT >= 33) {
+                    android.window.OnBackInvokedDispatcher dispatcher = page.getOnBackInvokedDispatcher();
+                    android.window.OnBackInvokedCallback back = goBack::run;
+                    dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
+                    page.setOnDismissListener(dialog -> {
+                        dispatcher.unregisterOnBackInvokedCallback(back);
+                        playback.close();
+                    });
+                }
+                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                if (animate) {
+                    for (View listView : new View[] {scroll, peerScroll}) {
+                        listView.animate().alpha(1f).translationY(0f).setDuration(230)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    }
+                }
                 if (Build.VERSION.SDK_INT >= 30 && window.getInsetsController() != null) {
                     window.getInsetsController().setSystemBarsAppearance(0,
                         android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
@@ -1229,7 +1393,7 @@ public final class RecordingLibrary {
             }
         } catch (RuntimeException failure) {
             Toast.makeText(activity, "Không mở được bản ghi cuộc gọi", Toast.LENGTH_SHORT).show();
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "Cannot list recordings", failure);
+            ZenLog.w(Patch.CALL_RECORDING, TAG, "Cannot list recordings", failure);
         }
     }
     private static void showVideo(Activity activity, Recording row) {
@@ -1261,6 +1425,58 @@ public final class RecordingLibrary {
         dialog.show();
         video.setVideoURI(row.uri);
         video.start();
+    }
+
+    private static void selectRecordingPeer(LinearLayout peerList, View selected, int text, boolean dark) {
+        for (int i = 0; i < peerList.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) peerList.getChildAt(i);
+            boolean active = item == selected;
+            if (item.isSelected() == active) continue;
+            item.setSelected(active);
+            TextView label = (TextView) item.getChildAt(1);
+            label.setTextColor(active ? (dark ? 0xFF91C9FF : 0xFF155BC4) : text);
+        }
+    }
+
+    private static final class RecordingHeader extends android.widget.FrameLayout {
+        private final View controls;
+        private final LiquidGlassView glass;
+        private final int color;
+
+        RecordingHeader(View controls, int color) {
+            super(controls.getContext());
+            this.controls = controls;
+            this.color = color;
+            glass = new LiquidGlassView(getContext());
+            glass.setCornerRadius(0f);
+            glass.setBlurOnly(true);
+            glass.setPressEffect(false);
+            glass.setBlurRadius(dp(getContext(), 3));
+            glass.setSampleNearestSourceEdge(true);
+            glass.setBackdropBaseColor(color);
+            glass.setTints((color & 0x00FFFFFF) | 0xE6000000, color, 0);
+            glass.setVisibility(GONE);
+            glass.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(glass, new LayoutParams(-1, -1));
+            addView(controls, new LayoutParams(-1, -1));
+        }
+
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+            int checkpoint = canvas.save();
+            canvas.clipRect(0, 0, getWidth(), getHeight());
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(checkpoint);
+        }
+
+        void follow(View source) {
+            glass.setBackdropSource(source);
+            source.setOnScrollChangeListener((view, x, y, oldX, oldY) -> glass.invalidate());
+        }
+
+        void setFrosted(boolean enabled) {
+            controls.setBackgroundColor(enabled ? android.graphics.Color.TRANSPARENT : color);
+            glass.setVisibility(enabled ? VISIBLE : GONE);
+        }
     }
 
     private static final class VideoBadge extends View {
@@ -1518,13 +1734,15 @@ public final class RecordingLibrary {
     }
 
     private static void confirmDelete(Activity activity, String key, List<Recording> rows, android.app.Dialog source,
-            DirectionFilter filter) {
+            DirectionFilter filter, Runnable onDockNavigation) {
         boolean dark = app.template.extension.zalo.ui.ZaloUi.isDarkMode(activity);
         int theme = dark ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert;
         AlertDialog confirmation = new AlertDialog.Builder(activity, theme)
             .setTitle(rows.size() == 1 ? "Xóa bản ghi này?" : "Xóa các bản ghi đã chọn?")
             .setMessage("Sẽ xóa " + rows.size() + " tệp ghi âm.")
-            .setNegativeButton("Hủy", (dialog, which) -> { if (source == null) open(activity, key, filter); })
+            .setNegativeButton("Hủy", (dialog, which) -> {
+                if (source == null) open(activity, key, filter, onDockNavigation);
+            })
             .setPositiveButton("Xóa", (dialog, which) -> {
                 if (source != null) source.dismiss();
                 int failed = 0;
@@ -1543,7 +1761,7 @@ public final class RecordingLibrary {
                 }
                 if (failed > 0) Toast.makeText(activity, "Không xóa được " + failed + " bản ghi",
                     Toast.LENGTH_SHORT).show();
-                open(activity, key, filter);
+                open(activity, key, filter, onDockNavigation);
             }).create();
         android.graphics.drawable.GradientDrawable panel = new android.graphics.drawable.GradientDrawable();
         panel.setColor(dark ? 0xFF2B2D30 : android.graphics.Color.WHITE);

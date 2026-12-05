@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.features.agenti.agentIChatPlusMenuPatch
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
@@ -33,28 +34,29 @@ import dev.utaa.linimal.patches.util.instructionAddress
 import dev.utaa.linimal.patches.util.isSafeInjectionIndex
 
 private const val CONTEXT = "Landroid/content/Context;"
-private const val CONTEXT_MENU_ITEM = "Lxc1/c;"
-private const val CONTEXT_MENU_MODEL = "Lfm1/d1;"
-private const val CONTEXT_MENU_MAPPER = "Lfm1/g;"
-private const val CONTEXT_MENU_CALLBACK = "Lfm1/k0;"
-private const val LINE_AI_ENTRY_SOURCE = "Ljz1/a;"
+private const val CONTEXT_MENU_ITEM = "Lre1/c;"
+private const val CONTEXT_MENU_MODEL = "Leo1/e1;"
+private const val CONTEXT_MENU_MAPPER = "Leo1/g;"
+private const val CONTEXT_MENU_CALLBACK = "Leo1/l0;"
+private const val LINE_AI_ENTRY_SOURCE = "Lx22/a;"
 private const val LINE_AI_CONTEXT_SOURCE_VALUE = "chatroom_context_menu"
 private const val LINE_AI_CONTEXT_HOOK =
     "Ldev/utaa/linimal/extension/features/lineai/LineAiMessageContextMenuHooks;->adjustAvailability(Z)Z"
 
+private const val LINE_AI_BUTTON_LABEL_NAME = "line_chat_button_lineai"
+
 /**
- * Concrete LINE_AI model: icon / label resource tuple, callback construction, and enum field are all required.
+ * Concrete LINE_AI model: label resource, callback construction, and enum field are all required.
  * This validates the static item independently from the long-press supplier before any code is injected.
  */
-private val lineAiMessageContextModelFingerprint = Fingerprint(
+private fun lineAiMessageContextModelFingerprint(labelId: Int) = Fingerprint(
     definingClass = CONTEXT_MENU_MODEL,
     name = "<clinit>",
     returnType = VOID,
     parameters = emptyList(),
     filters = listOf(
         newInstance(CONTEXT_MENU_CALLBACK),
-        literal(0x7f080640), // chat_ui_context_line_ai 相当（26.16.0 の public.xml では名前なし）
-        literal(0x7f1519dd), // line_chat_button_lineai
+        literal(labelId),
         fieldAccess(
             definingClass = CONTEXT_MENU_MODEL,
             name = "LINE_AI",
@@ -178,7 +180,13 @@ val lineAiMessageContextMenuPatch = bytecodePatch(
     dependsOn(agentIChatPlusMenuPatch)
 
     execute {
-        val modelMatches = lineAiMessageContextModelFingerprint.matchAllOrNull().orEmpty()
+        val labelId = LinimalResourceIds.string(LINE_AI_BUTTON_LABEL_NAME)
+        if (labelId == null) {
+            recordLineAiMessageContextMenuUnapplied(0, "LineAiLongPressContextResourceNotFound")
+            return@execute
+        }
+
+        val modelMatches = lineAiMessageContextModelFingerprint(labelId).matchAllOrNull().orEmpty()
         val mapperMatches = lineAiMessageContextMapperFingerprint.matchAllOrNull().orEmpty()
         val callbackMatches = lineAiMessageContextCallbackFingerprint.matchAllOrNull().orEmpty()
         val handlerMatches = lineAiMessageContextHandlerFingerprint.matchAllOrNull().orEmpty()

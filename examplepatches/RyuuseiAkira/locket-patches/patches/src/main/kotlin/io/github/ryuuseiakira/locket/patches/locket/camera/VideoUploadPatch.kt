@@ -11,6 +11,8 @@ import io.github.ryuuseiakira.locket.patches.locket.gold.unlockGoldPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_CAMERA_MEDIA
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
+import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
+import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
@@ -51,10 +53,13 @@ val videoUploadPatch = patch(
             throw PatchException("maxVideoSizeMiB must be between 16 and 2047 MiB (got $sizeMiB).")
         }
         val limitBytes = (sizeMiB.toLong() * 1024L * 1024L).toInt()
+        applyPatchDefaultInMainApplication(PatchOptionId.VIDEO_MAX_SIZE_MIB, sizeMiB.toString())
+
         queueBundleMutations(
             "Upload videos from camera roll",
             HermesMutation.EnableCameraRollVideoUpload(
                 maxFileSizeBytes = limitBytes,
+                maxSizeValueKey = "maxSize",
             ),
         )
     }

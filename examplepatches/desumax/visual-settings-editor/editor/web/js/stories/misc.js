@@ -21,6 +21,9 @@ scen("watch", "disable_rolling_number_animations", (box, disabled) => {
 SECTIONS.push(
   { id: "ads", icon: "dollar", title: "Ads", scopes: [["ADS", null]] },
   { id: "look", icon: "palette", title: "App look", scopes: [["GENERAL", null], ["GENERAL", "morphe_custom_filter_screen"], ["GENERAL", "morphe_series_tracker_screen"]] },
+  // Morphe's Ghost mode screen (under General, under Privacy since 2.5.0-dev.10) is its own tab; its three buttons sit in
+  // the tabs whose previews show them (members.js MISC_HOME), locked by Enable Ghost mode (Max, Dec 3)
+  { id: "ghost", icon: "ghost", title: "Ghost mode", scopes: [["GENERAL", "morphe_ghost_play_screen"], ["PRIVACY", "morphe_ghost_play_screen"]] },
   { id: "snackbar", icon: "chat", title: "Snackbar", scopes: [["GENERAL", "morphe_snackbar_screen"]] },
   // Morphe's Video screen and its Player screen, kept apart so each tab fits on its group card
   { id: "playback", icon: "speed", title: "Video & audio", scopes: [["VIDEO", null], ["VIDEO", "morphe_vot_screen"]] },

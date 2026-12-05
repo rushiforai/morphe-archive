@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from host_java import run
+from host_java import STUBS, run
 
 PROBE = '''
 import android.os.Handler;
@@ -103,4 +103,17 @@ if __name__ == '__main__':
         + ['concurrency:' + boundary for boundary in ['initial-expiry', 'initial-runnable', 'fallback', 'executor',
             'queued-new', 'queued-resume', 'queued-current', 'queued-stock', 'queued-failure', 'queued-disabled',
             'lockfree-stop', 'lockfree-play']],
-        extra={'SleepTimerConcurrencyProbe.java': Path(__file__).with_name('SleepTimerConcurrencyProbe.java').read_text()})
+        extra={'SleepTimerConcurrencyProbe.java': Path(__file__).with_name('SleepTimerConcurrencyProbe.java').read_text(),
+               # What the player's speed indicator lays itself out with.
+               'android/view/View.java': STUBS['android/view/View.java'].replace(
+                   'public void addOnLayoutChangeListener(OnLayoutChangeListener l){}',
+                   'public void addOnLayoutChangeListener(OnLayoutChangeListener l){} '
+                   'public static class MeasureSpec {public static final int UNSPECIFIED=0; '
+                   'public static int makeMeasureSpec(int size,int mode){return size;} } '
+                   'public ViewGroup.LayoutParams getLayoutParams(){return null;} '
+                   'public void setLayoutParams(ViewGroup.LayoutParams p){} '
+                   'public void measure(int w,int h){} public int getMeasuredWidth(){return 0;}'),
+               # Hold for 2x speed, which the player only asks whether a long press is its: never, here.
+               'io/github/jordanwoodson/extension/shared/twitch/TwitchHoldSpeed.java':
+                   'package io.github.jordanwoodson.extension.shared.twitch; '
+                   'final class TwitchHoldSpeed {static boolean takes(){return false;} }'})

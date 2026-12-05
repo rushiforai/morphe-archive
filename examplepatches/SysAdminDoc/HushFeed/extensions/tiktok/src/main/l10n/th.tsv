@@ -779,7 +779,6 @@ Loaded-value file export failed	การส่งออกไฟล์ค่า
 Loading gates…	กำลังโหลดเกต…
 Creators hidden on this phone	ครีเอเตอร์ที่ซ่อนอยู่ในโทรศัพท์เครื่องนี้
 Lock today's budget	ล็อกงบประมาณของวันนี้
-Logging, hook status and reports	บันทึก สถานะ Hook และรายงาน
 Long press	กดค้าง
 Hold speed on Comment	ความเร็วเมื่อกดค้างที่ความคิดเห็น
 A long press on Comment plays the video at the hold speed instead of opening the emoji row. It needs Long press on TikTok default and Seek from the edges off.	การกดค้างที่ความคิดเห็นจะเล่นวิดีโอด้วยความเร็วเมื่อกดค้างแทนที่จะเปิดแถวอิโมจิ จำเป็นต้องตั้งค่า 'กดค้าง' เป็นค่าเริ่มต้นของ TikTok และปิด 'ข้ามจากขอบจอ'
@@ -2139,7 +2138,6 @@ Show Thoughts on profiles and in your inbox, and the prompt to share one, for ac
 
 About Hushfeed	เกี่ยวกับ Hushfeed
 Version, changes and licenses	เวอร์ชัน การเปลี่ยนแปลง และใบอนุญาต
-Active	ใช้งานอยู่
 Paused	หยุดชั่วคราว
 Budgets and reminders	งบประมาณและการแจ้งเตือน
 Don't auto translate these languages	ไม่แปลภาษาเหล่านี้โดยอัตโนมัติ
@@ -2266,7 +2264,6 @@ About	เกี่ยวกับ
 Your settings	การตั้งค่าของคุณ
 Report a problem	รายงานปัญหา
 Opens a GitHub report with your versions and settings filled in. Add what happened.	เปิดการรายงานบน GitHub โดยกรอกเวอร์ชันและการตั้งค่าของคุณไว้ล่วงหน้า โปรดระบุสิ่งที่เกิดขึ้นเพิ่มเติม
-Support Hushfeed	สนับสนุน Hushfeed
 No app on this phone opens web links	ไม่มีแอปบนโทรศัพท์เครื่องนี้ที่เปิดเว็บลิงก์ได้
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2700,7 +2697,6 @@ You stay off the Profile views list of people whose profile you open. Needs Ghos
 Hide typing	ซ่อนการพิมพ์
 People you chat with won't see that you're typing. Needs Ghost mode on.	ผู้ที่คุณแชทด้วยจะไม่เห็นว่าคุณกำลังพิมพ์ ต้องเปิดใช้งานโหมด Ghost
 Show all settings as a list	แสดงการตั้งค่าทั้งหมดเป็นรายการ
-Show settings by category	แสดงการตั้งค่าตามหมวดหมู่
 Long-press Inbox for read receipts	แตะกล่องขาเข้าค้างไว้สำหรับสถานะการอ่าน
 Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.	แตะแท็บกล่องขาเข้าค้างไว้เพื่อเปิดหรือปิด "ซ่อนสถานะการอ่าน" จะมีข้อความแจ้งสถานะ การแตะกล่องขาเข้าจะทำงานเหมือนเดิม หากการแตะกล่องขาเข้าค้างไว้มีคำสั่งอื่นอยู่แล้ว คำสั่งนี้จะแทนที่การแตะนั้น
 Read receipts hidden	ซ่อนสถานะการอ่านแล้ว
@@ -3054,7 +3050,7 @@ You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let tha
 Double tap to let the host see you	แตะสองครั้งเพื่อให้โฮสต์เห็นคุณ
 No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.	ไม่มีรูปตาบนวิดีโอ แตะ LIVE สองครั้งเพื่อให้โฮสต์เห็นคุณ และ LIVE ถัดไปที่คุณเปิดจะซ่อนคุณอีกครั้ง ต้องเปิดดู LIVE โดยไม่มีใครเห็น
 Keep likes on this phone	เก็บการถูกใจไว้บนโทรศัพท์เครื่องนี้
-A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it and it isn't on your profile. Needs Ghost mode on.	การถูกใจที่คุณให้กับวิดีโอจะอยู่บนโทรศัพท์เครื่องนี้เท่านั้น หัวใจจะเป็นสีแดง แต่ TikTok จะไม่รู้ ผู้สร้างจึงไม่เห็น และจะไม่แสดงในโปรไฟล์ของคุณ ต้องเปิดใช้งานโหมด Ghost
+A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it. Your own Liked videos tab shows it first, on this phone only. Needs Ghost mode on.	การถูกใจที่คุณให้กับวิดีโอจะอยู่บนโทรศัพท์เครื่องนี้เท่านั้น หัวใจจะเป็นสีแดง แต่ TikTok จะไม่รู้ ผู้สร้างจึงไม่เห็น วิดีโอนั้นจะแสดงเป็นอันดับแรกในแท็บวิดีโอที่ถูกใจในโปรไฟล์ของคุณ เฉพาะบนโทรศัพท์เครื่องนี้ ต้องเปิดใช้งานโหมด Ghost
 My likes on this phone	การถูกใจของฉันบนโทรศัพท์เครื่องนี้
 Find and reopen the videos you liked only on this phone	ค้นหาและเปิดวิดีโอที่คุณถูกใจเฉพาะบนโทรศัพท์เครื่องนี้อีกครั้ง
 Videos you like on this phone show up here	วิดีโอที่คุณถูกใจบนโทรศัพท์เครื่องนี้จะแสดงที่นี่
@@ -3807,3 +3803,47 @@ Moves Animated text's colors along the view counts on profile grids.	ทำใ�
 Hide Popular LIVE on the search page	ซ่อน LIVE ยอดนิยมในหน้าค้นหา
 # context: Summary of Hide Popular LIVE on the search page
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	ซ่อนรายการ LIVE ยอดนิยมของบัญชีที่กำลังไลฟ์อยู่ในหน้าค้นหาของ TikTok ก่อนที่คุณจะพิมพ์ ประวัติการค้นหาของคุณจะยังคงอยู่
+# context: Settings main page, the title of the notice card at the top about what using Hushfeed means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
+About your TikTok account	เกี่ยวกับบัญชี TikTok ของคุณ
+# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
+TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Hushfeed. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	ข้อกำหนดของ TikTok ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลงแบบนี้ แต่จนถึงตอนนี้ยังไม่มีใครรายงานว่าบัญชีถูกแบนเพราะใช้ Hushfeed สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ ByteDance บริษัทเจ้าของ TikTok ทราบ บริษัทจึงเห็นได้ว่าสวิตช์เปิดอยู่ ปิดไว้หากคุณอยากระวังไว้ก่อน
+# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+TikTok can see this.	TikTok มองเห็นสิ่งนี้ได้
+# context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
+Content	เนื้อหา
+# context: Settings main page, a group label over the Playback and Downloads tiles
+Media and storage	สื่อและพื้นที่เก็บข้อมูล
+# context: Settings main page, a group label (a noun: how the app looks) over the Interface and Colors and language tiles
+Look	รูปลักษณ์
+# context: Settings main page, a category tile holding the theme, Animated text and the language picker
+Colors and language	สีและภาษา
+# context: Summary under the Colors and language tile
+Theme, animated text and language	ธีม ข้อความเคลื่อนไหว และภาษา
+# context: Settings main page, a category tile holding Pause Hushfeed, logging and the hook status
+Pause and diagnostics	หยุดชั่วคราวและการวินิจฉัย
+# context: Summary under the Pause and diagnostics tile
+Pause Hushfeed, logging, hook status and reports	หยุด Hushfeed ชั่วคราว บันทึก สถานะ Hook และรายงาน
+# context: Settings main page row that puts the category tiles back after Show all settings as a list
+Show categories as a grid	แสดงหมวดหมู่เป็นตาราง
+# context: Green button shown while a change waits for TikTok to restart. Tapping it restarts TikTok
+Tap to apply changes	แตะเพื่อใช้การเปลี่ยนแปลง
+# context: Last row on each settings page. It puts that page's switches and choices back to how they started
+Reset to defaults	รีเซ็ตเป็นค่าเริ่มต้น
+# context: Notice after Reset to defaults when nothing on the page was changed
+This page is already at its defaults	หน้านี้เป็นค่าเริ่มต้นอยู่แล้ว
+# context: Banner after Reset to defaults, with an Undo button beside it
+Page reset to defaults	รีเซ็ตหน้าเป็นค่าเริ่มต้นแล้ว
+# context: Settings main page row that saves every Hushfeed setting to a file
+Export settings	ส่งออกการตั้งค่า
+# context: Settings main page row that loads Hushfeed settings from a file
+Import settings	นำเข้าการตั้งค่า
+# context: Settings main page row that opens the steps below it in place
+If your account gets suspended	หากบัญชีของคุณถูกระงับ
+# context: Title of the row of steps under If your account gets suspended
+What to do	สิ่งที่ต้องทำ
+# context: The steps under What to do. Appeal is the button on TikTok's ban notice; Settings and privacy and Report a problem are TikTok's own menu and row
+Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.	เปิดการแจ้งเตือนการแบนใน TikTok แล้วแตะอุทธรณ์ หากไม่มีแล้ว ให้ไปที่การตั้งค่าและความเป็นส่วนตัว แล้วไปที่รายงานปัญหา และขอให้ตรวจสอบ หยุด Hushfeed ชั่วคราวระหว่างรอ
+# context: Link row under What to do, opens TikTok's help article on support.tiktok.com
+TikTok's help page for banned accounts	หน้าช่วยเหลือของ TikTok สำหรับบัญชีที่ถูกแบน
+# context: Settings, About: the summary of the row that shows the risk notice (About your TikTok account) again, in a dialog, after Got it took it off the top of Hushfeed settings
+Read the warning from the top of these settings again	อ่านคำเตือนที่ด้านบนของการตั้งค่านี้อีกครั้ง

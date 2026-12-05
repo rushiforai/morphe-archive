@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.jordanwoodson.extension.shared.Logger;
 import io.github.jordanwoodson.extension.shared.SleepTimer;
+import io.github.jordanwoodson.extension.shared.Strings;
 
 /**
  * Runtime switches for the patches in a patched app. A patch that can be switched off asks
@@ -78,6 +79,8 @@ public final class Settings {
             (preferences, key) -> changed(key);
     /** Things the screen should tell the user about this process (title, summary), in the order they came up. */
     private static final List<String[]> PROBLEMS = Collections.synchronizedList(new ArrayList<>());
+    /** What features asked to be told about: {@link #onChange}. */
+    private static final List<Runnable> LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile boolean pauseAnnounced;
     private static volatile boolean noShortcutLogged;
     private static volatile SharedPreferences watched;
@@ -110,6 +113,14 @@ public final class Settings {
     }
 
     /**
+     * Runs {@code listener} after any setting changes, on the thread that changed it. For a feature that draws
+     * only when something else wakes it, so a switch turned on while nothing moves still shows.
+     */
+    public static void onChange(Runnable listener) {
+        if (listener != null) LISTENERS.add(listener);
+    }
+
+    /**
      * What follows a changed setting ({@code key} null: all of them). The listener calls it, and so does
      * {@link #reset()}, because clearing the preferences tells listeners nothing before Android 11.
      */
@@ -117,8 +128,20 @@ public final class Settings {
         CHANGES.incrementAndGet();
         Logger.refresh();
         AppIcon.changed(key);
+        if (key == null || Strings.KEY.equals(key)) {
+            Strings.refresh();
+            // The launcher shortcut's label is in Lurk's language too.
+            if (context != null) AppIcon.background.execute(Settings::publishShortcut);
+        }
         // The timer follows the screen: a time chosen while something plays counts from now, Off cancels.
         if (key == null || SleepTimer.KEY.equals(key)) SleepTimer.settingChanged();
+        for (Runnable listener : LISTENERS) {
+            try {
+                listener.run();
+            } catch (Throwable t) {
+                Logger.d("settings: a listener failed: " + t);
+            }
+        }
     }
 
     /**
@@ -210,14 +233,41 @@ public final class Settings {
     }
 
     /**
+     * Why {@code text} can't be used for this text setting, in English, or null when it can: asked of the
+     * entry's check, a method of the patch that reads the setting. Any trouble asking counts as no objection,
+     * since the reader ignores what it can't use anyway.
+     */
+    static String problem(Registry.Entry entry, String text) {
+        String check = entry.check;
+        int at = check == null ? -1 : check.indexOf('#');
+        if (at <= 0) return null;
+        try {
+            Object answer = Class.forName(check.substring(0, at))
+                    .getMethod(check.substring(at + 1), String.class).invoke(null, text);
+            return answer instanceof String ? (String) answer : null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            Logger.d("settings: " + entry.key + " could not be checked: " + e);
+            return null;
+        }
+    }
+
+    /**
      * Injection point. The value picked for the choice {@code key} as a number, or 0 if it isn't one. While Lurk
      * is paused it is 0, as for a key no patch registered: every hook takes that as the app's own behavior.
      */
     public static int getInt(String key) {
+        return getInt(key, 0);
+    }
+
+    /**
+     * Injection point. As {@link #getInt(String)}, for a choice whose 0 is a choice of its own: {@code fallback}
+     * is the value the hook takes as the app's own behavior, and what this is while Lurk is paused.
+     */
+    public static int getInt(String key, int fallback) {
         try {
             return Integer.parseInt(getString(key));
         } catch (NumberFormatException e) {
-            return 0;
+            return fallback;
         }
     }
 
@@ -336,6 +386,15 @@ public final class Settings {
         return Registry.SWITCH.equals(entry.type) ? String.valueOf(storedBoolean(entry)) : storedString(entry);
     }
 
+    /**
+     * The Language choice as stored ({@link Strings#SYSTEM}, or a language tag such as "es"), whether or not
+     * Lurk is paused: pausing turns the patches off, it doesn't change the language Lurk speaks.
+     */
+    public static String language() {
+        Registry.Entry entry = registry().get(Strings.KEY);
+        return entry == null ? Strings.SYSTEM : storedString(entry);
+    }
+
     /** Every registered setting's value as text, in screen order. */
     static Map<String, String> values() {
         Map<String, String> values = new LinkedHashMap<>();
@@ -381,6 +440,7 @@ public final class Settings {
         SharedPreferences preferences = preferences();
         if (preferences != null) preferences.edit().putString(key, value).apply();
         Logger.refresh();
+        if (Strings.KEY.equals(key)) Strings.refresh();
     }
 
     /** Sets several values at once (key to "true"/"false" for a switch, the value otherwise). */
@@ -397,6 +457,7 @@ public final class Settings {
         }
         editor.apply();
         Logger.refresh();
+        Strings.refresh();
     }
 
     /** Forgets every change made on the screen, so each setting is back to its patch-time default, and unpauses. */
@@ -444,8 +505,8 @@ public final class Settings {
      * toast. The settings screen has the long version.
      */
     static String autoPauseNotice(Registry registry) {
-        return registry.name + " paused itself after " + CRASHES_TO_PAUSE + " crashes. Turn it back on in "
-                + registry.name + " settings.";
+        return Strings.format("%1$s paused itself after %2$d crashes. Turn it back on in %1$s settings.",
+                registry.name, CRASHES_TO_PAUSE);
     }
 
     /**
@@ -699,7 +760,7 @@ public final class Settings {
             if (manager == null) return;
             Registry registry = registry();
             String shortLabel = registry.name;
-            String longLabel = registry.name + " settings";
+            String longLabel = Strings.format("%s settings", registry.name);
             Intent intent = new Intent(Intent.ACTION_VIEW).setClassName(current, SettingsActivity.class.getName());
             if (!declared(current, intent)) {
                 // A root mount install keeps the original manifest, which has no settings activity: the

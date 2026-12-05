@@ -1,7 +1,7 @@
 package io.github.jordanwoodson.patches.twitch.shared
 
 /**
- * A small interpreter for the Hermes v98 bytecode the Home probes execute (HomeLiveTabProbe, InterfaceClipNavigationProbe):
+ * A small interpreter for the Hermes v99 bytecode the Home probes execute (HomeLiveTabProbe, InterfaceClipNavigationProbe):
  * it runs a function of a bundle's (edited) bytes from its entry, or a slice of one, on JavaScript values reduced to
  * what React Native Home's tab code needs. Whatever the probes don't model is [Opaque]: reading a property of it gives
  * more of it, calling it gives an [Element]. Imports resolve by name ([names]), whichever module they are read from,
@@ -58,7 +58,7 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
     )
 
     init {
-        check(LENGTHS.size == 219)
+        check(LENGTHS.size == 220)
         // React Compiler's memo cache: `c(size)`, one array per component, kept between renders.
         names["c"] = Fn("c") { _, a ->
             val component = current
@@ -157,7 +157,7 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
 
     class Instruction(val offset: Int, val opcode: Int, val operands: IntArray) {
         /** The register this instruction writes, if it writes one: the first operand of everything but jumps and stores. */
-        val written: Int? get() = if (opcode in STORES || opcode in 174..218 || SIGNATURES[opcode].firstOrNull() != 'R') null else operands[0]
+        val written: Int? get() = if (opcode in STORES || opcode in 175..219 || SIGNATURES[opcode].firstOrNull() != 'R') null else operands[0]
         /** The registers this instruction names, written or read. */
         val registers: List<Int> get() = SIGNATURES[opcode].indices.filter { SIGNATURES[opcode][it] == 'R' }.map { operands[it] }
     }
@@ -213,8 +213,8 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                 when (op) {
                     0x00 -> error("Unreachable executed in ${where()}")
                     0x01, 0x02 -> set(literal(o[1], o[2]))
-                    0x04 -> set(JsObject())
-                    0x08 -> set(JsArray(MutableList(o[1]) { Hole }))
+                    0x05 -> set(JsObject())
+                    0x09 -> set(JsArray(MutableList(o[1]) { Hole }))
                     0x10, 0x11 -> set(reg(1))
                     0x13 -> set(!truth(reg(1)))
                     0x16 -> set(loose(reg(1), reg(2)))
@@ -268,13 +268,13 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
                     0x95 -> set(true)
                     0x96 -> set(false)
                     0x97 -> set(0)
-                    0xae, 0xaf -> next = pc + o[0]
-                    0xb0, 0xb1 -> if (truth(reg(1))) next = pc + o[0]
-                    0xb2, 0xb3 -> if (!truth(reg(1))) next = pc + o[0]
-                    0xb4, 0xb5 -> if (reg(1) === Undefined) next = pc + o[0]
-                    in 183..214 -> {
+                    0xaf, 0xb0 -> next = pc + o[0]
+                    0xb1, 0xb2 -> if (truth(reg(1))) next = pc + o[0]
+                    0xb3, 0xb4 -> if (!truth(reg(1))) next = pc + o[0]
+                    0xb5, 0xb6 -> if (reg(1) === Undefined) next = pc + o[0]
+                    in 184..215 -> {
                         val x = reg(1); val y = reg(2)
-                        val taken = when ((op - 183) / 2) {
+                        val taken = when ((op - 184) / 2) {
                             0, 2 -> ordered(x, y) { p, q -> p < q }
                             1, 3 -> !ordered(x, y) { p, q -> p < q }
                             4, 6 -> ordered(x, y) { p, q -> p <= q }
@@ -302,19 +302,20 @@ internal class HermesMachine(val bundle: HermesBundle, val bytes: ByteArray) {
 
     companion object {
         /**
-         * The operands of each v98 instruction, by opcode: R a register, 1, 2 and 4 unsigned integers of that many
+         * The operands of each v99 instruction, by opcode: R a register, 1, 2 and 4 unsigned integers of that many
          * bytes (string IDs, cache indexes, counts), a and A a signed 8- and 32-bit jump offset, i a signed 32-bit
-         * integer, d a double, r a 32-bit register. Generated from hermes-dec 0.1.7's hbc98 definitions
-         * (BytecodeList.def at bytecode version 98).
+         * integer, d a double, r a 32-bit register. Generated from hermes-dec 0.1.8's hbc99 definitions
+         * (BytecodeList.def at bytecode version 99).
          */
-        private val SIGNATURES = ("- R22 R44 RR44 R RR R222 R224 R2 R2 RR RRR RRR RR RR RR41 RR rr RR RR RR RR RRR RRR RRR RRR RRR RRR RRR RRR " +
-            "RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RR RR RRR RRR RRRR RR2 R1 RR1 RR R1R R2R " +
-            "R1R R2R RR1 RR2 R R RR R1 R4 RR4 4 RR11 RR12 RR14 RR1R4 RR12 RR14 RR12 RR12 RR14 RR14 RR12 RR12 RR14 RR14 " +
-            "RR1 RR4 RR1 RR4 RR12 RR14 RR1 RR4 RR1 RR2 RRR1 RRR RR1 RRRR RRR RRR RRRR1 RRR1 RRR RR1R RR1R RRRR1 RRRR " +
-            "RRRRR RR1 RR1 RRR RRR1 RRRR RRRRR RRRRRR RRRR RR4 R11 R14 R1 R R RR1 R RR RR R - - 2 RRR2 RRR4 RRRR2 RRRR4 " +
-            "RR2 RR4 RR1 RRR1 RRR R1 R4 R1 Ri Rd R2 R4 R2 R4 R R R R R R RR R RR RR RR RR R4 RRR RRR RR R R RR R444 " +
-            "R4A44 R44A4 RR2 RR4 RR RRR R1 RR a A aR AR aR AR aR AR AR2 aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR " +
-            "aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR a1R A1R a1R A1R").split(" ").map { if (it == "-") "" else it }
+        private val SIGNATURES = ("- R22 R44 RR44 RR441 R RR R222 R224 R2 R2 RR RRR RRR RR RR RR rr RR RR RR RR RRR RRR RRR RRR RRR RRR " +
+            "RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RRR RR RR RRR RRR RRRR RR2 R1 RR1 " +
+            "RR R1R R2R R1R R2R RR1 RR2 R R RR R1 R4 RR4 4 RR11 RR12 RR14 RR1R4 RR12 RR14 RR12 RR12 RR14 RR14 RR12 " +
+            "RR12 RR14 RR14 RR1 RR4 RR1 RR4 RR12 RR14 RR1 RR4 RR1 RR2 RRR1 RRR RR1 RRRR RRR RRR RRRR1 RRR1 RRR RR1R " +
+            "RR1R RRRR1 RRRR RRRRR RR1 RR1 RRR RRR1 RRRR RRRRR RRRRRR RRRR RR4 R11 R14 R1 R R RR1 R RR RR R - - 2 " +
+            "RRR2 RRR4 RRRR2 RRRR4 RR2 RR4 RR1 RRR1 RRR R1 R4 R1 Ri Rd R2 R4 R2 R4 R R R R R R RR R RR RR RR RR RR " +
+            "R4 RRR RRR RR R R RR R444 R4A44 R44A4 RR2 RR4 RR RRR R1 RR a A aR AR aR AR aR AR AR2 aRR ARR aRR ARR " +
+            "aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR aRR ARR " +
+            "aRR ARR a1R A1R a1R A1R").split(" ").map { if (it == "-") "" else it }
         private fun width(kind: Char) = when (kind) { 'R', '1', 'a' -> 1; '2' -> 2; 'd' -> 8; else -> 4 }
         private val LENGTHS = SIGNATURES.map { signature -> 1 + signature.sumOf { width(it) } }
         /** Instructions whose first operand is a register they read: stores into an environment, an object or an array. */

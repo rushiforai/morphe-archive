@@ -294,6 +294,8 @@ Pressing Back on a scrolled Home no longer jumps to the top and reloads the feed
 Press Back again to go to the top	Appuyez de nouveau sur Retour pour remonter en haut
 Hide the Back reminder	Masquer le rappel de Retour
 Back keeps your place without saying "Press Back again to go to the top".	Retour garde votre position sans afficher « Appuyez de nouveau sur Retour pour remonter en haut ».
+Back on Home leaves Facebook	Retour sur l'Accueil quitte Facebook
+Pressing Back on Home sends Facebook to the background, like the Home button, so the feed doesn't jump to the top or reload. It's where you left it when you come back.	Appuyer sur Retour dans l'Accueil met Facebook en arrière-plan, comme le bouton d'accueil du téléphone, sans remonter en haut ni recharger le fil. Quand vous revenez, il est là où vous l'aviez laissé.
 A finished story stays on screen until you tap or swipe. Turn this off for Facebook's timing.	Une story terminée reste à l'écran jusqu'à ce que vous touchiez ou balayiez l'écran. Désactivez l'option pour revenir au rythme de Facebook.
 View stories anonymously	Voir les stories anonymement
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	Facebook n'est pas informé des stories que vous regardez, vous n'apparaissez donc pas dans leurs listes de spectateurs. Répondre ou réagir vous fait toujours apparaître. Les stories que vous regardez jusqu'au bout s'affichent comme vues sur ce téléphone uniquement, jusqu'à ce que la personne en publie une nouvelle.
@@ -3478,3 +3480,49 @@ Feed picture removed.	Image du fil retirée.
 Couldn't remove the feed picture. Try again.	Impossible de retirer l'image du fil. Réessayez.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	L'appli qui contient cette image met trop de temps, alors Hushfacebook a arrêté d'attendre. L'image derrière votre fil n'a pas changé.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	Fil et publications
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	Personnes et discussions
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	Apparence et disposition
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	Confidentialité et Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger et une liste de discussions épurée
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	Lignes du menu et pubs dans les jeux
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Boutons Meta AI et promotions d'applis
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	Historique de recherche et filtres de résultats
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	Annonces sponsorisées et règles de recherche
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	Types à bloquer et heures calmes
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	Où s'ouvrent les liens et le menu de partage
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	Confirmations de lecture et suivi de Facebook
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	Invitations à mettre à jour et nouvelles versions
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	L'apparence de Facebook et de cet écran
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	Ce que font toujours les patchs choisis
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	Sauvegardes des réglages et rapports de bug
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	Numéro de version et licences
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	Écran des paramètres
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	Sections en tuiles
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Affiche les sections en tuiles sur deux colonnes au lieu de lignes. Touchez une tuile pour ouvrir sa section sous les tuiles.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	Descriptions derrière un bouton d'info
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	Affiche chaque option par son nom seul. Touchez le i à côté d'un nom pour lire ce qu'elle fait.
+# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
+Meta can see this. Using it can get your account suspended.	Meta peut voir ceci. L'utiliser peut entraîner la suspension de votre compte.

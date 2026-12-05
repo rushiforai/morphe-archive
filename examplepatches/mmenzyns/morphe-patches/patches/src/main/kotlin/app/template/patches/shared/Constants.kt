@@ -20,5 +20,23 @@ object Constants {
             )
         )
     )
+
+    // PeptIQ (com.krischase.peptiq) — React Native/Expo app, subscription handled by RevenueCat.
+    // Icon color is a placeholder; adjust to the real brand color if desired.
+    val COMPATIBILITY_PEPTIQ = Compatibility(
+        name = "PeptIQ",
+        packageName = "com.krischase.peptiq",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x00FF7A59,
+        targets = listOf(
+            AppTarget(
+                version = "1.0.88"
+            ),
+            AppTarget(
+                version = null,
+                isExperimental = true
+            )
+        )
+    )
 }
 

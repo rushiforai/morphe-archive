@@ -11,17 +11,14 @@ import android.widget.Toast;
 
 final class ZenSupport {
     private static final String ACCOUNT = "35333333333";
+    private static final String ZALO_URL = "https://zaloapp.com/qr/p/1pd66mb481umm";
+    private static final String TELEGRAM_URL = "https://t.me/MrZen287";
 
     private ZenSupport() {}
 
-    static void addRow(android.widget.LinearLayout list, Context context, boolean darkMode) {
-        Bitmap qr;
-        try (java.io.InputStream source = context.getAssets().open("zen_support_qr.png")) {
-            qr = BitmapFactory.decodeStream(source);
-        } catch (java.io.IOException unavailable) {
-            return;
-        }
-        if (qr == null) return;
+    static View addRow(android.widget.LinearLayout list, Context context, boolean darkMode) {
+        Bitmap qr = loadQr(context, "zen_support_qr.png");
+        if (qr == null) return null;
         View row = app.template.extension.zalo.ui.ZaloUi.row(context, "Mời Zen một ly cà phê",
             new SteamingCoffee(darkMode), true, darkMode, null, 44);
         android.widget.TextView label = app.template.extension.zalo.ui.ZaloUi.rowTitle(row);
@@ -42,10 +39,19 @@ final class ZenSupport {
             if (scroll.getParent() instanceof android.widget.LinearLayout) {
                 android.widget.LinearLayout page = (android.widget.LinearLayout) scroll.getParent();
                 page.addView(row, page.indexOfChild(scroll), new android.widget.LinearLayout.LayoutParams(-1, -2));
-                return;
+                return row;
             }
         }
         list.addView(row, 0);
+        return row;
+    }
+
+    private static Bitmap loadQr(Context context, String asset) {
+        try (java.io.InputStream source = context.getAssets().open(asset)) {
+            return BitmapFactory.decodeStream(source);
+        } catch (java.io.IOException unavailable) {
+            return null;
+        }
     }
 
     private static final class SteamingCoffee extends android.graphics.drawable.Drawable {
@@ -136,11 +142,26 @@ final class ZenSupport {
         content.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
         int dp = Math.round(16 * context.getResources().getDisplayMetrics().density);
         content.setPadding(dp, dp / 2, dp, dp);
-        int qrSize = Math.min(dp * 14, (int) (context.getResources().getDisplayMetrics().widthPixels * 0.60f));
+        int qrSize = Math.min(dp * 16, (int) (context.getResources().getDisplayMetrics().widthPixels * 0.68f));
         content.addView(image, new android.widget.LinearLayout.LayoutParams(qrSize, qrSize));
         addDetail(content, "TRAN QUY TRONG", 17, darkMode ? 0xFFF5F0E8 : 0xFF24211D, true, dp / 2);
         addDetail(content, "Techcombank", 14, darkMode ? 0xFFF0AA9D : 0xFFAE2929, false, dp / 4);
         addDetail(content, "3533 3333 333", 16, darkMode ? 0xFFF5F0E8 : 0xFF24211D, true, dp / 4);
+        int linkText = darkMode ? 0xFFE6F3FF : 0xFF084F94;
+        int linkFill = darkMode ? 0xFF344B63 : 0xFFEAF4FF;
+        android.widget.LinearLayout bankActions = new android.widget.LinearLayout(context);
+        bankActions.setPadding(0, dp, 0, 0);
+        addQrAction(bankActions, "Sao chép STK", linkFill, linkText, () -> copyAccount(context));
+        addQrAction(bankActions, "Lưu mã QR", 0xFF0877CF, 0xFFFFFFFF, () -> saveQr(context, qrOnly));
+        content.addView(bankActions, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        addDetail(content, "Kết nối với Zen", 16, darkMode ? 0xFFF5F0E8 : 0xFF24211D, true, dp);
+        android.widget.LinearLayout contacts = new android.widget.LinearLayout(context);
+        contacts.setPadding(0, dp / 2, 0, 0);
+        addContact(contacts, "Mở Zalo", "zen_contact_zalo.png", ZALO_URL, ZALO_URL, context.getPackageName(),
+            linkFill, linkText);
+        addContact(contacts, "Mở Telegram", "zen_contact_telegram.png", TELEGRAM_URL,
+            "tg://resolve?domain=MrZen287", null, linkFill, linkText);
+        content.addView(contacts, new android.widget.LinearLayout.LayoutParams(-1, -2));
         android.widget.ScrollView scroll = new android.widget.ScrollView(context);
         scroll.addView(content);
         float density = context.getResources().getDisplayMetrics().density;
@@ -153,7 +174,7 @@ final class ZenSupport {
         panel.setClipToOutline(true);
 
         android.widget.TextView title = new android.widget.TextView(context);
-        title.setText("Cảm ơn bạn đã mời Zen cafe");
+        title.setText("Mời Zen một ly cà phê");
         title.setTextSize(19);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setGravity(android.view.Gravity.CENTER);
@@ -163,13 +184,6 @@ final class ZenSupport {
         panel.addView(title, new android.widget.LinearLayout.LayoutParams(-1, -2));
         scroll.setFillViewport(false);
         panel.addView(scroll, new android.widget.LinearLayout.LayoutParams(-1, -2, 1f));
-
-        android.widget.LinearLayout actions = new android.widget.LinearLayout(context);
-        actions.setPadding(dp, 0, dp, dp);
-        addQrAction(actions, "Sao chép STK", darkMode ? 0xFF344B63 : 0xFFEAF4FF,
-            darkMode ? 0xFFE6F3FF : 0xFF084F94, () -> copyAccount(context));
-        addQrAction(actions, "Lưu mã QR", 0xFF0877CF, 0xFFFFFFFF, () -> saveQr(context, qrOnly));
-        panel.addView(actions, new android.widget.LinearLayout.LayoutParams(-1, -2));
 
         android.app.Dialog dialog = new android.app.Dialog(context);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
@@ -181,7 +195,8 @@ final class ZenSupport {
             window.setBackgroundDrawableResource(android.R.color.transparent);
             int widthPx = Math.min(Math.round(390 * density),
                 context.getResources().getDisplayMetrics().widthPixels - dp * 2);
-            window.setLayout(widthPx, -2);
+            int heightPx = Math.round(context.getResources().getDisplayMetrics().heightPixels * .88f);
+            window.setLayout(widthPx, Math.min(heightPx, Math.round(620 * density)));
         }
     }
 
@@ -197,10 +212,51 @@ final class ZenSupport {
         shape.setCornerRadius(12 * density);
         button.setBackground(new android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x22000000), shape, null));
-        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
-        if (row.getChildCount() > 0) params.setMarginStart(Math.round(8 * density));
+        boolean horizontal = row.getOrientation() == android.widget.LinearLayout.HORIZONTAL;
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+            horizontal ? 0 : -1, -2, horizontal ? 1f : 0f);
+        if (horizontal && row.getChildCount() > 0) params.setMarginStart(Math.round(8 * density));
         row.addView(button, params);
         button.setOnClickListener(view -> click.run());
+    }
+
+    private static void addContact(android.widget.LinearLayout row, String label, String asset,
+            String fallback, String primary, String packageName, int fill, int text) {
+        Context context = row.getContext();
+        android.widget.LinearLayout card = new android.widget.LinearLayout(context);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        card.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(0, -2, 1f);
+        if (row.getChildCount() > 0) params.setMarginStart(Math.round(8 * row.getResources().getDisplayMetrics().density));
+        row.addView(card, params);
+        Runnable open = () -> {
+            if (!openLink(context, primary, packageName) && !openLink(context, fallback, null))
+                Toast.makeText(context, "Không mở được liên kết", Toast.LENGTH_SHORT).show();
+        };
+        Bitmap qr = loadQr(context, asset);
+        if (qr != null) {
+            ImageView image = new ImageView(context);
+            image.setImageBitmap(qr);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setContentDescription("Quét mã hoặc bấm để " + label.toLowerCase(java.util.Locale.ROOT));
+            image.setOnClickListener(view -> open.run());
+            int size = Math.round(96 * row.getResources().getDisplayMetrics().density);
+            card.addView(image, new android.widget.LinearLayout.LayoutParams(-1, size));
+        }
+        addQrAction(card, label, fill, text, open);
+    }
+
+    private static boolean openLink(Context context, String link, String packageName) {
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse(link));
+        if (packageName != null) intent.setPackage(packageName);
+        if (!(context instanceof android.app.Activity)) intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            context.startActivity(intent);
+            return true;
+        } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            return false;
+        }
     }
 
     private static void addDetail(android.widget.LinearLayout content, String value, int size,

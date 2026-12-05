@@ -345,8 +345,22 @@ final class ExpressivePlaylistController implements ExpressivePlaylistBridge.Acc
         syncSecondaryButtons();
 
         if (fadeOverlay != null && artwork != null) {
+            if (primaryActionRow != null
+                    && MaterialYouConfig.getPlaylistAccentMode() != MaterialYouConfig.PLAYLIST_ACCENT_MONET) {
+                // Keep Play/Shuffle hidden until the cover palette is known so they never flash Monet colors.
+                primaryActionRow.setAlpha(0f);
+                paletteCtrl.setOnFirstApplied(this::revealPrimaryActions);
+                primaryActionRow.postDelayed(this::revealPrimaryActions, 900L);
+            }
             fadeOverlay.attachArtworkObserver(artwork, paletteCtrl::extractFromDrawable);
         }
+    }
+
+    private void revealPrimaryActions() {
+        if (destroyed || primaryActionRow == null || primaryActionRow.getAlpha() >= 1f) {
+            return;
+        }
+        primaryActionRow.animate().alpha(1f).setDuration(160L).start();
     }
 
     private void rebuildHeaderHierarchy(boolean heroFade, boolean isWide) {

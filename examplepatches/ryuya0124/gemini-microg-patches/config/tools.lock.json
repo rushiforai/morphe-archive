@@ -1,26 +1,32 @@
 {
   "morphe": {
-    "version": "2.4.0",
-    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.4.0/morphe-desktop-2.4.0-all.jar",
-    "sha256": "d5f75c05e6c84731dc18faa658810a3ed49ab32d60b756da8503432e78cf1477",
+    "version": "2.6.3",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar",
+    "sha256": "21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628",
     "file": "morphe-desktop.jar"
   },
-  "patches": {
+  "morpheApi": {
     "version": "2.3.0",
-    "url": "https://github.com/MorpheApp/morphe-patches/releases/download/v2.3.0/patches-2.3.0.mpp",
-    "sha256": "1c37549274a2b6cf7f2e3e099d9b8cb641880b8a7dac323a95638a06bb4509a9",
+    "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.3.0/morphe-desktop-2.3.0-all.jar",
+    "sha256": "e0e49525e1fbe1108d6cfd7398d39e0cd489c58a753e63653c1e8f11a0099757",
+    "file": "morphe-desktop-api.jar"
+  },
+  "patches": {
+    "version": "2.5.0",
+    "url": "https://github.com/MorpheApp/morphe-patches/releases/download/v2.5.0/patches-2.5.0.mpp",
+    "sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412",
     "file": "patches.mpp"
   },
   "kotlin": {
-    "version": "2.4.10",
-    "url": "https://github.com/JetBrains/kotlin/releases/download/v2.4.10/kotlin-compiler-2.4.10.zip",
-    "sha256": "473dd66c7a3ef4b182065b3da670466c1bf2773a9dbb0ed8b33a39fe9d4f876d",
+    "version": "2.5.0",
+    "url": "https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip",
+    "sha256": "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27",
     "file": "kotlin-compiler.zip"
   },
   "r8": {
-    "version": "9.4.17",
-    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.4.17/r8-9.4.17.jar",
-    "sha256": "2100511344497f041644a4d63fb7be8a516ce9bace30b7d17ab27cc93a0e58d4",
+    "version": "9.5.34",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.34/r8-9.5.34.jar",
+    "sha256": "4707833a0187bc2715a0f7da0193954a27e411bfdf2f4ebdd320d35fdb630a35",
     "file": "r8.jar"
   }
 }

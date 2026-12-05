@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -125,11 +126,11 @@ public final class TwitchBadges {
         if (url == null) return null;
         for (Provider provider : new Provider[]{FFZ, CHATTERINO}) {
             for (Badge badge : provider.badges) {
-                if (badge.url.equals(url)) return new String[]{provider.name + " badge", badge.title};
+                if (badge.url.equals(url)) return new String[]{Strings.format("%s badge", provider.name), badge.title};
             }
         }
         for (Badge badge : PRONOUN_MODELS.values()) {
-            if (badge.url.equals(url)) return new String[]{"Pronouns from pronouns.alejo.io", badge.title};
+            if (badge.url.equals(url)) return new String[]{Strings.t("Pronouns from pronouns.alejo.io"), badge.title};
         }
         return TwitchSevenTvBadges.describe(url);
     }

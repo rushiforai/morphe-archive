@@ -42,11 +42,13 @@ final class MapsCarScreen extends Screen {
     private final WazeOverlay overlay;
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    /** Moves the overlay below Maps' cards in its column, or hides it when there is no room, and back after. */
+    /** Refreshes overlay placement when Maps adds, moves or removes a card. */
     private final Runnable watchPanels = new Runnable() {
         @Override
         public void run() {
-            if (overlay.place(maps.dodge(overlay.bounds()))) maps.redraw();
+            java.util.List<Rect> cards = maps.overlayCards();
+            boolean changed = overlay.setCards(cards);
+            if (overlay.placeRail(maps.dodge(overlay.railBounds(), cards)) || changed) maps.redraw();
             main.postDelayed(this, 250);
         }
     };
@@ -143,9 +145,11 @@ final class MapsCarScreen extends Screen {
      */
     private void askAccess(Intent request) {
         Context app = getCarContext().getApplicationContext();
+        if (!java.util.Objects.equals(request.getPackage(), WazeModSource.host(app))) return;
+        boolean vietmap = WazeModSource.VIETMAP.equals(request.getPackage());
         NotificationManager notifications = app.getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel(
-                ACCESS_CHANNEL, "Waze Mod", NotificationManager.IMPORTANCE_HIGH));
+                ACCESS_CHANNEL, org.ungoogled.ui.Vi.t("Alert source"), NotificationManager.IMPORTANCE_HIGH));
         PendingIntent open = PendingIntent.getActivity(app, 0,
                 new Intent(app, WazeModAccessActivity.class)
                         .putExtra(WazeModAccessActivity.EXTRA_REQUEST, request)
@@ -153,12 +157,16 @@ final class MapsCarScreen extends Screen {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         notifications.notify(ACCESS_NOTIFICATION, new Notification.Builder(app, ACCESS_CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(org.ungoogled.ui.Vi.t("Allow Maps to read Waze Mod data"))
-                .setContentText(org.ungoogled.ui.Vi.t("Tap to open Waze Mod's permission screen"))
+                .setContentTitle(org.ungoogled.ui.Vi.t(vietmap
+                        ? "Allow Maps to read VIETMAP LIVE alerts" : "Allow Maps to read Waze Mod data"))
+                .setContentText(org.ungoogled.ui.Vi.t(vietmap
+                        ? "Tap to open VIETMAP LIVE's permission screen" : "Tap to open Waze Mod's permission screen"))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build());
-        CarToast.makeText(getCarContext(), org.ungoogled.ui.Vi.t("Open the phone to let Maps read Waze Mod data"),
+        CarToast.makeText(getCarContext(), org.ungoogled.ui.Vi.t(vietmap
+                        ? "Open the phone to let Maps read VIETMAP LIVE alerts"
+                        : "Open the phone to let Maps read Waze Mod data"),
                 CarToast.LENGTH_LONG).show();
     }
 

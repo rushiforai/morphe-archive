@@ -86,7 +86,7 @@ val tuttoEnhancementsPatch = bytecodePatch(
     name = "Home and Work shortcuts",
     description = "Adds Home and Work shortcut chips beside Maps' category carousel, with clean Back " +
         "navigation. Select alongside bearinmind's Offline saved places, which draws saved places, " +
-        "labels and starred places on the map. Built for bearinmind 2.10.0 and Maps " +
+        "labels and starred places on the map. Built for bearinmind 2.10.4 and Maps " +
         "26.44.06.1006895251. Does not support the microG variants.",
     default = true,
 ) {
@@ -105,10 +105,10 @@ val tuttoEnhancementsPatch = bytecodePatch(
 val labelSuggestionsPatch = bytecodePatch(
     name = "Label search suggestions",
     description = "Shows your Local saved places above Maps' search suggestions: while you type, matching " +
-        "Home, Work and labels, saved places (by name, note or category) and recent places; with an empty " +
-        "search box or directions stop, Home, Work and every label. Case and accents are ignored and nothing " +
+        "Home, Work and labels, saved places (by name, note or category) and recent places. Nothing is added " +
+        "while the search box is empty. Case and accents are ignored and nothing " +
         "is sent to Google. Tap one to open the place, or in directions to set the stop being edited. Select " +
-        "alongside bearinmind's Offline saved places. Built for bearinmind 2.10.0 and Maps 26.44.06.1006895251. " +
+        "alongside bearinmind's Offline saved places. Built for bearinmind 2.10.4 and Maps 26.44.06.1006895251. " +
         "Does not support the microG variants.",
     default = true,
 ) {

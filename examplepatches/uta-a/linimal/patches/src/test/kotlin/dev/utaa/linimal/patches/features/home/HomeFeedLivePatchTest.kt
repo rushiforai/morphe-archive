@@ -21,25 +21,25 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private const val COMPOSER = "Lj3/r;"
-private const val COMPOSER_IMPL = "Lj3/d1;"
+private val COMPOSER = SAMPLE_COMPOSE.composer
+private val COMPOSER_IMPL = SAMPLE_COMPOSE.composerImpl
 private const val ITEM = "Laf2/s;"
 
 class HomeFeedLivePatchTest {
     @Test
     fun `the gate is the shouldExecute branch whose skip path reaches end restart group`() {
-        val gate = assertNotNull(homeFeedLiveGateShape(renderer(), hasTryBlocks = false))
+        val gate = assertNotNull(homeFeedLiveGateShape(renderer(), hasTryBlocks = false, compose = SAMPLE_COMPOSE))
         assertEquals(2, gate.branchIndex)
         assertEquals(6, gate.shouldExecuteRegister)
     }
 
     @Test
     fun `try blocks and missing end restart group are rejected`() {
-        assertNull(homeFeedLiveGateShape(renderer(), hasTryBlocks = true))
+        assertNull(homeFeedLiveGateShape(renderer(), hasTryBlocks = true, compose = SAMPLE_COMPOSE))
         val withoutEnd = renderer().filterNot {
-            ((it as? ImmutableInstruction3rc)?.reference as? ImmutableMethodReference)?.name == "Z"
+            ((it as? ImmutableInstruction3rc)?.reference as? ImmutableMethodReference)?.name == SAMPLE_COMPOSE.endRestartGroupMethod
         }
-        assertNull(homeFeedLiveGateShape(withoutEnd, hasTryBlocks = false))
+        assertNull(homeFeedLiveGateShape(withoutEnd, hasTryBlocks = false, compose = SAMPLE_COMPOSE))
     }
 
     @Test
@@ -47,7 +47,7 @@ class HomeFeedLivePatchTest {
         val instructions = renderer().toMutableList()
         instructions[1] = ImmutableInstruction11x(Opcode.MOVE_RESULT, 16)
         instructions[2] = ImmutableInstruction21t(Opcode.IF_EQZ, 16, instructions.skipOffset())
-        assertNull(homeFeedLiveGateShape(instructions, hasTryBlocks = false))
+        assertNull(homeFeedLiveGateShape(instructions, hasTryBlocks = false, compose = SAMPLE_COMPOSE))
     }
 
     @Test
@@ -55,17 +55,50 @@ class HomeFeedLivePatchTest {
         val instructions = renderer().toMutableList()
         // skip 側で composer の別名を作らないと、l() / Z() の receiver が composer ではなくなります。
         instructions[SKIP_ALIAS_INDEX] = ImmutableInstruction10x(Opcode.NOP)
-        assertNull(homeFeedLiveGateShape(instructions, hasTryBlocks = false))
+        assertNull(homeFeedLiveGateShape(instructions, hasTryBlocks = false, compose = SAMPLE_COMPOSE))
     }
 
     @Test
     fun `renderer signature takes the item first and the composer and changed last`() {
-        assertTrue(isHomeFeedLiveRendererSignature(method(listOf(ITEM, "Lsg2/h;", "Lds2/c;", COMPOSER, "I")), ITEM))
-        assertTrue(isHomeFeedLiveRendererSignature(method(listOf(ITEM, "Lsg2/h;", COMPOSER, "I")), ITEM))
-        assertFalse(isHomeFeedLiveRendererSignature(method(listOf("Lother;", "Lsg2/h;", COMPOSER, "I")), ITEM))
-        assertFalse(isHomeFeedLiveRendererSignature(method(listOf(ITEM, COMPOSER, "I")), ITEM))
+        assertTrue(
+            isHomeFeedLiveRendererSignature(
+                method(listOf(ITEM, SAMPLE_FEED_MODULE_STATE, "Lds2/c;", COMPOSER, "I")),
+                ITEM,
+                SAMPLE_FEED_MODULE_STATE,
+                COMPOSER,
+            ),
+        )
+        assertTrue(
+            isHomeFeedLiveRendererSignature(
+                method(listOf(ITEM, SAMPLE_FEED_MODULE_STATE, COMPOSER, "I")),
+                ITEM,
+                SAMPLE_FEED_MODULE_STATE,
+                COMPOSER,
+            ),
+        )
         assertFalse(
-            isHomeFeedLiveRendererSignature(method(listOf(ITEM, "Lsg2/h;", COMPOSER, "I"), static = false), ITEM),
+            isHomeFeedLiveRendererSignature(
+                method(listOf("Lother;", SAMPLE_FEED_MODULE_STATE, COMPOSER, "I")),
+                ITEM,
+                SAMPLE_FEED_MODULE_STATE,
+                COMPOSER,
+            ),
+        )
+        assertFalse(
+            isHomeFeedLiveRendererSignature(
+                method(listOf(ITEM, COMPOSER, "I")),
+                ITEM,
+                SAMPLE_FEED_MODULE_STATE,
+                COMPOSER,
+            ),
+        )
+        assertFalse(
+            isHomeFeedLiveRendererSignature(
+                method(listOf(ITEM, SAMPLE_FEED_MODULE_STATE, COMPOSER, "I"), static = false),
+                ITEM,
+                SAMPLE_FEED_MODULE_STATE,
+                COMPOSER,
+            ),
         )
     }
 
@@ -86,19 +119,25 @@ class HomeFeedLivePatchTest {
      */
     private fun renderer(): List<Instruction> {
         val instructions = mutableListOf<Instruction>(
-            composerCall("A", listOf("I", "Z"), "Z", 7, 8, 6),
+            composerCall(SAMPLE_COMPOSE.shouldExecuteMethod, listOf("I", "Z"), "Z", 7, 8, 6),
             ImmutableInstruction11x(Opcode.MOVE_RESULT, 6),
             ImmutableInstruction21t(Opcode.IF_EQZ, 6, 0),
-            composerCall("l", emptyList(), "V", 7),
+            composerCall(SAMPLE_COMPOSE.skipToGroupEndMethod, emptyList(), "V", 7),
             ImmutableInstruction10x(Opcode.NOP),
             ImmutableInstruction10x(Opcode.RETURN_VOID),
             ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 21, 7),
             ImmutableInstruction3rc(
-                Opcode.INVOKE_VIRTUAL_RANGE, 21, 1, ImmutableMethodReference(COMPOSER_IMPL, "l", emptyList(), "V"),
+                Opcode.INVOKE_VIRTUAL_RANGE, 21, 1,
+                ImmutableMethodReference(COMPOSER_IMPL, SAMPLE_COMPOSE.skipToGroupEndMethod, emptyList(), "V"),
             ),
             ImmutableInstruction3rc(
                 Opcode.INVOKE_VIRTUAL_RANGE, 21, 1,
-                ImmutableMethodReference(COMPOSER_IMPL, "Z", emptyList(), "Lj3/p3;"),
+                ImmutableMethodReference(
+                    COMPOSER_IMPL,
+                    SAMPLE_COMPOSE.endRestartGroupMethod,
+                    emptyList(),
+                    SAMPLE_COMPOSE.endRestartGroupResult,
+                ),
             ),
             ImmutableInstruction10x(Opcode.RETURN_VOID),
         )

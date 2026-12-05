@@ -2,7 +2,7 @@
 
 [← Back to README](README.md)
 
-> **[v1.7.1](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v1.7.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**64 patches** across **14 apps**
+> **[v1.7.2](https://github.com/XBadFellaX/BadFella-Patches/releases/tag/v1.7.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**59 patches** across **9 apps**
 
 ## BoldVoice (`com.wellocution.androidapp`)
 
@@ -10,14 +10,14 @@
 
 **Supported versions:**
 
-| 5.1.3 |
-| :---: |
-| Version 5.1.3, build 470 (ARM64 split). |
+| 5.1.3 | 5.4.0 |
+| :---: | :---: |
+| Version 5.1.3, build 470 (ARM64 split). | Version 5.4.0, build 503 (ARM64 split). |
 
 | Patch | Description | Options |
 |---|---|---|
-| **BoldVoice subscription features** | Enables client-side subscriber lessons and features in BoldVoice 5.1.3 and bypasses PairIP licensing. Server-controlled features are unchanged. |  |
-| **Disable upgrade nudges** | Disables the BoldVoice in-app force-update screen in 5.1.3 so the current installed version keeps working. |  |
+| **BoldVoice subscription features** | Enables local subscriber features, bypasses PairIP licensing, and disables automatic subscription paywalls in BoldVoice 5.1.3 and 5.4.0. Server-controlled features are unchanged. |  |
+| **Disable upgrade nudges** | Disables the BoldVoice in-app force-update screen in 5.1.3 and 5.4.0 so the current installed version keeps working. |  |
 
 ## Browser (`com.internet.tvbrowser`)
 
@@ -30,20 +30,6 @@
 | **Browser TV disable tracking** | Disables first-party usage uploads, Firebase Analytics, and Crashlytics reporting while keeping core browser services. |  |
 | **Browser TV local premium** | Enables the local premium state on startup and billing refresh. Does not grant remote subscriptions or VPN access. |  |
 | **Browser TV remove ads** | Disables custom-ad requests, home-banner loading and Whale video-ad eligibility. Reviewed on 2.18.3 build 523. Website ads are controlled by the browser's own ad blocker. |  |
-
-## ChatGPT (`com.openai.chatgpt`)
-
-**Play Store:** [`com.openai.chatgpt`](https://play.google.com/store/apps/details?id=com.openai.chatgpt)
-
-**Supported versions:**
-
-| 1.2026.307 |
-| :---: |
-| Version 1.2026.307, build 2630718. |
-
-| Patch | Description | Options |
-|---|---|---|
-| **Install next to ChatGPT** | Installs a second ChatGPT alongside the original with separate data and sign-in. Choose the copy if Android prompts for OAuth. | • Package name<br>• App name |
 
 ## Emby (`com.mb.android`)
 
@@ -106,30 +92,6 @@
 | **Tap to hide in viewers** | Tap a video or document in full screen to hide the caption and buttons, like photos. |  |
 | **Video tab** | Shows playback time and can advance to the next video when playback ends. |  |
 
-## Pep Talk (`com.peptalk.app`)
-
-**Play Store:** [`com.peptalk.app`](https://play.google.com/store/apps/details?id=com.peptalk.app)
-
-**Supported versions:** Any
-
-| Patch | Description | Options |
-|---|---|---|
-| **Pep Talk Elite features** | Enables local Elite features and silences unavailable-purchase warnings. Does not grant a server subscription. |  |
-
-## Quinn (`com.quinn.android`)
-
-**Play Store:** [`com.quinn.android`](https://play.google.com/store/apps/details?id=com.quinn.android)
-
-**Supported versions:**
-
-| 4.5.12 |
-| :---: |
-| Version 4.5.12, build 799. |
-
-| Patch | Description | Options |
-|---|---|---|
-| **Quinn Premium features** | Enables local subscription entitlement (login required) for unlimited listening and downloads, and removes screen-recording and capture-protection restrictions. |  |
-
 ## Remote for Android TV (`tech.simha.androidtvremote`)
 
 **Play Store:** [`tech.simha.androidtvremote`](https://play.google.com/store/apps/details?id=tech.simha.androidtvremote)
@@ -146,29 +108,15 @@
 | **Increase D-pad hold tolerance** | Keeps a held D-pad arrow pressed while your finger moves. Requires Disable remote page swipes and Remote ATV ad-free. |  |
 | **Remote ATV ad-free** | Disables advertising, restores startup and replaces premium activation with a local ad-free status. Removes the home banner and its spacing. Does not create a server subscription. |  |
 
-## Science News Daily (`com.appsfornexus.dailysciencenews`)
-
-**Play Store:** [`com.appsfornexus.dailysciencenews`](https://play.google.com/store/apps/details?id=com.appsfornexus.dailysciencenews)
-
-**Supported versions:**
-
-| 23.8 |
-| :---: |
-| Version 23.8, build 238 (ARM64 split). |
-
-| Patch | Description | Options |
-|---|---|---|
-| **Science News Daily local subscription** | Unlocks local ad-free reading, premium-post browsing, and downloads, and bypasses PairIP install checks. Server verification is unchanged. |  |
-
 ## TickTick (`com.ticktick.task`)
 
 **Play Store:** [`com.ticktick.task`](https://play.google.com/store/apps/details?id=com.ticktick.task)
 
 **Supported versions:**
 
-| 8.3.0.2 | 8.3.1.1 |
-| :---: | :---: |
-| Version 8.3.0.2, build 8302. | Version 8.3.1.1, build 8311. |
+| 8.3.0.2 | 8.3.1.1 | 8.3.2.0 |
+| :---: | :---: | :---: |
+| Version 8.3.0.2, build 8302. | Version 8.3.1.1, build 8311. | Version 8.3.2.0, build 8320. |
 
 | Patch | Description | Options |
 |---|---|---|
@@ -218,13 +166,3 @@
 | Patch | Description | Options |
 |---|---|---|
 | **Wanderlog Pro features** | Enables local Pro checks, removes paywalls, follows device dark mode, and disables Expo OTA updates. Server AI, downloads, and flight tracking remain unavailable. |  |
-
-## YouCaster (`com.plusw.youcaster`)
-
-**Play Store:** [`com.plusw.youcaster`](https://play.google.com/store/apps/details?id=com.plusw.youcaster)
-
-**Supported versions:** Any
-
-| Patch | Description | Options |
-|---|---|---|
-| **YouCaster unlock Pro** | Unlocks Pro features and removes local play and livestream limits. |  |

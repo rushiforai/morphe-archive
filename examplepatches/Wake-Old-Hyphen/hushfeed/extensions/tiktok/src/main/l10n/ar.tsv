@@ -859,7 +859,6 @@ Loaded-value file export failed	فشل تصدير ملف القيم المحمل
 Loading gates…	يتم تحميل البوابات…
 Creators hidden on this phone	صانعو المحتوى المخفيون على هذا الهاتف
 Lock today's budget	قفل ميزانية اليوم
-Logging, hook status and reports	تسجيل الأحداث وحالة الخطاف والتقارير
 Long press	ضغط مطول
 Hold speed on Comment	سرعة الضغط المطول على «تعليق»
 A long press on Comment plays the video at the hold speed instead of opening the emoji row. It needs Long press on TikTok default and Seek from the edges off.	الضغط المطول على «تعليق» يشغل الفيديو بسرعة التثبيت بدلا من فتح صف emoji. يتطلب أن يكون «الضغط المطول» على «افتراضي TikTok» و«التمرير من الحواف» متوقفا.
@@ -2367,7 +2366,6 @@ Show Thoughts on profiles and in your inbox, and the prompt to share one, for ac
 
 About Hushfeed	حول Hushfeed
 Version, changes and licenses	الإصدار والتغييرات والتراخيص
-Active	نشط
 Paused	متوقف مؤقتا
 Budgets and reminders	الميزانيات والتذكيرات
 Don't auto translate these languages	لا تترجم هذه اللغات تلقائيا
@@ -2494,7 +2492,6 @@ About	حول
 Your settings	إعداداتك
 Report a problem	الإبلاغ عن مشكلة
 Opens a GitHub report with your versions and settings filled in. Add what happened.	يفتح تقرير GitHub مع تعبئة إصداراتك وإعداداتك. أضف ما حدث.
-Support Hushfeed	دعم Hushfeed
 No app on this phone opens web links	لا يوجد تطبيق على هذا الهاتف يفتح روابط الويب
 # context: toast after a long press hides the Quick setups card from the settings home page; the page name is the one holding the row that brings it back
 # context: row on the Backup and restore page; shows or hides the Quick setups card on the settings home page
@@ -2948,7 +2945,6 @@ You stay off the Profile views list of people whose profile you open. Needs Ghos
 Hide typing	إخفاء الكتابة
 People you chat with won't see that you're typing. Needs Ghost mode on.	لن يرى من تراسلهم أنك تكتب. يتطلب تفعيل وضع الشبح.
 Show all settings as a list	إظهار كل الإعدادات كقائمة
-Show settings by category	عرض الإعدادات حسب الفئة
 Long-press Inbox for read receipts	اضغط باستمرار على صندوق الوارد لإيصالات القراءة
 Press and hold the Inbox tab to turn Hide read receipts on or off. A message says which. A tap on Inbox works as before. If holding Inbox does something for you already, this takes that press.	اضغط باستمرار على تبويب صندوق الوارد لتشغيل إخفاء إيصالات القراءة أو إيقافه. تظهر رسالة توضح أيهما حدث. النقر على صندوق الوارد يعمل كما في السابق. إذا كان الضغط المطول على صندوق الوارد يقوم بشيء لديك بالفعل، فهذه الميزة تأخذ هذه الضغطة.
 Read receipts hidden	تم إخفاء إيصالات القراءة
@@ -3306,7 +3302,7 @@ You stay off the viewer list of LIVEs you open. Tap the eye in a LIVE to let tha
 Double tap to let the host see you	انقر مرتين ليراك المضيف
 No eye on the video. Double tap a LIVE to let that host see you, and the next LIVE you open hides you again. Needs Watch LIVEs unseen on.	لا تظهر العين على الفيديو. انقر مرتين على LIVE ليراك مضيفه، وأول LIVE تفتحه بعده يخفيك مرة أخرى. يتطلب تفعيل مشاهدة LIVE دون أن يراك أحد.
 Keep likes on this phone	الاحتفاظ بالإعجابات على هذا الهاتف
-A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it and it isn't on your profile. Needs Ghost mode on.	يبقى الإعجاب الذي تمنحه لفيديو على هذا الهاتف. يتحول القلب إلى الأحمر، لكن TikTok لا يعرف بذلك، فلا يراه صانع المحتوى أبدًا ولا يظهر في ملفك الشخصي. يتطلب تفعيل وضع الشبح.
+A like you give a video stays on this phone. The heart turns red, but TikTok isn't told, so the creator never sees it. Your own Liked videos tab shows it first, on this phone only. Needs Ghost mode on.	يبقى الإعجاب الذي تمنحه لفيديو على هذا الهاتف. يتحول القلب إلى الأحمر، لكن TikTok لا يعرف بذلك، فلا يراه صانع المحتوى أبدًا. يظهر أولًا في علامة تبويب الفيديوهات التي أعجبتك في ملفك الشخصي، على هذا الهاتف فقط. يتطلب تفعيل وضع الشبح.
 My likes on this phone	إعجاباتي على هذا الهاتف
 Find and reopen the videos you liked only on this phone	اعثر على الفيديوهات التي أعجبتك على هذا الهاتف فقط وأعد فتحها
 Videos you like on this phone show up here	الفيديوهات التي تعجبك على هذا الهاتف تظهر هنا
@@ -4091,3 +4087,47 @@ Moves Animated text's colors along the view counts on profile grids.	يحرّك 
 Hide Popular LIVE on the search page	إخفاء «LIVE الشائعة» في صفحة البحث
 # context: Summary of Hide Popular LIVE on the search page
 Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	إخفاء قائمة «LIVE الشائعة» للحسابات التي تبث الآن في صفحة البحث في TikTok قبل أن تكتب. يبقى سجل البحث لديك.
+# context: Settings main page, the title of the notice card at the top about what using Hushfeed means for your TikTok account. Got it under it hides the card for good. The About row that shows the card again has the same title
+About your TikTok account	عن حسابك على TikTok
+# context: Body of that notice card. ByteDance is TikTok's parent company. The red ! is the red exclamation mark drawn beside the switches TikTok can see
+TikTok's terms don't allow changed versions of its app like this one, but so far nobody has reported an account banned for using Hushfeed. Switches with a red ! change what the app tells ByteDance, the company behind TikTok, so it can see when they're on. Leave those off if you'd rather play it safe.	لا تسمح شروط TikTok بالنسخ المعدّلة من تطبيقه مثل هذه النسخة، لكن حتى الآن لم يُبلغ أحد عن حظر حساب بسبب استخدام Hushfeed. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق ByteDance، الشركة المالكة لـ TikTok، لذا يمكنها أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل الحذر.
+# context: Line under a switch marked with the red exclamation mark, also shown in the popup the mark opens
+TikTok can see this.	يستطيع TikTok رؤية هذا.
+# context: Settings main page, a group label over the Feed filter, Feed navigation, Comments, Inbox and Share tiles
+Content	المحتوى
+# context: Settings main page, a group label over the Playback and Downloads tiles
+Media and storage	الوسائط والتخزين
+# context: Settings main page, a group label (a noun: how the app looks) over the Interface and Colors and language tiles
+Look	المظهر
+# context: Settings main page, a category tile holding the theme, Animated text and the language picker
+Colors and language	الألوان واللغة
+# context: Summary under the Colors and language tile
+Theme, animated text and language	السمة والنص المتحرك واللغة
+# context: Settings main page, a category tile holding Pause Hushfeed, logging and the hook status
+Pause and diagnostics	الإيقاف المؤقت والتشخيص
+# context: Summary under the Pause and diagnostics tile
+Pause Hushfeed, logging, hook status and reports	إيقاف Hushfeed مؤقتا، وتسجيل الأحداث وحالة الخطاف والتقارير
+# context: Settings main page row that puts the category tiles back after Show all settings as a list
+Show categories as a grid	عرض الفئات كشبكة
+# context: Green button shown while a change waits for TikTok to restart. Tapping it restarts TikTok
+Tap to apply changes	انقر لتطبيق التغييرات
+# context: Last row on each settings page. It puts that page's switches and choices back to how they started
+Reset to defaults	إعادة التعيين إلى الافتراضي
+# context: Notice after Reset to defaults when nothing on the page was changed
+This page is already at its defaults	هذه الصفحة على إعداداتها الافتراضية بالفعل
+# context: Banner after Reset to defaults, with an Undo button beside it
+Page reset to defaults	تمت إعادة تعيين الصفحة إلى الافتراضي
+# context: Settings main page row that saves every Hushfeed setting to a file
+Export settings	تصدير الإعدادات
+# context: Settings main page row that loads Hushfeed settings from a file
+Import settings	استيراد الإعدادات
+# context: Settings main page row that opens the steps below it in place
+If your account gets suspended	إذا تم تعليق حسابك
+# context: Title of the row of steps under If your account gets suspended
+What to do	ما يجب فعله
+# context: The steps under What to do. Appeal is the button on TikTok's ban notice; Settings and privacy and Report a problem are TikTok's own menu and row
+Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.	افتح إشعار الحظر في TikTok واضغط على استئناف. إذا اختفى، فانتقل إلى الإعدادات والخصوصية، ثم الإبلاغ عن مشكلة، واطلب مراجعة. أوقف Hushfeed مؤقتا أثناء الانتظار.
+# context: Link row under What to do, opens TikTok's help article on support.tiktok.com
+TikTok's help page for banned accounts	صفحة مساعدة TikTok للحسابات المحظورة
+# context: Settings, About: the summary of the row that shows the risk notice (About your TikTok account) again, in a dialog, after Got it took it off the top of Hushfeed settings
+Read the warning from the top of these settings again	اقرأ مجددًا التحذير الذي يظهر أعلى هذه الإعدادات

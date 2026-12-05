@@ -13,6 +13,7 @@
  * (inlined Cairo fragment flag).
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  *
  * ------------------------------------------------------------------------
@@ -67,9 +68,11 @@ import app.morphe.patches.shared.extension.Constants.EXTENSION_THEME_UTILS_CLASS
 import app.morphe.patches.shared.extension.Constants.EXTENSION_UTILS_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.mainactivity.injectConstructorMethodCall
 import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_ENTRY_KEY
+import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_SECTION_KEY
 import app.morphe.patches.shared.misc.settings.customSettingsNameInstructions
 import app.morphe.patches.shared.settings.baseSettingsPatch
 import app.morphe.patches.youtube.layout.hide.settingsmenu.PreferenceScreenSyntheticFingerprint
+import app.morphe.patches.youtube.layout.visual.applyVisualPreferenceIcons
 import app.morphe.patches.youtube.utils.CAIRO_FRAGMENT_FEATURE_FLAG
 import app.morphe.patches.youtube.utils.cairoFragmentConfigFingerprint
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
@@ -85,6 +88,7 @@ import app.morphe.patches.youtube.utils.fix.preference.fixPreferenceIconPatch
 import app.morphe.patches.youtube.utils.fix.splash.darkModeSplashScreenPatch
 import app.morphe.patches.youtube.utils.mainactivity.mainActivityResolvePatch
 import app.morphe.patches.youtube.utils.patch.PatchList.SETTINGS_FOR_YOUTUBE
+import app.morphe.patches.youtube.utils.patch.PatchList.VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE
 import app.morphe.patches.youtube.utils.playservice.is_20_31_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_12_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_41_or_greater
@@ -415,7 +419,8 @@ internal val settingsBytecodePatch = bytecodePatch(
                         """,
                         screenRegister = screenRegister,
                         preferenceRegister = preferenceRegister,
-                        nameRegister = nameRegister
+                        nameRegister = nameRegister,
+                        sectionKey = YOUTUBE_SETTINGS_SECTION_KEY,
                     )
                 )
             }
@@ -677,5 +682,14 @@ val settingsPatch = resourcePatch(
     finalize {
         ResourceUtils.writeUnsupportedSettings()
         ResourceUtils.writePatchInformation()
+
+        if (ResourceUtils.useSettingsSections) {
+            document(ResourceUtils.RVX_PREFERENCE_PATH).use { arrangeYouTubeSettings(it.documentElement) }
+            ResourceUtils.groupCairoSettingsEntry()
+        }
+
+        if (VISUAL_PREFERENCES_ICONS_FOR_YOUTUBE.included == true) {
+            applyVisualPreferenceIcons()
+        }
     }
 }

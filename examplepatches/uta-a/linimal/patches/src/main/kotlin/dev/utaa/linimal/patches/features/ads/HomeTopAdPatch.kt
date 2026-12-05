@@ -22,7 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.features.readreceipts.readReceiptExplicitMarkAsReadPatch
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
@@ -31,19 +31,20 @@ import dev.utaa.linimal.patches.status.PatchStatusRecord
 import dev.utaa.linimal.patches.status.patchStatusCollector
 import dev.utaa.linimal.patches.status.recordUnsafeFeatureStatus
 import dev.utaa.linimal.patches.status.unsafeFeatureStatus
+import dev.utaa.linimal.patches.util.hasDebugMetadata
+import dev.utaa.linimal.patches.util.exceptionHandlerAddresses
 import dev.utaa.linimal.patches.util.isDivertedInjectionIndex
 
-private const val DEBUG_METADATA = "Ldt8/f;"
-private const val PERFORMANCE_AD_MODEL = "Llw2/c;"
-private const val FLOW_COLLECTOR = "Luw8/j;"
+private const val PERFORMANCE_AD_MODEL = "Lb13/b;"
+private const val FLOW_COLLECTOR = "Llq8/j;"
 private const val FLOW_CONTINUATION = "Lkotlin/coroutines/Continuation;"
 private const val FLOW_EMIT = "emit"
-private const val SINGLETON_LIST_OWNER = "Lws8/t;"
-private const val SINGLETON_LIST_METHOD = "i"
-private const val GCS_AD_LIST_METHOD = "g"
+private const val SINGLETON_LIST_OWNER = "Lcom/google/android/gms/internal/ads/ke4;"
+private const val SINGLETON_LIST_METHOD = "j"
+private const val GCS_AD_LIST_METHOD = "h"
 private const val LIST = "Ljava/util/List;"
 private const val OBJECT_ARRAY = "[Ljava/lang/Object;"
-private const val HOME_DEFAULT_MODULE_CATALOG_CONTEXT = "Lse2/b;"
+private const val HOME_DEFAULT_MODULE_CATALOG_CONTEXT = "Lgi2/d;"
 private const val HOME_PERFORMANCE_AD_MIDDLE_ID =
     "home-content-server_home-performance-ad-middle"
 private const val HOME_PERFORMANCE_AD_BOTTOM_ID =
@@ -53,8 +54,8 @@ private const val HOME_LAN_BANNER_MODULE_ID = "home-content-server_home-lan-bann
 private const val HOME_RECENTLY_UPDATED_PROFILE_MODULE_ID =
     "home-content-server_home-recently-profile-update"
 private const val HOME_PERFORMANCE_AD_CATALOG_TARGET_COUNT = 2
-private const val HOME_PERFORMANCE_AD_LAYOUT = 0x7f0e03e1
-private const val HOME_GCS_AD_LAYOUT = 0x7f0e0346
+private const val HOME_PERFORMANCE_AD_LAYOUT_NAME = "home_gcs_performance_ad_banner_row"
+private const val HOME_GCS_AD_LAYOUT_NAME = "gcs_ad_section"
 private const val CREATE_VIEW_DATA_FLOW_SOURCE =
     "GcsHomePerformanceAdModuleController\$createViewDataFlow\$\$inlined\$map\$1\$2"
 private const val MODULE_CONTROLLER_SOURCE = "GcsHomePerformanceAdModuleController.kt"
@@ -81,21 +82,11 @@ private val homeGcsAdCreateViewDataFingerprint = Fingerprint(
         ),
     ),
     custom = { _, classDef ->
-        classDef.annotations.any { annotation ->
-            if (annotation.type != DEBUG_METADATA) {
-                false
-            } else {
-                val sourceController = annotation.elements.firstOrNull { it.name == "c" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value == GCS_AD_CREATE_VIEW_DATA_SOURCE
-                val sourceFile = annotation.elements.firstOrNull { it.name == "f" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value == GCS_AD_MODULE_CONTROLLER_SOURCE
-                sourceController && sourceFile
-            }
-        }
+        hasDebugMetadata(
+            classDef,
+            sourceFile = GCS_AD_MODULE_CONTROLLER_SOURCE,
+            classNameEquals = GCS_AD_CREATE_VIEW_DATA_SOURCE,
+        )
     },
 )
 
@@ -106,22 +97,11 @@ private val homeGcsAdCreateViewDataFingerprint = Fingerprint(
  */
 private val createViewDataFlowSourceFingerprint = Fingerprint(
     custom = { _, classDef ->
-        classDef.annotations.any { annotation ->
-            if (annotation.type != DEBUG_METADATA) {
-                false
-            } else {
-                val sourceController = annotation.elements.firstOrNull { it.name == "c" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value
-                    ?.contains(CREATE_VIEW_DATA_FLOW_SOURCE) == true
-                val sourceFile = annotation.elements.firstOrNull { it.name == "f" }
-                    ?.value
-                    .let { it as? StringEncodedValue }
-                    ?.value == MODULE_CONTROLLER_SOURCE
-                sourceController && sourceFile
-            }
-        }
+        hasDebugMetadata(
+            classDef,
+            sourceFile = MODULE_CONTROLLER_SOURCE,
+            classNameContains = CREATE_VIEW_DATA_FLOW_SOURCE,
+        )
     },
 )
 
@@ -133,7 +113,7 @@ private val performanceAdViewDataFingerprint = Fingerprint(
         string(VIEW_DATA_TO_STRING),
         fieldAccess(type = PERFORMANCE_AD_MODEL, opcode = Opcode.IGET_OBJECT),
     ),
-    custom = { _, classDef -> classDef.interfaces.contains("Lsg2/l;") },
+    custom = { _, classDef -> classDef.interfaces.contains("Lsk2/m;") },
 )
 
 /**
@@ -158,12 +138,12 @@ private val homePerformanceAdCatalogFingerprint = Fingerprint(
  * `GcsHomePerformanceAdModuleController` の row factory の layout inflation path。mapper と同じ outer owner に
  * 存在することを確認し、generic Home module や SmartChannel を対象から除外します。
  */
-private fun moduleControllerFingerprint(controllerType: String) = Fingerprint(
+private fun moduleControllerFingerprint(controllerType: String, layoutId: Int) = Fingerprint(
     definingClass = controllerType,
-    returnType = "Lsg2/m;",
+    returnType = "Lsk2/n;",
     parameters = listOf("Landroid/view/ViewGroup;", "Ljava/lang/Enum;"),
     filters = listOf(
-        literal(HOME_PERFORMANCE_AD_LAYOUT),
+        literal(layoutId),
         methodCall(
             definingClass = "Landroid/view/LayoutInflater;",
             name = "inflate",
@@ -175,11 +155,11 @@ private fun moduleControllerFingerprint(controllerType: String) = Fingerprint(
 )
 
 /** `GcsAdModuleController` の広告専用 row factory。 */
-private fun homeGcsAdModuleControllerFingerprint(controllerType: String) = Fingerprint(
+private fun homeGcsAdModuleControllerFingerprint(controllerType: String, layoutId: Int) = Fingerprint(
     definingClass = controllerType,
-    returnType = "Lsg2/m;",
+    returnType = "Lsk2/n;",
     parameters = listOf("Landroid/view/ViewGroup;", "Ljava/lang/Enum;"),
-    filters = listOf(literal(HOME_GCS_AD_LAYOUT)),
+    filters = listOf(literal(layoutId)),
 )
 
 /**
@@ -228,6 +208,17 @@ val homeTopAdPatch = bytecodePatch(
     dependsOn(readReceiptExplicitMarkAsReadPatch)
 
     execute {
+        val performanceAdLayoutId = LinimalResourceIds.layout(HOME_PERFORMANCE_AD_LAYOUT_NAME)
+        val gcsAdLayoutId = LinimalResourceIds.layout(HOME_GCS_AD_LAYOUT_NAME)
+        if (performanceAdLayoutId == null || gcsAdLayoutId == null) {
+            recordCatalogBlockedByFlowFailure()
+            recordUnappliedStatus(0, "HomeTopAdResourceNotFound")
+            patchStatusCollector.record(
+                homeGcsAdModuleGateUnappliedRecord(0, "HomeGcsAdResourceNotFound"),
+            )
+            return@execute
+        }
+
         val catalogMatches = homePerformanceAdCatalogFingerprint.matchAllOrNull().orEmpty()
         if (catalogMatches.size != 1) {
             patchStatusCollector.record(
@@ -280,7 +271,7 @@ val homeTopAdPatch = bytecodePatch(
             return@execute
         }
 
-        val controllerMatches = moduleControllerFingerprint(controllerType).matchAllOrNull().orEmpty()
+        val controllerMatches = moduleControllerFingerprint(controllerType, performanceAdLayoutId).matchAllOrNull().orEmpty()
         if (controllerMatches.size != 1) {
             recordCatalogBlockedByFlowFailure()
             recordUnappliedStatus(controllerMatches.size, "HomeTopAdModuleControllerNotUnique")
@@ -330,7 +321,7 @@ val homeTopAdPatch = bytecodePatch(
             )
             return@execute
         }
-        val gcsAdControllerMatches = homeGcsAdModuleControllerFingerprint(gcsAdOwner)
+        val gcsAdControllerMatches = homeGcsAdModuleControllerFingerprint(gcsAdOwner, gcsAdLayoutId)
             .matchAllOrNull()
             .orEmpty()
         if (gcsAdControllerMatches.size != 1) {
@@ -471,7 +462,9 @@ private fun performanceAdListEmissionGate(match: Match, viewDataType: String): H
         emitReference.returnType != "Ljava/lang/Object;" ||
         emit.registerCount != 3 ||
         emit.registerC != collectorRead.registerA ||
-        emit.registerD != listResult.registerA
+        emit.registerD != listResult.registerA ||
+        implementation.tryBlocks.isNotEmpty() ||
+        isDivertedInjectionIndex(instructions, singletonListIndex + 2, exceptionHandlerAddresses(implementation))
     ) {
         return null
     }
@@ -512,8 +505,6 @@ internal fun homeGcsAdListGateShape(
     val returnInstruction = instructions.getOrNull(listFactoryIndex + 2) as? OneRegisterInstruction ?: return null
     if (
         instructions[listFactoryIndex].opcode != Opcode.INVOKE_STATIC ||
-        reference.definingClass != SINGLETON_LIST_OWNER ||
-        reference.name != GCS_AD_LIST_METHOD ||
         reference.parameterTypes != listOf("Ljava/lang/Object;") ||
         reference.returnType != LIST ||
         factory.registerCount != 1 ||

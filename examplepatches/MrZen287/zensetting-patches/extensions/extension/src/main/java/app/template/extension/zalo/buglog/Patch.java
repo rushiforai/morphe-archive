@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Every Nezumi patch, so each bug-log line names the patch it came from. The id is the patch
+ * Every Zen patch, so each bug-log line names the patch it came from. The id is the patch
  * name in kebab-case ("Keep recalled messages" is {@code keep-recalled-messages}); the Bug log
  * patch fails the build when an applied patch has no constant here, so add one with every new patch.
  *

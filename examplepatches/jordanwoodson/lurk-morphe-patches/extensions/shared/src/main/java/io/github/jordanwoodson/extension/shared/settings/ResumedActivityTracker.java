@@ -6,6 +6,8 @@ import android.os.Bundle;
 
 import java.lang.ref.WeakReference;
 
+import io.github.jordanwoodson.extension.shared.Strings;
+
 /**
  * Remembers the app's resumed activity, so the settings screen opens on top of it, in the same task,
  * when a row inside the app is tapped.
@@ -21,6 +23,8 @@ final class ResumedActivityTracker implements Application.ActivityLifecycleCallb
     @Override
     public void onActivityResumed(Activity activity) {
         resumed = new WeakReference<>(activity);
+        // Lurk's own texts follow the language of the screen in front.
+        Strings.follow(activity);
         Settings.announceAutoPause(activity);
     }
 

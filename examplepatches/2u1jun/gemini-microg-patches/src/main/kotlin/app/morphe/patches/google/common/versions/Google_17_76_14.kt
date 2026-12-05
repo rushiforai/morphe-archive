@@ -16,7 +16,9 @@ val google177614 = AppVersionProfile(
     ),
     validation = listOf(
         "2026-11-22: extracted installed original APK (17.76.14.ve.arm64 / 301838050); full DEX inspection completed",
-        "2026-11-30: live-verified v0.4.0 on Android User 0 with microG (login, model picker upsell lock, thinking level, Chat/Task toggle, left drawer + Customize/Skills, conversation history fallback, and generated GIF/video rendering & RobinFileProvider isolation)"
+        "2026-11-30: live-verified v0.4.0 on Android User 0 with microG (login, model picker upsell lock, thinking level, Chat/Task toggle, left drawer + Customize/Skills, conversation history fallback, and generated GIF/video rendering & RobinFileProvider isolation)",
+        "2026-12-04: live-verified v0.4.1 on Android User 0 with microG (Task-mode / Remy Agent thread list persistence across cold restart via ListRemyGoals merge)",
+        "2026-12-04: live-verified v0.4.2 on Android User 0 with microG (chat send fix with Location permission granted via LocationFallback / GMS_LOCATION_FALLBACK on Ldiur;)"
     ),
     hooks = mapOf(
         HookId.DEVICE_COMPLIANCE_FEATURE to TargetSpec(
@@ -88,6 +90,71 @@ val google177614 = AppVersionProfile(
             expectedMatches = 1,
             description = "Replace IGET_BOOLEAN v1,v0 Laoem;->h:Z at index 122 in Laoem;->g with same-width const/16 v1, 0x0 so ListConversations falls through to fetch unpinned chats when pinned-only RPC returns empty nextPageToken without GMS Phenotype server experiment tokens."
         ),
+        HookId.AGENT_TASKS_HISTORY_MERGE to TargetSpec(
+            className = "Laoem;",
+            methodName = "g",
+            methodDescriptor = "(Ljava/lang/String;Laoox;Laofe;Lgscf;Lhist;)Ljava/lang/Object;",
+            anchorStrings = listOf(
+                "Fetching NonPinned conversations because Pinned request only returned :%s items with null token."
+            ),
+            values = mapOf(
+                "stateMachineClass" to "Laoek;",
+                "continuationClass" to "Lhist;",
+                "continuationGetContextMethod" to "getContext",
+                "continuationResumeMethod" to "resumeWith",
+                "suspendedClass" to "Lhitd;",
+                "suspendedField" to "a",
+                "failureClass" to "Lhipi;",
+                "failureField" to "a",
+                "fetcherServiceField" to "c",
+                "serviceClass" to "Lasta;",
+                "listRemyGoalsMethod" to "cr",
+                "listWithTokenClass" to "Laodu;",
+                "listWithTokenListField" to "a",
+                "listWithTokenTokenField" to "b",
+                "pageTokenClass" to "Laogd;",
+                "pageTokenIsPinnedField" to "b",
+                "goalsResponseClass" to "Lggdp;",
+                "goalsResponseItemsField" to "b",
+                "goalsResponseNextTokenField" to "c",
+                "goalClass" to "Lggfx;",
+                "goalBitfieldField" to "b",
+                "goalStatusField" to "d",
+                "goalTitleField" to "e",
+                "goalCreatedAtField" to "f",
+                "goalUpdatedAtField" to "g",
+                "goalConvsField" to "h",
+                "goalLastSeenAtField" to "j",
+                "goalPinnedField" to "k",
+                "goalConvRefClass" to "Lgfzd;",
+                "goalConvRefIdField" to "d",
+                "timestampClass" to "Lgujt;",
+                "timestampSecondsField" to "b",
+                "timestampNanosField" to "c",
+                "protoMessageClass" to "Lguhk;",
+                "protoCreateBuilderMethod" to "createBuilder",
+                "protoBuilderClass" to "Lguhc;",
+                "protoCopyOnWriteMethod" to "copyOnWrite",
+                "protoBuildMethod" to "build",
+                "protoBuilderInstanceField" to "instance",
+                "threadClass" to "Lggkq;",
+                "threadDefaultInstanceField" to "a",
+                "threadBitfieldField" to "b",
+                "threadIdField" to "e",
+                "threadTitleField" to "f",
+                "threadPinnedField" to "g",
+                "threadTimestampField" to "h",
+                "threadUnreadField" to "j",
+                "threadAgentField" to "p",
+                "threadStateField" to "s",
+                "unreadClass" to "Lghqe;",
+                "unreadDefaultInstanceField" to "a",
+                "unreadBitfieldField" to "b",
+                "unreadCountField" to "c"
+            ),
+            expectedMatches = 1,
+            description = "Wrap Laoem;->g initial continuation with AgentTasksMerger so Task-mode (Remy Agent) threads from RobinService/ListRemyGoals are merged into the drawer thread list when ListConversations runs without GMS Phenotype server convergence tokens."
+        ),
         HookId.MICROG_RUNTIME_PERMISSIONS to TargetSpec(
             className = "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/main/MainActivity;",
             methodName = "onCreate", methodDescriptor = "(Landroid/os/Bundle;)V",
@@ -125,6 +192,25 @@ val google177614 = AppVersionProfile(
             anchorStrings = listOf("Unable to obtain package certificate history."),
             methodSignatures = listOf("b(Ljava/lang/String;)Z", "c(I)Z", "d(Landroid/content/pm/PackageInfo;Z)Z"),
             expectedMatches = 3
+        ),
+        HookId.GMS_LOCATION_FALLBACK to TargetSpec(
+            className = "Ldiur;",
+            anchorStrings = listOf("LocationServices.API"),
+            methodSignatures = listOf(
+                "a()Ldjyf;",
+                "b(Lcom/google/android/gms/location/LastLocationRequest;)Ldjyf;",
+                "c(Landroid/app/PendingIntent;)Ldjyf;",
+                "d(Lcom/google/android/gms/location/LocationRequest;Landroid/app/PendingIntent;)Ldjyf;",
+                "e(Lcom/google/android/gms/location/CurrentLocationRequest;)Ldjyf;"
+            ),
+            values = mapOf(
+                "googleApiClass" to "Ldhsz;",
+                "contextField" to "w",
+                "taskImplClass" to "Ldjyf;",
+                "taskSetResultMethod" to "u"
+            ),
+            expectedMatches = 5,
+            description = "Short-circuit GMS FusedLocationProviderClient (Ldiur;) using Android native LocationManager.getLastKnownLocation (or null) for reads and completed null Task for updates so LocationServices.API (API_UNAVAILABLE under microG RE) never breaks Gemini message sending when Location permission is granted."
         ),
         HookId.GMS_CORE_REDIRECT to TargetSpec(
             anchorStrings = listOf("com.google.android.gms"),

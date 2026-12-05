@@ -43,41 +43,47 @@ class HomeRecentHistoryPatchTest {
     fun `only the recent history card renderer parameter order is accepted`() {
         assertTrue(
             isRecentHistoryCardRendererSignature(
-                renderer(listOf(RECENT_HISTORY_CARD, "Ljava/util/List;", "I", "I", "Lj3/r;", "I")),
+                renderer(listOf(RECENT_HISTORY_CARD, "Ljava/util/List;", "I", "I", SAMPLE_COMPOSE.composer, "I")),
                 RECENT_HISTORY_CARD,
+                SAMPLE_COMPOSE.composer,
             ),
         )
         // 引数が増減しても、先頭の内容型と末尾の composer・changed の位置だけを見ます。
         assertTrue(
             isRecentHistoryCardRendererSignature(
-                renderer(listOf(RECENT_HISTORY_CARD, "Lj3/r;", "I")),
+                renderer(listOf(RECENT_HISTORY_CARD, SAMPLE_COMPOSE.composer, "I")),
                 RECENT_HISTORY_CARD,
+                SAMPLE_COMPOSE.composer,
             ),
         )
         // 隣に並ぶ「サービス」card は別の内容型を取るため、対象外です。
         assertFalse(
             isRecentHistoryCardRendererSignature(
-                renderer(listOf(FIXED_SERVICE_CARD, "Ljava/util/List;", "Lj3/r;", "I")),
+                renderer(listOf(FIXED_SERVICE_CARD, "Ljava/util/List;", SAMPLE_COMPOSE.composer, "I")),
                 RECENT_HISTORY_CARD,
+                SAMPLE_COMPOSE.composer,
             ),
         )
         // 内容型を第 1 引数に取らないものは、card 本体の renderer ではありません。
         assertFalse(
             isRecentHistoryCardRendererSignature(
-                renderer(listOf("Ljava/lang/String;", RECENT_HISTORY_CARD, "Lj3/r;", "I")),
+                renderer(listOf("Ljava/lang/String;", RECENT_HISTORY_CARD, SAMPLE_COMPOSE.composer, "I")),
                 RECENT_HISTORY_CARD,
+                SAMPLE_COMPOSE.composer,
             ),
         )
         assertFalse(
             isRecentHistoryCardRendererSignature(
-                renderer(listOf(RECENT_HISTORY_CARD, "Lj3/r;")),
+                renderer(listOf(RECENT_HISTORY_CARD, SAMPLE_COMPOSE.composer)),
                 RECENT_HISTORY_CARD,
+                SAMPLE_COMPOSE.composer,
             ),
         )
         assertFalse(
             isRecentHistoryCardRendererSignature(
-                renderer(listOf(RECENT_HISTORY_CARD, "I", "Lj3/r;")),
+                renderer(listOf(RECENT_HISTORY_CARD, "I", SAMPLE_COMPOSE.composer)),
                 RECENT_HISTORY_CARD,
+                SAMPLE_COMPOSE.composer,
             ),
         )
     }
@@ -111,29 +117,47 @@ class HomeRecentHistoryPatchTest {
 
     @Test
     fun `should execute branch is the injection point`() {
-        val gate = homeRecentHistoryGateShape(gateBody(shouldExecuteRegister = 1), hasTryBlocks = false)
+        val gate = homeRecentHistoryGateShape(
+            gateBody(shouldExecuteRegister = 1),
+            hasTryBlocks = false,
+            compose = SAMPLE_COMPOSE,
+        )
         assertEquals(HomeRecentHistoryGate(branchIndex = 2, shouldExecuteRegister = 1), gate)
     }
 
     @Test
     fun `a register the restore constant cannot address is rejected`() {
         // const/4 は 4bit register しか取れないため、v16 以降は注入できません。
-        assertNull(homeRecentHistoryGateShape(gateBody(shouldExecuteRegister = 16), hasTryBlocks = false))
+        assertNull(
+            homeRecentHistoryGateShape(
+                gateBody(shouldExecuteRegister = 16),
+                hasTryBlocks = false,
+                compose = SAMPLE_COMPOSE,
+            ),
+        )
     }
 
     @Test
     fun `try blocks and a missing skip path are rejected`() {
-        assertNull(homeRecentHistoryGateShape(gateBody(shouldExecuteRegister = 1), hasTryBlocks = true))
+        assertNull(
+            homeRecentHistoryGateShape(
+                gateBody(shouldExecuteRegister = 1),
+                hasTryBlocks = true,
+                compose = SAMPLE_COMPOSE,
+            ),
+        )
         assertNull(
             homeRecentHistoryGateShape(
                 gateBody(shouldExecuteRegister = 1, skipToGroupEndCount = 0),
                 hasTryBlocks = false,
+                compose = SAMPLE_COMPOSE,
             ),
         )
         assertNull(
             homeRecentHistoryGateShape(
                 gateBody(shouldExecuteRegister = 1, skipToGroupEndCount = 2),
                 hasTryBlocks = false,
+                compose = SAMPLE_COMPOSE,
             ),
         )
     }
@@ -144,7 +168,7 @@ class HomeRecentHistoryPatchTest {
         val instructions = gateBody(shouldExecuteRegister = 1).toMutableList()
         // shouldExecute(3) + move-result(1) = 4 code units 先の if-eqz を指す分岐を先頭へ足します。
         instructions.add(0, ImmutableInstruction21t(Opcode.IF_EQZ, 1, 6))
-        assertNull(homeRecentHistoryGateShape(instructions, hasTryBlocks = false))
+        assertNull(homeRecentHistoryGateShape(instructions, hasTryBlocks = false, compose = SAMPLE_COMPOSE))
     }
 
     private fun renderer(parameters: List<String>) = ImmutableMethod(
@@ -162,12 +186,12 @@ class HomeRecentHistoryPatchTest {
         shouldExecuteRegister: Int,
         skipToGroupEndCount: Int = 1,
     ): List<Instruction> = buildList {
-        add(composerCall("A", listOf("I", "Z"), "Z"))
+        add(composerCall(SAMPLE_COMPOSE.shouldExecuteMethod, listOf("I", "Z"), "Z"))
         add(ImmutableInstruction11x(Opcode.MOVE_RESULT, shouldExecuteRegister))
         add(ImmutableInstruction21t(Opcode.IF_EQZ, shouldExecuteRegister, 3))
         add(ImmutableInstruction10x(Opcode.NOP))
-        repeat(skipToGroupEndCount) { add(composerCall("l", emptyList(), "V")) }
-        add(composerCall("Z", emptyList(), "Lj3/p3;"))
+        repeat(skipToGroupEndCount) { add(composerCall(SAMPLE_COMPOSE.skipToGroupEndMethod, emptyList(), "V")) }
+        add(composerCall(SAMPLE_COMPOSE.endRestartGroupMethod, emptyList(), SAMPLE_COMPOSE.endRestartGroupResult))
     }
 
     private fun composerCall(
@@ -178,7 +202,7 @@ class HomeRecentHistoryPatchTest {
         Opcode.INVOKE_VIRTUAL,
         1,
         6, 0, 0, 0, 0,
-        ImmutableMethodReference("Lj3/d1;", name, parameters, returnType),
+        ImmutableMethodReference(SAMPLE_COMPOSE.composerImpl, name, parameters, returnType),
     )
 
     private companion object {

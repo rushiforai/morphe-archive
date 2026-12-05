@@ -47,7 +47,7 @@ public final class ImageNgStore {
                 o.isNull("phash")?null:o.getString("phash"),o.isNull("dhash")?null:o.getString("dhash"),
                 o.getDouble("aspectRatio"),ImageNgFeatures.Kind.valueOf(o.getString("imageKind")));
             return new Rule(o.getString("id"),f,Mode.valueOf(o.getString("matchMode")),
-                o.getString("scope"),o.getString("memo"),o.getLong("createdAt"),o.getBoolean("enabled"));
+                o.getString("scope"),o.isNull("memo")?"":o.getString("memo"),o.getLong("createdAt"),o.getBoolean("enabled"));
         }
     }
 
@@ -122,6 +122,19 @@ public final class ImageNgStore {
             if(r.id.equals(id)){
                 if(r.enabled==enabled)return true;
                 next.set(i,new Rule(r.id,r.features,r.matchMode,r.scope,r.memo,r.createdAt,enabled));
+                save(next);return true;
+            }
+        }
+        return false;
+    }
+    public synchronized boolean setMemo(String id,String memo)throws Exception{
+        if(memo==null||memo.length()>256)throw new IllegalArgumentException("Invalid image NG memo");
+        List<Rule> next=new ArrayList<>(rules);
+        for(int i=0;i<next.size();i++){
+            Rule r=next.get(i);
+            if(r.id.equals(id)){
+                if(r.memo.equals(memo))return true;
+                next.set(i,new Rule(r.id,r.features,r.matchMode,r.scope,memo,r.createdAt,r.enabled));
                 save(next);return true;
             }
         }

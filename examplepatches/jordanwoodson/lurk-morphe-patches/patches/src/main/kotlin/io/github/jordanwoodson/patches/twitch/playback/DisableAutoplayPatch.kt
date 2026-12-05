@@ -9,6 +9,9 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -48,17 +51,23 @@ val disableAutoplayPatch = bytecodePatch(
         description = "Stops recommendations and feed clips from playing automatically.")
     execute {
         listOf(AutoplayPreferenceFingerprint, AutoplayObserverFingerprint).forEach { fingerprint ->
-            val method = fingerprint.twitchMatch("autoplay preference fallback").method
+            val match = fingerprint.twitchMatch("autoplay preference fallback")
+            val method = match.method
             val code = method.implementation!!.instructions.toList()
-            val key = code.indexOfFirst { (it as? ReferenceInstruction)?.reference.let { ref ->
-                (ref as? StringReference)?.string == "autoplay_enabled"
-            } }
-            val fallback = code.withIndex().drop(key + 1).firstOrNull { (_, instruction) ->
-                instruction.opcode == Opcode.CONST_STRING &&
-                    ((instruction as ReferenceInstruction).reference as StringReference).string == ""
-            } ?: throw PatchException("Twitch: missing autoplay fallback")
-            val register = (fallback.value as OneRegisterInstruction).registerA
-            method.addInstructions(fallback.index + 1, """
+            // The saved choice, or the "" that the preferences' default-argument bridge supplies when there is none:
+            // read with the key just loaded, into a register of its own. Lurk's fallback replaces an empty result.
+            val key = match.instructionMatches[0]
+            val read = match.instructionMatches[1]
+            val call = read.instruction as? FiveRegisterInstruction
+            val bridge = (read.instruction as ReferenceInstruction).reference as MethodReference
+            val result = code.getOrNull(read.index + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+            if (call == null || call.registerCount != 5 || call.registerD != (key.instruction as OneRegisterInstruction).registerA ||
+                bridge.parameterTypes.first().toString() != bridge.definingClass || result == null) {
+                throw PatchException("Twitch: autoplay choice is no longer read through the preferences' default")
+            }
+            method.requireNotBranchTarget(read.index + 2, "autoplay fallback")
+            val register = result.registerA
+            method.addInstructions(read.index + 2, """
                 invoke-static/range { v$register .. v$register }, $PLAYBACK->autoplayDefault(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v$register
             """)
@@ -73,10 +82,23 @@ val disableAutoplayPatch = bytecodePatch(
         val scratch = (event.value as OneRegisterInstruction).registerA
         recommendation.requireFreeRegister(event.index, scratch, "automatic recommendation event")
         recommendation.requireNotBranchTarget(event.index, "automatic recommendation event")
-        // The lambda returns Kotlin's Unit, which it loads into a register once at its start. Return the
-        // same singleton, loaded here, rather than trusting that register to still hold it.
-        val unit = (eventCode.first { it.opcode == Opcode.RETURN_OBJECT } as OneRegisterInstruction).registerA
-        val load = eventCode.firstOrNull { it.opcode.setsRegister() && (it as OneRegisterInstruction).registerA == unit }
+        // The automatic branch returns Kotlin's Unit, which (since 32.3.0) each branch loads itself at its end.
+        // Follow this one from the event to its return (it only falls through and jumps unconditionally) and
+        // return the same singleton, loaded here: the one last written to the register it returns.
+        val written = mutableMapOf<Int, Instruction>()
+        val seen = mutableSetOf<Int>()
+        val jumps = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+        var at = event.index
+        while (eventCode[at].opcode != Opcode.RETURN_OBJECT) {
+            val instruction = eventCode[at]
+            if (!seen.add(at) || (instruction is BuilderOffsetInstruction && instruction.opcode !in jumps) ||
+                (instruction !is BuilderOffsetInstruction && !instruction.opcode.canContinue())) {
+                throw PatchException("Twitch: automatic recommendation dispatch no longer runs straight to its return")
+            }
+            if (instruction.opcode.setsRegister()) written[(instruction as OneRegisterInstruction).registerA] = instruction
+            at = if (instruction is BuilderOffsetInstruction) instruction.target.location.index else at + 1
+        }
+        val load = written[(eventCode[at] as OneRegisterInstruction).registerA]
         val unitField = ((load as? ReferenceInstruction)?.reference as? FieldReference)
             ?.takeIf { load.opcode == Opcode.SGET_OBJECT && it.type == it.definingClass }
             ?: throw PatchException("Twitch: automatic recommendation dispatch no longer returns a singleton")

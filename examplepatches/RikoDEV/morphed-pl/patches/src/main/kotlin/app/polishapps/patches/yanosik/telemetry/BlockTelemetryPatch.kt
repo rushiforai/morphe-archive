@@ -6,7 +6,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.polishapps.patches.shared.Constants.COMPATIBILITY_YANOSIK
 import app.polishapps.patches.shared.Constants.YANOSIK_26_10_0
+import app.polishapps.patches.shared.Constants.YANOSIK_26_11_0
 import app.polishapps.patches.shared.Constants.YANOSIK_26_9_0
+import app.polishapps.patches.shared.MethodTarget
 import app.polishapps.patches.shared.methodFingerprint
 import app.polishapps.patches.shared.prependReturn
 import app.polishapps.patches.shared.targetsFor
@@ -16,12 +18,15 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /** Obfuscated classes used by this patch. The 26.9.0 names are the ones used in the comments below. */
 private data class TelemetryTargets(
-    /** Base class of Yanosik's background services, with `onCreateAsync` / `onDestroyAsync`. */
-    val serviceBase: String,
+    /** Yanosik's background services that only collect and upload telemetry. */
+    val collectors: Collectors,
+    /** Crashlytics `log`, `logException`, `setCustomKey` and `setUserId`, as the app calls them. */
+    val crashReporter: List<MethodTarget>,
     /** Firebase Analytics client. */
     val analyticsClient: String,
-    /** Bundled measurement engine config, with `i0()` for `firebase_analytics_collection_deactivated`. */
+    /** Bundled measurement engine config, and its `firebase_analytics_collection_deactivated` getter. */
     val measurementConfig: String,
+    val measurementDeactivated: String = "i0",
     /** Crashlytics data collection arbiter, with `i()`. */
     val crashlyticsArbiter: String,
     /** Firebase Sessions local override, with `a()` for `firebase_sessions_enabled`. */
@@ -33,9 +38,32 @@ private data class TelemetryTargets(
     val workerSuccessResult: String,
 )
 
+private sealed interface Collectors
+
+/** Up to 26.10.0: subclasses of [serviceBase], with `onCreateAsync` / `onDestroyAsync`. */
+private data class ServiceCollectors(val serviceBase: String) : Collectors
+
+/** From 26.11.0: coroutine services, each started by its suspending `b(Continuation)`. */
+private data class CoroutineCollectors(val classes: List<String>, val unit: String) : Collectors
+
+private fun crashReporter(definingClass: String, logException: String, customKeyType: String) = listOf(
+    MethodTarget(definingClass, "log", listOf("Ljava/lang/String;"), "V"),
+    MethodTarget(definingClass, logException, listOf("Ljava/lang/Throwable;"), "V"),
+    MethodTarget(definingClass, "setCustomKey", listOf("Ljava/lang/String;", customKeyType), "V"),
+    MethodTarget(definingClass, "setUserId", listOf("Ljava/lang/String;"), "V"),
+)
+
+/** The app's own Crashlytics wrapper, present up to 26.10.0. */
+private val crashlyticsWrapper = crashReporter(
+    "Lpl/neptis/yanosik/mobi/android/FirebaseCrashlytics;",
+    "logException",
+    "Ljava/lang/Object;",
+)
+
 private val targetsByVersion = mapOf(
     YANOSIK_26_9_0 to TelemetryTargets(
-        serviceBase = "Lz5;",
+        collectors = ServiceCollectors("Lz5;"),
+        crashReporter = crashlyticsWrapper,
         analyticsClient = "Lfnn;",
         measurementConfig = "Lyen;",
         crashlyticsArbiter = "Low4;",
@@ -46,7 +74,8 @@ private val targetsByVersion = mapOf(
         workerSuccessResult = "Lksa;",
     ),
     YANOSIK_26_10_0 to TelemetryTargets(
-        serviceBase = "La6;",
+        collectors = ServiceCollectors("La6;"),
+        crashReporter = crashlyticsWrapper,
         analyticsClient = "Lb3o;",
         measurementConfig = "Ltun;",
         crashlyticsArbiter = "Ley4;",
@@ -56,10 +85,40 @@ private val targetsByVersion = mapOf(
         workerResultFuture = "Ljai;",
         workerSuccessResult = "Lmva;",
     ),
+    YANOSIK_26_11_0 to TelemetryTargets(
+        collectors = CoroutineCollectors(
+            classes = listOf(
+                "Ly40;", // AnalyticsManager
+                "Lga0;", // AnalyticsService
+                "Ljom;", // UsageAnalyticsService
+                "Ly0b;", // KioskAnalyticsService
+                "Luy;", // AdvertStatisticsManager
+                "Lhkk;", // StatisticScanService
+                "La92;", // BtsService
+            ),
+            unit = "Ljjm;",
+        ),
+        // The wrapper is gone, so the SDK class is patched directly.
+        crashReporter = crashReporter(
+            "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;",
+            "recordException",
+            "Ljava/lang/String;",
+        ),
+        analyticsClient = "Lacp;",
+        measurementConfig = "Ls3p;",
+        measurementDeactivated = "l0",
+        crashlyticsArbiter = "Lxf5;",
+        sessionsConfig = "Lwnb;",
+        listenableWorker = "Lvkb;",
+        workerFuture = "Lpkb;",
+        workerResultFuture = "Lefj;",
+        workerSuccessResult = "Ltkb;",
+    ),
 )
 
 /**
- * Background services (subclasses of `Lz5;`) whose only job is collecting and uploading telemetry.
+ * Background services (subclasses of `Lz5;`) whose only job is collecting and uploading telemetry, up to
+ * 26.10.0. 26.11.0 rewrote the same services as obfuscated coroutine classes, see [CoroutineCollectors].
  *
  * Each one is neutralised by skipping its `onCreateAsync` / `onDestroyAsync` work while still calling
  * `super`, so the service host sees a normal lifecycle. Timers, event subscriptions and upload jobs are
@@ -105,22 +164,28 @@ val blockTelemetryPatch = bytecodePatch(
 
     execute {
         val targets = targetsFor(targetsByVersion)
-        val serviceBase = targets.serviceBase
         val analyticsClientClass = targets.analyticsClient
 
-        telemetryServices.forEach { service ->
-            methodFingerprint(service, "onCreateAsync", returnType = "V").method.prependReturn(
-                """
-                    invoke-super {p0}, $serviceBase->onCreateAsync()V
-                    return-void
-                """,
-            )
-            methodFingerprint(service, "onDestroyAsync", returnType = "V").method.prependReturn(
-                """
-                    invoke-super {p0}, $serviceBase->onDestroyAsync()V
-                    return-void
-                """,
-            )
+        when (val collectors = targets.collectors) {
+            is ServiceCollectors -> telemetryServices.forEach { service ->
+                listOf("onCreateAsync", "onDestroyAsync").forEach { lifecycle ->
+                    methodFingerprint(service, lifecycle, returnType = "V").method.prependReturn(
+                        """
+                            invoke-super {p0}, ${collectors.serviceBase}->$lifecycle()V
+                            return-void
+                        """,
+                    )
+                }
+            }
+            // The start method returns at once, so nothing is subscribed, scheduled or uploaded.
+            is CoroutineCollectors -> collectors.classes.forEach { collector ->
+                methodFingerprint(collector, "b", listOf("L"), "Ljava/lang/Object;").method.prependReturn(
+                    """
+                        sget-object v0, ${collectors.unit}->a:${collectors.unit}
+                        return-object v0
+                    """,
+                )
+            }
         }
 
         // Firebase Analytics client (`Lfnn;`): take the SDK's own "Disabling data collection" path. With
@@ -153,7 +218,7 @@ val blockTelemetryPatch = bytecodePatch(
 
         // Bundled measurement engine: report `firebase_analytics_collection_deactivated` as true, in case
         // it is started by its manifest receiver or service rather than by the client above.
-        methodFingerprint(targets.measurementConfig, "i0", returnType = "Z").method.prependReturn(
+        methodFingerprint(targets.measurementConfig, targets.measurementDeactivated, returnType = "Z").method.prependReturn(
             """
                 const/4 p0, 0x1
                 return p0
@@ -169,16 +234,8 @@ val blockTelemetryPatch = bytecodePatch(
             """,
         )
 
-        // App-side Crashlytics wrapper: no logs, exceptions, custom keys or user ID.
-        val crashlytics = "Lpl/neptis/yanosik/mobi/android/FirebaseCrashlytics;"
-        listOf(
-            "log" to listOf("Ljava/lang/String;"),
-            "logException" to listOf("Ljava/lang/Throwable;"),
-            "setCustomKey" to listOf("Ljava/lang/String;", "Ljava/lang/Object;"),
-            "setUserId" to listOf("Ljava/lang/String;"),
-        ).forEach { (name, parameters) ->
-            methodFingerprint(crashlytics, name, parameters, "V").method.prependReturn("return-void")
-        }
+        // Crashlytics calls made by the app: no logs, exceptions, custom keys or user ID.
+        targets.crashReporter.forEach { target -> target.fingerprint().method.prependReturn("return-void") }
 
         // Firebase Sessions: local `firebase_sessions_enabled` override is false.
         methodFingerprint(targets.sessionsConfig, "a", returnType = "Ljava/lang/Boolean;").method.prependReturn(

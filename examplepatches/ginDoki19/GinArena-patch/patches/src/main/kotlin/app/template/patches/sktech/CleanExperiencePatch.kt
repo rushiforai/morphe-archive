@@ -6,10 +6,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.shared.Constants.COMPATIBILITY_SK_TECH_TV
+import app.template.patches.shared.patching.apkAlreadyPatched
+import app.template.patches.shared.patching.replaceWithCleanBody
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -21,7 +20,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 /** DEX access-flag bit for `native`; a method given a Java body must not keep it. */
 private const val NATIVE_ACCESS_FLAG = 0x0100
@@ -39,7 +37,7 @@ private const val AES_IV = "d2WT1lR4ckEvUsdk"         // 16 bytes, second native
 
 @Suppress("unused")
 val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
-    name = "Remove ads and telemetry",
+    name = "Remove ads & restrictions",
     description = "Removes ads, tracking, and forced updates, and keeps channels working after patching.",
     default = true,
 ) {
@@ -57,6 +55,12 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
     val marqueeText by marqueeTextOption()
 
     execute {
+        // Re-running this patch on an APK it already cleaned up is a no-op, not a failure.
+        // Re-patching an output to add a *different* patch is a supported workflow, and the bundle
+        // re-enables every default patch each time, so this patch runs again. Without this guard the
+        // anchor below no longer matches and the whole run aborts with a bare fingerprint error,
+        // taking the patch the user actually asked for down with it.
+        if (apkAlreadyPatched(SKTECH_DATA_HELPER_CLASS)) return@execute
         // ====================================================================
         // 1. Replace Native Signature-Locked `DataHelper.AppData` in Pure Java
         // ====================================================================
@@ -672,24 +676,3 @@ private fun lenientBase64Smali(inputReg: String, outputReg: String, tag: String)
     move-result-object $outputReg
 """.trimIndent()
 
-private fun MutableMethod.replaceWithCleanBody(
-    owner: MutableClass,
-    registerCount: Int,
-    clearFlags: Int = 0,
-    smaliBody: String,
-): MutableMethod {
-    val cleanMethod = ImmutableMethod(
-        definingClass,
-        name,
-        parameters,
-        returnType,
-        accessFlags and clearFlags.inv(),
-        annotations,
-        hiddenApiRestrictions,
-        MutableMethodImplementation(registerCount),
-    ).toMutable()
-    cleanMethod.addInstructions(0, smaliBody.trimIndent())
-    owner.methods.remove(this)
-    owner.methods.add(cleanMethod)
-    return cleanMethod
-}

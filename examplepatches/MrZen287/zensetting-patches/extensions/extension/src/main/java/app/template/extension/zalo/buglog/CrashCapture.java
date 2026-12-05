@@ -12,7 +12,7 @@ package app.template.extension.zalo.buglog;
  * in memory (detailed logging off) are written first, synchronously, so the lead-up survives.
  *
  * <p>The crash line names the patches involved: {@code [patched-by: ...]} for patches that modified
- * a Zalo method on the stack, {@code [nezumi: ...]} for patches whose extension code is on it.
+ * a Zalo method on the stack, {@code [zen: ...]} for patches whose extension code is on it.
  */
 final class CrashCapture implements Thread.UncaughtExceptionHandler {
     private static volatile Throwable lastLogged;
@@ -38,8 +38,8 @@ final class CrashCapture implements Thread.UncaughtExceptionHandler {
         try {
             if (failure != lastLogged) {
                 lastLogged = failure;
-                String labels = NezumiLog.attribution().labels(Attribution.framesOf(failure));
-                NezumiLog.fileNow('E', Patch.CORE, "CrashCapture", "uncaught exception in thread \"" + thread.getName() + "\"" + labels, failure);
+                String labels = ZenLog.attribution().labels(Attribution.framesOf(failure));
+                ZenLog.fileNow('E', Patch.CORE, "CrashCapture", "uncaught exception in thread \"" + thread.getName() + "\"" + labels, failure);
             }
         } catch (Throwable ignored) {
             // Fall through to the original handler no matter what.

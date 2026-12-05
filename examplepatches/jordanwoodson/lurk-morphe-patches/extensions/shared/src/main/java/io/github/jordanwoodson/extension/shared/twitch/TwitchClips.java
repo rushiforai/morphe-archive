@@ -22,6 +22,7 @@ import java.lang.reflect.Modifier;
 import java.net.URLEncoder;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
 /**
@@ -122,7 +123,7 @@ public final class TwitchClips {
     private static TextView row(Context context, TextView like, TextView colors, View shape) {
         TextView row = new TextView(context);
         row.setTag(TAG);
-        row.setText("Download clip");
+        row.setText(Strings.t("Download clip"));
         row.setGravity(Gravity.CENTER_VERTICAL);
         float density = context.getResources().getDisplayMetrics().density;
         int horizontal = Math.round(16 * density);
@@ -166,11 +167,11 @@ public final class TwitchClips {
 
     /** Looks the clip's MP4 up and hands the best quality to DownloadManager. Off the main thread. */
     static void download(Context context, String slug, String title, String channel) {
-        TwitchContext.toast(context, "Downloading clip", "clips");
+        TwitchContext.toast(context, Strings.t("Downloading clip"), "clips");
         Thread thread = new Thread(() -> {
             String url = mp4(slug);
             if (url == null) {
-                TwitchContext.toast(context, "Couldn't find this clip's video", "clips");
+                TwitchContext.toast(context, Strings.t("Couldn't find this clip's video"), "clips");
                 return;
             }
             try {
@@ -178,7 +179,7 @@ public final class TwitchClips {
                 String name = fileName(channel, title, slug);
                 DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
                         .setTitle(title == null || title.isEmpty() ? slug : title)
-                        .setDescription("Twitch clip")
+                        .setDescription(Strings.t("Twitch clip"))
                         .setMimeType("video/mp4")
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Twitch/" + name);
@@ -186,7 +187,7 @@ public final class TwitchClips {
                 Logger.d("clips: download " + id + " of " + slug + " to Downloads/Twitch/" + name);
             } catch (RuntimeException e) {
                 Logger.d("clips: download " + e);
-                TwitchContext.toast(context, "Couldn't start the download", "clips");
+                TwitchContext.toast(context, Strings.t("Couldn't start the download"), "clips");
             }
         }, "lurk-clip-download");
         thread.setDaemon(true);

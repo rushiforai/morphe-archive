@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import app.edbfi.behaviour.tenor.api.TenorThumbnails;
+import app.edbfi.behaviour.web.previews.OpenGraph;
+import app.edbfi.behaviour.web.previews.Refused;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -108,10 +110,10 @@ public class ImageServerTest {
         assertFalse(ImageServer.worthRemembering(failure("https://ap.syncforreddit.com/image?url=gfycat-x", true, answering(200, "{}", asked))));
     }
 
-    private static WebsitePreviews.Pages page(String html, List<String> asked) {
+    private static OpenGraph.Pages page(String html, List<String> asked) {
         return link -> {
             asked.add(link);
-            return new WebsitePreviews.Page(link, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
+            return new OpenGraph.Page(link, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8));
         };
     }
 
@@ -127,9 +129,10 @@ public class ImageServerTest {
     @Test
     public void leavesOtherPreviewsAloneForWebsitePreviews() {
         List<String> asked = new ArrayList<>();
-        WebsitePreviews.Pages pages = page("<meta property=\"og:image\" content=\"https://example.org/x.png\">", asked);
-        // Tenor links are Fix Tenor previews', and the rest aren't https links.
-        for (String link : new String[] {"https://tenor.com/view/x-gif-1", "gfycat-x", "imgur-album-SrvAlb8", "http://example.org/"}) {
+        OpenGraph.Pages pages = page("<meta property=\"og:image\" content=\"https://example.org/x.png\">", asked);
+        // Tenor links are Fix Tenor previews', and the rest aren't plain https links.
+        for (String link : new String[] {"https://tenor.com/view/x-gif-1", "gfycat-x", "imgur-album-SrvAlb8", "http://example.org/",
+            "https://gfycat.com/SomeName", "https://user:pass@example.org/", "https://[bad]/", "http://example.org/tenor.com"}) {
             try {
                 ImageServer.thumbnailUrl("https://ap.syncforreddit.com/image?url=" + link, null, null, pages);
                 fail("Expected an IOException for " + link);
@@ -143,19 +146,19 @@ public class ImageServerTest {
     @Test
     public void remembersPagesWithoutAnImageButNotLostConnections() {
         String preview = "https://ap.syncforreddit.com/image?url=https://example.org/";
-        WebsitePreviews.Pages bare = page("<head><title>x</title></head>", new ArrayList<>());
-        WebsitePreviews.Pages offline = link -> {
+        OpenGraph.Pages bare = page("<head><title>x</title></head>", new ArrayList<>());
+        OpenGraph.Pages offline = link -> {
             throw new IOException("offline");
         };
         // What Guard and the host check throw for a private address, a proxy or an http hop.
-        WebsitePreviews.Pages refused = link -> {
+        OpenGraph.Pages refused = link -> {
             throw new ImageServer.Answer("Not a public address");
         };
         // On Android a lost connection's exception holds a platform one, such as GaiException, a RuntimeException.
-        WebsitePreviews.Pages lost = link -> {
+        OpenGraph.Pages lost = link -> {
             throw (IOException) new UnknownHostException("example.org").initCause(new RuntimeException("android_getaddrinfo failed"));
         };
-        WebsitePreviews.Pages pdf = link -> new WebsitePreviews.Page(link, "application/pdf", new byte[0]);
+        OpenGraph.Pages pdf = link -> new OpenGraph.Page(link, "application/pdf", new byte[0]);
         assertTrue(ImageServer.worthRemembering(websiteFailure(preview, bare)));
         assertFalse(ImageServer.worthRemembering(websiteFailure(preview, offline)));
         assertTrue(ImageServer.worthRemembering(websiteFailure(preview, refused)));
@@ -163,7 +166,7 @@ public class ImageServerTest {
         assertFalse(ImageServer.worthRemembering(websiteFailure(preview, lost)));
     }
 
-    private static IOException websiteFailure(String url, WebsitePreviews.Pages pages) {
+    private static IOException websiteFailure(String url, OpenGraph.Pages pages) {
         try {
             ImageServer.thumbnailUrl(url, null, null, pages);
         } catch (IOException expected) {
@@ -188,5 +191,31 @@ public class ImageServerTest {
         } finally {
             ImageServer.PREVIEWING.remove();
         }
+    }
+
+    @Test
+    public void refusesNamesPreviewsMustNotReachBeforeLookingThemUp() throws IOException {
+        List<String> asked = new ArrayList<>();
+        ImageServer.PreviewDns dns = new ImageServer.PreviewDns(host -> {
+            asked.add(host);
+            return Collections.singletonList(InetAddress.getByName("8.8.8.8"));
+        });
+        ImageServer.PREVIEWING.set(Boolean.TRUE);
+        try {
+            dns.lookup("nas.local");
+            fail("Expected a .local name to be refused");
+        } catch (ImageServer.RefusedHost expected) {
+            assertTrue(ImageServer.worthRemembering(expected));
+        } finally {
+            ImageServer.PREVIEWING.remove();
+        }
+        assertTrue(asked.isEmpty());
+    }
+
+    @Test
+    public void remembersWhatTheLeafRefuses() {
+        // What PublicAddress and OpenGraph.readHead throw for a host previews must not reach, or a slow page.
+        assertTrue(ImageServer.worthRemembering(new Refused("x")));
+        assertTrue(ImageServer.worthRemembering(new ImageServer.RefusedHost("x")));
     }
 }

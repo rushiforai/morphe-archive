@@ -1,4 +1,83 @@
+## [1.7.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.1...v1.7.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Warn that the Availability service uses your Doctolib session ([ee191b4](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ee191b47de8d6aadee25fac63c77387de9e1c16f))
+
+## [1.7.2-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.1...v1.7.2-dev.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Warn that the Availability service uses your Doctolib session ([ee191b4](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ee191b47de8d6aadee25fac63c77387de9e1c16f))
+
+## [1.7.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.0...v1.7.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Explain the companion app certificates option of the Availability service ([1894dc1](https://github.com/smtgpm/morphe-patches-smtgpm/commit/1894dc1f68c734c876fd419c8512a816eb234a2d))
+* Say that the Availability service gives automatic appointment alerts ([4540a79](https://github.com/smtgpm/morphe-patches-smtgpm/commit/4540a797022b75ebf6f977b280c4227ef73d2d21))
+
+## [1.7.1-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.1-dev.1...v1.7.1-dev.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Explain the companion app certificates option of the Availability service ([1894dc1](https://github.com/smtgpm/morphe-patches-smtgpm/commit/1894dc1f68c734c876fd419c8512a816eb234a2d))
+
+## [1.7.1-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.0...v1.7.1-dev.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Say that the Availability service gives automatic appointment alerts ([4540a79](https://github.com/smtgpm/morphe-patches-smtgpm/commit/4540a797022b75ebf6f977b280c4227ef73d2d21))
+
+## [1.7.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.6.0...v1.7.0) (2026-12-04)
+
+### ✨ New Features
+
+* Availability service for the Doctolib alerts app ([ba90575](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ba9057579748521ce22011c93e0b54245ffe2686))
+* Disable tracking, over-the-air updates and AI features in Doctolib ([96fc510](https://github.com/smtgpm/morphe-patches-smtgpm/commit/96fc510882bfe4ea12af27f599ce42ad391b18b3))
+* Refuse cookies and consent in Doctolib automatically ([b192d80](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b192d801f9b44031d21eb72465f48d80710d3a50))
+
+### 🐛 Bug Fixes
+
+* Take Doctolib from APKMirror ([e554ceb](https://github.com/smtgpm/morphe-patches-smtgpm/commit/e554cebae94142851c17346cf6bfb86785218f37))
+
+## [1.7.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.6.0...v1.7.0-dev.1) (2026-12-04)
+
+### ✨ New Features
+
+* Availability service for the Doctolib alerts app ([ba90575](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ba9057579748521ce22011c93e0b54245ffe2686))
+* Disable tracking, over-the-air updates and AI features in Doctolib ([96fc510](https://github.com/smtgpm/morphe-patches-smtgpm/commit/96fc510882bfe4ea12af27f599ce42ad391b18b3))
+* Refuse cookies and consent in Doctolib automatically ([b192d80](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b192d801f9b44031d21eb72465f48d80710d3a50))
+
+### 🐛 Bug Fixes
+
+* Take Doctolib from APKMirror ([e554ceb](https://github.com/smtgpm/morphe-patches-smtgpm/commit/e554cebae94142851c17346cf6bfb86785218f37))
+
+## [1.6.0-dev.3](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Take Doctolib from APKMirror ([e554ceb](https://github.com/smtgpm/morphe-patches-smtgpm/commit/e554cebae94142851c17346cf6bfb86785218f37))
+
+## [1.6.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-04)
+
+### ✨ New Features
+
+* Availability service for the Doctolib alerts app ([ba90575](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ba9057579748521ce22011c93e0b54245ffe2686))
+* Disable tracking, over-the-air updates and AI features in Doctolib ([96fc510](https://github.com/smtgpm/morphe-patches-smtgpm/commit/96fc510882bfe4ea12af27f599ce42ad391b18b3))
+* Refuse cookies and consent in Doctolib automatically ([b192d80](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b192d801f9b44031d21eb72465f48d80710d3a50))
+
 ## [1.6.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.5.1...v1.6.0) (2026-12-03)
+
+### ✨ New Features
+
+* Browse the tricks of the round ([f3f7d9d](https://github.com/smtgpm/morphe-patches-smtgpm/commit/f3f7d9dd55f2567eba53b9bc09c317c5c9a241eb))
+* Disable analytics and tracking in Belote.com ([697603c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/697603cf122ddbc4df5b8b468ad07e23f687e0b6))
+* Group the Belote patches into fewer, broader ones ([4939005](https://github.com/smtgpm/morphe-patches-smtgpm/commit/493900519cc551e85d90ba1746c20d45b48c9a03))
+* Show each player's win rate at the table ([c3302a2](https://github.com/smtgpm/morphe-patches-smtgpm/commit/c3302a2e85220ff1ed502b650a4c7aaaa439df36))
+
+
+## [1.6.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.5.1...v1.6.0-dev.1) (2026-12-03)
 
 ### ✨ New Features
 

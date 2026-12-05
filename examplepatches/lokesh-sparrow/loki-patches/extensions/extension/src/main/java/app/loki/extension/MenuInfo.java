@@ -91,6 +91,8 @@ public final class MenuInfo {
             rows.add(new String[]{"Clipboard history (Gboard)", flag(flags, "app.loki.menu.gboardclipboard")});
             rows.add(new String[]{"Incognito (Gboard)", flag(flags, "app.loki.menu.gboardincognito")});
             rows.add(new String[]{"Rambler auto-stop (Gboard)", flag(flags, "app.loki.menu.gboardramblerstop")});
+            rows.add(new String[]{"Silent voice typing (Gboard)", flag(flags, "app.loki.menu.gboardsilent")});
+            rows.add(new String[]{"Bluetooth microphone (Gboard)", flag(flags, "app.loki.menu.gboardbtmic")});
             rows.add(new String[]{"Signature check (Gboard)", flag(flags, "app.loki.menu.signature")});
             rows.add(new String[]{"Install next to the original (Gboard)", pkg.endsWith(".loki") ? "true" : "false"});
         } else if (pkg.startsWith("com.metalsoft.trackchecker_mobile")) {

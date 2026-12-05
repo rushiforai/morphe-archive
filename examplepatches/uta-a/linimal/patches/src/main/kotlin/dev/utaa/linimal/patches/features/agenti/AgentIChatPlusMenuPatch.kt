@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import dev.utaa.linimal.patches.core.LinimalResourceIds
 import dev.utaa.linimal.patches.shared.Constants
 import dev.utaa.linimal.patches.status.PatchId
 import dev.utaa.linimal.patches.status.recordFeatureStatus
@@ -26,8 +27,8 @@ import dev.utaa.linimal.patches.util.registerSurvivesBetween
 private const val VIEW = "Landroid/view/View;"
 private const val COMPOSE_VIEW = "Landroidx/compose/ui/platform/ComposeView;"
 
-/** `chat_ui_attach_menu_ai_talk_chip_switch`（26.16.0）。＋ メニュー上部の「トークルームのAgent iを表示」。 */
-internal const val PLUS_MENU_AGENT_I_TOGGLE_ID = 0x7f0b068d
+/** ＋ メニュー上部の「トークルームのAgent iを表示」切り替え ComposeView の resource 名。 */
+private const val PLUS_MENU_AGENT_I_TOGGLE_ID_NAME = "chat_ui_attach_menu_ai_talk_chip_switch"
 
 private const val VIEW_GONE = 0x8
 
@@ -39,9 +40,9 @@ private const val PLUS_MENU_TOGGLE_HOOK =
     "Ldev/utaa/linimal/extension/features/agenti/AgentIChatPlusMenuHooks;->adjustToggleVisibility(Z)Z"
 
 /** 切り替えの ComposeView を ID で引き、表示可否を決める 1 か所。 */
-private val plusMenuToggleFingerprint = Fingerprint(
+private fun plusMenuToggleFingerprint(toggleId: Int) = Fingerprint(
     filters = listOf(
-        literal(PLUS_MENU_AGENT_I_TOGGLE_ID),
+        literal(toggleId),
         methodCall(
             definingClass = VIEW,
             name = "findViewById",
@@ -83,11 +84,11 @@ internal data class PlusMenuToggleShape(
  * <p>F は直前の分岐の合流点で決まるため、合流点（ラベルを持つ命令）ではなく check-cast の直後へ入れます。
  * ここは分岐先にも例外 handler にもならないことを [isSafeInjectionIndex] で確かめます。</p>
  */
-internal fun plusMenuToggleShape(instructions: List<Instruction>): PlusMenuToggleShape? {
+internal fun plusMenuToggleShape(instructions: List<Instruction>, toggleId: Int): PlusMenuToggleShape? {
     val literalIndex = instructions.indices.singleOrNull { index ->
         val instruction = instructions[index]
         (instruction.opcode == Opcode.CONST || instruction.opcode == Opcode.CONST_HIGH16) &&
-            (instruction as NarrowLiteralInstruction).narrowLiteral == PLUS_MENU_AGENT_I_TOGGLE_ID
+            (instruction as NarrowLiteralInstruction).narrowLiteral == toggleId
     } ?: return null
     val idRegister = (instructions[literalIndex] as OneRegisterInstruction).registerA
 
@@ -171,14 +172,19 @@ val agentIChatPlusMenuPatch = bytecodePatch(
 
     execute {
         val patchIds = listOf(PatchId.AGENT_I_CHAT_PLUS_MENU)
-        val matches = plusMenuToggleFingerprint.matchAllOrNull().orEmpty()
+        val toggleId = LinimalResourceIds.id(PLUS_MENU_AGENT_I_TOGGLE_ID_NAME)
+        if (toggleId == null) {
+            recordUnappliedFeatureStatus(patchIds, 1, 0, "AgentIPlusMenuToggleResourceNotFound")
+            return@execute
+        }
+        val matches = plusMenuToggleFingerprint(toggleId).matchAllOrNull().orEmpty()
         val match = matches.singleOrNull()
         if (match == null) {
             recordUnappliedFeatureStatus(patchIds, 1, matches.size, "AgentIPlusMenuToggleNotUnique")
             return@execute
         }
         val implementation = match.method.implementation
-        val shape = plusMenuToggleShape(implementation?.instructions?.toList().orEmpty())
+        val shape = plusMenuToggleShape(implementation?.instructions?.toList().orEmpty(), toggleId)
         if (shape == null || !isSafeInjectionIndex(implementation, shape.injectionIndex)) {
             recordUnsafeFeatureStatus(patchIds, 1, 1, "AgentIPlusMenuToggleShapeMismatch")
             return@execute

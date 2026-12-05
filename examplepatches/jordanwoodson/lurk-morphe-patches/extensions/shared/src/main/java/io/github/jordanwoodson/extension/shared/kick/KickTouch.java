@@ -25,6 +25,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 import io.github.jordanwoodson.extension.shared.Logger;
+import io.github.jordanwoodson.extension.shared.Strings;
 import io.github.jordanwoodson.extension.shared.ScreenBrightness;
 import io.github.jordanwoodson.extension.shared.settings.Settings;
 
@@ -232,7 +233,7 @@ public final class KickTouch {
         MotionEvent cancel = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, rawX, rawY, 0);
         activity.getWindow().superDispatchTouchEvent(cancel);
         cancel.recycle();
-        showIndicator(activity, "Refreshing stream");
+        showIndicator(activity, Strings.t("Refreshing stream"));
         MAIN.postDelayed(HIDE, 1200);
     }
 
@@ -301,7 +302,7 @@ public final class KickTouch {
             attributes.screenBrightness = value;
             window.setAttributes(attributes);
             brightnessSet = true;
-            text = "Brightness " + Math.round(value * 100) + "%";
+            text = Strings.format("Brightness %d%%", Math.round(value * 100));
         } else {
             AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
             if (audio == null) return;
@@ -310,7 +311,7 @@ public final class KickTouch {
             if (value != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
             }
-            text = "Volume " + Math.round(value * 100f / Math.max(1, max)) + "%";
+            text = Strings.format("Volume %d%%", Math.round(value * 100f / Math.max(1, max)));
         }
         showIndicator(activity, text);
     }

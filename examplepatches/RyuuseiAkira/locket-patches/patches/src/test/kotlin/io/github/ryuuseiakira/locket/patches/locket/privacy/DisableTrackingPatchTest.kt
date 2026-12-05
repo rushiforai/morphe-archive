@@ -67,6 +67,8 @@ class DisableTrackingPatchTest {
         assertEquals("false", byKey["google_analytics_default_allow_ad_personalization_signals"])
         assertEquals("false", byKey["firebase_performance_collection_enabled"])
         assertEquals("true", byKey["firebase_performance_collection_deactivated"])
+        assertEquals("false", byKey["firebase_crashlytics_collection_enabled"])
+        assertEquals("false", byKey["firebase_sessions_enabled"])
     }
 
     @Test

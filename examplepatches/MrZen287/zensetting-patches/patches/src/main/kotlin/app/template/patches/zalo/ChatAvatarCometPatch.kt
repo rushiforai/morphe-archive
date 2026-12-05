@@ -72,5 +72,5 @@ internal fun installChatAvatarComet() {
             invoke-static {p0, p1, v0, v1}, $drawList
         """.trimIndent())
     }
-    attachNezumiSettings("attachAvatarComet")
+    attachZenSettings("attachAvatarComet")
 }

@@ -14,6 +14,8 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcValidator
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesPatcher
 import io.github.ryuuseiakira.locket.patches.shared.hermes.MomentSaveShareRewriter
+import io.github.ryuuseiakira.locket.patches.shared.hermes.TaggedMutation
+import io.github.ryuuseiakira.locket.patches.shared.hermes.Wave2FeaturesRewriter
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -299,6 +301,51 @@ class HermesHbc96Test {
         assertFailsWith<IllegalArgumentException> {
             HermesPatcher.patch(bundle, HermesMutation.ForceEntryJumpTrue("badInit"))
         }
+    }
+
+    @Test
+    fun `patchTagged aggregates every failing mutation and attributes missing strings to owning patches`() {
+        val badFn = byteArrayOf(
+            HbcOpcodes.OP_LOAD_CONST_FALSE, 0x00,
+            HbcOpcodes.OP_JMP_TRUE, 0x05, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
+            HbcOpcodes.OP_RET, 0x00,
+        )
+        val bundle = buildBundle(
+            strings = listOf("badA", "badB"),
+            functions = listOf(
+                SyntheticFunction(nameId = 0, code = badFn),
+                SyntheticFunction(nameId = 1, code = badFn),
+            ),
+        )
+
+        // Apply-phase failures from two patches are reported together instead of stopping at the first.
+        val applyError = assertFailsWith<IllegalArgumentException> {
+            HermesPatcher.patchTagged(
+                bundle,
+                listOf(
+                    TaggedMutation("PatchA", HermesMutation.ForceEntryJumpTrue("badA")),
+                    TaggedMutation("PatchB", HermesMutation.ForceEntryJumpTrue("badB")),
+                ),
+            )
+        }
+        val applyMessage = applyError.message.orEmpty()
+        assertTrue(applyMessage.startsWith("2 Hermes bundle mutations failed across 2 patch(es): PatchA, PatchB."), applyMessage)
+        assertTrue(applyMessage.contains("\n- [PatchA] ForceEntryJumpTrue(badA): "), applyMessage)
+        assertTrue(applyMessage.contains("\n- [PatchB] ForceEntryJumpTrue(badB): "), applyMessage)
+        assertEquals(1, applyError.suppressed.size)
+
+        // Missing strings are attributed to the patch that needs them; a single failure keeps the legacy format.
+        val missingError = assertFailsWith<IllegalArgumentException> {
+            HermesPatcher.patchTagged(
+                bundle,
+                listOf(TaggedMutation("PatchC", HermesMutation.ForceEntryJumpTrue("absentFn", listOf("absentKey")))),
+            )
+        }
+        assertEquals(
+            "[PatchC] ForceEntryJumpTrue(absentFn): Target Hermes bundle is missing required string(s): absentFn, absentKey.",
+            missingError.message,
+        )
     }
 
     @Test
@@ -721,13 +768,17 @@ class HermesHbc96Test {
             HermesMutation.FunctionEarlyReturn("logEventToFirebase", earlyReturnUndefined, listOf("logEvent", "Failed to log event \"")),
             HermesMutation.FunctionEarlyReturn("trackEvent", earlyReturnUndefined, listOf("Skipping event tracking, the EventsTracker is silent", "eventsQueue")),
             HermesMutation.FunctionEarlyReturn("setNativeTelemetryEnabled", earlyReturnUndefined, listOf("CameraDebug", "setTelemetryEnabled")),
-            // History reactions + camera roll video upload + default back camera
+            // History reactions + camera roll video upload + default back camera (runtime-guarded)
             HermesMutation.FixHistoryReactionPayload(),
-            HermesMutation.EnableCameraRollVideoUpload(),
-            HermesMutation.ReplaceCallStringConst("Home", "useState", "front", "back", listOf("useCameraDevice", "cameraPosition", "front", "back")),
+            HermesMutation.EnableCameraRollVideoUpload(maxSizeValueKey = "maxSize"),
+            HermesMutation.GuardInitialCameraFacing("cameraPosition"),
+            // Wave-3 camera enhancements (captureMethod bypass, async capture overrides, snapshot fallback catch filter)
+            HermesMutation.BypassCaptureMethodTakePhoto("take_photo_api_levels"),
+            HermesMutation.ReturnTrueFromAsyncCaptureOverrides,
+            HermesMutation.FilterSnapshotFallbackCatch("Camera is not ready for a snapshot"),
             // 7 next-wave patches (High-quality media, Overlays, Save moments, Chat ghost, Screenshot privacy, Captions, Unmirror)
-            HermesMutation.GuardDoubleWithRNFBConfig("androidUploadThumbnailImageQuality", "android_use_thumbnails_in_timeline", 0.92),
-            HermesMutation.GuardIntWithRNFBConfig("androidUploadThumbnailImageSize", "android_use_thumbnails_in_timeline", 1440),
+            HermesMutation.GuardDoubleWithRNFBConfig("androidUploadThumbnailImageQuality", "android_use_thumbnails_in_timeline", 0.92, valueKey = "android_upload_thumbnail_image_quality"),
+            HermesMutation.GuardIntWithRNFBConfig("androidUploadThumbnailImageSize", "android_use_thumbnails_in_timeline", 1440, valueKey = "android_upload_thumbnail_image_size"),
             HermesMutation.GuardWithRNFBConfig("androidUseThumbnailsInTimeline", "android_use_thumbnails_in_timeline", HbcOpcodes.OP_LOAD_CONST_FALSE),
             HermesMutation.UpgradeCameraQualityAndVideoConfig("android_use_thumbnails_in_timeline", 1080, 15_000),
             HermesMutation.GuardWithRNFBConfig("androidMusicCaptionSendEnabled", "android_overlay_items_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
@@ -737,28 +788,87 @@ class HermesHbc96Test {
             HermesMutation.GuardWithRNFBConfig("androidUnsendMessageEnabled", "android_unsend_message_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
             HermesMutation.UnlockUnsendAndDelete("android_unsend_message_enabled", skipConfirmation = false),
             HermesMutation.FunctionEarlyReturn("captureScreenshot", byteArrayOf(HbcOpcodes.OP_LOAD_CONST_NULL, 0x00, HbcOpcodes.OP_RET, 0x00)),
-            HermesMutation.UnlockUnlimitedCaptions("MULTILINE_MAX_CHARS", 12, 1000, 240),
+            HermesMutation.UnlockUnlimitedCaptions("MULTILINE_MAX_CHARS", 12, 1000, 240, uncapHistoryLines = true),
             HermesMutation.UnmirrorFrontCameraSelfie("is_mirrored"),
+            // Wave-2 patches (QR code & scanner, Catch Up deck, Custom quick reactions, Account export & copy link)
+            HermesMutation.UnlockQrCode("android_qr_code_config"),
+            HermesMutation.GuardWithRNFBConfig("androidQrCodeDiscoveryTooltipsEnabled", "android_qr_code_config", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.GuardWithRNFBConfig("androidCatchUpEnabled", "android_catch_up_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.GuardWithRNFBConfig("androidCatchUpSkeletonDismissEnabled", "android_catch_up_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.UnlockCatchUpPreview("android_catch_up_enabled"),
+            HermesMutation.GuardWithRNFBConfig("isCatchUpAlwaysOpenDebugActive", "android_catch_up_debug_always_open", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.CustomQuickReactions(
+                configKey = "quick_reaction_params",
+                emojiCodePoints = Wave2FeaturesRewriter.parseEmojiCodePoints("❤️ 🔥 😂 😭 💀"),
+                pinOrder = true,
+            ),
+            HermesMutation.GuardWithRNFBConfig("androidUserDataExportEnabled", "android_user_data_export_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            HermesMutation.GuardWithRNFBConfig("androidCopyLinkEnabled", "android_user_data_export_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
         )
 
         // Single-pass patch matching real Morphe finalize execution!
         val fullResult = HermesPatcher.patch(rawBundle, productionMutations)
         assertValidSha1Footer(fullResult.bytes)
         // Multi-site mutations: EnableCameraRollVideoUpload (+3), UpgradeCameraQualityAndVideoConfig (+1),
-        // UnlockMomentSavingAndSharing (+2), GuardChatReadReceipts (+1), UnlockUnsendAndDelete (+4),
-        // UnlockUnlimitedCaptions (+2), UnmirrorFrontCameraSelfie (+3) = +16 extra sites over productionMutations.size.
-        assertEquals(productionMutations.size + 16, fullResult.appliedSites.size)
+        // UnlockMomentSavingAndSharing (+2), GuardChatReadReceipts (+1), UnlockUnsendAndDelete (+6),
+        // UnlockUnlimitedCaptions (+3), UnmirrorFrontCameraSelfie (+3), UnlockCatchUpPreview (+1)
+        // = +20 extra sites over productionMutations.size.
+        assertEquals(productionMutations.size + 20, fullResult.appliedSites.size)
 
-        // Also verify skipConfirmation = true mode (adds dmSkipConfirm + historySkipConfirm = 7 sites total).
+        // Verify all 13 runtime option value keys + quick-reaction split strings resolve in the real bundle.
+        val stockDoc = HbcDocument.parse(rawBundle)
+        val runtimeValueKeys = setOf(
+            "android_upload_thumbnail_image_size",
+            "android_upload_thumbnail_image_quality",
+            "android_camera_video_recording",
+            "maximumDuration",
+            "MULTILINE_MAX_LINES",
+            "maxLength",
+            "MAX_CHARS",
+            "max_lines",
+            "maxSize",
+            "default_reactions",
+            "suggestions_enabled",
+            "android_catch_up_debug_always_open",
+            "unsend_message_confirmation_title",
+            "split",
+            "|",
+        )
+        val resolvedKeys = stockDoc.resolveStringIds(runtimeValueKeys)
+        assertEquals(runtimeValueKeys, resolvedKeys.keys, "Every runtime option valueKey must exist in the Locket bundle.")
+
+        // Also verify alternate option modes (skipConfirmation = true, uncapHistoryLines = false,
+        // pinOrder = false, alwaysOpenFromWidget = true) and reverse AccountManagementSheet composition.
         val skipConfirmResult = HermesPatcher.patch(
             rawBundle,
             listOf(
+                HermesMutation.UnlockCatchUpPreview("android_catch_up_enabled"),
+                HermesMutation.InjectSettingsRowInAccountManagementSheet(),
+                HermesMutation.GuardWithRNFBConfig("isCatchUpAlwaysOpenDebugActive", "android_catch_up_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
                 HermesMutation.UnlockMomentSavingAndSharing("android_history_share_config"),
                 HermesMutation.UnlockUnsendAndDelete("android_unsend_message_enabled", skipConfirmation = true),
+                HermesMutation.UnlockUnlimitedCaptions("MULTILINE_MAX_CHARS", 12, 1000, 240, uncapHistoryLines = false),
+                HermesMutation.CustomQuickReactions(
+                    configKey = "quick_reaction_params",
+                    emojiCodePoints = Wave2FeaturesRewriter.parseEmojiCodePoints("👨‍👩‍👧‍👦 🫶 💯"),
+                    pinOrder = false,
+                ),
             ),
         )
         assertValidSha1Footer(skipConfirmResult.bytes)
-        assertEquals(3 + 7, skipConfirmResult.appliedSites.size)
+        assertEquals(2 + 1 + 1 + 3 + 7 + 4 + 1, skipConfirmResult.appliedSites.size)
+
+        // Verify 3-way composition on captureButtonOnPress (fn#52297) in reverse order too!
+        val reverseComposition = HermesPatcher.patch(
+            rawBundle,
+            listOf(
+                HermesMutation.FilterSnapshotFallbackCatch("Camera is not ready for a snapshot"),
+                HermesMutation.BypassCaptureMethodTakePhoto("take_photo_api_levels"),
+                HermesMutation.UnmirrorFrontCameraSelfie("is_mirrored"),
+            ),
+        )
+        assertValidSha1Footer(reverseComposition.bytes)
+        assertEquals(1 + 1 + 4, reverseComposition.appliedSites.size)
     }
 
     @Test
@@ -767,6 +877,8 @@ class HermesHbc96Test {
             "androidUploadThumbnailImageSize",
             "androidUploadThumbnailImageQuality",
             "android_use_thumbnails_in_timeline",
+            "android_upload_thumbnail_image_size",
+            "android_upload_thumbnail_image_quality",
             "__turboModuleProxy",
             "RNFBConfigModule",
             "getConstants",
@@ -786,8 +898,8 @@ class HermesHbc96Test {
         val result = HermesPatcher.patch(
             bundle,
             listOf(
-                HermesMutation.GuardIntWithRNFBConfig("androidUploadThumbnailImageSize", "android_use_thumbnails_in_timeline", 1440),
-                HermesMutation.GuardDoubleWithRNFBConfig("androidUploadThumbnailImageQuality", "android_use_thumbnails_in_timeline", 0.92),
+                HermesMutation.GuardIntWithRNFBConfig("androidUploadThumbnailImageSize", "android_use_thumbnails_in_timeline", 1440, valueKey = "android_upload_thumbnail_image_size"),
+                HermesMutation.GuardDoubleWithRNFBConfig("androidUploadThumbnailImageQuality", "android_use_thumbnails_in_timeline", 0.92, valueKey = "android_upload_thumbnail_image_quality"),
             ),
         )
         assertEquals(2, result.appliedSites.size)
@@ -827,5 +939,29 @@ class HermesHbc96Test {
         assertTrue(0 !in dead, "r0 is read by Ret r0 at +2.")
         assertTrue(2 !in dead, "r2 is read in Catch handler at +6 and must not be reused as scratch.")
         assertEquals(3, dead.size)
+    }
+
+    @Test
+    fun `parseEmojiCodePoints segments variation selectors, ZWJ clusters, and contiguous emojis`() {
+        // Space-separated with VS-16 ("❤️" = U+2764 U+FE0F) and supplementary planes
+        val classic = Wave2FeaturesRewriter.parseEmojiCodePoints("❤️ 🔥 😂 😭 💀")
+        assertEquals(5, classic.size)
+        assertEquals(listOf(0x2764, 0xFE0F), classic[0].toList())
+        assertEquals(listOf(0x1F525), classic[1].toList())
+        assertEquals(listOf(0x1F602), classic[2].toList())
+
+        // Contiguous + comma-separated + multi-codepoint ZWJ sequence ("👨‍💻" = Man + ZWJ + Laptop)
+        val contiguousAndZwj = Wave2FeaturesRewriter.parseEmojiCodePoints("🔥💀,👨‍💻")
+        assertEquals(3, contiguousAndZwj.size)
+        assertEquals(listOf(0x1F525), contiguousAndZwj[0].toList())
+        assertEquals(listOf(0x1F480), contiguousAndZwj[1].toList())
+        assertEquals(listOf(0x1F468, 0x200D, 0x1F4BB), contiguousAndZwj[2].toList())
+
+        assertFailsWith<IllegalArgumentException> {
+            Wave2FeaturesRewriter.parseEmojiCodePoints(" ,  ")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            Wave2FeaturesRewriter.parseEmojiCodePoints("1 2 3 4 5 6 7 8 9 10")
+        }
     }
 }

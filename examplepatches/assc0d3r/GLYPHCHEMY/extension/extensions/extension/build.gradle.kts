@@ -175,6 +175,10 @@ android {
         res.directories.add(generatedSettingsTextResDir.get().asFile.absolutePath)
     }
 
+    sourceSets.named("test") {
+        resources.srcDir(layout.projectDirectory.dir("src/test/resources"))
+    }
+
     lint {
         abortOnError = true
         checkReleaseBuilds = false

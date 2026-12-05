@@ -157,6 +157,7 @@ public final class RumblePausedInfo {
         at.topMargin = place.top;
         decor.addView(container, at);
 
+        if (RumbleRemote.sheetOpen()) container.setVisibility(View.INVISIBLE);
         panel = new Panel(container, row, progress, clock, frame, player, place);
         times(panel);
         Logger.d("paused info: shown");
@@ -188,6 +189,9 @@ public final class RumblePausedInfo {
                 hide();
                 return;
             }
+            // Under one of Rumble's sheets (the player's menu) the bar would lie over its rows, the window's top
+            // layer being Lurk's: it steps aside while the sheet is up and comes back when it closes.
+            shown.container.setVisibility(RumbleRemote.sheetOpen() ? View.INVISIBLE : View.VISIBLE);
             times(shown);
             main.postDelayed(REFRESH, REFRESH_MILLIS);
         } catch (Throwable t) {

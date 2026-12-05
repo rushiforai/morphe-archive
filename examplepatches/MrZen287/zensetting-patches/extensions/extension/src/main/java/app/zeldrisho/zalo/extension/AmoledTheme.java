@@ -81,7 +81,7 @@ public final class AmoledTheme {
   }
 
   private static boolean isEnabled(Context context) {
-    return context != null && !app.template.extension.zalo.settings.NezumiPrefs.stockAppearance(context)
+    return context != null && !app.template.extension.zalo.settings.ZenPrefs.stockAppearance(context)
         && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, false);
   }
 

@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.preference.Preference;
-import android.preference.PreferenceCategory;
 import android.util.AttributeSet;
 import android.util.Pair;
 import android.widget.LinearLayout;
@@ -17,6 +16,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.settings.preference.ResettableEditTextPreference;
+import app.morphe.extension.shared.settings.preference.RvxChapterPreferenceCategory;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -35,7 +35,7 @@ import app.morphe.extension.youtube.sponsorblock.requests.SBRequester;
  * preferences are not available to collect for search when the settings first load.
  */
 @SuppressWarnings({"unused", "deprecation"})
-public class SponsorBlockStatsPreferenceCategory extends PreferenceCategory {
+public class SponsorBlockStatsPreferenceCategory extends RvxChapterPreferenceCategory {
 
     public SponsorBlockStatsPreferenceCategory(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);

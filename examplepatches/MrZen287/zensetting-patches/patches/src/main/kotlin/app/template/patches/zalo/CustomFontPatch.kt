@@ -75,7 +75,7 @@ val customFontPatch = bytecodePatch(
         check(ZaloTypefaceFactoryFingerprint.matchAll(1..1).size == 1)
         check(ZaloZinstantTextFontFingerprint.matchAll(1..1).size == 1)
         applyCurrentFontHooks()
-        attachNezumiSettings("attachCustomFont")
+        attachZenSettings("attachCustomFont")
     }
 }
 
@@ -86,9 +86,9 @@ private fun BytecodePatchContext.applyCurrentFontHooks() {
     factory.addInstructionsWithLabels(0, """
         invoke-static {p0, p1}, $extension->getTypeface(Landroid/content/Context;I)Landroid/graphics/Typeface;
         move-result-object v0
-        if-eqz v0, :nezumi_original_typeface
+        if-eqz v0, :zen_original_typeface
         return-object v0
-    """.trimIndent(), ExternalLabel("nezumi_original_typeface", original))
+    """.trimIndent(), ExternalLabel("zen_original_typeface", original))
 
     val view = mutableClassDefBy("Lcom/zing/zalo/ui/widget/textview/RobotoTextModulesView;")
     val getter = view.methods.single { it.name == "getTypeface" }

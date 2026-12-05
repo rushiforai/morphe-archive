@@ -507,7 +507,7 @@ final class GboardTopRowSwipeSlotActions {
             if (!(context instanceof Activity activity) || activity.isFinishing()) {
                 return;
             }
-            showInfoDialog(activity, title, message, strings);
+            showInfoDialog(activity, host, title, message, strings);
         }
     }
 
@@ -745,38 +745,66 @@ final class GboardTopRowSwipeSlotActions {
             Toast.makeText(context, strings.importDoneMessage, Toast.LENGTH_SHORT).show();
             safeRefresh(host);
         } catch (IllegalArgumentException exception) {
-            showImportError(activity, strings, strings.importInvalidSummary);
+            showImportError(activity, host, strings, strings.importInvalidSummary);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to apply imported Top Row Swipe slots", throwable);
-            showImportError(activity, strings, strings.importFailedSummary);
+            showImportError(activity, host, strings, strings.importFailedSummary);
         }
     }
 
     private static void showImportError(Activity activity,
+            GboardPatchesSettingsContract.FeatureHost host,
             GboardTopRowSwipeStrings strings,
             String message) {
         if (activity == null || activity.isFinishing()) {
             return;
         }
-        new AlertDialog.Builder(activity)
-                .setTitle(strings.importFailedTitle)
-                .setMessage(message)
-                .setPositiveButton(strings.closeButton, null)
-                .show();
+        if (host == null) {
+            new AlertDialog.Builder(activity)
+                    .setTitle(strings.importFailedTitle)
+                    .setMessage(message)
+                    .setPositiveButton(strings.closeButton, null)
+                    .show();
+            return;
+        }
+        GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
+            AlertDialog dialog = new AlertDialog.Builder(activity)
+                    .setTitle(strings.importFailedTitle)
+                    .setMessage(message)
+                    .setPositiveButton(strings.closeButton, null)
+                    .create();
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.show();
+            return true;
+        });
     }
 
     private static void showInfoDialog(Activity activity,
+            GboardPatchesSettingsContract.FeatureHost host,
             String title,
             String message,
             GboardTopRowSwipeStrings strings) {
         if (activity == null || activity.isFinishing()) {
             return;
         }
-        new AlertDialog.Builder(activity)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(strings.closeButton, null)
-                .show();
+        if (host == null) {
+            new AlertDialog.Builder(activity)
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setPositiveButton(strings.closeButton, null)
+                    .show();
+            return;
+        }
+        GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
+            AlertDialog dialog = new AlertDialog.Builder(activity)
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setPositiveButton(strings.closeButton, null)
+                    .create();
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.show();
+            return true;
+        });
     }
 
     private static void showJavaScriptExamplesDialog(Activity activity,
@@ -801,11 +829,24 @@ final class GboardTopRowSwipeSlotActions {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        new AlertDialog.Builder(activity)
-                .setTitle(strings.javaScriptGuideExamplesDialogTitle)
-                .setView(scrollView)
-                .setPositiveButton(strings.closeButton, null)
-                .show();
+        if (host == null) {
+            new AlertDialog.Builder(activity)
+                    .setTitle(strings.javaScriptGuideExamplesDialogTitle)
+                    .setView(scrollView)
+                    .setPositiveButton(strings.closeButton, null)
+                    .show();
+            return;
+        }
+        GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
+            AlertDialog dialog = new AlertDialog.Builder(activity)
+                    .setTitle(strings.javaScriptGuideExamplesDialogTitle)
+                    .setView(scrollView)
+                    .setPositiveButton(strings.closeButton, null)
+                    .create();
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.show();
+            return true;
+        });
     }
 
     private static void addJavaScriptExampleCard(Activity activity,
@@ -1603,7 +1644,15 @@ final class GboardTopRowSwipeSlotActions {
                 }
             }));
         }));
-        dialog.show();
+        if (host == null) {
+            dialog.show();
+            return;
+        }
+        GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.show();
+            return true;
+        });
     }
 
     private static void showJavaScriptRuntimeLimitsDialog(Activity activity,
@@ -1676,9 +1725,18 @@ final class GboardTopRowSwipeSlotActions {
                         Toast.makeText(activity, strings.javaScriptRuntimeDialogError,
                                 Toast.LENGTH_SHORT).show();
                     }
-                }))));
-        dialog.show();
+                                }))));
+        if (host == null) {
+            dialog.show();
+            return;
+        }
+        GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+            dialog.show();
+            return true;
+        });
     }
+
 
     private static void showManageGroupsDialog(Activity activity,
             Context context,

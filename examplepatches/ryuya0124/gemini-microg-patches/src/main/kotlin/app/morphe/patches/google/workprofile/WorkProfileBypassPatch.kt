@@ -5,11 +5,34 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.common.TargetSpec
 import app.morphe.patches.google.common.VersionHookRegistry
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+
+fun verifyTrampolineGuard(spec: TargetSpec, instructions: List<Instruction>) {
+    val index = spec.int("branchIndex")
+    val register = spec.int("branchRegister")
+    val guard = instructions[index]
+    val previous = instructions[index - 1]
+    check(guard.opcode == Opcode.IF_EQZ && (guard as OneRegisterInstruction).registerA == register)
+    check((previous as OneRegisterInstruction).registerA == register)
+    val guardReference = spec.values["branchConditionReference"]
+    if (guardReference == null) {
+        check(previous.opcode == Opcode.AND_INT_2ADDR)
+    } else {
+        val source = instructions[index - 2]
+        check(previous.opcode == Opcode.MOVE_RESULT && source.opcode == Opcode.INVOKE_INTERFACE)
+        check((source as ReferenceInstruction).reference.toString() == guardReference)
+    }
+    val address = instructions.take(index).sumOf { it.codeUnits }
+    check(address + (guard as OffsetInstruction).codeOffset == spec.int("branchTargetCodeUnit"))
+    check(instructions.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == spec.anchorStrings.first() })
+}
 
 val bypassWorkProfilePatch = bytecodePatch(
     name = "Bypass Work Profile Gemini Restriction",
@@ -39,14 +62,8 @@ val bypassWorkProfilePatch = bytecodePatch(
             val insList = targetMethod.instructions.toList()
             var localPatched = false
             spec.integers["branchIndex"]?.let { branchIndex ->
-                val guard = insList[branchIndex]
-                val previous = insList[branchIndex - 1]
+                verifyTrampolineGuard(spec, insList)
                 val register = spec.int("branchRegister")
-                check(guard.opcode == Opcode.IF_EQZ && (guard as OneRegisterInstruction).registerA == register)
-                check(previous.opcode == Opcode.AND_INT_2ADDR && (previous as OneRegisterInstruction).registerA == register)
-                val address = insList.take(branchIndex).sumOf { it.codeUnits }
-                check(address + (guard as com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction).codeOffset == spec.int("branchTargetCodeUnit"))
-                check(insList.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == spec.anchorStrings[0] })
                 targetMethod.addInstructions(branchIndex, "const/4 v$register, 0x0")
                 return true
             }

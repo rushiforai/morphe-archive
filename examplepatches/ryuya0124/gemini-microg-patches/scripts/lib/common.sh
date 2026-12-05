@@ -12,6 +12,7 @@ KOTLINC="${KOTLINC:-$ROOT/tools/kotlinc/bin/kotlinc}"
 BUILD_DIR="$ROOT/build"
 DIST_DIR="$ROOT/dist"
 MORPHE="$ROOT/tools/morphe-desktop.jar"
+MORPHE_API="$ROOT/tools/morphe-desktop-api.jar"
 PATCHES="$ROOT/tools/patches.mpp"
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }

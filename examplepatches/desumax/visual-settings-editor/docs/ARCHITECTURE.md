@@ -65,6 +65,15 @@ editor names that the release no longer has, and exits with 1 when something is 
 can run automatically in CI after each upstream release. Updating the hints is the only recurring
 maintenance, and the editor keeps working while it waits.
 
+## The comparison animations
+
+Each setting's Off / On comparison story is written by hand (`editor/web/js/stories/`), and most were
+reviewed one by one. How a story is laid out, starting with how much of each phone fades away, is being
+moved to an experimental engine that measures what each story draws and decides from that. The engine
+is not in this repository. What it produces is: `editor/web/js/stories/plan-framing.js` (generated, not
+edited by hand), read by `stories/kit.js` only while `ENGINE.framing` is switched on. It is off until the
+engine's choices have been compared with today's, story by story.
+
 ## Files
 
 | Path | What it does |

@@ -11,7 +11,7 @@ import io.github.jordanwoodson.patches.shared.Locators
 import io.github.jordanwoodson.patches.shared.addInstructionsWithLabels
 import io.github.jordanwoodson.patches.shared.settings.ChoiceSetting
 import io.github.jordanwoodson.patches.shared.settings.Section
-import io.github.jordanwoodson.patches.shared.settings.intValue
+import io.github.jordanwoodson.patches.shared.settings.SETTINGS_CLASS
 import io.github.jordanwoodson.patches.shared.settings.requireLocals
 
 private const val KEY = "startup_tab"
@@ -29,11 +29,16 @@ val defaultStartupTabPatch = bytecodePatch(
         // Hide Shorts or Hide Create tab hides a tab, so the indexes stay valid.
         StartupTabFingerprint.single("startup tab preference").method.apply {
             Locators.record("rumble.startup_tab.getter", this)
-            requireLocals(1)
+            // Home is 0 here, so "Rumble's choice" can't be the 0 a paused or missing choice reads as: this
+            // read falls back to -1, and Pause Lurk leaves the tab Rumble remembered.
+            requireLocals(2)
             addInstructionsWithLabels(
                 0,
                 """
-                    ${intValue(KEY, "v0")}
+                    const-string v0, "$KEY"
+                    const/4 v1, -0x1
+                    invoke-static/range { v0 .. v1 }, $SETTINGS_CLASS->getInt(Ljava/lang/String;I)I
+                    move-result v0
                     if-ltz v0, :original
                     return v0
                 """,

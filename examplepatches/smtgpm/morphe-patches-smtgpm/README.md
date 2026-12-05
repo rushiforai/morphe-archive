@@ -1,6 +1,6 @@
 # 🧩 smtgpm patches
 
-Patches for card games, for use with [Morphe](https://morphe.software).
+Patches for card games and Doctolib, for use with [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=smtgpm/morphe-patches-smtgpm">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
@@ -15,6 +15,7 @@ The patched app is signed differently, so **uninstall the original first**.
 |---|---|---|---|
 | **Belote.com** (GameDuell) | `com.gameduell.mobile.belote` | 2.12.9 (arm64-v8a) | APKMirror `.apkm` |
 | **French Tarot** (Eryod Soft) | `com.eryodsoft.android.cards.tarot.lite` | 3.3.2 (arm64-v8a) | [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite) |
+| **Doctolib** | `fr.doctolib.www` | 5.19.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-19-0-release/) `.apkm` |
 
 Newer versions can be patched as experimental. A patch that can't find its target stops with
 the reason instead of changing the wrong code.
@@ -63,15 +64,42 @@ Details: [docs/tarot.md](docs/tarot.md)
 
 </details>
 
+<details>
+<summary><img src=".github/assets/icons/doctolib.png" alt="" height="36" align="center">&nbsp; <b>Doctolib</b> · 6 patches</summary>
+
+| Patch | What it does |
+|---|---|
+| Disable analytics and tracking | Turns off Adjust, Datadog, Sentry, Screeb and Doctolib's own analytics, and hides the advertising ID. |
+| Refuse cookies and consent | Refuses all cookies and data sharing purposes automatically, without showing the consent notice. |
+| Disable AI features | Hides the AI assistant chat, its suggestions and its consent screen. |
+| Disable over-the-air updates | Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back. |
+| Availability service (off by default) | Automatic alerts when an appointment becomes available: lets the [Doctolib alerts](https://github.com/smtgpm/doctolib-alerts) app check the practitioners you pick for free slots through Doctolib, in the background, and notify you. |
+| Log network requests (off by default) | For development: writes the app's requests and responses, which contain your personal and health data, to the system log. |
+
+**Doctolib alerts:** a companion app that notifies you when one of the practitioners you picked has
+a free slot in the period you chose. Patch Doctolib with **Availability service** and install the
+app from its [releases](https://github.com/smtgpm/doctolib-alerts/releases/latest): the app sends
+no request of its own, everything goes through Doctolib, with your session when you are signed in.
+I have no idea whether this can affect your Doctolib account: use it at your own risk. Step-by-step guide:
+[doctolib-alerts](https://github.com/smtgpm/doctolib-alerts#installation).
+
+Input is the `.apkm` bundle from APKMirror. The patched app no longer updates from the Play Store;
+patch a newer version to update.
+
+Details: [docs/doctolib.md](docs/doctolib.md)
+
+</details>
+
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.7.2](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.7.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
-| 2 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
+| 2 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.19.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
+| 3 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
 <!-- PATCHES_END -->
 
 <details>
@@ -89,7 +117,11 @@ Details: [docs/tarot.md](docs/tarot.md)
 
 ## ⚠️ Disclaimer
 
-Not affiliated with GameDuell, Eryod Soft or the Morphe project. Patching changes the game
-client and may break the game's terms of service. Use at your own risk.
+Not affiliated with GameDuell, Eryod Soft, Doctolib or the Morphe project. Patching changes the
+app and may break its terms of service. Use at your own risk.
+
+With **Availability service**, the Doctolib alerts app makes its checks through your Doctolib
+app, with its session: while you are signed in, they are made as your account. I have no idea
+whether Doctolib can notice them, or whether they can affect your account.
 
 Licensed under the [GNU General Public License v3.0](LICENSE).

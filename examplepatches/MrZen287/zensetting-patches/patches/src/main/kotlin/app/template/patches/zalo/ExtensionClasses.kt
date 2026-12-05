@@ -4,7 +4,7 @@ package app.template.patches.zalo
 // Keep these in sync when an extension class moves.
 private const val EXTENSION = "Lapp/template/extension/zalo"
 
-internal const val NEZUMI_SETTINGS = "$EXTENSION/settings/NezumiSettings;"
+internal const val ZEN_SETTINGS = "$EXTENSION/settings/ZenSettings;"
 internal const val CHAT_OPTIONS = "$EXTENSION/chat/ChatOptions;"
 internal const val CHAT_HEAD_ACTION = "$EXTENSION/chat/ChatHeadAction;"
 internal const val MARK_AS_READ = "$EXTENSION/chat/MarkAsRead;"
@@ -33,11 +33,11 @@ internal const val POST_VIDEO_SAVE = "$EXTENSION/media/PostVideoSave;"
 internal const val LOCAL_QUICK_MESSAGES = "$EXTENSION/quickmessage/LocalQuickMessages;"
 internal const val MICROG_SUPPORT = "$EXTENSION/backup/ZaloMicroGSupport;"
 internal const val DRIVE_TOKEN_RECOVERY = "$EXTENSION/backup/DriveTokenRecovery;"
-internal const val NEZUMI_LOG = "$EXTENSION/buglog/NezumiLog;"
-internal const val NEZUMI_LOG_HITS = "$EXTENSION/buglog/Hits;"
-internal const val NEZUMI_LOG_PATCH = "$EXTENSION/buglog/Patch;"
+internal const val ZEN_LOG = "$EXTENSION/buglog/ZenLog;"
+internal const val ZEN_LOG_HITS = "$EXTENSION/buglog/Hits;"
+internal const val ZEN_LOG_PATCH = "$EXTENSION/buglog/Patch;"
 
-/** Descriptor prefix of every extension class; methods under it are Nezumi code, not Zalo code. */
+/** Descriptor prefix of every extension class; methods under it are Zen code, not Zalo code. */
 internal const val EXTENSION_DESCRIPTOR_PREFIX = "$EXTENSION/"
 
 /** Class name (not descriptor) used where Android needs a component name, e.g. the manifest. */

@@ -2,6 +2,7 @@
 // Rendering the settings list and tabs, search, and the restart prompt.
 import "./stories/ryd.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
+import { TEXT, textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
@@ -14,8 +15,8 @@ import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
 import { SCN } from "./stories/kit.js";
-import { previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, OFF_LIST, entriesFor,
-  coerceVal } from "./stories/version.js";
+import { previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, ruleVal, OFF_LIST,
+  entriesFor, coerceVal } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
@@ -87,17 +88,22 @@ const lockedCard = c => c.matches(".row.dis") || (c.matches(".unit") && !!c.firs
 // script and layout in the tap at a quarter of the speed (headless, CPU 4x: over 1 s), every frame in it dropped,
 // whatever the opening level. The growth shows only the screen's first page, so the screen is drawn only that far
 // in the tap: the parts below wait undrawn (growwait: no layout, no paint) and are drawn when the growth ends.
-let growArm = 0, growHeld = null;
+let growArm = 0, growHeld = null, growTrimAt = 0;
 // the next draw of a new screen (a card's tap, in this task) lays out only parts that start above limit px
 // The screen already drawn (the card of the screen shown last: it is not drawn again) waits below its first page too:
 // laid out already, its places are all read first, then the parts below are marked (one layout, none after).
 function growWaitArm(limit) {
   growArm = limit; setTimeout(() => { growArm = 0; }, 0);
-  const list = $("list"), ct = $("content"); if (growHeld || !list.firstElementChild) return;
-  const out = [], walk = box => { for (const el of box.children) { const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
+  const list = $("list"); if (growHeld || !list.firstElementChild) return;
+  const out = growBelow(list, limit);
+  if (out.length) growKeep(out);
+}
+// the laid-out parts that start at or below limit wait (a group running past it, card by card): one layout read
+function growBelow(list, limit) {
+  const ct = $("content"), out = [], walk = box => { for (const el of box.children) { if (el.classList.contains("growwait")) continue; const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
     if (p.y >= limit) out.push(el); else if (el.classList.contains("group") && p.y + hh > limit) walk(el); } };
   walk(list); out.forEach(el => el.classList.add("growwait"));
-  if (out.length) growKeep(out);
+  return out;
 }
 function growHold(list, limit) {
   const ct = $("content"), top = el => (layoutPos(el, ct) || { y: 0 }).y;
@@ -117,6 +123,13 @@ function growHold(list, limit) {
   };
   fill([...list.children]);
   const out = [...list.querySelectorAll(".growwait")]; if (out.length) growKeep(out);
+}
+// fitting the first page after the draw (pills in columns, descriptions, title lines) can make it taller: parts it
+// pushed past the first page wait too (Dec 4: Player's Controls tab, two cards laid out at 794 and 903 px went to 994
+// and 1274 px while the card grew)
+function growTrim(list) {
+  const limit = growTrimAt; growTrimAt = 0; if (!limit) return;
+  const more = growBelow(list, limit); if (more.length) growKeep([...(growHeld || []), ...more]);
 }
 function growKeep(els) { growHeld = els; setTimeout(() => { if (growHeld === els) growRelease(); }, 2000); } // (drawn at the latest then)
 // the parts that waited are drawn, and fitted as every drawn card is (pills, descriptions, title lines)
@@ -156,11 +169,13 @@ function paintList(list, parts, ...marks) {
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
   walk(list, parts, false);
-  if (growArm && !same) growHold(list, growArm);
+  const held = growArm && !same ? growArm : 0;
+  if (held) growHold(list, held);
   growArm = 0;
   for (const m of marks) m(list);
   void list.offsetHeight;
   fresh.forEach(n => n.classList.remove("painting"));
+  growTrimAt = held;
   list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
   return fresh;
 }
@@ -207,7 +222,7 @@ function paintPicker() {
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
     return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
-  const html = (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
+  const html = (grouped ? `<div class="pg pvis pgroups">${orderedGroups().map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
     // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
     // moved to the top bar (#barOff)
@@ -220,11 +235,11 @@ function paintPicker() {
   const grid = $("pickGrid"), norm = h => h.replace(/ aria-current="(?:true|false)"/g, "");
   if (grid.firstChild && grid.__pickHtml && norm(grid.__pickHtml) === norm(html)) {
     if (grid.__pickHtml !== html) grid.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-current", String(b.dataset.group ? b.dataset.group === g?.id : b.dataset.sec === cur)));
-    grid.__pickHtml = html; $("barOrd").disabled = !customOrder; return;
+    grid.__pickHtml = html; $("barOrd").disabled = !customOrder && !groupOrder; return;
   }
   paint(grid, html); grid.__pickHtml = html;
   placeSeg3(); centreIcons($("pickGrid"));
-  $("barOrd").disabled = !customOrder;
+  $("barOrd").disabled = !customOrder && !groupOrder;
   fitMenuSoon();
 }
 // Reset order sits in the top bar while the menu is open, between its title and search (Max, Nov 24: its own
@@ -391,50 +406,83 @@ function applyOrder() {
   ids.forEach(id => { const s = all.find(x => x.id === id); if (s && !SECTIONS.includes(s)) SECTIONS.push(s); });
   all.forEach(s => { if (!SECTIONS.includes(s)) SECTIONS.push(s); });
 }
+// The group cards have an order of their own (Max, Dec 4: dragging them snapped back, as their order was kept nowhere)
+let groupOrder = null;
+function setGroupOrder(v) { return (groupOrder = v); } // set from another file
+const orderedGroups = () => !groupOrder ? GROUPS : [...groupOrder.map(id => GROUPS.find(x => x.id === id)).filter(Boolean), ...GROUPS.filter(x => !groupOrder.includes(x.id))];
+// Hold a card, then drag it (Max, Dec 4: cards snapped unpredictably, didn't follow the finger and stuttered). The card
+// follows the finger 1:1 on screen (the web view scales the phone), drawn once per frame, with no transition of its
+// own; the list doesn't scroll under a lifted card; the finger is followed outside the menu too (the card keeps the
+// pointer while it moves in the grid). A card trades places once the dragged card's middle is well inside it, so a
+// trade never trades straight back. On release it settles into its slot and the order is saved.
 let pickDrag = null, pickSuppress = false;
+// a card's slot in the grid's own px (layout, not mid-slide)
+const pickSlot = (grid, c) => c.offsetParent === grid ? { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }
+  : { x: c.offsetLeft - grid.offsetLeft - grid.clientLeft, y: c.offsetTop - grid.offsetTop - grid.clientTop, w: c.offsetWidth, h: c.offsetHeight };
 $("pickGrid").addEventListener("pointerdown", e => {
-  const card = e.target.closest(".pick"); if (!card || e.button > 0) return;
-  pickDrag = { card, x: e.clientX, y: e.clientY, on: false, t: setTimeout(() => {
-    if (!pickDrag) return; pickDrag.on = true; card.classList.add("lifted"); card.parentElement.classList.add("arranging");
-    try { card.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  const card = e.target.closest(".pick"); if (!card || e.button > 0 || pickDrag) return;
+  pickDrag = { card, id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, on: false, raf: 0, t: setTimeout(() => {
+    if (!pickDrag || pickDrag.card !== card) return;
+    // how far on screen one of the card's own px moves it (the web view scales the phone, the group cards are zoomed): measured
+    const grid = card.parentElement; pickDrag.on = true; card.getAnimations().forEach(a => a.cancel());
+    card.style.transition = "none"; const r0 = card.getBoundingClientRect(); card.style.translate = "100px 100px"; const r1 = card.getBoundingClientRect(); card.style.translate = ""; card.style.transition = "";
+    pickDrag.k = { x: (r1.left - r0.left) / 100 || 1, y: (r1.top - r0.top) / 100 || 1 };
+    pickDrag.at = pickSlot(grid, card); pickDrag.x = pickDrag.cx; pickDrag.y = pickDrag.cy; // (the card is lifted where the finger is now)
+    card.classList.add("lifted"); grid.classList.add("arranging");
+    try { card.setPointerCapture(pickDrag.id); } catch { /* ignore */ }
     tapFeel("lift");
   }, LONG) };
 });
-$("pickGrid").addEventListener("pointermove", e => {
-  if (!pickDrag) return;
-  if (!pickDrag.on) { if (Math.hypot(e.clientX - pickDrag.x, e.clientY - pickDrag.y) > 10) { clearTimeout(pickDrag.t); pickDrag = null; } return; }
+function pickMove(e) {
+  const d = pickDrag; if (!d || e.pointerId !== d.id) return;
+  d.cx = e.clientX; d.cy = e.clientY;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) { clearTimeout(d.t); pickDrag = null; } return; }
   e.preventDefault();
-  const { card } = pickDrag, grid = card.parentElement;
-  card.style.transform = `translate(${e.clientX - pickDrag.x}px, ${e.clientY - pickDrag.y}px) scale(1.04)`;
-  // hit-test on layout boxes (not transformed ones, which are mid-slide)
-  const g = grid.getBoundingClientRect(), px = e.clientX - g.left, py = e.clientY - g.top;
-  const over = [...grid.children].find(c => c !== card && px >= c.offsetLeft && px <= c.offsetLeft + c.offsetWidth && py >= c.offsetTop && py <= c.offsetTop + c.offsetHeight);
-  if (over) {
-    const before = { left: card.offsetLeft, top: card.offsetTop };
-    const list = [...grid.children]; const after = list.indexOf(over) > list.indexOf(card);
-    // FLIP the siblings so they slide into place
-    const first = new Map(list.map(c => [c, [c.offsetLeft, c.offsetTop]]));
-    grid.insertBefore(card, after ? over.nextSibling : over); tapFeel("snap");
-    list.forEach(c => { if (c === card) return; const [l, t] = first.get(c); if (l !== c.offsetLeft || t !== c.offsetTop) c.animate([{ transform: `translate(${l - c.offsetLeft}px, ${t - c.offsetTop}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" }); });
-    pickDrag.x += card.offsetLeft - before.left; pickDrag.y += card.offsetTop - before.top;
-    card.style.transform = `translate(${e.clientX - pickDrag.x}px, ${e.clientY - pickDrag.y}px) scale(1.04)`;
-  }
-}, { passive: false });
-function endPickDrag() {
-  if (!pickDrag) return;
-  clearTimeout(pickDrag.t);
-  if (pickDrag.on) {
-    const { card } = pickDrag; card.classList.remove("lifted"); card.parentElement.classList.remove("arranging");
-    card.animate([{ transform: card.style.transform }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(.2,0,0,1)" }); card.style.transform = "";
-    customOrder = [...$("pickGrid").querySelectorAll(".pick")].map(c => c.dataset.sec);
-    if (JSON.stringify(customOrder) === JSON.stringify(morpheOrder.filter(id => customOrder.includes(id)))) customOrder = null;
-    applyOrder(); store.save(); pickSuppress = true; setTimeout(() => { pickSuppress = false; }, 50);
-    document.querySelectorAll("[data-order-reset]").forEach(rb => { rb.disabled = !customOrder; });
-  }
-  pickDrag = null;
+  if (!d.raf) d.raf = requestAnimationFrame(pickFrame);
 }
-$("pickGrid").addEventListener("pointerup", endPickDrag);
-$("pickGrid").addEventListener("pointercancel", endPickDrag);
+function pickFrame() {
+  const d = pickDrag; if (!d || !d.on) return; d.raf = 0;
+  const { card, k } = d, grid = card.parentElement;
+  let dx = (d.cx - d.x) / k.x, dy = (d.cy - d.y) / k.y;
+  const mx = d.at.x + d.at.w / 2 + dx, my = d.at.y + d.at.h / 2 + dy; // the dragged card's middle, in grid px
+  // (the middle half of another card: past its middle line both ways, so the card it traded with never takes it straight back)
+  const over = [...grid.children].find(c => c !== card && c.classList.contains("pick") && (b => mx > b.x + b.w / 4 && mx < b.x + b.w * 3 / 4 && my > b.y + b.h / 4 && my < b.y + b.h * 3 / 4)(pickSlot(grid, c)));
+  if (over) {
+    const list = [...grid.children], after = list.indexOf(over) > list.indexOf(card);
+    const first = new Map(list.map(c => [c, pickSlot(grid, c)]));
+    grid.insertBefore(card, after ? over.nextSibling : over); tapFeel("snap");
+    try { card.setPointerCapture(d.id); } catch { /* ignore */ } // (a moved element loses the pointer)
+    list.forEach(c => { if (c === card) return; const a = first.get(c), b = pickSlot(grid, c); if (a.x !== b.x || a.y !== b.y) { c.getAnimations().filter(x => x.id === "pickslide").forEach(x => x.cancel()); const an = c.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" }); an.id = "pickslide"; } });
+    // the card's own slot moved (and may be of another size): its middle stays where it was under the finger
+    const now = pickSlot(grid, card); d.x += (now.x + now.w / 2 - d.at.x - d.at.w / 2) * k.x; d.y += (now.y + now.h / 2 - d.at.y - d.at.h / 2) * k.y; d.at = now;
+    dx = (d.cx - d.x) / k.x; dy = (d.cy - d.y) / k.y;
+  }
+  card.style.translate = `${dx}px ${dy}px`; // (translate, not transform: it comes before the lift's scale, which would make the card outrun the finger)
+}
+function endPickDrag(e) {
+  const d = pickDrag; if (!d || (e && e.pointerId !== d.id)) return;
+  clearTimeout(d.t); cancelAnimationFrame(d.raf); pickDrag = null;
+  if (!d.on) return;
+  const { card } = d, grid = card.parentElement; card.classList.remove("lifted"); grid.classList.remove("arranging");
+  // settles from where it is into its slot; no transition of its own on top (the Glass design's spring on .pick)
+  const from = card.style.translate || "0px 0px"; card.style.transition = "scale 200ms cubic-bezier(.2,0,0,1)"; card.style.translate = "";
+  const an = card.animate([{ translate: from }, { translate: "0px 0px" }], { duration: 200, easing: "cubic-bezier(.2,0,0,1)" });
+  const done = () => { card.style.transition = ""; }; an.onfinish = done; an.oncancel = done;
+  if (grid.classList.contains("pgroups")) {
+    groupOrder = [...grid.querySelectorAll(".pick[data-group]")].map(c => c.dataset.group);
+    if (JSON.stringify(groupOrder) === JSON.stringify(GROUPS.map(x => x.id).filter(id => groupOrder.includes(id)))) groupOrder = null;
+  } else {
+    customOrder = [...grid.querySelectorAll(".pick[data-sec]")].map(c => c.dataset.sec);
+    if (JSON.stringify(customOrder) === JSON.stringify(morpheOrder.filter(id => customOrder.includes(id)))) customOrder = null;
+    applyOrder();
+  }
+  store.save(); pickSuppress = true; setTimeout(() => { pickSuppress = false; }, 50);
+  document.querySelectorAll("[data-order-reset]").forEach(rb => { rb.disabled = !customOrder && !groupOrder; });
+}
+addEventListener("pointermove", pickMove, { passive: false });
+addEventListener("pointerup", endPickDrag); addEventListener("pointercancel", endPickDrag);
+// a lifted card moves, the menu doesn't scroll under it
+$("pickGrid").addEventListener("touchmove", e => { if (pickDrag && pickDrag.on) e.preventDefault(); }, { passive: false });
 $("pickGrid").addEventListener("contextmenu", e => { if (e.target.closest(".pick")) e.preventDefault(); });
 let pickFrom = null; // the button the screen menu grew out of (the pill, or App view's back arrow); it closes into it
 // src: the button the menu grows from (default: the button just tapped, else the screen pill); null: no
@@ -517,6 +565,7 @@ function fitMenu() {
 // fits (Max, Nov 30: "Miscellaneous" broke before its last "s" on a menu card). Two words on two lines are fine.
 // Every wrapping title of the redesign goes through it (FIT_WORDS).
 const FIT_WORDS = "#pickGrid .pick:not(.gcard) .pt, #pickGrid .themerow .tt"; // (group card titles are fitted by fitMenu's zoom)
+const MENU_ONE_LINE = "#pickGrid .themetog .tt"; // (UI design and Settings design may take two lines beside their wide toggles)
 let fitCtx = null;
 function fitWords(root = document) {
   fitCtx = fitCtx || document.createElement("canvas").getContext("2d");
@@ -533,6 +582,9 @@ function fitWords(root = document) {
     const ws = words.map(w => fitCtx.measureText(w).width * ls), tw = tail ? fitCtx.measureText(tail).width * ls : 0;
     if (tail && tw + markW > room) { const f = Math.max(.5, (room - markW) / tw); el.style.fontSize = (parseFloat(cs.fontSize) * Math.min(f, ...ws.map(w => w > room ? room / w : 1)) * .97).toFixed(2) + "px"; el.dataset.fw = "1"; return; }
     const longest = Math.max(0, ...ws);
+    // Group screens into tabs stays on one line: the whole label gets smaller until it fits (Max, Dec 4: "Group screens
+    // into tabs" took two lines)
+    if (el.matches(MENU_ONE_LINE)) { const all = fitCtx.measureText(words.join(" ")).width * ls; if (all > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / all * .97).toFixed(2) + "px"; el.dataset.fw = "1"; } return; }
     if (longest > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / longest * .97).toFixed(2) + "px"; el.dataset.fw = "1"; }
   });
 }
@@ -558,6 +610,10 @@ function renderStage() {
   stageStale = false;
   const st = $("stage");
   const scene = SCENES[section];
+  // a tab without a preview (Ghost mode) shows its stage only while a comparison plays in it: a value picked then
+  // (a list setting's option) must not fold the stage away under the comparison (Dec 3: the comparison of Videos opened
+  // from other apps went to 0 px on picking Ask every time); the redraw waits for the comparison to close
+  if (!scene && $("canvas").classList.contains("show")) { stageStale = true; return; }
   $("stick").hidden = !scene && !grouped;
   $("stick").classList.toggle("noscene", !scene);
   if (!scene) { st.innerHTML = ""; return; }
@@ -655,16 +711,11 @@ function hugsNarrow(c) {
 }
 function hugWidth(c) { if (hugsNarrow(c)) c.style.width = "fit-content"; }
 
-function stateChip(k) {
-  const a = A[k], p = PREF[k], v = V(k);
-  if (p.type === "boolean") {
-    if (a && (a.kind === "vis" || a.kind === "overlay")) return shown(k) ? `<span class="state on">Shown</span>` : `<span class="state off">Hidden</span>`;
-    return v ? `<span class="state on">On</span>` : `<span class="state">Off</span>`;
-  }
-  return "";
-}
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
-const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
+// A list of short bullets ("• A" lines, six or more) is drawn in two columns (Max, Dec 4, Horizontal shelves: "they
+// should be all listed. perhaps in two column bullet points? for better readability and compactness")
+const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), B = i < 0 ? [] : L.slice(i);
+  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map((x, n) => `<li data-i="${n}">${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
 // as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
 // of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
@@ -689,10 +740,67 @@ const DYN_SUMMARY = {
   },
 };
 function summaryFor(k) { const p = PREF[k]; const v = V(k);
+  // the engine's words for the clean design (text-plan.js): a description for each state of a switch, or one in place
+  // of Morphe's; they already say which state they describe, so no "Off:" goes in front (cleanSum)
+  const tp = design === "clean" && textOf(k);
+  if (tp && p.type === "boolean" && (tp.on != null || tp.off != null)) return fmtSum(k, (v ? tp.on : tp.off) ?? tp.on ?? tp.off);
+  if (tp && tp.summary != null) return fmtSum(k, tp.summary);
   if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
-  if (p.type === "boolean") return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); return fmtSum(k, p.summary || ""); }
+  if (p.type === "boolean") { const n = design === "clean" && TEXT.norm && normSum(k); if (n) return fmtSum(k, n); return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); } return fmtSum(k, p.summary || ""); }
+// The clean design's one shared form for a switch's description (Max, Dec 4: "not one per toggle state ... the
+// normalization should be standardized ... a common or shared logic"; "refine logic for future new settings to get a
+// seamless conversion"). ONE description that reads true under both positions of the toggle, built from Morphe's words
+// by the card's class, so a new or renamed setting converts by itself:
+//   Show | Hide ("Hide X"):  the part and where it is: no Hides / Shows in front, except where the verb carries a
+//                            comparison ("Show the resolution ... instead of a label": review 1, it lost clarity)
+//   On | Off ("Disable X"):  what On keeps, no negation: "Prevents A from B-ing" -> "A B-ing", "Disables / Stops the A" -> "The A"
+//   Off | On (others):       what On does: no Enables / "When on," in front
+// Kept for all (review 1, Max: "I did not like you removing details on the off state, when it's mentioned originally";
+// "turn this off instruction is critical to keep"): Morphe's sentences about the Off state stay, as "When off, ...".
+// Review 2 (Max: "We need to try to maintain the original description, just reorganize/optimize it"; "original is
+// better" x3): Morphe's own phrasing stays where it already reads fine (", disable to swap" is kept as it is;
+// "off-screen" is not reworded; a comparison is not touched).
+// Plain words (review 1: "horizontally" -> "sideways" was liked): PLAIN_WORDS. A long inline list ("such as A, B, ...")
+// becomes bullets, drawn in two columns (sumHtml; review 1, Horizontal shelves). Returns null when the words fit no
+// rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
+// a warning tacked on with ", which may ..." is its own sentence (Max, text review 3, Double-tap chapter skip: "the
+// sentences being connected makes it seem it's a continuation of the toggle function, when it's more of a warning")
+const warnApart = t => t.replace(/,\s*which (may|might|can|could) /i, (m, v) => `. ${capFirst(v.toLowerCase())} `);
+const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
+const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
+  return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
+// the list's lead drops when it only repeats the card's title ("Horizontal shelves:" under "Horizontal shelves")
+const dropTitleLead = (k, t) => { const L = t.split("\n"); return L.length > 1 && /^• /.test(L[1]) && L[0].replace(/:$/, "").toLowerCase() === String(shownTitle(k)).toLowerCase() ? L.slice(1).join("\n") : t; };
+// A setting that works only with one of YouTube's own settings ("This setting only works if autoplay is turned off.
+// You can change it in YouTube: Settings → … → Autoplay next video") is locked by that setting (core.js ytAppRules,
+// whose lock line and tooltip name it), so the clean description drops the sentence once the lock carries it (Max,
+// Dec 4: Hide end screen suggested video; text check, review 1).
+const YT_NEED_LINES = /\s*[^\n]*\bonly works if [^.\n]+? is turned (?:on|off)\b[\s\S]*?change it in YouTube:[^\n]*(?:\n[^\n]*(?:→|->)[^\n]*)?/i;
+const ytNeedOut = (k, t) => (SHOWS_NOTHING_UNLESS[k] && SHOWS_NOTHING_UNLESS[k].yt ? t.replace(YT_NEED_LINES, "").trim() : t);
+function normSum(k) {
+  const p = PREF[k], c = cleanOf(k); let t = ytNeedOut(k, typedLinesOut(k, p.summary || ""));
+  if (!c || !t || p.summaryOn || p.summaryOff || t.includes("\n")) return null;
+  t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,")
+    .replace(/(^|\.\s+)when off,/g, (m, a) => a + "When off,").trim().replace(/\s*\.$/, "");
+  if (!t) return null;
+  const done = x => dropTitleLead(k, listBullets(plainWords(warnApart(capFirst(x)))));
+  let m;
+  // a sentence that compares ("... on two lines instead of one") stays as the clean design shows it today (Max, text
+  // reviews 1 and 2: Show resolution lost clarity without its verb, Show full video title read better without "Shows")
+  if (/\b(instead of|rather than)\b/i.test(t)) return null;
+  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) ? done(m[2]) : done(t);
+  if (c.labels[0] === "On") {
+    if ((m = /^(?:prevents|disables|stops|blocks)\s+(.+?)\s+from\s+((?:\w+ly\s+)?\w+ing\b.*)$/i.exec(t))) return done(`${m[1]} ${m[2]}`);
+    if ((m = /^prevents\s+(\w+ing\b.*)$/i.exec(t))) return done(m[1]);
+    if ((m = /^(?:disables|stops|removes)\s+(the\s+.+)$/i.exec(t)) && !/\b(not|never|no)\b/i.test(m[1])) return done(m[1]);
+    return null; // "Keeps ...", "Plays the original ...": written words (text plan)
+  }
+  return (m = /^enables\s+(.+)/i.exec(t)) ? done(m[1]) : done(t);
+}
 // A switch whose list under it is drawn as toggles (listChoices) drops the lines that say how to type its entries
 // (Max, Nov 30: "• Enter a keyword or full name (e.g., Ask, ...)" on Comments carousel filter); a single line left
 // loses its bullet
@@ -987,6 +1095,7 @@ function shortNeed(k) {
     const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting" (Max, Nov 29)
   }
   if (needsTablet(k)) return "Only on tablets and large screens";
+  { const er = editorRuleUnmet(k); if (er && er.short) return er.short; } // (one of YouTube's own settings: core.js ytAppRules)
   // what unlocks it, named (Max, Nov 29: "Parent setting must be enabled" under a theme whose custom colour
   // needs the choice Custom read as a switch somewhere else)
   const c = unmetClauses(k)[0], keys = c ? [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x)) : [];
@@ -1017,7 +1126,7 @@ function needText(k) {
   return ap.length ? `Not available with the current ${ap.map(x => `“${esc(shownTitle(x))}”`).join(", ")}` : "Not available here";
 }
 // an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
-const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, x => (x in PREF ? V(x) : null)) ? r : null; };
+const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, ruleVal) ? r : null; };
 // A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now (Max,
 // Nov 25: Glass miniplayer needs a bar miniplayer AND the glass navigation bar; it said "one of these", led
 // to the first only, and setting it left the card locked with nothing more to do). Each part names its
@@ -1033,7 +1142,7 @@ function splitAnd(rule) {
 }
 function unmetClauses(k) {
   const av = PREF[k] && PREF[k].availability; if (!av) return [];
-  const get = x => (x in PREF ? V(x) : null);
+  const get = ruleVal;
   return splitAnd(av).filter(c => { try { return !evalRule(c, get); } catch { return true; } });
 }
 function clauseText(c) {
@@ -1470,11 +1579,13 @@ const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w
 // with one plain card still gets its box (the card then spans the box), so the areas read top to bottom. Fullscreen keeps its captions (LAYOUT).
 const AREAS = {
   player: [
-    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button"]],
+    // Morphe's buttons sit where its code adds them (scenes/player.js TOP): addTopControl in the top row beside the video
+    // title, addPlayerBottomButton in the bottom row left of Fullscreen (Max, Dec 3, engine+ round 1)
+    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button",
+      "loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
-    // Morphe's own buttons sit in the bottom row, left of the Fullscreen button (scenes/player.js)
-    ["Bottom area", ["hide_fullscreen_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "playlist_panel_button", "video_delay_button_overlay", "external_downloader_overlay_button",
-      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "save_to_watch_later_button", "play_all_button", "fullscreen_video_scale_button"]],
+    ["Bottom area", ["hide_fullscreen_button", "mute_video_button", "video_delay_button_overlay",
+      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "fullscreen_video_scale_button"]],
     // the shading behind all three areas comes right after their boxes, before the Bottom area's cards (Max,
     // Nov 25, asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
@@ -1629,14 +1740,212 @@ function packCols(root) {
 // column here, so a list drawn one to a line from the start keeps its .one; Max, Dec 2: toggles in two columns
 // took the full toggle size, which leaves less room for the names)
 const TWO_COLS = ":is(.kids, .shared[data-area]) > .kin.duo2, .ctl.lch2:not(.one:not(.fit1))";
+// A two-column bullet list (sumHtml ul.cols2) is packed by width (Max, Dec 4 text review 2: "shortest titles go to first
+// column, second column gets the longest ones but is wider by reclaiming space saved from the first ... to a) reduce 2
+// lines and b) reduce total height"). The k shortest items take a first column as wide as its longest one, the rest the
+// remaining width; each column keeps the original order. The k with the fewest rows wins, then the fewest wrapped items.
+// The list may also take the width under the toggle (the toggle then sits beside the title, the list starts below it):
+// that layout is used when it makes the card shorter, nothing overlapping.
+function packTry(w, W, gap, em) {
+  const bySize = w.map((_, i) => i).sort((a, b) => w[a] - w[b] || a - b); let best = null;
+  for (let k = 1; k < w.length; k++) {
+    const one = new Set(bySize.slice(0, k)), w1 = Math.max(...[...one].map(i => w[i])), w2 = W - w1 - gap; if (w2 < 3 * em) continue;
+    const lines = w.map((_, i) => i).filter(i => !one.has(i)).map(i => Math.ceil(w[i] / w2));
+    const rows = Math.max(k, lines.reduce((a, b) => a + b, 0)), wraps = lines.filter(n => n > 1).length;
+    if (!best || rows < best.rows || (rows === best.rows && wraps < best.wraps)) best = { rows, wraps, w1, one };
+  }
+  return best;
+}
+function packBullets(root) {
+  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => packBullets(root)); // (widths change once the font is in)
+  root.querySelectorAll(".sum ul.cols2").forEach(ul => {
+    const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
+    const sum = ul.closest(".sum"); if (row) row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; // (the description box takes the room, as it clips its height)
+    const flat = ul.classList.contains("packed") ? [...ul.querySelectorAll(":scope > li.col > ul > li")] : [...ul.children];
+    const W = ul.clientWidth; if (!W || flat.length < 2) return;
+    const items = flat.sort((a, b) => +a.dataset.i - +b.dataset.i), cs = getComputedStyle(items[0]), em = parseFloat(cs.fontSize);
+    const lh = parseFloat(cs.lineHeight) || em * 1.4, gap = 1.4 * em;
+    // each item's width on one line, as laid out (a canvas measure missed the page's own font in the App view)
+    ul.classList.remove("packed"); ul.replaceChildren(...items); ul.classList.add("measure");
+    const w = items.map(li => Math.ceil(li.getBoundingClientRect().width) + 1); ul.classList.remove("measure");
+    let best = packTry(w, W, gap, em), under = 0, extra = 0;
+    if (side && side.offsetWidth) {
+      const sg = parseFloat(getComputedStyle(row).columnGap) || 0, wide = side.offsetWidth + sg, txt = sum.closest(".txt") || sum.parentElement;
+      const top = Math.max(0, side.offsetHeight + 4 - (sum.getBoundingClientRect().top - txt.getBoundingClientRect().top));
+      const b2 = packTry(w, W + wide, gap, em);
+      if (b2 && (!best || b2.rows * lh + top < best.rows * lh - 1)) { best = b2; under = wide; extra = top; }
+    }
+    if (!best) return;
+    const col = pick => `<li class="col"><ul>${items.filter(li => pick(+li.dataset.i)).map(li => li.outerHTML).join("")}</ul></li>`;
+    ul.classList.add("packed"); ul.style.setProperty("--c1", best.w1 + "px");
+    if (under) { row.classList.add("listUnder"); sum.style.marginRight = -under + "px"; sum.style.marginTop = extra + "px"; }
+    ul.innerHTML = col(i => best.one.has(i)) + col(i => !best.one.has(i));
+  });
+}
 function fitLines(root) {
   root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   packCols(root);
+  packBullets(root);
   const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 > t.length; });
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
+  fitLocks(root);
+  fitTitles(root);
   resumeSlide();
+}
+// A locked card's column (its control under the gold lock, the "Needs ..." line, Take me) stands on one axis: the
+// lock's centre. The line and the button are centred under the control, which stays where the unlocked control will be
+// (Max, Dec 4: the orange text was poorly aligned, most of all when short: it sat at the column's left edge, the
+// control and Take me at its right). Shifted with `translate` (--lkx), so the column keeps its width; never past the
+// card's edge (LOCK_EDGE).
+const LOCK_EDGE = 4;
+function fitLocks(root) {
+  const sides = [...root.querySelectorAll(".row.dis > .side")].filter(sd => sd.querySelector(":scope > .need3, :scope > .goto"));
+  const items = sd => [...sd.querySelectorAll(":scope > .need3, :scope > .goto")];
+  sides.forEach(sd => items(sd).forEach(e => e.style.removeProperty("--lkx")));
+  const set = sides.map(sd => {
+    if (!sd.offsetWidth) return null;
+    const row = sd.parentElement, rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
+    const host = sd.querySelector(":scope > .lt7, :scope > .sw, :scope > .state") || sd.querySelector(":scope > .goto"); if (!host) return null;
+    const h = host.getBoundingClientRect(), axis = (h.left + h.right) / 2, edge = rr.right - LOCK_EDGE * k;
+    return items(sd).filter(e => e !== host).map(e => { const q = e.getBoundingClientRect(); return [e, Math.min(axis - (q.left + q.right) / 2, edge - q.right) / k]; });
+  }).filter(Boolean).flat();
+  set.forEach(([e, dx]) => { if (Math.abs(dx) > .5) e.style.setProperty("--lkx", dx.toFixed(1) + "px"); });
+}
+// A card's title takes the room the card has (Max, Dec 4: "Automotive layout on car displays", "Remember playback speed
+// on Shorts", "Resolution on Quality button" broke onto two lines with room left). Two causes, both fixed here for every
+// list card:
+// - the toggle, the lock and the "Needs ..." line keep a column on the right for the card's whole height, though they
+//   fill only part of it: a title may run on past its column into that column's empty part (.tfit, a negative right
+//   margin), only where it then clears everything drawn there by TITLE_GAP;
+// - the title's last word was held together with the pieces after it (the lock, the New tag, the sub-options pill), so
+//   when those did not fit, the word went down with them: the words now stay on one line when they fit, and only
+//   those pieces go to the line under them (.tsplit).
+// First the whole title on one line, else its words on one line and the pieces under them. Each is tried on the laid
+// out card and checked there (the toggle is centred in the card, so a card one line shorter moves it up), kept only
+// where nothing overlaps; fitted again after every redraw, resize and lock change (fitLines), so a card that unlocks
+// gets the room its lock and "Needs ..." line leave, its words gliding there (titleReflow). The description and
+// everything else keep their place. (Not the one-line titles of two-column cells, which slide, see FIT_LINE.)
+const TITLE_GAP = 6;
+const FIT_TITLE = ".row > .txt > .ttl";
+const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:last-child");
+// a title's layout: ext px past its column, split (the pieces on a line of their own), pill (the sub-options pill up in
+// the card's top right corner, above the toggle, which its column moves down to make room)
+function titleSet(t, ext, split, pill) {
+  t.classList.toggle("tfit", ext > 0); t.style.marginRight = ext > 0 ? -ext + "px" : ""; t.classList.toggle("tsplit", !!split);
+  const row = t.parentElement.parentElement, b = pill && titlePill(t);
+  t.classList.toggle("tpill", !!b);
+  if (b) row.style.setProperty("--tproom", b.offsetHeight + TITLE_GAP + "px"); else { row.style.removeProperty("--tproom"); t.style.removeProperty("--tpx"); t.style.removeProperty("--tpy"); }
+}
+// the corner pill's place, once its column has made room: at the column's top, its right edge on the toggle's (in the
+// card's own pixels, from its top left corner)
+function titlePillPlace({ t, row, k }) {
+  const b = titlePill(t), sd = row.querySelector(":scope > .side"), c = sd && sd.querySelector(":scope > :is(.lt7, .sw, .state)"); if (!b || !c) return null;
+  const rr = row.getBoundingClientRect();
+  return [(c.getBoundingClientRect().right - rr.left) / k - b.offsetWidth, (sd.getBoundingClientRect().top - rr.top) / k];
+}
+// laid out as wanted: on one line (split: the words on one line, the pieces on the next), clear of the side's parts and
+// of the corner pill. Checked with every description folded (.tmeas): a selected card's unfolded description makes the
+// card taller and moves its toggle down, so a title fitted only then would jump back to two lines when another card is
+// picked.
+function titleClear({ t, row, lh, k }, split, pill) {
+  if (Math.round(t.offsetHeight / lh) !== (split ? 2 : 1)) return false; // (split: the pieces' line is the second, so the words fit the first)
+  const r = document.createRange(); r.selectNodeContents(t);
+  const p = split && t.querySelector(".tico"), pb = p && p.getBoundingClientRect(); // (the pieces' line is a block as wide as the title: its pieces count, not it)
+  const cp = pill && titlePill(t), cb = cp && cp.getBoundingClientRect();
+  const inside = q => cb && q.left >= cb.left - .5 && q.right <= cb.right + .5 && q.top >= cb.top - .5 && q.bottom <= cb.bottom + .5;
+  const ink = [...r.getClientRects()].filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top) && !inside(q));
+  // (the "Needs ..." line by its letters: its box is as wide as its widest allowed line, its lines are centred in it)
+  const parts = [...row.querySelectorAll(":scope > .side > *")].flatMap(c => { if (!c.matches(".need3")) return [c.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(c); return [...g.getClientRects()]; }).filter(q => q.width > 0 && q.height > 0);
+  const hit = (a, q, gx, gy) => q.left < a.right + gx && q.right > a.left - gx && q.top < a.bottom + gy && q.bottom > a.top - gy;
+  if (cb && parts.some(q => hit(cb, q, 0, 4 * k))) return false;
+  return !ink.some(i => (cb ? [...parts, cb] : parts).some(q => hit(i, q, TITLE_GAP * k, 0)));
+}
+function fitTitles(root) {
+  const all = [...root.querySelectorAll(FIT_TITLE)].filter(t => !t.closest(".kin.duo2"));
+  all.forEach(t => { if (t.classList.contains("tfit") || t.classList.contains("tsplit") || t.classList.contains("tpill")) titleSet(t, 0, false, false); });
+  // (all read, then all set, then all checked: a few layouts for the list, not a few per card)
+  const wraps = all.map(t => {
+    const row = t.parentElement.parentElement; if (!t.offsetWidth || !row.querySelector(":scope > .side")) return null;
+    const lh = parseFloat(getComputedStyle(t).lineHeight) || 20;
+    return t.offsetHeight > lh * 1.5 ? { t, row, lh } : null;
+  }).filter(Boolean);
+  if (!wraps.length) return;
+  const open = wraps.map(w => w.row.querySelector(":scope > .txt > .sum.open")).filter(Boolean);
+  open.forEach(e => { e.style.transition = "none"; e.closest(".row").classList.add("tmeas"); });
+  wraps.forEach(w => w.t.classList.add("tone"));
+  wraps.forEach(w => {
+    const { t, row } = w, rr = row.getBoundingClientRect(), k = w.k = rr.width / row.offsetWidth || 1;
+    const room = (rr.right - parseFloat(getComputedStyle(row).paddingRight) * k - t.getBoundingClientRect().left) / k, col = t.parentElement.clientWidth;
+    const fit = width => width <= room + .5 ? Math.max(0, Math.ceil(width - col) + 1) : -1;
+    // widths on one line: the whole title; without the pill; the words alone (to the end of the last word)
+    const p = t.querySelector(".tico"), b = titlePill(t), upTo = e => { const r = document.createRange(); r.selectNodeContents(t); r.setEndBefore(e); return r.getBoundingClientRect().width / k; };
+    const hasCtl = !!row.querySelector(":scope > .side > :is(.lt7, .sw, .state)");
+    w.tries = [[fit(t.offsetWidth), false, false]];
+    if (b && hasCtl) { w.tries.push([fit(upTo(b)), false, true]); if (b.previousElementSibling) w.tries.push([fit(upTo(p)), true, true]); }
+    if (p) w.tries.push([fit(upTo(p)), true, false]);
+    w.tries = w.tries.filter(x => x[0] >= 0);
+  });
+  wraps.forEach(w => w.t.classList.remove("tone"));
+  // each layout in turn, for every title still open: set, place the corner pill, check, take back what doesn't fit
+  let left = wraps.filter(w => w.tries.length);
+  while (left.length) {
+    const now = left.map(w => [w, w.tries.shift()]);
+    now.forEach(([w, [ext, split, pill]]) => titleSet(w.t, ext, split, pill));
+    now.filter(([, x]) => x[2]).map(([w]) => [w, titlePillPlace(w)]).forEach(([w, at]) => { if (at) { w.t.style.setProperty("--tpx", at[0].toFixed(1) + "px"); w.t.style.setProperty("--tpy", at[1].toFixed(1) + "px"); } });
+    const bad = now.filter(([w, [, split, pill]]) => !titleClear(w, split, pill));
+    bad.forEach(([w]) => titleSet(w.t, 0, false, false));
+    left = bad.map(([w]) => w).filter(w => w.tries.length);
+  }
+  if (!open.length) return;
+  open.forEach(e => e.closest(".row").classList.remove("tmeas")); void open[0].offsetHeight; // (unfolded again at once, not easing open)
+  open.forEach(e => (e.style.transition = ""));
+}
+// The title's words where they are drawn, in the card's own pixels (each word, and each piece after the words: the
+// lock, the New tag, the sub-options pill, as one), for titleReflow
+const titleTokens = (t, fn) => t.childNodes.forEach(n => n.nodeType === 1 ? (n.classList.contains("nw") ? titleTokens(n, fn) : n.tagName !== "WBR" && fn(n, null)) : n.nodeType === 3 && fn(null, n));
+function titleWords(row) {
+  const t = row.querySelector(":scope > .txt > .ttl"); if (!t || !t.offsetWidth) return null;
+  const rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, out = new Map(); let i = 0;
+  const at = (key, q) => out.set(key, [(q.left - rr.left) / k, (q.top - rr.top) / k]);
+  titleTokens(t, (e, n) => {
+    if (e) return at(e.getAttribute("class") || e.tagName, e.getBoundingClientRect());
+    const re = /\S+/g; let m; while ((m = re.exec(n.data))) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); at("w" + i++ + m[0], g.getBoundingClientRect()); }
+  });
+  return out;
+}
+// A card whose lock came or went may lay its title out anew (the room the lock column left, TITLE_GAP): its words
+// move to their new places in step with the card easing to its new height (unlockMorph), instead of jumping (Max,
+// Dec 4: unlocking may make new room, which the title takes with an animation). The words that move fade out where they
+// were, then fade in where they go (the others stay still), so no word ever crosses or covers another on the way.
+const REFLOW_MS = () => ULK_MS * .6;
+function titleReflow(row, was) {
+  const now = was && titleWords(row); if (!now || GLIDE_REDUCED.matches) return;
+  // (matched by word, and the pieces by kind: the lock that went with the lock is not there to move)
+  const by = new Map([...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)));
+  if (!by.size) return;
+  const t = row.querySelector(":scope > .txt > .ttl"), moved = [], ghosts = [];
+  listQuiet(() => {
+    let i = 0; const nodes = []; titleTokens(t, (e, n) => nodes.push(e || n));
+    nodes.forEach(n => {
+      if (n.nodeType === 1) { moved.push([n, n.getAttribute("class") || n.tagName]); return; }
+      const f = document.createDocumentFragment();
+      n.data.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s/.test(w)) { f.append(w); return; } const s = document.createElement("span"); s.className = "tw"; s.textContent = w; f.append(s); moved.push([s, "w" + i++ + w]); });
+      n.replaceWith(f);
+    });
+    moved.forEach(([e]) => e.classList.add("twm"));
+  });
+  // (a ghost is placed in the card, the nearest box with a position: where the word's box was, from where its letters were)
+  const rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
+  const plan = moved.map(([e, key]) => { const q = by.get(key); if (!q) return null; const w = was.get(key), b = e.getBoundingClientRect();
+    return { e, x: w[0] + (b.left - rr.left) / k - q[0], y: w[1] + (b.top - rr.top) / k - q[1] }; }).filter(Boolean);
+  listQuiet(() => plan.forEach(p => { const g = p.e.cloneNode(true); g.classList.add("tghost"); g.setAttribute("aria-hidden", "true"); g.style.left = p.x + "px"; g.style.top = p.y + "px"; t.appendChild(g); ghosts.push([g, p]); }));
+  const opt = { duration: REFLOW_MS(), easing: "cubic-bezier(.4,0,.2,1)" };
+  const anims = plan.map(p => p.e.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], opt));
+  ghosts.forEach(([g]) => anims.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .45 }, { opacity: 0 }], { ...opt, fill: "forwards" })));
+  const done = () => listQuiet(() => { if (!t.isConnected) return; ghosts.forEach(([g]) => g.remove()); t.querySelectorAll(".tw").forEach(s => s.replaceWith(s.textContent)); t.normalize(); t.querySelectorAll(".twm").forEach(e => e.classList.remove("twm")); });
+  Promise.all(anims.map(a => a.finished.catch(() => {}))).then(done);
 }
 // The slide goes far enough for the last letter to clear the fade at the right edge (it stopped 6 px
 // past the edge, so a short overflow like "Course progress" never showed its end), and the start of the
@@ -1687,9 +1996,8 @@ function rowHTML(k, live) {
   const swHTML = () => `<button class="sw" role="switch" data-sw="${k}" aria-checked="${!!V(k)}" aria-label="${esc(shownTitle(k))}"></button>`;
   if (OFF_LIST.has(k)) { right = `<button class="sw" role="switch" data-sw="${k}" aria-checked="${String(V(k)) !== "off"}" aria-label="${esc(shownTitle(k))}"></button>`; ctl = controlFor(k); }
   else if (isBool && design === "clean" && cleanOf(k)) right = toggleHTML(k);
-  else if (isBool && design === "toggles") right = swHTML();
-  else if (live && a.kind !== "scenario") { right = stateChip(k); if (!isBool) ctl = controlFor(k); }
-  else if (isBool) right = swHTML();
+  else if (isBool) right = swHTML(); // the Morphe design, and a setting the Clean design can't read: a switch
+  else if (live && a.kind !== "scenario") ctl = controlFor(k);
   else if (!info) ctl = controlFor(k);
   else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit (Max, Nov 24)
   else ctl = linkFor(k);
@@ -1714,7 +2022,9 @@ function rowHTML(k, live) {
   const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
-  const goto = blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
+  const ytNeed = dis && !blk ? editorRuleUnmet(k) : null; // (one of YouTube's own settings: the visitor says it is set)
+  const goto = ytNeed && ytNeed.yt ? `<button class="goto" data-ytapp="${k}" title="${esc(ytNeed.need)}">It's ${ytNeed.want ? "on" : "off"} ${I("arrow")}</button>`
+    : blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
     : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
   // locked: a short line beside "Take me there" (the full reason is its tooltip), so the card keeps
   // the height of an unlocked one
@@ -1725,9 +2035,11 @@ function rowHTML(k, live) {
     : KIDS[k] ? kidLock(k, KIDS[k].length)
     : deepKidPill(k); // same footprint as the open/close button, so the card never changes width
   const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
+  // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
+  // the title. Max, Dec 4: two locks on Resolution on Quality button were redundant)
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
-    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
+    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
       ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${partLine(k)}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
@@ -1774,7 +2086,8 @@ function shareCards(cards) {
 // A "Disable X" card shown as "X" with Off | On keeps Morphe's description as written, with no
 // "When Off:" lead-in (Max, Nov 23: dropped on every such card).
 // The last word of a title and the badges after it never wrap apart, so a sub-options pill can't end up alone on a line.
-function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(" "); return `${esc(t.slice(0, i + 1))}<span class="nw">${esc(t.slice(i + 1))}${after}</span>`; }
+// (the pieces after the title stay with its last word; fitTitles may put them on a line of their own, .tico)
+function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(" "); return `${esc(t.slice(0, i + 1))}<span class="nw">${esc(t.slice(i + 1))}<span class="tico">${after}</span></span>`; }
 
 // Rows follow the order their components appear in the preview, top to bottom, left to right
 // (doodle and top bar first). Settings without a component (scenarios) keep their order after them.
@@ -1996,7 +2309,10 @@ function renderList() {
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
     const here = placeLabel(section).split(" › ").pop();
     // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    // (settings with a story are on this screen too, in Morphe's order: Max, Dec 3, engine+ round 2, Show in-app
+    // notification for patch updates and Change share links to youtu.be were given stories and left the list)
+    const at = k => CAT.preferences.findIndex(p => p.key === k), mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
+    const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
     if (unreviewed.length && groups[""]) parts.push(`<div class="sechead" data-h="all">Settings</div>`); // (after New settings, the screen's own ones)
     for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }
@@ -2026,6 +2342,8 @@ function renderList() {
   // height and the two fade where they were, instead of the card snapping shorter (Max, Nov 23)
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
+  // cards whose lock may come or go keep where their title's words were (titleReflow)
+  const titlesWere = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
   // an info note leaves its group: the cards before and after it stay groups of their own (isNote)
   for (let i = parts.length - 1; i >= 0; i--) {
     const g = parts[i]; if (!Array.isArray(g) || !g.some(c => NOTE_CARD.test(c))) continue;
@@ -2037,6 +2355,7 @@ function renderList() {
   const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(list); return hideLocked(list); });
+  growTrim(list);
   midFold.forEach((h, grp) => {
     const box = list.querySelector(`[data-kids-of="${grp}"]`), left = (foldingKids.get(grp)?.until ?? 0) - performance.now(); if (!box || left < 30) return;
     box.classList.remove("open");
@@ -2129,6 +2448,7 @@ function renderList() {
   else unlocking.clear();
   lastDis = { sec: section, keys: dis };
   lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) unlockMorph(r, w); });
+  titlesWere.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("hide")) titleReflow(r, w); });
   // the classes and styles these steps gave the cards just drawn (a sub-option box open, a locked card hidden, the
   // columns packed) are how those cards are drawn, not a change to them: counted, every card holding sub-options was
   // drawn new again at the next tap (Max, Dec 2: the list flashed when a Swipe gesture was changed). Content they
@@ -2720,7 +3040,7 @@ if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
-    const k = r.dataset.row; if (k === selected || r.closest(".kids")) return;
+    const k = r.dataset.row; if (k === selected || r.closest(".kids") || editorRuleUnmet(k)?.keepShown) return;
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
     unit.classList.add("gone", "gunit"); gone.add(k);
   });
@@ -2863,7 +3183,7 @@ const LOCK_SVG = `<svg class="lki" viewBox="0 0 24 24" aria-hidden="true"><path 
 const LOCK_COVER = `<b class="lk7" aria-hidden="true">${LOCK_SVG}</b>`;
 // the cover goes inside the control's own box (a toggle, a switch, a state chip, a box of options)
 const withLock = html => html.replace(/<\/(\w+)>\s*$/, `${LOCK_COVER}</$1>`);
-const lockHost = row => row.querySelector(".side > .lt7, .side > .sw, .side > .state") || row.querySelector(".txt > .ctl");
+const lockHost = row => row.querySelector(".side > .lt7, .side > .sw") || row.querySelector(".txt > .ctl");
 // The opening (Max, Nov 23: design A "Doors"), in ULK_MS like the rest of the unlock: the shackle swings
 // open on the left door, the lock cracks down the middle and its two halves slide out to both ends with
 // the grey, like sliding doors. As they part, each door casts a shadow on the control behind it and shows
@@ -3023,7 +3343,7 @@ function renderSearch() {
   for (const p of all) {
     const sec = SECTIONS.find(s => s.id === resSection(p.key));
     const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
@@ -3318,7 +3638,11 @@ function pendingDialog(saved = []) {
 // OK). A real card of the list drawn in the picked design: two settings, so a switch and a choice both
 // show; it is drawn by rowHTML itself, so it always matches the list. It doesn't react to taps.
 const DESIGN_SAMPLE = ["morphe_hide_cast_button", "morphe_hide_autoplay_button"];
-const LIST_DESIGNS = [["classic", "Morphe"], ["toggles", "Switches"], ["clean", "Clean"]];
+// Two designs (Max, Dec 4): the press-and-hold "Morphe" design (Shown / Hidden chips) is gone, and the switch
+// design took its name, since Morphe's own settings are plain switches. Its id stays "toggles", so saved
+// choices keep working; a saved "classic" opens as it (boot.js).
+const LIST_DESIGNS = [["toggles", "Morphe"], ["clean", "Clean"]];
+const SEG3_KEEP = ["Morphe", "Switches", "Clean"]; // the three choices Settings design had: its length stays theirs (placeSeg3)
 function designPreview() {
   const ks = DESIGN_SAMPLE.filter(k => PREF[k] && inVersion(k));
   if (!ks.length) return "";
@@ -3339,15 +3663,33 @@ function designPopup() {
 // off: choices this device can't use, drawn greyed out; tapping one says why instead of picking it
 const seg3 = (label, attr, opts, cur, off = []) => `<div class="seg3" role="radiogroup" aria-label="${label}" data-seg="${attr}"><i class="seg3-th"></i>${opts.map(([id, t]) => `<button role="radio" data-${attr}="${id}" aria-checked="${cur === id}"${off.includes(id) ? ' aria-disabled="true"' : ""}>${t}</button>`).join("")}</div>`;
 let seg3From = {};
-function seg3Snap(root = $("pickGrid")) { root.querySelectorAll(".seg3.th").forEach(seg => { const th = seg.querySelector(".seg3-th"), now = glideNow(seg); seg3From[seg.dataset.seg] = now ? [now.x, now.w] : [th.offsetLeft, th.offsetWidth]; glideStop(seg); }); }
+// only: the toggle that was tapped. The others keep still: a glide from where they already are still plays the Glass
+// design's liquid press on them (Max, Dec 4: switching Settings or UI design in Glass, both toggles reacted)
+function seg3Snap(root = $("pickGrid"), only = null) { root.querySelectorAll(".seg3.th").forEach(seg => { if (only && seg !== only) return; const th = seg.querySelector(".seg3-th"), now = glideNow(seg); seg3From[seg.dataset.seg] = now ? [now.x, now.w] : [th.offsetLeft, th.offsetWidth]; glideStop(seg); }); }
+let seg3Ruler = null;
+function seg3KeepWidth(seg) {
+  const b = seg.querySelector("button"); if (!b) return 0;
+  const bs = getComputedStyle(b), ss = getComputedStyle(seg), px = v => parseFloat(v) || 0;
+  const cx = (seg3Ruler ||= document.createElement("canvas").getContext("2d")); cx.font = bs.font; cx.letterSpacing = bs.letterSpacing;
+  return SEG3_KEEP.reduce((w, n) => w + cx.measureText(n).width + px(bs.paddingLeft) + px(bs.paddingRight) + px(bs.borderLeftWidth) + px(bs.borderRightWidth), 0)
+    + px(ss.paddingLeft) + px(ss.paddingRight) + px(ss.borderLeftWidth) + px(ss.borderRightWidth);
+}
 function placeSeg3(root = $("pickGrid")) {
   // UI design and Settings design: one length for both three-way toggles, the longer one's (Max, Nov 30)
+  // Settings design lost its third choice on Dec 4; Max: the toggles keep their length, for symmetry. So the
+  // length is also never under that of the three choices it had (SEG3_KEEP, measured as text in the buttons' own
+  // font and padding, so nothing is added to the menu to measure it).
   const twins = [...root.querySelectorAll(".themerow.uirow .seg3")];
-  if (twins.length > 1 && twins[0].offsetWidth) { twins.forEach(t => { t.style.width = ""; }); const w = Math.max(...twins.map(t => t.getBoundingClientRect().width / ((t.getBoundingClientRect().width / t.offsetWidth) || 1))); twins.forEach(t => { t.style.width = Math.ceil(w) + "px"; }); }
+  if (twins.length > 1 && twins[0].offsetWidth) {
+    twins.forEach(t => { t.style.width = ""; });
+    const w = Math.max(Math.round(seg3KeepWidth(twins[0])), ...twins.map(t => t.offsetWidth));
+    twins.forEach(t => { t.style.width = Math.ceil(w) + "px"; });
+  }
   root.querySelectorAll(".seg3").forEach(seg => {
     const th = seg.querySelector(".seg3-th"), on = seg.querySelector('[aria-checked="true"]');
     if (!th || !on || !on.offsetWidth) return; // hidden: the picked button keeps its own fill (CSS)
-    const to = [on.offsetLeft, on.offsetWidth], from = seg3From[seg.dataset.seg]; delete seg3From[seg.dataset.seg];
+    let to = [on.offsetLeft, on.offsetWidth], from = seg3From[seg.dataset.seg]; delete seg3From[seg.dataset.seg];
+    if (from && Math.abs(from[0] - to[0]) < 1 && Math.abs(from[1] - to[1]) < 1) from = null; // its thumb stays: no glide, no glass
     seg.classList.add("th"); // shown first, so its starting place is drawn and the move animates
     th.style.transition = "none"; th.style.left = to[0] + "px"; th.style.width = to[1] + "px";
     if (from) { const cs = getComputedStyle(th), y = th.offsetTop, h = th.offsetHeight; glideRun(seg, { x: from[0], y, w: from[1], h }, { x: to[0], y, w: to[1], h }, { bg: cs.backgroundColor, rim: cs.boxShadow, paint: fillPaint(cs), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: -1 }); }
@@ -3569,64 +3911,69 @@ $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { listQuiet, growWaitArm, growRelease, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut,
-  paintPicker, markTab, customOrder, setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold,
-  renderCount, stageStale, setStageStale, renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek,
-  setLchPeek, inlineSwOf, listChoose, listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys,
-  dependsOn, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles,
-  lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES,
-  glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide,
-  optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit,
-  commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit,
-  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody,
-  confirmedKeys, heldKeys, holdWarning, flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil,
-  setProgScrollUntil, barStays };
+  paintPicker, markTab, customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, pickSuppress, setPicker,
+  stageHold, setStageHold, renderCount, stageStale, setStageStale, renderStage, hugWidth, sameVal, listNumeric,
+  listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove, listSet, needText,
+  unmetClauses, blockerOf, availKeys, dependsOn, isNote, choiceDialog, textDialog, orderDialog, colCss, colorPop,
+  runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed,
+  renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop,
+  toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch,
+  openResult, renderInspector, renderAll, commit, commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS,
+  cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
+  LIST_DESIGNS, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, heldKeys, holdWarning, flushWarning,
+  warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
-  growArm: () => growArm, growHeld: () => growHeld, growWaitArm: () => growWaitArm, growHold: () => growHold,
-  growKeep: () => growKeep, growRelease: () => growRelease, paintList: () => paintList, secInfo: () => secInfo,
-  renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
-  PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving,
-  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
-  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
-  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm,
+  growBelow: () => growBelow, growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep,
+  growRelease: () => growRelease, paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar,
+  pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
+  paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
+  chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
+  groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,
+  inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
   NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
   tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
   tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
   morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
-  applyOrder: () => applyOrder, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
-  endPickDrag: () => endPickDrag, pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM,
-  GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS,
+  applyOrder: () => applyOrder, groupOrder: () => groupOrder, setGroupOrder: () => setGroupOrder,
+  orderedGroups: () => orderedGroups, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
+  pickSlot: () => pickSlot, pickMove: () => pickMove, pickFrame: () => pickFrame, endPickDrag: () => endPickDrag,
+  pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX,
+  GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, MENU_ONE_LINE: () => MENU_ONE_LINE,
   fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
   stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
   stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
   renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
-  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
-  stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
-  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
-  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
-  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
-  LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents, inlineSwOf: () => inlineSwOf,
-  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
-  listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST,
-  wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
-  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
-  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine,
-  needText: () => needText, editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd,
-  unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
-  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
-  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
-  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
-  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
-  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
-  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
-  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
-  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth, sumHtml: () => sumHtml,
+  SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY, summaryFor: () => summaryFor, capFirst: () => capFirst,
+  PLAIN_WORDS: () => PLAIN_WORDS, warnApart: () => warnApart, plainWords: () => plainWords,
+  listBullets: () => listBullets, dropTitleLead: () => dropTitleLead, YT_NEED_LINES: () => YT_NEED_LINES,
+  ytNeedOut: () => ytNeedOut, normSum: () => normSum, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut,
+  cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES,
+  sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine,
+  isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries,
+  listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff,
+  LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents,
+  inlineSwOf: () => inlineSwOf, listNames: () => listNames, listChoices: () => listChoices,
+  listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope,
+  WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted,
+  wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
+  listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
+  listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, entryLabelOf: () => entryLabelOf,
+  shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
+  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
@@ -3636,20 +3983,25 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER,
   boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
   FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
-  packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
-  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  lastGone: () => lastGone, syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure,
-  fitPills: () => fitPills, fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
+  packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets,
+  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
+  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  titlePillPlace: () => titlePillPlace, titleClear: () => titleClear, fitTitles: () => fitTitles,
+  titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
+  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP,
+  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
+  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
   setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
   GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
   glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
@@ -3687,17 +4039,19 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave,
   savedPending: () => savedPending, resetConfirm: () => resetConfirm, restartDialog: () => restartDialog,
   pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS,
-  designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
-  seg3Snap: () => seg3Snap, placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline,
-  dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange,
-  warnHeld: () => warnHeld, heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning,
-  warnCard: () => warnCard, heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
+  SEG3_KEEP: () => SEG3_KEEP, designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3,
+  seg3From: () => seg3From, seg3Snap: () => seg3Snap, seg3Ruler: () => seg3Ruler, seg3KeepWidth: () => seg3KeepWidth,
+  placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline, dialogBody: () => dialogBody,
+  confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange, warnHeld: () => warnHeld,
+  heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning, warnCard: () => warnCard,
+  heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
   changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
-  growArm: v => (growArm = v), growHeld: v => (growHeld = v), growWaitArm: v => (growWaitArm = v),
-  growHold: v => (growHold = v), growKeep: v => (growKeep = v), growRelease: v => (growRelease = v),
+  growArm: v => (growArm = v), growHeld: v => (growHeld = v), growTrimAt: v => (growTrimAt = v),
+  growWaitArm: v => (growWaitArm = v), growBelow: v => (growBelow = v), growHold: v => (growHold = v),
+  growTrim: v => (growTrim = v), growKeep: v => (growKeep = v), growRelease: v => (growRelease = v),
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
   pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), paintPickerLater: v => (paintPickerLater = v),
   setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),
@@ -3705,26 +4059,27 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v),
   tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), markTab: v => (markTab = v),
   customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
-  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
-  pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
-  setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),
-  fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v), stageHold: v => (stageHold = v),
-  setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v), stageStale: v => (stageStale = v),
-  setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
-  markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
-  hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
-  typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
-  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
-  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
-  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
-  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
-  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
-  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
-  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v), shortNeed: v => (shortNeed = v),
-  needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
-  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
-  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
-  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v),
+  groupOrder: v => (groupOrder = v), setGroupOrder: v => (setGroupOrder = v), pickDrag: v => (pickDrag = v),
+  pickSuppress: v => (pickSuppress = v), pickMove: v => (pickMove = v), pickFrame: v => (pickFrame = v),
+  endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
+  fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
+  stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
+  stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v),
+  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v),
+  hugsNarrow: v => (hugsNarrow = v), hugWidth: v => (hugWidth = v), summaryFor: v => (summaryFor = v),
+  normSum: v => (normSum = v), typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v),
+  fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
+  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
+  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
+  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
+  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
+  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
+  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v),
+  shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
+  unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v),
+  exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
+  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
   importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),
@@ -3733,7 +4088,10 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v),
   FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v),
   gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), packCols: v => (packCols = v),
-  fitLines: v => (fitLines = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
+  packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
+  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
+  titleClear: v => (titleClear = v), fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v),
+  titleReflow: v => (titleReflow = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
   resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v),
   subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v),
   ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v), stagePositions: v => (stagePositions = v),
@@ -3771,8 +4129,9 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
   savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
-  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
-  storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),
-  warnHeld: v => (warnHeld = v), holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v),
-  borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), seg3Ruler: v => (seg3Ruler = v),
+  seg3KeepWidth: v => (seg3KeepWidth = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),
+  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), warnHeld: v => (warnHeld = v),
+  holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v),
+  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
   setProgScrollUntil: v => (setProgScrollUntil = v) });

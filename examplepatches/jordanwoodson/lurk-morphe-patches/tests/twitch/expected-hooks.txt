@@ -85,6 +85,8 @@ TwitchAds.wrapAdEdge
 TwitchAds.coverNativeAd
 TwitchAds.onNativeCue
 TwitchAds.onNativeLoad
+TwitchAds.onPlayerLoad
+TwitchAds.onPlayerSource
 TwitchAds.onRnCue
 TwitchAds.onRnRelease
 TwitchAds.onRnStreamUrl
@@ -321,3 +323,18 @@ TwitchChatBars.attach
 
 # if emotes_picker_hold_delete
 TwitchEmoteBackspace.attach
+
+# if tabletop_mode
+# Tabletop mode: the main screen's onCreate and Twitch's "is the device upright" helper.
+TwitchFold.attach
+TwitchFold.portrait
+
+# if hold_speed
+# Hold for 2x speed: the IVS player's start and release, and the dispatchTouchEvent the main screen gets.
+TwitchHoldSpeed.dispatch
+TwitchHoldSpeed.onPlay
+TwitchHoldSpeed.onRelease
+
+# if hide_follow_button
+# Hide follow and notification buttons: the constructors of the stream info bar's and chat header's button states.
+TwitchChannelButtons.visible

@@ -151,6 +151,10 @@ private fun BytecodePatchContext.applyIssue42(t: Target, show: Fingerprint, ctor
     // Idempotent and harmless for PlayFy's unprotected class.
     val m = show.repairedMethod
     val xs=m.instructions.toList()
+    // The helper call below is this patch's own output and stock has none, so finding it means the
+    // work is already done. No-op rather than abort: re-running a bundle over its own output (or
+    // adding a patch to an already-patched APK) is a normal workflow, not an error.
+    if (xs.any { method(it)?.let { r -> r.definingClass == "Landroidx/media3/ui/PlayerView;" && r.name == "ginIssue42PreferProgress" } == true }) return
     val regs=m.implementation?.registerCount ?: error("Missing show registers")
     check(regs == if (t == cric) 4 else 5) { "Unexpected show registers" }
     val sites=xs.indices.filter { i ->
@@ -167,7 +171,9 @@ private fun BytecodePatchContext.applyIssue42(t: Target, show: Fingerprint, ctor
     val button=(xs[at] as FiveRegisterInstruction).registerC
     check(button < 16 && (at+1 < xs.size) && xs[at+1].opcode != Opcode.MOVE_RESULT) { "Unexpected native focus result/registers" }
     val owner = mutableClassDefBy("Landroidx/media3/ui/PlayerView;")
-    owner.addFocusHelper(t)
+    // Re-patching an output must not abort. The helper is inserted once, so its presence means this
+    // patch already ran here; re-inserting would collide on the method name.
+    if (owner.methods.none { it.name == "ginIssue42PreferProgress" }) owner.addFocusHelper(t)
     m.replaceInstruction(at, "invoke-static {v$button}, Landroidx/media3/ui/PlayerView;->ginIssue42PreferProgress(Landroid/view/View;)Z")
 }
 
@@ -255,6 +261,9 @@ private fun BytecodePatchContext.applyCricfyLiveFocus() {
     // the index for method resolution. All unexpected shapes fail closed.
     val m = cricControllerState.repairedMethod
     val xs = m.instructions.toList()
+    // Its own output is the marker: this patch replaces the requestFocus call with the keep-progress
+    // helper, so seeing that helper means the work is done. No-op instead of aborting on a re-run.
+    if (xs.any { method(it)?.let { r -> r.name == "ginIssue42KeepProgress" } == true }) return
     check(m.implementation?.registerCount == 7 && xs.size == 57) { "Unexpected CricFy controller state method" }
     fun typ(i: Int) = ((xs[i] as? ReferenceInstruction)?.reference as? TypeReference)?.type
     fun mr(i: Int, owner: String, name: String, ret: String) = method(xs[i])?.let {

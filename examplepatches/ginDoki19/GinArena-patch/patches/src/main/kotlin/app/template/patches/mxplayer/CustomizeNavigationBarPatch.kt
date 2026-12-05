@@ -29,6 +29,9 @@ val removeBottomBarPatch = bytecodePatch(
     dependsOn(mxIntegrityCorePatch)
 
     execute {
+        // Adding this card to an already-patched APK must still work, so skip only when this
+        // card itself has run before - the marker is written at the end of the body below.
+        if (mxAlreadyPatched) return@execute
         val localTabClass = LocalTabOnCreateFingerprint.classDef
         val baseMediaClass = BaseMediaPrepareMenuFingerprint.classDef
 

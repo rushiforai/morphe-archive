@@ -12,7 +12,7 @@ import app.polishapps.patches.inpost.shared.findClasses
 import app.polishapps.patches.inpost.shared.findMethods
 import app.polishapps.patches.inpost.shared.mutableMethod
 import app.polishapps.patches.inpost.shared.strings
-import app.polishapps.patches.shared.Constants.COMPATIBILITY_ZABKA_4_51_2
+import app.polishapps.patches.shared.Constants.COMPATIBILITY_ZABKA_HOME
 import app.polishapps.patches.shared.replaceBody
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -65,7 +65,7 @@ val hideHomeShortcutsPatch = bytecodePatch(
         "Pick the tiles to hide in the patch options; by default only the \"Strefa Gier Triki\" tile.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_ZABKA_4_51_2)
+    compatibleWith(COMPATIBILITY_ZABKA_HOME)
 
     extendWith("extensions/extension.mpe")
 

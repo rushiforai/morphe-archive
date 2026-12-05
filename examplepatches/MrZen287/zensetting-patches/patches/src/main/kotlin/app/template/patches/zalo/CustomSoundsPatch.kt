@@ -116,6 +116,6 @@ val customSoundsPatch = bytecodePatch(
             "invoke-static {p0, p1}, $CUSTOM_SOUNDS->notificationBuilder(Landroid/content/Context;Ljava/lang/String;)Landroid/app/Notification\$Builder;")
         builder.replaceInstruction(1, "move-result-object v0")
         registerHooks(PatchId.CUSTOM_SOUNDS, method, oneShot, builder)
-        attachNezumiSettings("attachCustomSounds")
+        attachZenSettings("attachCustomSounds")
     }
 }

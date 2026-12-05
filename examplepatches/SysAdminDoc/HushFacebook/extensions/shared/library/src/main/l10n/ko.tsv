@@ -294,6 +294,8 @@ Pressing Back on a scrolled Home no longer jumps to the top and reloads the feed
 Press Back again to go to the top	맨 위로 이동하려면 뒤로 버튼을 한 번 더 누르세요
 Hide the Back reminder	뒤로 버튼 안내 숨기기
 Back keeps your place without saying "Press Back again to go to the top".	"맨 위로 이동하려면 뒤로 버튼을 한 번 더 누르세요"라는 안내 없이 뒤로 버튼이 위치를 유지해요.
+Back on Home leaves Facebook	홈에서 뒤로 버튼으로 Facebook 나가기
+Pressing Back on Home sends Facebook to the background, like the Home button, so the feed doesn't jump to the top or reload. It's where you left it when you come back.	홈에서 뒤로 버튼을 누르면 홈 버튼처럼 Facebook이 백그라운드로 가고, 피드가 맨 위로 이동하거나 새로 불러오지 않아요. 돌아오면 보던 곳에 그대로 있어요.
 A finished story stays on screen until you tap or swipe. Turn this off for Facebook's timing.	다 본 스토리가 탭하거나 스와이프할 때까지 화면에 남아 있어요. Facebook의 기본 타이밍을 쓰려면 이 스위치를 끄세요.
 View stories anonymously	스토리 몰래보기
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	어떤 스토리를 봤는지 Facebook에 알리지 않으므로 조회자 목록에 표시되지 않아요. 답장하거나 감정 표현을 남기면 여전히 표시돼요. 끝까지 본 스토리는 그 사람이 새 스토리를 올릴 때까지 이 휴대폰에서만 본 것으로 표시돼요.
@@ -3478,3 +3480,49 @@ Feed picture removed.	피드 배경 사진을 삭제했어요.
 Couldn't remove the feed picture. Try again.	피드 배경 사진을 삭제하지 못했어요. 다시 시도하세요.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 피드 배경 사진은 바뀌지 않았어요.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	피드 및 게시물
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	사람 및 채팅
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	모양 및 배치
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	개인정보 및 Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger 및 더 깔끔한 채팅 목록
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	메뉴 항목 및 게임 광고
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Meta AI 버튼 및 앱 홍보
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	검색 기록 및 결과 필터
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	광고 상품 및 검색 규칙
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	차단할 종류 및 조용한 시간
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	링크가 열리는 곳 및 공유 시트
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	읽음 확인 및 Facebook의 추적
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	업데이트 안내 및 새 버전
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	Facebook과 이 화면의 모양
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	선택한 패치가 항상 하는 일
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	설정 백업 및 버그 신고
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	버전 번호 및 라이선스
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	설정 화면
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	섹션을 타일로 보기
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	섹션을 행 대신 두 열의 타일로 표시합니다. 타일을 탭하면 타일 아래에 해당 섹션이 열립니다.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 i를 탭하면 기능 설명을 볼 수 있습니다.
+# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
+Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.

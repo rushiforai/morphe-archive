@@ -127,7 +127,7 @@ public final class MaterialYouColorEngine {
     /** Tag marking views explicitly styled by MaterialTidal controllers (skip generic XML tinting). */
     public static final int TAG_EXPRESSIVE_STYLED = 0x7A4D5410;
 
-    private static final int LIGHT_AMBER_ACCENT = 0xFF9A6700;
+    private static final int LIGHT_AMBER_ACCENT = 0xFF805300;
     private static final int LIGHT_AMBER_CONTAINER = 0xFFFFF0C7;
     private static final int LIGHT_ERROR = 0xFFBA1A1A;
     private static final int LIGHT_ERROR_DARK = 0xFF93000A;
@@ -289,6 +289,102 @@ public final class MaterialYouColorEngine {
 
     private static int luma(int argb) {
         return (Color.red(argb) * 30 + Color.green(argb) * 59 + Color.blue(argb) * 11) / 100;
+    }
+
+    private static double srgbChannelToLinear(int channel) {
+        double v = (channel & 0xFF) / 255.0;
+        return (v <= 0.04045) ? (v / 12.92) : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    private static double relativeLuminance(int argb) {
+        return 0.2126 * srgbChannelToLinear((argb >> 16) & 0xFF)
+                + 0.7152 * srgbChannelToLinear((argb >> 8) & 0xFF)
+                + 0.0722 * srgbChannelToLinear(argb & 0xFF);
+    }
+
+    /** Computes the WCAG 2.1 contrast ratio between two opaque ARGB colors. */
+    public static double contrastRatio(int argb1, int argb2) {
+        double l1 = relativeLuminance(argb1);
+        double l2 = relativeLuminance(argb2);
+        if (l1 < l2) {
+            double tmp = l1;
+            l1 = l2;
+            l2 = tmp;
+        }
+        return (l1 + 0.05) / (l2 + 0.05);
+    }
+
+    /** Ensures {@code fg} meets {@code minRatio} over {@code bg} by minimally blending toward {@code anchor}. */
+    private static int ensureContrastTowards(int fg, int bg, double minRatio, int anchor) {
+        fg = fg | 0xFF000000;
+        bg = bg | 0xFF000000;
+        if (contrastRatio(fg, bg) >= minRatio) {
+            return fg;
+        }
+        int target = anchor | 0xFF000000;
+        if (contrastRatio(target, bg) < minRatio) {
+            target = (relativeLuminance(bg) > 0.45) ? 0xFF090C0B : 0xFFFEFEFE;
+        }
+        float lo = 0.0f;
+        float hi = 1.0f;
+        int best = target;
+        for (int i = 0; i < 8; i++) {
+            float mid = (lo + hi) * 0.5f;
+            int candidate = blendRgb(fg, target, mid);
+            if (contrastRatio(candidate, bg) >= minRatio) {
+                best = candidate;
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        return best;
+    }
+
+    /** Minimally lifts {@code color} toward {@code target} until perceived luma is at least {@code minLuma}. */
+    private static int liftToMinLuma(int color, int minLuma, int target) {
+        color = color | 0xFF000000;
+        if (luma(color) >= minLuma) {
+            return color;
+        }
+        int safeTarget = (luma(target) >= minLuma) ? (target | 0xFF000000) : 0xFF707874;
+        float lo = 0.0f;
+        float hi = 1.0f;
+        int best = safeTarget;
+        for (int i = 0; i < 8; i++) {
+            float mid = (lo + hi) * 0.5f;
+            int candidate = blendRgb(color, safeTarget, mid);
+            if (luma(candidate) >= minLuma) {
+                best = candidate;
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        return best;
+    }
+
+    /** Minimally darkens {@code color} toward {@code target} until perceived luma is at most {@code maxLuma}. */
+    private static int capToMaxLuma(int color, int maxLuma, int target) {
+        color = color | 0xFF000000;
+        if (luma(color) <= maxLuma) {
+            return color;
+        }
+        int safeTarget = (luma(target) <= maxLuma) ? (target | 0xFF000000) : 0xFF0B0E0D;
+        float lo = 0.0f;
+        float hi = 1.0f;
+        int best = safeTarget;
+        for (int i = 0; i < 8; i++) {
+            float mid = (lo + hi) * 0.5f;
+            int candidate = blendRgb(color, safeTarget, mid);
+            if (luma(candidate) <= maxLuma) {
+                best = candidate;
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        return best;
     }
 
     /**
@@ -544,26 +640,12 @@ public final class MaterialYouColorEngine {
                 int safeN100 = luma(n1_100) < 214 ? 0xFFE4ECE8 : n1_100;
                 int safeN2_50 = luma(n2_50) < 226 ? blendRgb(safeN50, a2_50, 0.35f) : n2_50;
 
-                int cBase = sanitizeLightOutput(blendRgb(safeN10, a1_50, baseTint), true);
-                if (luma(cBase) < 242) {
-                    cBase = sanitizeLightOutput(blendRgb(cBase, LIGHT_SAFE_WHITE, 0.45f), true);
-                }
-                int cLow = sanitizeLightOutput(blendRgb(safeN50, a1_50, lowTint), true);
-                if (luma(cLow) > luma(cBase) - 4) {
-                    cLow = sanitizeLightOutput(blendRgb(cBase, a2_100, 0.20f), true);
-                }
-                int cCtr = sanitizeLightOutput(blendRgb(safeN2_50, a2_100, ctrTint), true);
-                if (luma(cCtr) > luma(cLow) - 4) {
-                    cCtr = sanitizeLightOutput(blendRgb(cLow, a2_100, 0.25f), true);
-                }
-                int cHigh = sanitizeLightOutput(blendRgb(safeN100, a2_100, highTint), true);
-                if (luma(cHigh) > luma(cCtr) - 4) {
-                    cHigh = sanitizeLightOutput(blendRgb(cCtr, a2_100, 0.28f), true);
-                }
-                int cHighest = sanitizeLightOutput(blendRgb(safeN100, a1_100, highestTint), true);
-                if (luma(cHighest) > luma(cHigh) - 3) {
-                    cHighest = sanitizeLightOutput(blendRgb(cHigh, n2_200, 0.22f), true);
-                }
+                int cBase = sanitizeLightOutput(liftToMinLuma(blendRgb(safeN10, a1_50, baseTint), 246, LIGHT_SAFE_WHITE), true);
+                int baseL = luma(cBase);
+                int cLow = sanitizeLightOutput(capToMaxLuma(blendRgb(safeN50, a1_50, lowTint), baseL - 6, blendRgb(safeN100, a2_100, 0.35f)), true);
+                int cCtr = sanitizeLightOutput(capToMaxLuma(blendRgb(safeN2_50, a2_100, ctrTint), luma(cLow) - 8, blendRgb(safeN100, a2_100, 0.55f)), true);
+                int cHigh = sanitizeLightOutput(capToMaxLuma(blendRgb(safeN100, a2_100, highTint), luma(cCtr) - 9, blendRgb(n2_200, a2_100, 0.55f)), true);
+                int cHighest = sanitizeLightOutput(capToMaxLuma(blendRgb(safeN100, a1_100, highestTint), luma(cHigh) - 9, blendRgb(n2_200, n2_300, 0.55f)), true);
 
                 this.surfaceBase = cBase;
                 this.surfaceLow = cLow;
@@ -574,53 +656,48 @@ public final class MaterialYouColorEngine {
                 int cPrimary = monetStyle == MaterialYouConfig.MONET_STYLE_VIBRANT
                         ? blendRgb(a1_600, a1_500, 0.25f)
                         : a1_600;
-                if (luma(cPrimary) > 122) {
-                    cPrimary = blendRgb(cPrimary, a1_700, 0.65f);
-                }
-                if (luma(cPrimary) > 125) {
-                    cPrimary = blendRgb(cPrimary, a1_800, 0.50f);
-                }
+                cPrimary = ensureContrastTowards(cPrimary, LIGHT_SAFE_WHITE, 5.2, a1_900);
+                cPrimary = ensureContrastTowards(cPrimary, this.surfaceContainerHigh, 4.8, a1_900);
                 this.primaryAccent = sanitizeLightOutput(cPrimary, false);
                 this.onPrimary = LIGHT_SAFE_WHITE;
 
-                int cPrimaryCtr = (luma(a1_100) < 185) ? blendRgb(a1_50, a1_100, 0.5f) : a1_100;
-                int cOnPrimaryCtr = (luma(a1_900) < 16)
+                int cPrimaryCtr = liftToMinLuma(a1_100, 202, a1_50);
+                this.primaryContainer = sanitizeLightOutput(cPrimaryCtr, true);
+                int cOnPrimaryCtr = luma(a1_900) < 16
                         ? blendRgb(0xFF002019, a1_800, 0.35f)
                         : a1_900;
-                this.primaryContainer = sanitizeLightOutput(cPrimaryCtr, true);
-                this.onPrimaryContainer = sanitizeLightOutput(cOnPrimaryCtr, false);
+                this.onPrimaryContainer = sanitizeLightOutput(
+                        ensureContrastTowards(cOnPrimaryCtr, this.primaryContainer, 8.5, 0xFF0A1410), false);
 
-                int cSecCtr = (luma(a2_100) < 185) ? blendRgb(a2_50, a2_100, 0.5f) : a2_100;
-                int cOnSecCtr = (luma(a2_900Raw) < 16)
+                int cSecCtr = liftToMinLuma(a2_100, 202, a2_50);
+                this.secondaryContainer = sanitizeLightOutput(cSecCtr, true);
+                int cOnSecCtr = luma(a2_900Raw) < 16
                         ? blendRgb(0xFF0E1D19, a2_800, 0.35f)
                         : a2_900Raw;
-                this.secondaryContainer = sanitizeLightOutput(cSecCtr, true);
-                this.onSecondaryContainer = sanitizeLightOutput(cOnSecCtr, false);
+                this.onSecondaryContainer = sanitizeLightOutput(
+                        ensureContrastTowards(cOnSecCtr, this.secondaryContainer, 8.5, 0xFF0C1412), false);
 
-                int cTertiary = (luma(a3_600) > 122) ? a3_700 : a3_600;
-                int cTertiaryCtr = (luma(a3_100) < 185) ? blendRgb(a3_50, a3_100, 0.5f) : a3_100;
-                int cOnTertiaryCtr = (luma(a3_900) < 16) ? blendRgb(0xFF001E2C, a3_800, 0.35f) : a3_900;
+                int cTertiary = ensureContrastTowards(a3_600, LIGHT_SAFE_WHITE, 5.0, a3_900);
+                cTertiary = ensureContrastTowards(cTertiary, this.surfaceContainerHigh, 4.6, a3_900);
                 this.tertiaryAccent = sanitizeLightOutput(cTertiary, false);
+                int cTertiaryCtr = liftToMinLuma(a3_100, 202, a3_50);
                 this.tertiaryContainer = sanitizeLightOutput(cTertiaryCtr, true);
                 this.onTertiary = LIGHT_SAFE_WHITE;
-                this.onTertiaryContainer = sanitizeLightOutput(cOnTertiaryCtr, false);
+                int cOnTertiaryCtr = luma(a3_900) < 16 ? blendRgb(0xFF001E2C, a3_800, 0.35f) : a3_900;
+                this.onTertiaryContainer = sanitizeLightOutput(
+                        ensureContrastTowards(cOnTertiaryCtr, this.tertiaryContainer, 8.0, 0xFF08141E), false);
 
-                int rawInk = (luma(n1_900Raw) < 18) ? blendRgb(0xFF161918, a2_900Raw, 0.25f) : n1_900Raw;
-                if (luma(rawInk) > 42) {
-                    rawInk = blendRgb(rawInk, 0xFF161918, 0.55f);
-                }
-                this.onSurface = sanitizeLightOutput(rawInk, false);
-                int rawVariant = (luma(n2_700) < 48 || luma(n2_700) > 96)
-                        ? blendRgb(0xFF404945, a2_700, 0.35f)
-                        : n2_700;
-                this.onSurfaceVariant = sanitizeLightOutput(rawVariant, false);
+                int rawInk = luma(n1_900Raw) < 18 ? blendRgb(0xFF161918, a2_900Raw, 0.25f) : n1_900Raw;
+                this.onSurface = sanitizeLightOutput(
+                        ensureContrastTowards(rawInk, this.surfaceContainerHigh, 11.5, 0xFF101413), false);
+                this.onSurfaceVariant = sanitizeLightOutput(
+                        ensureContrastTowards(n2_700, this.surfaceContainerHigh, 6.2, 0xFF242B28), false);
                 this.onSurfaceMid = sanitizeLightOutput(blendRgb(this.onSurface, this.onSurfaceVariant, 0.42f), false);
 
-                int rawOutline = (luma(n2_500) < 95 || luma(n2_500) > 145)
-                        ? blendRgb(0xFF707975, a2_600, 0.25f)
-                        : n2_500;
-                this.outline = sanitizeLightOutput(rawOutline, false);
-                this.outlineVariant = sanitizeLightOutput(blendRgb(n2_200, a2_100, 0.25f), true);
+                this.outline = sanitizeLightOutput(
+                        ensureContrastTowards(n2_500, this.surfaceContainerHigh, 4.6, 0xFF3A423E), false);
+                this.outlineVariant = sanitizeLightOutput(
+                        ensureContrastTowards(blendRgb(n2_200, a2_100, 0.25f), this.surfaceBase, 1.85, 0xFF6B7570), true);
 
                 this.error = LIGHT_ERROR;
                 this.errorContainer = LIGHT_ERROR_CONTAINER;
@@ -629,14 +706,18 @@ public final class MaterialYouColorEngine {
                 this.darkAccentContainer = this.primaryContainer;
                 this.darkAccentDeepContainer = this.secondaryContainer;
 
+                int rawNavActiveContent;
+                int rawNavInactiveContent;
+                int rawMiniTitle;
+                int rawMiniSubtitle;
                 if (navStyle == MaterialYouConfig.STYLE_PASTEL_SCREENSHOT) {
                     this.navbarCapsule = sanitizeLightOutput(blendRgb(this.primaryContainer, this.surfaceBase, 0.30f), true);
                     this.navbarActivePill = this.primaryAccent;
-                    this.navbarActiveContent = this.onPrimary;
-                    this.navbarInactiveContent = this.onPrimaryContainer;
+                    rawNavActiveContent = this.onPrimary;
+                    rawNavInactiveContent = this.onPrimaryContainer;
                     this.miniPlayerSurface = sanitizeLightOutput(blendRgb(this.primaryContainer, LIGHT_SAFE_WHITE, 0.42f), true);
-                    this.miniPlayerTitle = this.onPrimaryContainer;
-                    this.miniPlayerSubtitle = this.primaryAccent;
+                    rawMiniTitle = this.onPrimaryContainer;
+                    rawMiniSubtitle = this.primaryAccent;
                     this.miniPlayerArtworkBg = sanitizeLightOutput(blendRgb(this.primaryContainer, a1_200, 0.30f), true);
 
                     this.homeVibeSelectedBg = this.primaryAccent;
@@ -645,11 +726,11 @@ public final class MaterialYouColorEngine {
                 } else if (navStyle == MaterialYouConfig.STYLE_HIGH_CONTRAST) {
                     this.navbarCapsule = sanitizeLightOutput(blendRgb(LIGHT_SAFE_WHITE, this.surfaceContainer, 0.42f), true);
                     this.navbarActivePill = this.primaryAccent;
-                    this.navbarActiveContent = this.onPrimary;
-                    this.navbarInactiveContent = this.onSurface;
+                    rawNavActiveContent = this.onPrimary;
+                    rawNavInactiveContent = this.onSurface;
                     this.miniPlayerSurface = sanitizeLightOutput(blendRgb(LIGHT_SAFE_WHITE, this.surfaceContainerHigh, 0.46f), true);
-                    this.miniPlayerTitle = this.onSurface;
-                    this.miniPlayerSubtitle = this.onSurfaceVariant;
+                    rawMiniTitle = this.onSurface;
+                    rawMiniSubtitle = this.onSurfaceVariant;
                     this.miniPlayerArtworkBg = this.surfaceContainerHighest;
 
                     this.homeVibeSelectedBg = this.primaryAccent;
@@ -659,11 +740,11 @@ public final class MaterialYouColorEngine {
                     // Tonal Light Expressive (default in Light Mode)
                     this.navbarCapsule = sanitizeLightOutput(blendRgb(LIGHT_SAFE_WHITE, this.surfaceContainer, 0.46f), true);
                     this.navbarActivePill = sanitizeLightOutput(blendRgb(this.primaryContainer, a1_200, 0.26f), true);
-                    this.navbarActiveContent = this.onPrimaryContainer;
-                    this.navbarInactiveContent = this.onSurfaceVariant;
+                    rawNavActiveContent = this.onPrimaryContainer;
+                    rawNavInactiveContent = this.onSurfaceVariant;
                     this.miniPlayerSurface = sanitizeLightOutput(blendRgb(LIGHT_SAFE_WHITE, this.surfaceContainerHigh, 0.44f), true);
-                    this.miniPlayerTitle = this.onSurface;
-                    this.miniPlayerSubtitle = this.onSurfaceVariant;
+                    rawMiniTitle = this.onSurface;
+                    rawMiniSubtitle = this.onSurfaceVariant;
                     this.miniPlayerArtworkBg = this.surfaceContainerHighest;
 
                     this.homeVibeSelectedBg = this.primaryAccent;
@@ -671,8 +752,24 @@ public final class MaterialYouColorEngine {
                     this.homeShortcutCardBg = this.surfaceContainer;
                 }
 
+                this.navbarActiveContent = (rawNavActiveContent == this.onPrimary)
+                        ? rawNavActiveContent
+                        : sanitizeLightOutput(
+                                ensureContrastTowards(rawNavActiveContent, this.navbarActivePill, 6.0, 0xFF0B1410),
+                                false);
+                this.navbarInactiveContent = sanitizeLightOutput(
+                        ensureContrastTowards(rawNavInactiveContent, this.navbarCapsule, 5.5, 0xFF202724),
+                        false);
+                this.miniPlayerTitle = sanitizeLightOutput(
+                        ensureContrastTowards(rawMiniTitle, this.miniPlayerSurface, 9.0, 0xFF101413),
+                        false);
+                this.miniPlayerSubtitle = sanitizeLightOutput(
+                        ensureContrastTowards(rawMiniSubtitle, this.miniPlayerSurface, 5.2, 0xFF242B28),
+                        false);
                 this.homeVibeUnselectedBg = this.surfaceContainerHigh;
-                this.homeVibeUnselectedText = this.onSurface;
+                this.homeVibeUnselectedText = sanitizeLightOutput(
+                        ensureContrastTowards(this.onSurface, this.homeVibeUnselectedBg, 10.0, 0xFF101413),
+                        false);
                 this.homeTopBarBg = this.surfaceBase;
                 this.homeTopBarContent = this.onSurface;
 
@@ -732,69 +829,82 @@ public final class MaterialYouColorEngine {
 
             // ---- Dark Mode Monet Palette ----
             // OEM ROMs (e.g. ColorOS/OxygenOS 15) return pure/near black for *_900; lift safely when non-AMOLED.
-            int n1_900 = (!amoled && luma(n1_900Raw) < 22)
-                    ? blendRgb(0xFF0E1014, n1_800, 0.28f)
+            int n1_900 = (!amoled && luma(n1_900Raw) < 16)
+                    ? blendRgb(0xFF0E1113, n1_800, 0.28f)
                     : n1_900Raw;
-            int a2_900 = (!amoled && luma(a2_900Raw) < 24)
-                    ? blendRgb(0xFF0F131D, a2_800, 0.34f)
+            int a2_900 = (!amoled && luma(a2_900Raw) < 18)
+                    ? blendRgb(0xFF10151C, a2_800, 0.30f)
                     : a2_900Raw;
 
-            int computedBase;
-            int computedLow;
             if (amoled) {
-                computedBase = 0xFF000000;
-                computedLow = blendRgb(0xFF0A0B0B, a2_900, 0.35f);
-                this.surfaceContainer = blendRgb(n1_900, a2_900, 0.45f);
-                this.surfaceContainerHigh = blendRgb(n1_800, a2_800, 0.45f);
-                this.surfaceContainerHighest = blendRgb(n1_700, a2_700, 0.40f);
-            } else if (monetStyle == MaterialYouConfig.MONET_STYLE_VIBRANT) {
-                computedBase = blendRgb(blendRgb(n1_900, a2_900, 0.56f), a1_800, 0.22f);
-                computedLow = blendRgb(blendRgb(n1_900, a2_800, 0.46f), a1_800, 0.18f);
-                this.surfaceContainer = blendRgb(blendRgb(n1_900, a2_800, 0.58f), a1_800, 0.22f);
-                this.surfaceContainerHigh = blendRgb(blendRgb(n1_800, a2_700, 0.52f), a1_800, 0.24f);
-                this.surfaceContainerHighest = blendRgb(blendRgb(n1_700, a2_700, 0.48f), a1_700, 0.20f);
-            } else if (monetStyle == MaterialYouConfig.MONET_STYLE_SUBTLE) {
-                computedBase = blendRgb(n1_900, a2_900, 0.28f);
-                computedLow = blendRgb(n1_900, a2_800, 0.22f);
-                this.surfaceContainer = blendRgb(n1_900, a2_800, 0.34f);
-                this.surfaceContainerHigh = blendRgb(n1_800, a2_700, 0.28f);
-                this.surfaceContainerHighest = blendRgb(n1_700, a2_700, 0.24f);
+                this.surfaceBase = 0xFF000000;
+                this.surfaceLow = liftToMinLuma(blendRgb(0xFF0E1112, a2_800, 0.25f), 16, 0xFF1B2022);
+                this.surfaceContainer = liftToMinLuma(blendRgb(0xFF15191B, a2_800, 0.35f), 24, 0xFF252B2E);
+                this.surfaceContainerHigh = liftToMinLuma(blendRgb(0xFF1F2528, a2_700, 0.32f), 36, 0xFF343C40);
+                this.surfaceContainerHighest = liftToMinLuma(blendRgb(0xFF2B3337, a2_700, 0.34f), 48, 0xFF454E53);
             } else {
-                // MONET_STYLE_EXPRESSIVE (default)
-                computedBase = blendRgb(blendRgb(n1_900, a2_900, 0.50f), a1_800, 0.14f);
-                computedLow = blendRgb(blendRgb(n1_900, a2_800, 0.38f), a1_800, 0.12f);
-                this.surfaceContainer = blendRgb(blendRgb(n1_900, a2_800, 0.52f), a1_800, 0.16f);
-                this.surfaceContainerHigh = blendRgb(blendRgb(n1_800, a2_700, 0.44f), a1_800, 0.16f);
-                this.surfaceContainerHighest = blendRgb(blendRgb(n1_700, a2_700, 0.40f), a1_700, 0.14f);
+                int rawBase;
+                float a1Mix;
+                if (monetStyle == MaterialYouConfig.MONET_STYLE_VIBRANT) {
+                    rawBase = blendRgb(blendRgb(n1_900, a2_900, 0.48f), a1_800, 0.16f);
+                    a1Mix = 0.18f;
+                } else if (monetStyle == MaterialYouConfig.MONET_STYLE_SUBTLE) {
+                    rawBase = blendRgb(n1_900, a2_900, 0.22f);
+                    a1Mix = 0.06f;
+                } else {
+                    rawBase = blendRgb(blendRgb(n1_900, a2_900, 0.42f), a1_800, 0.10f);
+                    a1Mix = 0.14f;
+                }
+                int minBaseLuma = (monetStyle == MaterialYouConfig.MONET_STYLE_SUBTLE) ? 14 : 16;
+                int maxBaseLuma = (monetStyle == MaterialYouConfig.MONET_STYLE_SUBTLE) ? 20 : 22;
+                int computedBase = capToMaxLuma(
+                        liftToMinLuma(rawBase, minBaseLuma, blendRgb(n1_800, a2_800, 0.45f)),
+                        maxBaseLuma,
+                        0xFF0E1012);
+                int baseL = luma(computedBase);
+                this.surfaceBase = computedBase;
+                this.surfaceLow = liftToMinLuma(
+                        blendRgb(computedBase, a2_800, 0.35f),
+                        baseL + 7,
+                        blendRgb(n1_700, a2_700, 0.45f));
+                this.surfaceContainer = liftToMinLuma(
+                        blendRgb(blendRgb(n1_800, a2_800, 0.48f), a1_800, a1Mix),
+                        baseL + 15,
+                        blendRgb(n1_700, a2_700, 0.50f));
+                this.surfaceContainerHigh = liftToMinLuma(
+                        blendRgb(blendRgb(n1_800, a2_700, 0.50f), a1_800, a1Mix),
+                        baseL + 26,
+                        blendRgb(n1_700, n2_600, 0.55f));
+                float a1HighestMix = (monetStyle == MaterialYouConfig.MONET_STYLE_VIBRANT)
+                        ? 0.16f
+                        : (monetStyle == MaterialYouConfig.MONET_STYLE_SUBTLE ? 0.05f : 0.12f);
+                this.surfaceContainerHighest = liftToMinLuma(
+                        blendRgb(blendRgb(n1_700, a2_700, 0.44f), a1_700, a1HighestMix),
+                        baseL + 38,
+                        0xFF4A5350);
             }
 
-            int minBaseLuma = monetStyle == MaterialYouConfig.MONET_STYLE_SUBTLE ? 20 : 24;
-            if (!amoled && luma(computedBase) < minBaseLuma) {
-                // Ensure the base background never collapses into near-black on low-luminance wallpapers.
-                int lifted = blendRgb(computedBase, a2_800, 0.42f);
-                computedBase = luma(lifted) < minBaseLuma ? blendRgb(lifted, 0xFF19202F, 0.48f) : lifted;
-            }
-            if (!amoled && luma(computedLow) < luma(computedBase) + 4) {
-                computedLow = blendRgb(computedBase, a2_800, 0.22f);
-            }
-            this.surfaceBase = computedBase;
-            this.surfaceLow = computedLow;
-
-            this.primaryAccent = monetStyle == MaterialYouConfig.MONET_STYLE_VIBRANT ? a1_300 : a1_200;
-            this.primaryContainer = a1_700;
-            this.onPrimary = a1_900;
-            this.onPrimaryContainer = a1_100;
-            this.secondaryContainer = a2_700;
-            this.onSecondaryContainer = a2_100;
-            this.tertiaryAccent = a3_200;
-            this.tertiaryContainer = a3_700;
-            this.onTertiary = blendRgb(a3_800, 0xFF000000, 0.45f);
-            this.onTertiaryContainer = a3_100;
-            this.onSurface = n1_50;
-            this.onSurfaceVariant = n2_200;
-            this.onSurfaceMid = blendRgb(n1_50, n2_200, 0.45f);
-            this.outline = n2_400;
-            this.outlineVariant = blendRgb(n2_600, a2_700, 0.35f);
+            this.primaryAccent = ensureContrastTowards(
+                    monetStyle == MaterialYouConfig.MONET_STYLE_VIBRANT ? a1_300 : a1_200,
+                    this.surfaceContainerHigh, 6.5, 0xFFE8FFF4);
+            int safeA1_900 = ((a1_900 & 0x00FFFFFF) == 0) ? 0xFF0B1410 : a1_900;
+            this.onPrimary = ensureContrastTowards(safeA1_900, this.primaryAccent, 7.0, 0xFF080D0B);
+            this.primaryContainer = capToMaxLuma(a1_700, 74, a1_800);
+            this.onPrimaryContainer = ensureContrastTowards(a1_100, this.primaryContainer, 7.0, 0xFFFAFAFA);
+            this.secondaryContainer = capToMaxLuma(
+                    liftToMinLuma(a2_700, luma(this.surfaceContainer) + 8, a2_600), 82, a2_800);
+            this.onSecondaryContainer = ensureContrastTowards(a2_100, this.secondaryContainer, 7.0, 0xFFFAFAFA);
+            this.tertiaryAccent = ensureContrastTowards(a3_200, this.surfaceContainerHigh, 5.5, 0xFFEAF6FA);
+            this.tertiaryContainer = capToMaxLuma(a3_700, 76, a3_800);
+            this.onTertiary = ensureContrastTowards(
+                    blendRgb(a3_800, 0xFF000000, 0.45f), this.tertiaryAccent, 7.0, 0xFF081014);
+            this.onTertiaryContainer = ensureContrastTowards(a3_100, this.tertiaryContainer, 7.0, 0xFFFAFAFA);
+            this.onSurface = ensureContrastTowards(n1_50, this.surfaceContainerHigh, 10.5, 0xFFFAFAFA);
+            this.onSurfaceVariant = ensureContrastTowards(n2_200, this.surfaceContainerHigh, 6.2, 0xFFE8EEEC);
+            this.onSurfaceMid = blendRgb(this.onSurface, this.onSurfaceVariant, 0.45f);
+            this.outline = ensureContrastTowards(n2_400, this.surfaceContainerHigh, 4.6, 0xFFC8D2CD);
+            this.outlineVariant = ensureContrastTowards(
+                    blendRgb(n2_600, a2_700, 0.35f), this.surfaceContainer, 2.0, 0xFF9EA8A3);
             this.error = 0xFFFFB4AB;
             this.errorContainer = 0xFF93000A;
             this.onErrorContainer = 0xFFFFDAD6;
@@ -803,51 +913,61 @@ public final class MaterialYouColorEngine {
             this.darkAccentDeepContainer = blendRgb(n1_900, a1_800, 0.45f);
 
             if (navStyle == MaterialYouConfig.STYLE_PASTEL_SCREENSHOT) {
-                this.navbarCapsule = a1_100;
-                this.navbarActivePill = a1_700;
-                this.navbarActiveContent = 0xFFFFFFFF;
-                this.navbarInactiveContent = a1_700;
-                this.miniPlayerSurface = blendRgb(a1_100, n1_50, 0.35f);
-                this.miniPlayerTitle = a1_900;
-                this.miniPlayerSubtitle = a1_700;
+                this.navbarCapsule = liftToMinLuma(a1_100, 196, n1_50);
+                this.navbarActivePill = this.primaryContainer;
+                this.navbarActiveContent = ensureContrastTowards(0xFFFEFEFE, this.navbarActivePill, 7.0, 0xFFFEFEFE);
+                this.navbarInactiveContent = ensureContrastTowards(a1_700, this.navbarCapsule, 6.0, 0xFF081410);
+                this.miniPlayerSurface = liftToMinLuma(blendRgb(a1_100, n1_50, 0.35f), 206, 0xFFFAFAFA);
+                this.miniPlayerTitle = ensureContrastTowards(safeA1_900, this.miniPlayerSurface, 9.0, 0xFF08100C);
+                this.miniPlayerSubtitle = ensureContrastTowards(a1_700, this.miniPlayerSurface, 5.5, 0xFF142820);
                 this.miniPlayerArtworkBg = a1_200;
 
-                this.homeVibeSelectedBg = a1_700;
-                this.homeVibeSelectedText = 0xFFFFFFFF;
-                this.homeShortcutCardBg = blendRgb(this.surfaceContainerHigh, a1_800, 0.22f);
+                this.homeVibeSelectedBg = this.primaryContainer;
+                this.homeVibeSelectedText = ensureContrastTowards(0xFFFEFEFE, this.homeVibeSelectedBg, 7.0, 0xFFFEFEFE);
+                this.homeShortcutCardBg = liftToMinLuma(
+                        blendRgb(this.surfaceContainerHigh, a1_800, 0.22f),
+                        luma(this.surfaceBase) + 22,
+                        this.surfaceContainerHigh);
             } else if (navStyle == MaterialYouConfig.STYLE_HIGH_CONTRAST) {
                 this.navbarCapsule = blendRgb(n1_900, a2_800, 0.45f);
-                this.navbarActivePill = a1_300;
-                this.navbarActiveContent = a1_900;
-                this.navbarInactiveContent = n2_100;
+                this.navbarActivePill = this.primaryAccent;
+                this.navbarActiveContent = this.onPrimary;
+                this.navbarInactiveContent = ensureContrastTowards(n2_100, this.navbarCapsule, 5.5, 0xFFFAFAFA);
                 this.miniPlayerSurface = blendRgb(n1_800, a2_700, 0.45f);
-                this.miniPlayerTitle = n1_50;
-                this.miniPlayerSubtitle = n2_200;
+                this.miniPlayerTitle = ensureContrastTowards(n1_50, this.miniPlayerSurface, 9.0, 0xFFFAFAFA);
+                this.miniPlayerSubtitle = ensureContrastTowards(n2_200, this.miniPlayerSurface, 5.5, 0xFFE8EEEC);
                 this.miniPlayerArtworkBg = blendRgb(n1_700, a1_800, 0.45f);
 
-                this.homeVibeSelectedBg = a1_300;
-                this.homeVibeSelectedText = a1_900;
-                this.homeShortcutCardBg = blendRgb(this.surfaceContainerHigh, a1_800, 0.30f);
+                this.homeVibeSelectedBg = this.primaryAccent;
+                this.homeVibeSelectedText = this.onPrimary;
+                this.homeShortcutCardBg = liftToMinLuma(
+                        blendRgb(this.surfaceContainerHigh, a1_800, 0.30f),
+                        luma(this.surfaceBase) + 22,
+                        this.surfaceContainerHigh);
             } else {
                 // Dark Tonal (default)
                 this.navbarCapsule = blendRgb(n1_800, a2_800, 0.55f);
-                this.navbarActivePill = a1_200;
-                this.navbarActiveContent = a1_900;
-                this.navbarInactiveContent = n2_100;
+                this.navbarActivePill = this.primaryAccent;
+                this.navbarActiveContent = this.onPrimary;
+                this.navbarInactiveContent = ensureContrastTowards(n2_100, this.navbarCapsule, 5.5, 0xFFFAFAFA);
                 this.miniPlayerSurface = blendRgb(n1_800, a2_700, 0.45f);
-                this.miniPlayerTitle = n1_50;
-                this.miniPlayerSubtitle = n2_200;
+                this.miniPlayerTitle = ensureContrastTowards(n1_50, this.miniPlayerSurface, 9.0, 0xFFFAFAFA);
+                this.miniPlayerSubtitle = ensureContrastTowards(n2_200, this.miniPlayerSurface, 5.5, 0xFFE8EEEC);
                 this.miniPlayerArtworkBg = blendRgb(n1_700, a1_800, 0.45f);
 
-                this.homeVibeSelectedBg = a1_200;
-                this.homeVibeSelectedText = a1_900;
-                this.homeShortcutCardBg = blendRgb(this.surfaceContainerHigh, a1_800, 0.28f);
+                this.homeVibeSelectedBg = this.primaryAccent;
+                this.homeVibeSelectedText = this.onPrimary;
+                this.homeShortcutCardBg = liftToMinLuma(
+                        blendRgb(this.surfaceContainerHigh, a1_800, 0.28f),
+                        luma(this.surfaceBase) + 22,
+                        this.surfaceContainerHigh);
             }
 
             this.homeVibeUnselectedBg = this.surfaceContainerHigh;
-            this.homeVibeUnselectedText = n1_100;
+            this.homeVibeUnselectedText = ensureContrastTowards(
+                    n1_100, this.homeVibeUnselectedBg, 9.0, 0xFFFAFAFA);
             this.homeTopBarBg = this.surfaceBase;
-            this.homeTopBarContent = n1_50;
+            this.homeTopBarContent = this.onSurface;
 
             // Track ONLY derived/remapped output colors (never raw *_900 system black) so
             // remapArgb(0xFF000000) never short-circuits when !amoled.
@@ -861,10 +981,16 @@ public final class MaterialYouColorEngine {
                     this.primaryContainer,
                     this.onPrimary,
                     this.onPrimaryContainer,
+                    this.secondaryContainer,
+                    this.onSecondaryContainer,
                     this.tertiaryAccent,
                     this.tertiaryContainer,
+                    this.onTertiary,
+                    this.onTertiaryContainer,
                     this.onSurface,
+                    this.onSurfaceMid,
                     this.onSurfaceVariant,
+                    this.outline,
                     this.outlineVariant,
                     this.darkAccentContainer,
                     this.darkAccentDeepContainer,
@@ -1264,8 +1390,91 @@ public final class MaterialYouColorEngine {
         return snapshot().homeTopBarBg;
     }
 
+    public static int getHomeTopBarScrolledBg() {
+        PaletteSnapshot snap = snapshot();
+        if (!snap.isLightMode && MaterialYouConfig.isAmoledPureBlack()) {
+            return snap.surfaceLow;
+        }
+        return snap.surfaceContainer;
+    }
+
     public static int getHomeTopBarContent() {
         return snapshot().homeTopBarContent;
+    }
+
+    public static int getHomeAppBarIconBg() {
+        PaletteSnapshot snap = snapshot();
+        if (snap.isLightMode || MaterialYouConfig.isAmoledPureBlack()) {
+            return snap.surfaceContainerHigh;
+        }
+        return blendRgb(snap.surfaceContainerHigh, snap.surfaceContainerHighest, 0.40f);
+    }
+
+    public static int getHomeAppBarIconBorder() {
+        PaletteSnapshot snap = snapshot();
+        return withAlpha(snap.outlineVariant, snap.isLightMode ? 0xA6 : 0x8C);
+    }
+
+    public static int getHomeViewAllPillBg() {
+        PaletteSnapshot snap = snapshot();
+        return MaterialYouConfig.isHomeExpressivePreset()
+                ? snap.secondaryContainer
+                : snap.surfaceContainerHigh;
+    }
+
+    public static int getHomeViewAllPillText() {
+        PaletteSnapshot snap = snapshot();
+        if (MaterialYouConfig.isHomeExpressivePreset()) {
+            return snap.onSecondaryContainer;
+        }
+        return snap.primaryAccent;
+    }
+
+    public static int getHomeQuickPlayBg() {
+        PaletteSnapshot snap = snapshot();
+        if (MaterialYouConfig.isHomeExpressivePreset()) {
+            return snap.primaryContainer;
+        }
+        return blendRgb(snap.surfaceContainerHigh, snap.primaryContainer, 0.35f);
+    }
+
+    public static int getHomeQuickPlayIconTint() {
+        PaletteSnapshot snap = snapshot();
+        if (MaterialYouConfig.isHomeExpressivePreset()) {
+            return snap.onPrimaryContainer;
+        }
+        int bg = blendRgb(snap.surfaceContainerHigh, snap.primaryContainer, 0.35f);
+        int fg = snap.isLightMode ? snap.onPrimaryContainer : snap.primaryAccent;
+        return ensureContrastTowards(fg, bg, 6.0, snap.isLightMode ? 0xFF0A1410 : 0xFFFEFEFE);
+    }
+
+    public static int getHomeCardBorder() {
+        PaletteSnapshot snap = snapshot();
+        return withAlpha(snap.outlineVariant, snap.isLightMode ? 0x8F : 0x7A);
+    }
+
+    public static int getHomeVerticalListCardBg() {
+        return snapshot().surfaceContainer;
+    }
+
+    public static int getHomeArtistRingColor() {
+        PaletteSnapshot snap = snapshot();
+        if (MaterialYouConfig.isHomeExpressivePreset()) {
+            return withAlpha(snap.primaryAccent, snap.isLightMode ? 0x8C : 0x80);
+        }
+        return withAlpha(blendRgb(snap.outlineVariant, snap.primaryAccent, 0.45f), snap.isLightMode ? 0xA0 : 0x90);
+    }
+
+    public static int getHomeAmbientGlowTopColor(int glowMode) {
+        PaletteSnapshot snap = snapshot();
+        if (glowMode == MaterialYouConfig.HOME_GLOW_OFF
+                || (!snap.isLightMode && MaterialYouConfig.isAmoledPureBlack())) {
+            return snap.surfaceBase;
+        }
+        if (glowMode == MaterialYouConfig.HOME_GLOW_MONET) {
+            return blendRgb(snap.surfaceBase, snap.primaryContainer, snap.isLightMode ? 0.34f : 0.26f);
+        }
+        return blendRgb(snap.surfaceBase, snap.primaryContainer, snap.isLightMode ? 0.16f : 0.14f);
     }
 
     /**
@@ -1481,7 +1690,7 @@ public final class MaterialYouColorEngine {
             case 0x595959:
             case 0x636366:
             case 0x666666:
-                mapped = snap.palette[IDX_NEUTRAL2_600];
+                mapped = snap.outline;
                 break;
 
             // Text / subtle gray tokens (Wave 2 + Market)
@@ -1635,7 +1844,7 @@ public final class MaterialYouColorEngine {
                 return snap.surfaceContainerHighest;
             }
             if (luma <= 110) {
-                return snap.palette[IDX_NEUTRAL2_600];
+                return snap.outline;
             }
             if (luma <= 155) {
                 return snap.palette[IDX_NEUTRAL2_400];
@@ -1788,8 +1997,21 @@ public final class MaterialYouColorEngine {
             case 0xE4E4E7:
             case 0xFCFCFC:
             case 0xEAEAEE:
+            case 0xF7F7F7:
+            case 0xF5F5F5:
+            case 0xF0F0F0:
+            case 0xE8E8E8:
+            case 0xE5E5EA:
+            case 0xDADADA:
                 mapped = snap.onSurface;
                 break;
+            case 0xD1D1D6:
+            case 0xCCCCCC:
+            case 0xC7C7CC:
+            case 0xBFBFBF:
+            case 0xB3B3B3:
+            case 0xA0A0A0:
+            case 0x959595:
             case 0xAFAFB6:
             case 0xCECED9:
             case 0xB2B2BF:
@@ -1799,6 +2021,7 @@ public final class MaterialYouColorEngine {
             case 0x9B9B9B:
                 mapped = snap.onSurfaceVariant;
                 break;
+            case 0x8E8E93:
             case 0x787887:
             case 0x72727F:
             case 0x797982:
@@ -3109,10 +3332,59 @@ public final class MaterialYouColorEngine {
         }
     }
 
+    /**
+     * Wave 2 composables on the Home screen read the static default {@code WaveThemeKt} colors
+     * ({@code CompositionLocal} default) because {@code WaveTheme} is never composed there. Resolves
+     * that default instance so it is mapped before the very first frame instead of only after a reload.
+     */
+    private static Object resolveDefaultWave2Colors() {
+        try {
+            String rawMap = MaterialYouConfig.getWave2FieldMap();
+            if (rawMap == null || rawMap.isEmpty()) {
+                return null;
+            }
+            List<String> names = new ArrayList<>();
+            for (String entry : rawMap.split(";")) {
+                int eq = entry.indexOf('=');
+                if (eq > 0) {
+                    names.add(entry.substring(0, eq));
+                }
+            }
+            if (names.isEmpty()) {
+                return null;
+            }
+            Class<?> kt = Class.forName("com.tidal.wave2.theme.WaveThemeKt");
+            for (Field f : kt.getDeclaredFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) {
+                    continue;
+                }
+                java.util.Set<String> longFields = new java.util.HashSet<>();
+                for (Field inner : f.getType().getDeclaredFields()) {
+                    if (inner.getType() == long.class) {
+                        longFields.add(inner.getName());
+                    }
+                }
+                if (!longFields.containsAll(names)) {
+                    continue;
+                }
+                f.setAccessible(true);
+                Object value = f.get(null);
+                if (value != null) {
+                    return value;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static void syncWave2IfActive() {
         syncWave2StaticColors();
         WeakReference<Object> ref = activeWave2ColorsRef;
         Object waveColors = (ref != null) ? ref.get() : null;
+        if (waveColors == null) {
+            waveColors = resolveDefaultWave2Colors();
+        }
         if (waveColors != null) {
             syncWave2Colors(waveColors);
         }

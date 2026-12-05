@@ -5,7 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.template.patches.brave.BRAVE_NIGHTLY_PACKAGE_NAME
 import app.template.patches.brave.BRAVE_PACKAGE_NAME
+import app.template.patches.brave.braveNightlyCompatibility
 import app.template.patches.brave.braveCompatibility
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -16,7 +18,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.File
 
-private const val PACKAGE_NAME = BRAVE_PACKAGE_NAME
 private const val BOOTSTRAP_CLASS = "Lapp/fontism/extension/brave/BraveFontBootstrap;"
 private const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
 private const val CUSTOM_FONT_ACTIVITY = "app.fontism.extension.brave.BraveFontSettingsActivity"
@@ -29,7 +30,7 @@ private val nativePayloadPatch = resourcePatch(
     description = "Native font engine for custom webpage fonts (ARM64).",
     default = false,
 ) {
-    compatibleWith(targetCompatibility)
+    compatibleWith(targetCompatibility, braveNightlyCompatibility())
 
     execute {
         // Native libraries stay in the archive instead of being staged to the working directory.
@@ -78,7 +79,7 @@ val fontismNativeFontPatch = bytecodePatch(
     description = "Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing.",
     default = true,
 ) {
-    compatibleWith(targetCompatibility)
+    compatibleWith(targetCompatibility, braveNightlyCompatibility())
     dependsOn(nativePayloadPatch)
     extendWith("extensions/extension.mpe")
 
@@ -188,8 +189,8 @@ val fontismNativeFontPatch = bytecodePatch(
         val loadLibraryIndex = loadLibraryCalls.single()
 
         // Activate immediately after Chromium's load. Prepare at method entry,
-        // while p1 still contains ApplicationInfo; Chromium later reuses that
-        // parameter register for the native library name.
+        // while p1 still contains ApplicationInfo. Chromium 159 adds a trailing
+        // boolean in p2. Chromium later reuses p1 for the native library name.
         method.addInstructions(
             loadLibraryIndex + 1,
             """
@@ -280,10 +281,16 @@ val customFontSettingsPatch = resourcePatch(
     description = "Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file.",
     default = false,
 ) {
-    compatibleWith(targetCompatibility)
+    compatibleWith(targetCompatibility, braveNightlyCompatibility())
     dependsOn(fontismNativeFontPatch)
 
     execute {
+        val targetPackage = document("AndroidManifest.xml").use { manifest ->
+            manifest.documentElement.getAttribute("package")
+        }
+        if (targetPackage != BRAVE_PACKAGE_NAME && targetPackage != BRAVE_NIGHTLY_PACKAGE_NAME) {
+            throw PatchException("Unexpected Brave package: $targetPackage")
+        }
         // Patcher 2 decodes resources on request; a directory only lists decoded files.
         decode("res/xml")
         val appearanceCandidates = get("res/xml").listFiles { file ->
@@ -332,7 +339,7 @@ val customFontSettingsPatch = resourcePatch(
                     setAttributeNS(
                         ANDROID_NAMESPACE,
                         "android:targetPackage",
-                        PACKAGE_NAME,
+                        targetPackage,
                     )
                     setAttributeNS(
                         ANDROID_NAMESPACE,

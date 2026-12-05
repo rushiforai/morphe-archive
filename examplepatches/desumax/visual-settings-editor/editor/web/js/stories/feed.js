@@ -2,11 +2,11 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { esc, ART, AV, V } from "../core.js";
+import { esc, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chips7, tgt7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
+import { ico7, top7, row7, big7, item7, chips7, tgt7, nav7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
   hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list.js";
 
@@ -52,12 +52,15 @@ scen("feed", "feed_long_press_menu", (box, on) => {
 // Nothing is tapped (Max, Dec 1: it sat under "Tapping a video" and the story was confusing). The finger scrolls
 // one video into view on Wi-Fi, the phone moves to mobile data, and it scrolls the next one in: the three values
 // end differently, the same way on both phones.
+// The network badge sits in a strip of its own at the bottom of the phone (like the gesture bar's), which the feed
+// scrolls behind: it never covers a title (Max, round 7.5: a pill over words "cannot happen"; the engine found the
+// badge on "Northern lights timelapse").
 SCN_HOLD.morphe_playback_in_feeds = 3600;
 scen("feed", "playback_in_feeds", (box, v) => {
   const n = Number(v), plays = wifi => n === 2 || (n === 1 && wifi);
   const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
   box.innerHTML = device("port", pageRows(feed7(`<div style="overflow:hidden;margin:0 -6px;padding:0 6px"><div class="fd7" style="display:grid;gap:5px;transition:transform .55s var(--ease)">${row7(4, "Night train to Bodø")}<div class="v7">${big7(3, "Building a tiny cabin", art)}</div><div class="v7">${big7(5, "Northern lights timelapse", art)}</div>${row7(2, "Lo-fi beats")}</div></div>`))
-    + `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
+    + `<i class="nst7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:var(--yt-bg,#0f0f0f);z-index:30"></i><span class="badge7 net7" style="left:4px;top:auto;bottom:4px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), fd = dev.querySelector(".fd7"), vids = [...dev.querySelectorAll(".v7")], net = dev.querySelector(".net7");
   const W = dev.clientWidth, H = dev.clientHeight;
   const play = (el, on) => {
@@ -86,18 +89,60 @@ scen("feed", "playback_in_feeds", (box, v) => {
 // it had no animation; then: it showed only the tap, though the setting swaps two actions). The finger taps the
 // first video's button, then holds the second's, and each phone says what each did. (A tap's "play next" message
 // is YouTube's "Video will play next", a hold's is "Playing next", so no pill reads as one message changing sides.)
-SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3400;
+SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
+// FeedVideoActionsPatch.runThumbnailAction: the queue button's tap adds the video to the end of the queue and a hold
+// plays it next; the setting swaps them (playLast = longPress == swap). The queue is drawn under the feed, so where
+// each video lands shows (Max, round 4: the engine's weak check, only the pills told the sides apart).
 scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
   const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb) + big7(4, "Night train to Bodø", qb))));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".qb7");
+  const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb, "height:30px") + big7(4, "Night train to Bodø", qb, "height:30px")))
+    + `<div class="qp7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 5px 4px;display:grid;gap:2px;z-index:3"><b style="font-size:5.5px">Queue</b><div class="ql7" style="display:grid;gap:2px">${qrow(2, "Lo-fi beats", true)}${qrow(5, "Aurora timelapse")}</div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".qb7"), list = dev.querySelector(".ql7");
   const squeeze = (b, ms) => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+  // a video joins the queue: right under the playing one (play next) or at the end (add to queue), and glows as it lands
+  const join = (art, t, next) => { const d = document.createElement("div"); d.innerHTML = qrow(art, t); const r = d.firstElementChild;
+    if (next) list.children[0].after(r); else list.appendChild(r);
+    r.animate([{ height: "0px", opacity: 0, background: "rgba(62,166,255,.0)" }, { height: "8px", opacity: 1, background: "rgba(62,166,255,.35)", offset: .5 }, { height: "8px", opacity: 1, background: "rgba(62,166,255,0)" }], { duration: 700 * scStretch, easing: "ease-out" }); };
   // the tap
   at(60, () => fingerOn(dev, f, b1)); at(380, () => { tapF(f); squeeze(b1, 300); });
-  at(600, () => { f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Video will play next" : "Added to queue"}`, "88%"); });
-  // the hold: the finger stays on the second video's button until YouTube takes it as a hold
-  at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 700); });
-  at(2700, () => { tapF(f); f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Added to queue" : "Playing next"}`, "88%"); });
+  // Morphe's snackbar says "Added to queue" for both (NativePlaylistQueuePatch.addToQueue, morphe_queue_added): only
+  // the queue shows the difference (Max, round 5: "check morphe code"; the old pills said "Video will play next" and
+  // "Playing next", words Morphe never shows)
+  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  // the hold: FeedVideoActionsPatch BADGE_LONG_PRESS_TIMEOUT_MS, 300 ms on the button, then the action runs while the
+  // finger is still down
+  at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 350); });
+  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  at(2700, () => f.classList.remove("hold", "show"));
+  return "";
+});
+// Show Watch later button on thumbnails (FeedVideoActionsPatch, Max, Dec 4: "double check the completeness of the
+// animation of this setting since it does several things"): a button on the thumbnail's top right (setBounds at the
+// thumbnail's right edge), the clock of Watch later, a check mark while the video is saved (getWatchLaterIcon(saved)).
+// runVideoCommand: a tap saves the video to Watch later, or removes it if it's saved; a hold (BADGE_LONG_PRESS_TIMEOUT_MS,
+// 300 ms) opens YouTube's Save to playlist panel (AddToPlaylistEndpoint). Off: no button on the thumbnails.
+SCN_HOLD.morphe_feed_watch_later_button = 3600;
+scen("feed", "feed_watch_later_button", (box, on) => {
+  const wb = on ? `<span class="wb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("clock", 7)}</span>` : "";
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", wb, "height:30px") + big7(4, "Night train to Bodø", wb, "height:30px"))));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".wb7");
+  const squeeze = (b, ms) => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+  const icon = (b, saved) => { b.innerHTML = ico7(saved ? "check" : "clock", 7); b.firstElementChild.animate([{ scale: .4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 220, easing: "ease-out" }); };
+  // a tap saves it: the clock turns into a check mark
+  at(60, () => fingerOn(dev, f, b1)); at(380, () => { tapF(f); squeeze(b1, 300); });
+  at(520, () => { f.classList.remove("show"); icon(b1, true); });
+  // another tap removes it again: the clock comes back
+  at(1150, () => fingerOn(dev, f, b1)); at(1400, () => { tapF(f); squeeze(b1, 300); });
+  at(1540, () => { f.classList.remove("show"); icon(b1, false); });
+  // a hold on the next video's button opens Save to playlist, while the finger is still down
+  at(2000, () => fingerOn(dev, f, b2)); at(2250, () => { f.classList.add("hold"); squeeze(b2, 350); });
+  at(2550, () => {
+    const box7 = t => `<span style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;flex:none"></span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>`;
+    sheet7(dev, `<b style="font-size:7px">Save video to…</b>${["Watch later", "Cabin ideas", "Road trips"].map(t => `<div style="display:flex;gap:5px;align-items:center;font-size:6.5px">${box7(t)}</div>`).join("")}<div style="display:flex;gap:4px;align-items:center;font-size:6.5px;color:#3ea6ff">${ico7("plus", 7, "#3ea6ff")}New playlist</div>`);
+  });
+  at(2900, () => f.classList.remove("hold", "show"));
   return "";
 });
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.
@@ -118,7 +163,7 @@ scen("feed", "queue_type", (box, v) => {
   const items = [["queue", "Play next in queue"], ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["share", "Share"]];
   at(60, () => fingerOn(dev, f, dev.querySelector(".qd7"), .5, .5, 250));
   at(400, () => { tapF(f); sheet7(dev, sheetRows(stock ? items.slice(1) : items)); });
-  if (stock) { at(800, () => { f.classList.remove("show"); toast7(dev, "No queue item: nothing is added (stock)", "30%"); }); return ""; }
+  if (stock) { at(800, () => { f.classList.remove("show"); toast7(dev, "No queue item (stock)", "30%"); }); return ""; }
   at(800, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .4, .5, 250));
   at(1150, () => tapF(f));
   at(1350, () => {
@@ -175,14 +220,31 @@ function menuMarks(dev, focus, hit) {
   if (!f.length) { markGone(t, true); return; }
   markGone(out, true); markGone(back, false, { reveal: true });
 }
-function youMenuScen(key, plan) {
+// where a part sits in its phone, in the phone's own px (a finger goes there)
+const ptOf = (dev, el) => { const r = el.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / dev.clientWidth; return [(r.left - d.left + r.width / 2) / k, (r.top - d.top + r.height / 2) / k]; };
+// A menu filter's own switch (opens): the menu is first opened by a finger, as a person opens it, and the items the
+// filter takes out are marked and leave as it appears (Max, Dec 2: a menu that was simply there, two rows folding at
+// once, didn't say what it showed). The filter's name toggles keep the menu open, their one name marked.
+function opener(box, page, open, then) {
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), btn = dev.querySelector(".op7");
+  at(0, () => fingerTo(f, ...ptOf(dev, btn))); at(250, () => tapF(f));
+  at(420, () => { f.classList.remove("show"); open(dev); then(dev); });
+}
+function youMenuScen(key, plan, opens = false, menu = YOU_MENU) {
   scen("feed", key, (box, v, prev) => {
     const { gone, focus, was } = plan(v, prev);
     const prem = focus && /premium benefits/i.test(focus);
-    const row = ([i, t]) => { if (prem && t === "Get YouTube Premium") { i = "spark"; t = "Your Premium benefits"; } const h = item7(i, t), g = gone(t), w = was ? was(t) : g; return g || w ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; };
-    const secs = YOU_MENU.map(sec => `<div style="display:grid;gap:0">${sec.map(row).join("")}</div>`).join(`<div style="height:1px;background:#2a2a2a;margin:1px 0"></div>`);
-    box.innerHTML = device("port", pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`)));
-    menuMarks(box.querySelector(".dev"), focus, nameHit);
+    const row = ([i, t]) => { if (prem && t === "Get YouTube Premium") { i = "spark"; t = "Your Premium benefits"; } const h = i ? item7(i, t) : `<div style="font-size:5.5px;color:#aaa;text-align:center;padding:2px 0">${t}</div>`, g = gone(t), w = was ? was(t) : g; return g || w ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; };
+    const secs = menu.map(sec => `<div style="display:grid;gap:0">${sec.map(row).join("")}</div>`).join(`<div style="height:1px;background:#2a2a2a;margin:1px 0"></div>`);
+    const you = pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`));
+    if (!opens) { box.innerHTML = device("port", you); menuMarks(box.querySelector(".dev"), focus, nameHit); return ""; }
+    // Home first; the You tab is tapped in the bar at the bottom
+    box.innerHTML = device("port", `<div class="yh7" style="position:absolute;left:0;right:0;top:0;bottom:16px">${pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")))}</div>` + nav7(["home", "shorts", "plus", "subs", `<span class="op7" style="display:grid">${ico7("you", 8)}</span>`]));
+    // the tab opens scrolled so its last row clears the bar, the same on both phones (the rows are the same until the
+    // filter's leave), so Time watched is in view on the phone that keeps it too
+    opener(box, you, dev => { const h = dev.querySelector(".yh7"); h.innerHTML = you; h.style.animation = "ghostin .2s var(--ease)";
+      const pg = h.querySelector(".pg7"), last = pg.lastElementChild, low = last.offsetTop + last.offsetHeight + 4;
+      if (low > h.clientHeight) pg.style.transform = `translateY(${-Math.ceil(low - h.clientHeight)}px)`; }, dev => menuMarks(dev, focus, nameHit));
     return "";
   });
 }
@@ -192,7 +254,7 @@ const youNames = () => { const n = youFilter(V("morphe_hide_account_menu_filter_
 youMenuScen("hide_account_menu", on => {
   const names = youNames(), dl = !!V("morphe_hide_account_menu_downloads");
   return { gone: t => !!on && (nameHit(names)(t) || (dl && t === "Downloads")) };
-});
+}, true);
 youMenuScen("hide_account_menu_filter_strings", (v, prev) => {
   const focus = menuFocus("morphe_hide_account_menu_filter_strings", v, prev);
   const names = youFilter(v).length || focus ? youFilter(v) : ["Premium", "Time watched"]; // empty: what two lines would do
@@ -200,6 +262,14 @@ youMenuScen("hide_account_menu_filter_strings", (v, prev) => {
   return { gone: t => nameHit(names)(t) || (dl && t === "Downloads"), focus, was: focus ? t => nameHit([focus])(t) : null };
 });
 youMenuScen("hide_account_menu_downloads", on => ({ gone: t => !!on && t === "Downloads" }));
+// Morphe 2.5.0-dev.9 (LayoutComponentsFilter libraryItemGroupList, found by thumbnail, icon or playlist as the titles are
+// localized): Watch later (/playlist?list=WL), Liked videos (list=LL), Badges (FEtrophies), and the Privacy Policy /
+// Terms of Service line at the bottom of the You tab (privacy_tos_cell). Newer You tabs show these rows; the other You
+// tab stories keep their menu (Max, Dec 3: New tab stories, Morphe's code read first)
+const YOU_MENU_25 = [[["play", "Your videos"], ["clock", "Watch later"], ["like", "Liked videos"], ["dl", "Downloads"]], [["spark", "Badges"], ["shop", "Get YouTube Premium"]], [["timer", "Time watched"], ["help", "Help & feedback"]], [[null, "Privacy Policy · Terms of Service"]]];
+for (const [k, t] of [["watch_later", "Watch later"], ["liked_videos", "Liked videos"], ["badges", "Badges"], ["privacy_tos_footer", "Privacy Policy · Terms of Service"]])
+  // the footer is the tab's last line: a shorter tab, so the line is in view on the phone
+  youMenuScen("hide_account_menu_" + k, on => ({ gone: x => !!on && x === t }), false, k === "privacy_tos_footer" ? [YOU_MENU_25[0], YOU_MENU_25[2], YOU_MENU_25[3]] : YOU_MENU_25);
 // The comments carousel under a video (CommentsFilter.onCommentsLoaded: video_metadata_carousel): the comments
 // box is a row of pages you swipe sideways, titled Comments, Ask, Community, Hype, Listen. With "Enable comments
 // carousel filter" on, every page whose title contains a line of "Comments carousel filter" is taken out
@@ -209,13 +279,14 @@ youMenuScen("hide_account_menu_downloads", on => ({ gone: t => !!on && t === "Do
 // A name toggle pressed or switched under the filter (menuFocus): that page alone is marked where it sits, the
 // row already turned to it, and it leaves (Hide) or comes back (Show); the pages the filter already takes out are
 // gone from the start (Max, Dec 2: pressing the sub-settings didn't show the item to be hidden). Listen is one of
-// the names Morphe's summary gives.
+// the names Morphe's summary gives. Two pages fit whole side by side, their titles whole (Max, Dec 2: "make them
+// smaller so more than 1 can fit"); the icon moved to the line under the title to give the title the room.
 const CAROUSEL = [["comment", "Comments", "1.2K · Lovely build!"], ["spark", "Ask", "Ask about this video"], ["fire", "Hype", "Hype this video"], ["plist", "Community", "Fjord & Timber posted"], ["music", "Listen", "Songs in this video"]];
 const pageHit = names => t => names.some(n => String(t).includes(n)); // title.contains, case as typed
 function carouselScen(key, plan) {
   scen("comments", key, (box, v, prev) => {
     const { gone, focus } = plan(v, prev);
-    const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:72%"><div style="flex:1;min-width:0;margin-right:4px;padding:4px 5px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:flex;gap:2px;align-items:center;font-size:6.5px;white-space:nowrap">${ico7(i, 7)}${t}</b><span style="font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></div></div>`).join("");
+    const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:50%"><div style="flex:1;min-width:0;margin-right:3px;padding:3px 2px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:block;font-size:5px;white-space:nowrap;min-width:0">${t}</b><span style="display:flex;gap:1.5px;align-items:center;font-size:4.5px;color:#aaa;white-space:nowrap;min-width:0">${ico7(i, 5)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${sub}</span></span></div></div>`).join("");
     const left = CAROUSEL.filter(c => !gone(c[1])).length;
     box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div>` + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats")));
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth;
@@ -268,24 +339,32 @@ hidePage("feed", "hide_compact_banner", "Home feed: a small banner and the empty
 const FLYOUT_MENU = [["queue", "Play next in queue"], ["queue", "Add to queue"], ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download video"], ["share", "Share"], ["close", "Not interested"], ["close", "Don't recommend channel"], ["flag", "Report"]];
 const FLYOUT_EX = ["Not interested", "Report"]; // an empty filter: what two lines would do
 const wholeHit = names => t => names.some(n => n.toLowerCase() === String(t).toLowerCase());
-function flyoutScen(key, plan) {
+function flyoutScen(key, plan, opens = false) {
   scen("feed", key, (box, v, prev) => {
     const { gone, focus } = plan(v, prev);
     const rows = FLYOUT_MENU.map(([i, t]) => { const h = item7(i, t), g = gone(t); return g || (focus && wholeHit([focus])(t)) ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; }).join("");
-    box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", "", "height:18px")) + `<div style="background:#212121;border-radius:6px 6px 0 0;padding:3px 4px;display:grid;gap:0;margin:0 -6px -6px">${rows}</div>`));
-    menuMarks(box.querySelector(".dev"), focus, wholeHit);
+    if (!opens) {
+      box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", "", "height:18px")) + `<div style="background:#212121;border-radius:6px 6px 0 0;padding:3px 4px;display:grid;gap:0;margin:0 -6px -6px">${rows}</div>`));
+      menuMarks(box.querySelector(".dev"), focus, wholeHit);
+      return "";
+    }
+    // the video's ⋮ is tapped and its menu slides up from the bottom
+    const card = big7(3, "Building a tiny cabin").replace(/<\/span><\/div><\/div>$/, `</span><span class="op7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span></div></div>`);
+    box.innerHTML = device("port", pageRows(feed7(card + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery"))));
+    opener(box, rows, dev => dev.insertAdjacentHTML("beforeend", `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 6px;display:grid;gap:0;font-size:7px;color:#ddd;z-index:4;animation:sheetup .25s var(--ease)">${rows}</div>`), dev => at(250, () => markGone(dev.querySelectorAll(".fm7 .tgt7"), true)));
     return "";
   });
 }
 const flyNames = () => { const n = youFilter(V("morphe_hide_feed_flyout_menu_filter_strings")); return n.length ? n : FLYOUT_EX; };
-flyoutScen("hide_feed_flyout_menu", on => ({ gone: on ? wholeHit(flyNames()) : () => false }));
+flyoutScen("hide_feed_flyout_menu", on => ({ gone: on ? wholeHit(flyNames()) : () => false }), true);
 flyoutScen("hide_feed_flyout_menu_filter_strings", (v, prev) => { const focus = menuFocus("morphe_hide_feed_flyout_menu_filter_strings", v, prev); return { gone: wholeHit(youFilter(v).length || focus ? youFilter(v) : FLYOUT_EX), focus }; });
 hidePage("feed", "hide_floating_microphone_button", "The search screen", search7("", `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}${item7("clock", "night train")}</div><div style="height:12px"></div>` + `<div style="display:flex;justify-content:flex-end;padding-right:4px">${tgt7(`<span style="width:20px;height:20px;border-radius:50%;background:#ff0033;display:grid;place-items:center">${ico7("mic", 10)}</span>`, true)}</div>`)); // lower right, as Morphe says; the outline hugs the round button
 hidePage("feed", "hide_get_premium_button", "The You tab", you7(tgt7(`<div style="padding:3px 5px;border-radius:4px;background:#ff0033;font-size:6.5px;text-align:center">Get YouTube Premium</div>`) + `<div style="display:grid;gap:1px">${item7("clock", "History")}${item7("plist", "Playlists")}</div>`));
 hidePage("feed", "hide_handle", "The account menu", you7("").replace("@kari · View channel", `<span class="tgt7 w7" style="display:inline-flex">@kari ·&nbsp;</span>View channel`), { raw: false, hidden: "Your @handle is not shown" });
 // LayoutComponentsFilter.hideHelpFeedbackMenuRow: the row of an app bar's ⋮ menu (search results, for one)
 // whose title is YouTube's "Help & feedback" is measured at no height (it used to be drawn in the You tab)
-hidePage("feed", "hide_help_feedback_menu", "The ⋮ menu of the search results", search7("cabin build", `<div style="position:relative">${row7(2, "Cabin build, part 2")}${row7(4, "Building a tiny cabin")}${row7(5, "Cabin tour")}<div style="position:absolute;right:0;top:-4px;padding:3px 6px 3px 5px;border-radius:4px;background:#282828;box-shadow:0 3px 8px rgba(0,0,0,.6);display:grid;gap:1px;white-space:nowrap">${item7("gear", "Settings")}${item7("tv", "Watch on TV")}${tgt7(item7("help", "Help & feedback"))}</div></div>`));
+// (the menu is as wide as its longest item, so "Help & feedback" is never cut; Max, Dec 2)
+hidePage("feed", "hide_help_feedback_menu", "The ⋮ menu of the search results", search7("cabin build", `<div style="position:relative">${row7(2, "Cabin build, part 2")}${row7(4, "Building a tiny cabin")}${row7(5, "Cabin tour")}<div style="position:absolute;right:-3px;top:-4px;width:max-content;padding:3px 6px 3px 5px;border-radius:4px;background:#282828;box-shadow:0 3px 8px rgba(0,0,0,.6);display:grid;gap:1px;white-space:nowrap">${item7("gear", "Settings")}${item7("tv", "Watch on TV")}${tgt7(item7("help", "Help & feedback"))}</div></div>`));
 hidePage("feed", "hide_history_shelf", "The You tab", you7(tgt7(`<div><b style="font-size:7px">History</b><div style="display:flex;gap:3px;margin-top:2px">${[2, 4, 6].map(i => `<div style="width:26px;height:15px;border-radius:2px;background:${ART[i]};flex:none"></div>`).join("")}</div></div>`) + `<div style="display:grid;gap:1px">${item7("plist", "Playlists")}${item7("dl", "Downloads")}</div>`));
 hidePage("feed", "hide_image_shelf", "Search results", search7("aurora", tgt7(`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${[0, 5, 7].map(i => `<div style="height:18px;border-radius:2px;background:${ART[i]}"></div>`).join("")}</div>`) + row7(2, "Aurora timelapse 4K")));
 // Morphe: "the invite card shown in the Notifications tab Messages section" (it was drawn on the Home feed)
@@ -452,6 +531,26 @@ scen("feed", "hide_keyword_content_about_whole_words", box => {
   return "";
 });
 
+// Duration filter (VideoDurationFilter, Morphe 2.5; Max, Dec 3: New tab batch 2c, from Morphe's code). The duration is the
+// thumbnail's length badge ("45:41"); a video shorter than Minimum or longer than Maximum (minutes, 0 = none) is removed
+// where its switch is on: Home (and the videos under a playing one), Search, Subscriptions. Live streams, Shorts, playlists
+// and mixes have no duration and stay. With both at 0 nothing is hidden, so the switches' stories use 5 minutes as their
+// example minimum then (as the keyword filter uses "minecraft" while its list is empty). When nearly every video would go,
+// Morphe pauses the filter and says "Duration filter will hide all videos" (BufferPhraseFilter, onBroadFilterDetected).
+const DUR_VIDS = [[3, "Building a tiny cabin", "12:07"], [1, "Quick knot tip", "0:48"], [4, "Night train to Bodø", "1:12:30"], [2, "Rain on a tin roof", "3:12"], [6, "Fjord timelapse", "LIVE"]];
+const durSec = t => { const p = String(t).split(/[:.]/); return p.length < 2 || p.some(x => !/^\d+$/.test(x)) ? 0 : p.reduce((a, x) => a * 60 + +x, 0); };
+const durOut = (sec, min, max) => sec > 0 && ((min > 0 && sec < min * 60) || (max > 0 && sec > max * 60)); // isOutsideRange
+const durRange = () => { const min = +V("morphe_hide_videos_by_duration_minimum") || 0, max = +V("morphe_hide_videos_by_duration_maximum") || 0; return min <= 0 && max <= 0 ? [5, 0] : [min, max]; };
+const durBadge = t => `<span style="position:absolute;right:1px;bottom:1px;padding:0 1.5px;border-radius:1.5px;background:${t === "LIVE" ? "#cc0000" : "rgba(0,0,0,.8)"};font-size:4.5px;line-height:1.3;font-weight:600">${t}</span>`;
+const durRows = (min, max) => DUR_VIDS.map(([i, t, d]) => { const r = row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : ""); return durOut(durSec(d), min, max) ? tgt7(r) : r; }).join("");
+for (const [k, page] of Object.entries({
+  home: rows => feed7(rows),
+  search: rows => search7("cabin", rows),
+  subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
+})) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange())));
+// Minimum and Maximum: plain rows with no animation (Max, Dec 3, New tab review: "no animation needed for this, skip")
+def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_maximum");
+
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
 // music card. Hide summary card only removes the summary; Hide all removes every one of them. A card that
@@ -475,11 +574,13 @@ scen("watch", "hide_expandable_card", (box, v) => {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { youFilter, menuFocus, menuMarks, wholeHit };
 expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
-  youMenuScen: () => youMenuScen, nameHit: () => nameHit, youNames: () => youNames, CAROUSEL: () => CAROUSEL,
-  pageHit: () => pageHit, carouselScen: () => carouselScen, carouselNames: () => carouselNames,
-  FLYOUT_MENU: () => FLYOUT_MENU, FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen,
-  flyNames: () => flyNames, rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES,
-  kwWords: () => kwWords, kwBare: () => kwBare, kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn,
-  kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
-  { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), youMenuScen: v => (youMenuScen = v),
-  carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });
+  ptOf: () => ptOf, opener: () => opener, youMenuScen: () => youMenuScen, nameHit: () => nameHit,
+  youNames: () => youNames, YOU_MENU_25: () => YOU_MENU_25, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit,
+  carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
+  FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
+  rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
+  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES,
+  DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
+  durBadge: () => durBadge, durRows: () => durRows },
+  { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
+  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

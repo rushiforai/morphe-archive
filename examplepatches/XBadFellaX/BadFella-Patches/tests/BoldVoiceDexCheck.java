@@ -70,6 +70,16 @@ class BoldVoiceDexCheck {
     public static void main(String[] args) throws Exception {
         var stock = classes(args[0]);
         var output = classes(args[1]);
+        var restored = new java.util.HashSet<>(Set.of(
+            "Lcom/facebook/CustomTabActivity;->onCreate(Landroid/os/Bundle;)V",
+            "Lcom/facebook/CustomTabActivity;->onDestroy()V",
+            "Lcom/google/android/gms/auth/api/signin/RevocationBoundService;->onBind(Landroid/content/Intent;)Landroid/os/IBinder;",
+            "Lcom/wellocution/android/MainActivity;->onCreate(Landroid/os/Bundle;)V",
+            "Lcom/wellocution/android/MainApplication;->onCreate()V",
+            "Lcom/facebook/react/bridge/GuardedAsyncTask;->doInBackground([Ljava/lang/Object;)Ljava/lang/Void;",
+            "Lexpo/modules/notifications/service/NotificationsService;->onReceive(Landroid/content/Context;Landroid/content/Intent;)V"));
+        if (args.length > 3 && args[3].equals("503"))
+            restored.add("Lmlc;->onReceive(Landroid/content/Context;Landroid/content/Intent;)V");
 
         // Classes whose <clinit> the patch legitimately injects, taken from the reviewed fields.tsv.
         var hoisted = new java.util.HashSet<String>();
@@ -144,6 +154,7 @@ class BoldVoiceDexCheck {
                     } else if (DexInventory.describe(old, Set.of()).equals(DexInventory.describe(m, Set.of()))) {
                         vacated++;
                     } else {
+                        check(restored.contains(id), "Unreviewed method changed: " + id);
                         edited++;
                     }
                 }
@@ -153,7 +164,8 @@ class BoldVoiceDexCheck {
                 check(actualCount == expectedCount,
                     "Method count changed in " + name + " without review");
             }
-            System.out.println("PASS: 5.1.3 devirtualized PairIP output (launch/VM voided, "
+            check(edited == voided.size() + restored.size(), "Restored method count changed: " + edited);
+            System.out.println("PASS: reviewed devirtualized PairIP output (launch/VM voided, "
                 + edited + " reviewed edits, " + vacated + " unrelated methods unchanged, "
                 + "1 helper class added, ART register validity checked)");
             return;

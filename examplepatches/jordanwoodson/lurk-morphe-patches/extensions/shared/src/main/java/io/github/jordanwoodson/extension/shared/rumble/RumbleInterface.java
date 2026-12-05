@@ -93,6 +93,15 @@ public final class RumbleInterface {
     static final int RELATED = 1;
 
     /**
+     * Injection point: the video page's list builder, before it adds the card for an empty related list ("Our
+     * algorithms probably still looking for related videos"). True leaves the card out: the list is empty
+     * because Hide related videos emptied it, or would have.
+     */
+    public static boolean relatedCardHidden() {
+        return on("hide_related_videos");
+    }
+
+    /**
      * Injection point: a list of videos from Rumble's server (Home sections, related videos, search, categories),
      * with its kind. Leaves out Boosted videos (Block ads), premium-only videos you have no access to (Hide
      * premium-only videos), and every related video (Hide related videos). Rumble's own list while none applies.

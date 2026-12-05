@@ -397,6 +397,22 @@ Legal & DMCA Notice:
 """
 
 
+def p_astro_portrait(root):
+    """Turn on the Astro portrait lab mode. The app reads flags from
+    assets/variation/<family>/<device>/galaxyraw-feature.xml; a later <local> entry wins, so append one."""
+    files = glob.glob(os.path.join(root, "assets", "variation", "**", "galaxyraw-feature.xml"), recursive=True)
+    if not files:
+        raise PatchError("astro portrait: no galaxyraw-feature.xml found")
+    line = '    <local name="SUPPORT_ASTRO_PORTRAIT_LAB_FEATURES" value="true" />\n'
+    for p in files:
+        s = read(p)
+        end = s.rfind("</resources>")
+        if end < 0:
+            raise PatchError(f"astro portrait: {p} has no </resources>")
+        write(p, s[:end] + line + s[end:])
+    log(f"enabled Astro portrait in {len(files)} feature files")
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__,
@@ -413,6 +429,8 @@ def main():
     ap.add_argument("--ks-alias", default=None)
     ap.add_argument("--keep-work", action="store_true", help="keep decoded project for inspection")
     ap.add_argument("--force", action="store_true", help="try even if the APK hash is not a tested build")
+    ap.add_argument("--astro-portrait", action="store_true",
+                    help="also enable the Astro portrait lab mode (off on Galaxy S23 stock)")
     args = ap.parse_args()
 
     if args.ks and not (args.ks_pass and args.ks_alias):
@@ -440,7 +458,7 @@ def main():
         if f'package="{PKG}"' not in man:
             raise PatchError("this is not Samsung Expert RAW")
         ver = (re.search(r"versionName: (\S+)", read(os.path.join(dec, "apktool.yml"))) or [None, "unknown"])[1]
-        for patch in PATCHES:
+        for patch in PATCHES + ([p_astro_portrait] if args.astro_portrait else []):
             patch(dec)
         unsigned = os.path.join(work, "unsigned.apk")
         aligned = os.path.join(work, "aligned.apk")

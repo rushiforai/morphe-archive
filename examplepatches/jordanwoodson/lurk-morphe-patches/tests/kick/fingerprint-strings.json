@@ -1,7 +1,7 @@
 {
   "note": "Fingerprint strings that are whole dex strings of each target version. Written by tests/verify_fingerprint_strings.py --update, which reads the stored APK: don't edit by hand.",
   "versions": {
-    "40.35.7": [
+    "40.35.8": [
       "Failed to open share dialog",
       "InsiderEvent-build",
       "android.intent.extra.TEXT",

@@ -7,4 +7,5 @@
 # stores LF, checks out LF, and a stray CR becomes a real, visible change.
 *.kt text eol=lf
 *.kts text eol=lf
+*.sh text eol=lf
 .gitattributes text eol=lf

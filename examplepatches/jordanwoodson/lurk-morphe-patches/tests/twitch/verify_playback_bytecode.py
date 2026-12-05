@@ -38,6 +38,9 @@ def execute_reader(method, arguments, saved, enabled=True, quality='chunked'):
         if line.startswith('const-string'):
             match = re.fullmatch(r'const-string(?:/jumbo)? ([vp]\d+), "(.*)"', line)
             registers[match[1]] = match[2]
+        elif line.startswith('const/4'):
+            match = re.fullmatch(r'const/4 ([vp]\d+), (-?0x[0-9a-f]+)', line)
+            registers[match[1]] = int(match[2], 16)
         elif line.startswith('sget-object'):
             match = re.fullmatch(r'sget-object ([vp]\d+), .*->([^:]+):.*', line)
             registers[match[1]] = match[2]
@@ -57,9 +60,17 @@ def execute_reader(method, arguments, saved, enabled=True, quality='chunked'):
             elif target.startswith(PLAYBACK + '->qualityDefault('):
                 result = args[0] if quality is None else quality
             elif target.startswith(PLAYBACK + '->autoplayDefault('):
-                result = 'never' if enabled else args[0]
+                # The hook receives what Twitch read: its saved choice, or "" when none is saved.
+                assert args[0] is not None
+                result = 'never' if enabled and not args[0] else args[0]
             elif target.endswith('(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;'):
                 result = saved.get(args[-2], args[-1])
+            elif line.startswith('invoke-static') and re.search(
+                    r'->getString\$default\((L[^;]+;)Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;\)Ljava/lang/String;$', target):
+                # getString(key, default = ""): the bridge takes (preferences, key, default, flags, marker) and
+                # replaces the default when flag 2 says the caller left it out. The marker must be null.
+                assert args[4] == 0 and args[0] is registers['p0'], line
+                result = saved.get(args[1], '' if args[3] & 2 else args[2])
             elif line.startswith('invoke-static') and 'Ljava/lang/String;L' in target:
                 # Enum parser receives persisted key and the original Always fallback.
                 result = {'always': 'Always', 'wifi_only': 'WifiOnly', 'never': 'Never'}.get(args[0], args[1])

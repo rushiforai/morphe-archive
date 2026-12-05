@@ -25,7 +25,7 @@ import javax.crypto.CipherInputStream;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.ZenLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
@@ -41,7 +41,7 @@ final class HlsDownloader {
 
     /** Downloads the HLS stream at {@code playlistUrl} and writes a playable mp4 to {@code out}. */
     static void download(String playlistUrl, File cacheDir, OutputStream out) throws IOException {
-        File work = new File(cacheDir, "nezumi-hls-" + System.nanoTime());
+        File work = new File(cacheDir, "zen-hls-" + System.nanoTime());
         if (!work.mkdirs()) throw new IOException("mkdirs " + work);
         try {
             String mediaUrl = playlistUrl;
@@ -52,7 +52,7 @@ final class HlsDownloader {
                 if (best == null) throw new IOException("master playlist without variants");
                 mediaUrl = best.url;
                 audioUrl = best.audioUrl;
-                NezumiLog.w(Patch.SAVE_MEDIA, TAG, "hls: master -> variant bandwidth=" + best.bandwidth
+                ZenLog.w(Patch.SAVE_MEDIA, TAG, "hls: master -> variant bandwidth=" + best.bandwidth
                     + (audioUrl != null ? ", separate audio" : ""));
                 text = fetchText(mediaUrl);
             }
@@ -64,7 +64,7 @@ final class HlsDownloader {
                 audio = new File(work, "audio");
                 downloadMedia(fetchText(audioUrl), audioUrl, audio);
             }
-            NezumiLog.w(Patch.SAVE_MEDIA, TAG, "hls: downloaded " + videoKind + " " + video.length() + " bytes"
+            ZenLog.w(Patch.SAVE_MEDIA, TAG, "hls: downloaded " + videoKind + " " + video.length() + " bytes"
                 + (audio != null ? " + audio " + audio.length() + " bytes" : ""));
 
             File muxed = new File(work, "out.mp4");
@@ -108,7 +108,7 @@ final class HlsDownloader {
                 try {
                     variant.bandwidth = bandwidth == null ? 0 : Long.parseLong(bandwidth);
                 } catch (NumberFormatException failure) {
-                    NezumiLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "HLS variant BANDWIDTH not a number, treating as 0", failure);
+                    ZenLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "HLS variant BANDWIDTH not a number, treating as 0", failure);
                     variant.bandwidth = 0;
                 }
                 String group = attr(pendingAttrs, "AUDIO");
@@ -147,7 +147,7 @@ final class HlsDownloader {
                     try {
                         sequence = Long.parseLong(line.substring("#EXT-X-MEDIA-SEQUENCE:".length()).trim());
                     } catch (NumberFormatException failure) {
-                        NezumiLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "HLS media sequence not a number, starting at 0", failure);
+                        ZenLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "HLS media sequence not a number, starting at 0", failure);
                         sequence = 0;
                     }
                 } else if (line.startsWith("#EXT-X-KEY:")) {
@@ -296,7 +296,7 @@ final class HlsDownloader {
                         maxInput = Math.max(maxInput, format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE));
                     }
                     tracks.add(new int[] { e, t, muxer.addTrack(format) });
-                    NezumiLog.w(Patch.SAVE_MEDIA, TAG, "hls: remux track " + mime);
+                    ZenLog.w(Patch.SAVE_MEDIA, TAG, "hls: remux track " + mime);
                     if (isVideo) haveVideo = true; else haveAudio = true;
                 }
             }
@@ -433,7 +433,7 @@ final class HlsDownloader {
         try {
             return new URL(url).getHost().toLowerCase(Locale.US);
         } catch (IOException failure) {
-            NezumiLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "unparseable media URL host", failure);
+            ZenLog.swallowedOnce(Patch.SAVE_MEDIA, TAG, "unparseable media URL host", failure);
             return "?";
         }
     }

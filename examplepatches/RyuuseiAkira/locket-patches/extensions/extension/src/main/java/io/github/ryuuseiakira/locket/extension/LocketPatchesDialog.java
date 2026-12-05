@@ -30,7 +30,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Bottom-sheet modal styled after Locket's {@code AccountManagementSheet}, rendering toggle
@@ -43,10 +45,15 @@ final class LocketPatchesDialog extends Dialog {
     private final LocketTheme theme;
     private final LocketSheetComponents ui;
     private final List<View> pauseAffectedRows = new ArrayList<>();
+    private final Map<LocketPatchFeature, LocketSheetComponents.OptionGroupViews> featureOptionGroups =
+            new EnumMap<>(LocketPatchFeature.class);
 
     private View sheetContainer;
     private View restartBanner;
     private TextView headerPausedPill;
+    private TextView logModeChip;
+    private TextView exportLogSubtitle;
+    private View exportLogRow;
     private TextView clearLogsSubtitle;
     private float dragStartRawY;
     private boolean isDraggingSheet;
@@ -210,8 +217,12 @@ final class LocketPatchesDialog extends Dialog {
                     iconBg = LocketTheme.COLOR_WHITE_08;
                 }
 
+                final LocketPatchFeature currentFeature = feature;
                 LocketSheetComponents.ToggleListener listener = feature.isToggleable()
-                        ? checked -> LocketPatchesSettings.setEnabled(hostActivity, feature, checked)
+                        ? checked -> {
+                            LocketPatchesSettings.setEnabled(hostActivity, currentFeature, checked);
+                            updateFeatureOptionRowStates(currentFeature);
+                        }
                         : null;
 
                 View row = ui.addToggleRow(
@@ -229,13 +240,113 @@ final class LocketPatchesDialog extends Dialog {
                 if (feature.isToggleable()) {
                     pauseAffectedRows.add(row);
                 }
+
+                List<LocketPatchOption> options = LocketPatchOption.forFeature(feature);
+                if (!options.isEmpty()) {
+                    // Tighten parent bottom padding so the nested summary strip groups cleanly with its owner.
+                    row.setPadding(theme.dp(14), theme.dp(13), theme.dp(14), theme.dp(8));
+
+                    final LocketSheetComponents.OptionGroupViews group = ui.addCollapsibleOptionGroup(
+                            card,
+                            LocketPatchesSettings.formatFeatureOptionsSummary(currentFeature)
+                    );
+                    for (final LocketPatchOption option : options) {
+                        if (option.type == LocketPatchOption.Type.BOOL) {
+                            ui.addOptionToggleRow(
+                                    group.trayContainer,
+                                    option.title,
+                                    option.subtitle,
+                                    LocketPatchesSettings.getOptionBoolean(option),
+                                    checked -> {
+                                        LocketPatchesSettings.setOptionBoolean(hostActivity, option, checked);
+                                        group.refreshSummary(LocketPatchesSettings.formatFeatureOptionsSummary(currentFeature));
+                                    },
+                                    this::showRestartBanner
+                            );
+                        } else {
+                            final TextView[] chipRef = new TextView[1];
+                            boolean isEmoji = option.type == LocketPatchOption.Type.EMOJI_TEXT;
+                            TextView chip = ui.addOptionValueRow(
+                                    group.trayContainer,
+                                    option.title,
+                                    LocketPatchesSettings.formatOptionValue(option),
+                                    isEmoji,
+                                    () -> new LocketOptionPickerDialog(
+                                            hostActivity,
+                                            theme,
+                                            option,
+                                            () -> {
+                                                if (chipRef[0] != null) {
+                                                    chipRef[0].setText(LocketPatchesSettings.formatOptionValue(option));
+                                                }
+                                                group.refreshSummary(LocketPatchesSettings.formatFeatureOptionsSummary(currentFeature));
+                                                showRestartBanner();
+                                            }
+                                    ).show()
+                            );
+                            chipRef[0] = chip;
+                        }
+                    }
+                    featureOptionGroups.put(currentFeature, group);
+                }
             }
             if (card.getChildCount() > 0) {
                 ui.addSection(content, section.header, card);
             }
         }
 
-        // 3. Actions
+        // 3. Diagnostics
+        LinearLayout diagCard = ui.buildCard();
+        logModeChip = ui.addModeChoiceRow(
+                diagCard,
+                "ic_text",
+                LocketTheme.COLOR_GOLD,
+                LocketTheme.COLOR_GOLD_TINT,
+                "Diagnostic logging",
+                "Turn off bug logs completely or enable detailed runtime traces",
+                LocketPatchFeature.ToggleMode.LIVE,
+                LocketPatchesSettings.getLogMode().label,
+                () -> LocketOptionPickerDialog.forLogMode(
+                        hostActivity,
+                        theme,
+                        this::refreshLoggingUi
+                ).show()
+        );
+        exportLogSubtitle = ui.addActionRow(
+                diagCard,
+                "ic_nav_share",
+                LocketTheme.COLOR_WHITE,
+                LocketTheme.COLOR_WHITE_08,
+                "Export log",
+                buildExportLogSubtitle(),
+                LocketTheme.COLOR_WHITE,
+                () -> LocketPatchesLogger.exportLog(hostActivity)
+        );
+        exportLogRow = (View) exportLogSubtitle.getParent().getParent();
+        clearLogsSubtitle = ui.addActionRow(
+                diagCard,
+                "ic_delete",
+                LocketTheme.COLOR_WHITE,
+                LocketTheme.COLOR_WHITE_08,
+                "Clear saved logs",
+                buildClearLogsSubtitle(),
+                LocketTheme.COLOR_WHITE,
+                this::clearSavedLogs
+        );
+        ui.addActionRow(
+                diagCard,
+                "ic_copy",
+                LocketTheme.COLOR_WHITE,
+                LocketTheme.COLOR_WHITE_08,
+                "Copy debug info",
+                "Copy Locket version, patch version, and toggle states for issue reports",
+                LocketTheme.COLOR_WHITE,
+                this::copyDebugInfo
+        );
+        ui.addSection(content, "DIAGNOSTICS", diagCard);
+        refreshLoggingUi();
+
+        // 4. Actions
         LinearLayout actionsCard = ui.buildCard();
         ui.addActionRow(
                 actionsCard,
@@ -249,41 +360,11 @@ final class LocketPatchesDialog extends Dialog {
         );
         ui.addActionRow(
                 actionsCard,
-                "ic_nav_share",
-                LocketTheme.COLOR_WHITE,
-                LocketTheme.COLOR_WHITE_08,
-                "Export log",
-                "Save & share diagnostic log, toggle states, crash history, and recent logcat",
-                LocketTheme.COLOR_WHITE,
-                () -> LocketPatchesLogger.exportLog(hostActivity)
-        );
-        clearLogsSubtitle = ui.addActionRow(
-                actionsCard,
-                "ic_delete",
-                LocketTheme.COLOR_WHITE,
-                LocketTheme.COLOR_WHITE_08,
-                "Clear saved logs",
-                buildClearLogsSubtitle(),
-                LocketTheme.COLOR_WHITE,
-                this::clearSavedLogs
-        );
-        ui.addActionRow(
-                actionsCard,
-                "ic_copy",
-                LocketTheme.COLOR_WHITE,
-                LocketTheme.COLOR_WHITE_08,
-                "Copy debug info",
-                "Copy Locket version, patch version, and toggle states for issue reports",
-                LocketTheme.COLOR_WHITE,
-                this::copyDebugInfo
-        );
-        ui.addActionRow(
-                actionsCard,
                 "ic_close_v2",
                 LocketTheme.COLOR_DANGER,
                 LocketTheme.COLOR_DANGER_TINT,
                 "Reset to defaults",
-                "Restore all switches back to their default state",
+                "Restore all switches and options back to their default state",
                 LocketTheme.COLOR_DANGER,
                 () -> {
                     LocketPatchesSettings.resetToDefaults(hostActivity);
@@ -426,10 +507,53 @@ final class LocketPatchesDialog extends Dialog {
         for (View row : pauseAffectedRows) {
             row.setAlpha(targetAlpha);
         }
+        for (LocketPatchFeature feature : featureOptionGroups.keySet()) {
+            updateFeatureOptionRowStates(feature);
+        }
+    }
+
+    private void updateFeatureOptionRowStates(LocketPatchFeature feature) {
+        LocketSheetComponents.OptionGroupViews group = featureOptionGroups.get(feature);
+        if (group == null) {
+            return;
+        }
+        boolean active = !feature.isToggleable()
+                || (!LocketPatchesSettings.isPaused() && LocketPatchesSettings.isEnabled(feature));
+        group.setActive(active);
+    }
+
+    private String buildExportLogSubtitle() {
+        LocketPatchesLogger.LogMode mode = LocketPatchesSettings.getLogMode();
+        if (mode == LocketPatchesLogger.LogMode.OFF) {
+            return "Enable diagnostic logging above to record & export logs";
+        }
+        if (mode == LocketPatchesLogger.LogMode.DETAILED) {
+            return "Save & share verbose hook, bridge, video & crash traces";
+        }
+        return "Save & share diagnostic log, toggle states, crash history, and recent logcat";
     }
 
     private String buildClearLogsSubtitle() {
+        if (LocketPatchesSettings.getLogMode() == LocketPatchesLogger.LogMode.OFF) {
+            return "Logging disabled — no bug logs stored";
+        }
         return LocketPatchesLogger.formatSavedLogSize() + " — erase local diagnostic history";
+    }
+
+    private void refreshLoggingUi() {
+        LocketPatchesLogger.LogMode mode = LocketPatchesSettings.getLogMode();
+        if (logModeChip != null) {
+            logModeChip.setText(mode.label);
+        }
+        if (exportLogSubtitle != null) {
+            exportLogSubtitle.setText(buildExportLogSubtitle());
+        }
+        if (exportLogRow != null) {
+            exportLogRow.setAlpha(mode == LocketPatchesLogger.LogMode.OFF ? 0.45f : 1.0f);
+        }
+        if (clearLogsSubtitle != null) {
+            clearLogsSubtitle.setText(buildClearLogsSubtitle());
+        }
     }
 
     private void clearSavedLogs() {

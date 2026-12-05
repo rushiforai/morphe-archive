@@ -11,124 +11,124 @@ public final class Hits {
     private Hits() { }
 
     public static void amoledDarkTheme() {
-        NezumiLog.hit(Patch.AMOLED_DARK_THEME);
+        ZenLog.hit(Patch.AMOLED_DARK_THEME);
     }
 
     public static void bugLog() {
-        NezumiLog.hit(Patch.BUG_LOG);
+        ZenLog.hit(Patch.BUG_LOG);
     }
 
     public static void bypassConversationProtection() {
-        NezumiLog.hit(Patch.BYPASS_CONVERSATION_PROTECTION);
+        ZenLog.hit(Patch.BYPASS_CONVERSATION_PROTECTION);
     }
 
     public static void callRecording() {
-        NezumiLog.hit(Patch.CALL_RECORDING);
+        ZenLog.hit(Patch.CALL_RECORDING);
     }
 
     public static void chatHeadsInsteadOfAndroidBubbles() {
-        NezumiLog.hit(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES);
+        ZenLog.hit(Patch.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES);
     }
 
     public static void chatReactionPicker() {
-        NezumiLog.hit(Patch.CHAT_REACTION_PICKER);
+        ZenLog.hit(Patch.CHAT_REACTION_PICKER);
     }
 
     public static void clonePackage() {
-        NezumiLog.hit(Patch.CLONE_PACKAGE);
+        ZenLog.hit(Patch.CLONE_PACKAGE);
     }
 
     public static void customAppIcon() {
-        NezumiLog.hit(Patch.CUSTOM_APP_ICON);
+        ZenLog.hit(Patch.CUSTOM_APP_ICON);
     }
 
     public static void customFont() {
-        NezumiLog.hit(Patch.CUSTOM_FONT);
+        ZenLog.hit(Patch.CUSTOM_FONT);
     }
 
     public static void customSounds() {
-        NezumiLog.hit(Patch.CUSTOM_SOUNDS);
+        ZenLog.hit(Patch.CUSTOM_SOUNDS);
     }
 
     public static void driveBackupViaMicrog() {
-        NezumiLog.hit(Patch.DRIVE_BACKUP_VIA_MICROG);
+        ZenLog.hit(Patch.DRIVE_BACKUP_VIA_MICROG);
     }
 
     public static void hideBusinessBoxInMessages() {
-        NezumiLog.hit(Patch.HIDE_BUSINESS_BOX_IN_MESSAGES);
+        ZenLog.hit(Patch.HIDE_BUSINESS_BOX_IN_MESSAGES);
     }
 
     public static void hideDiscoveryTab() {
-        NezumiLog.hit(Patch.HIDE_DISCOVERY_TAB);
+        ZenLog.hit(Patch.HIDE_DISCOVERY_TAB);
     }
 
     public static void hideMediaBoxInMessages() {
-        NezumiLog.hit(Patch.HIDE_MEDIA_BOX_IN_MESSAGES);
+        ZenLog.hit(Patch.HIDE_MEDIA_BOX_IN_MESSAGES);
     }
 
     public static void hideOaAccountsInMessages() {
-        NezumiLog.hit(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
+        ZenLog.hit(Patch.HIDE_OA_ACCOUNTS_IN_MESSAGES);
     }
 
     public static void hideAdsInMessages() {
-        NezumiLog.hit(Patch.HIDE_ADS_IN_MESSAGES);
+        ZenLog.hit(Patch.HIDE_ADS_IN_MESSAGES);
     }
 
     public static void hideDeliveryReceipts() {
-        NezumiLog.hit(Patch.HIDE_DELIVERY_RECEIPTS);
+        ZenLog.hit(Patch.HIDE_DELIVERY_RECEIPTS);
     }
 
     public static void hideFeedAds() {
-        NezumiLog.hit(Patch.HIDE_FEED_ADS);
+        ZenLog.hit(Patch.HIDE_FEED_ADS);
     }
 
     public static void hideReadReceipts() {
-        NezumiLog.hit(Patch.HIDE_READ_RECEIPTS);
+        ZenLog.hit(Patch.HIDE_READ_RECEIPTS);
     }
 
     public static void hideTextTyping() {
-        NezumiLog.hit(Patch.HIDE_TEXT_TYPING);
+        ZenLog.hit(Patch.HIDE_TEXT_TYPING);
     }
 
     public static void keepRecalledMessages() {
-        NezumiLog.hit(Patch.KEEP_RECALLED_MESSAGES);
+        ZenLog.hit(Patch.KEEP_RECALLED_MESSAGES);
     }
 
     public static void liquidGlassNavigationBar() {
-        NezumiLog.hit(Patch.LIQUID_GLASS_NAVIGATION_BAR);
+        ZenLog.hit(Patch.LIQUID_GLASS_NAVIGATION_BAR);
     }
 
     public static void markAsReadFromNotifications() {
-        NezumiLog.hit(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
+        ZenLog.hit(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
     }
 
     public static void nativeSignatureFix() {
-        NezumiLog.hit(Patch.NATIVE_SIGNATURE_FIX);
+        ZenLog.hit(Patch.NATIVE_SIGNATURE_FIX);
     }
 
     public static void openLinksInExternalBrowser() {
-        NezumiLog.hit(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER);
+        ZenLog.hit(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER);
     }
 
     public static void richTextFormatting() {
-        NezumiLog.hit(Patch.RICH_TEXT_FORMATTING);
+        ZenLog.hit(Patch.RICH_TEXT_FORMATTING);
     }
 
     public static void saveMedia() {
-        NezumiLog.hit(Patch.SAVE_MEDIA);
+        ZenLog.hit(Patch.SAVE_MEDIA);
     }
 
     public static void sendPhotosInOriginalQuality() {
-        NezumiLog.hit(Patch.SEND_PHOTOS_IN_ORIGINAL_QUALITY);
+        ZenLog.hit(Patch.SEND_PHOTOS_IN_ORIGINAL_QUALITY);
     }
 
     public static void unlimitedQuickMessages() {
-        NezumiLog.hit(Patch.UNLIMITED_QUICK_MESSAGES);
+        ZenLog.hit(Patch.UNLIMITED_QUICK_MESSAGES);
     }
 
     public static void viewOnlineStatusPrivately() {
-        NezumiLog.hit(Patch.VIEW_ONLINE_STATUS_PRIVATELY);
+        ZenLog.hit(Patch.VIEW_ONLINE_STATUS_PRIVATELY);
     }
-    public static void muteAllNotifications() { NezumiLog.hit(Patch.MUTE_ALL_NOTIFICATIONS); }
-    public static void hideZaloVideoAds() { NezumiLog.hit(Patch.HIDE_ZALO_VIDEO_ADS); }
+    public static void muteAllNotifications() { ZenLog.hit(Patch.MUTE_ALL_NOTIFICATIONS); }
+    public static void hideZaloVideoAds() { ZenLog.hit(Patch.HIDE_ZALO_VIDEO_ADS); }
 }

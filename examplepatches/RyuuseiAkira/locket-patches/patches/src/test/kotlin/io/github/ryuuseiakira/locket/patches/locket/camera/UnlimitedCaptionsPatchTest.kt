@@ -17,9 +17,13 @@ class UnlimitedCaptionsPatchTest {
         assertEquals("com.locket.Locket", unlimitedCaptionsPatch.compatibility?.single()?.packageName)
         assertTrue(spoofSignaturePatch in unlimitedCaptionsPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in unlimitedCaptionsPatch.dependencies)
-        assertEquals(setOf("maxLines", "maxMultilineChars", "maxSingleLineChars"), unlimitedCaptionsPatch.options.keys)
+        assertEquals(
+            setOf("maxLines", "maxMultilineChars", "maxSingleLineChars", "uncapHistoryLines"),
+            unlimitedCaptionsPatch.options.keys,
+        )
         assertEquals(12, unlimitedCaptionsPatch.options["maxLines"]?.default)
         assertEquals(1000, unlimitedCaptionsPatch.options["maxMultilineChars"]?.default)
         assertEquals(240, unlimitedCaptionsPatch.options["maxSingleLineChars"]?.default)
+        assertEquals(true, unlimitedCaptionsPatch.options["uncapHistoryLines"]?.default)
     }
 }
