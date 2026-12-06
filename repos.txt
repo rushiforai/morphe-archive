@@ -535,6 +535,7 @@ dawidd612/dudeks-morphe-patches
 dballagi/load-morphe-patches
 debakarr/morphe-patches
 deconta/deconta-patches
+deernet/Patched_APKs_by_Claude
 desumax/visual-settings-editor
 dexnis-dev/morphe-patches
 dh6k/morphe-patches
@@ -813,6 +814,7 @@ pnam-ng/pnamng-jagat-patchs
 polka-bear/morphe-patches
 pomee4/morphe-patches
 pomee4/waze-audio-patches
+prophet1218/iris-patches
 pseudofractal/morphe-patches
 quangmach/waze-minimize-search-bar
 quantavil/edge-morphe-patches

@@ -6953,6 +6953,38 @@
                 "sortOrder": 988,
                 "createdAt": 1796451399239,
                 "updatedAt": 1796451399239
+            },
+            {
+                "name": "Patched_APKs_by_Claude",
+                "source": "https://raw.githubusercontent.com/deernet/Patched_APKs_by_Claude/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 989,
+                "createdAt": 1796537874647,
+                "updatedAt": 1796537874647
+            },
+            {
+                "name": "Rambler-Bangla",
+                "source": "https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 990,
+                "createdAt": 1796537881219,
+                "updatedAt": 1796537881219
+            },
+            {
+                "name": "Gboard-by-Dutch",
+                "source": "https://raw.githubusercontent.com/oomblues-ai/Gboard-by-Dutch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 991,
+                "createdAt": 1796537882015,
+                "updatedAt": 1796537882015
+            },
+            {
+                "name": "iris-patches",
+                "source": "https://raw.githubusercontent.com/prophet1218/iris-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 992,
+                "createdAt": 1796537882651,
+                "updatedAt": 1796537882651
             }
         ]
     }
